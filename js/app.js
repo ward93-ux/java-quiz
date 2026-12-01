@@ -9,6 +9,10 @@
 
   const DRAFT_KEY = "java-quiz.draft.v1";
   const LECTURE_KEY = "java-quiz.lecture.v1";
+  const SRS_KEY = "java-quiz.srs.v1";
+  const SRS_INTERVALS = [1, 3, 7, 21, 60];
+  const SRS_WRONG_DELAY = 10 * 60 * 1000;
+  const REVIEW_LIMIT = 20;
   const EXAM_SIZE = 20;
   const EXAM_MINUTES = 20;
 
@@ -97,6 +101,66 @@
     } catch (error) {
       /* ignore */
     }
+  };
+
+  const srsId = (src) => `${src.topicId}:${src.index}`;
+
+  const loadSrs = () => {
+    try {
+      const raw = localStorage.getItem(SRS_KEY);
+      const data = raw ? JSON.parse(raw) : {};
+      return data && typeof data === "object" ? data : {};
+    } catch (error) {
+      return {};
+    }
+  };
+
+  const saveSrs = (data) => {
+    try {
+      localStorage.setItem(SRS_KEY, JSON.stringify(data));
+    } catch (error) {
+      /* ignore */
+    }
+  };
+
+  const recordSrs = (src, ok) => {
+    if (!src) return;
+    const data = loadSrs();
+    const id = srsId(src);
+    const previous = data[id];
+    const now = Date.now();
+
+    if (ok) {
+      const streak = (previous ? previous.streak : 0) + 1;
+      const days = SRS_INTERVALS[Math.min(streak - 1, SRS_INTERVALS.length - 1)];
+      data[id] = {
+        streak,
+        due: now + days * 24 * 60 * 60 * 1000,
+        seen: (previous ? previous.seen : 0) + 1,
+      };
+    } else {
+      data[id] = {
+        streak: 0,
+        due: now + SRS_WRONG_DELAY,
+        seen: (previous ? previous.seen : 0) + 1,
+      };
+    }
+
+    saveSrs(data);
+  };
+
+  const dueEntries = (now = Date.now()) => {
+    const data = loadSrs();
+    const entries = [];
+    TOPICS.forEach((topic) => {
+      topic.questions.forEach((question, index) => {
+        const record = data[`${topic.id}:${index}`];
+        if (record && typeof record.due === "number" && record.due <= now) {
+          entries.push({ topicId: topic.id, index });
+        }
+      });
+    });
+    return entries;
   };
 
   const recordAttempt = (topicId, percent) => {
@@ -331,11 +395,26 @@
 
   /* ---------- Сборка очереди ---------- */
 
+  const makeRuntimeQuestion = (topicId, index) => {
+    const topic = TOPICS.find((item) => item.id === topicId);
+    const question = topic && topic.questions[index];
+    if (!topic || !question) return null;
+
+    return {
+      q: question.q,
+      explain: question.explain,
+      src: { topicId: topic.id, index },
+      options: shuffle(
+        question.options.map((text, i) => ({ text, ok: i === question.correct, srcIndex: i }))
+      ),
+    };
+  };
+
   const buildQueue = (topicId, limit) => {
     const pool = [];
     TOPICS.forEach((topic) => {
       topic.questions.forEach((question, index) => {
-        pool.push({ question, topicId: topic.id, index });
+        pool.push({ topicId: topic.id, index });
       });
     });
 
@@ -345,16 +424,14 @@
         : pool.filter((entry) => entry.topicId === topicId);
 
     const picked = shuffle(source).slice(0, limit || source.length);
-
-    return picked.map(({ question, topicId: fromTopic, index }) => ({
-      q: question.q,
-      explain: question.explain,
-      src: { topicId: fromTopic, index },
-      options: shuffle(
-        question.options.map((text, i) => ({ text, ok: i === question.correct, srcIndex: i }))
-      ),
-    }));
+    return picked.map((entry) => makeRuntimeQuestion(entry.topicId, entry.index)).filter(Boolean);
   };
+
+  const buildReviewQueue = () =>
+    shuffle(dueEntries())
+      .slice(0, REVIEW_LIMIT)
+      .map((entry) => makeRuntimeQuestion(entry.topicId, entry.index))
+      .filter(Boolean);
 
   /* ---------- Черновик незаконченной темы ---------- */
 
@@ -487,6 +564,7 @@
 
     const allBest = topicStats(progress, "all").best;
     const examBest = topicStats(progress, "exam").best;
+    const dueCount = dueEntries().length;
     const draft = loadDraft();
     const resumeFor = (topicId) => (draft && draft.topicId === topicId ? draft : null);
 
@@ -561,6 +639,37 @@
         <span class="topic-card__bar"><span style="--w:${examBest || 0}%"></span></span>
       </button>`;
 
+    const reviewResume = resumeFor("review");
+    const reviewCard = `
+      <button class="topic-card topic-card--review${reviewResume ? " topic-card--resume" : ""}" data-action="${reviewResume ? "resume" : "review"}" data-topic="review">
+        <span class="topic-card__head">
+          <span class="topic-card__icon">🔁</span>
+          <span class="topic-card__title">Повторение</span>
+        </span>
+        <span class="topic-card__desc">${
+          dueCount
+            ? `Пора повторить: ${dueCount}. Интервалы 1 → 3 → 7 → 21 день.`
+            : "На сегодня всё повторено — возвращайся завтра."
+        }</span>
+        <span class="topic-card__foot">
+          ${reviewResume
+            ? `<span class="badge badge--half">продолжить ${reviewResume.index + 1}/${reviewResume.queue.length}</span>`
+            : `<span class="badge${dueCount ? " badge--half" : ""}">${dueCount ? `${dueCount} сегодня` : "всё сделано"}</span>`}
+          <span>${reviewResume ? "продолжить" : dueCount ? "повторить" : "завтра"} →</span>
+        </span>
+      </button>`;
+
+    const reviewBanner = dueCount
+      ? `<button class="review-banner" data-action="review">
+           <span class="review-banner__icon">🔁</span>
+           <span class="review-banner__text">
+             <strong>Пора повторить: ${dueCount}</strong>
+             <span>${plural(dueCount, "вопрос", "вопроса", "вопросов")} по интервальному повторению</span>
+           </span>
+           <span class="review-banner__cta">Начать →</span>
+         </button>`
+      : "";
+
     app.innerHTML = `
       <section class="hero">
         <span class="hero__eyebrow">Лекции 0–1 · Основы Java</span>
@@ -593,12 +702,14 @@
         }
       </section>
 
+      ${reviewBanner}
+
       ${tabs}
 
       ${sections}
 
       <h2 class="section-title"><span>Проверка</span><span>${activeLecture === "all" ? "" : "по всем лекциям"}</span></h2>
-      <div class="topics">${allCard}${examCard}</div>
+      <div class="topics">${reviewCard}${allCard}${examCard}</div>
     `;
   };
 
@@ -827,6 +938,16 @@
     startQuiz("exam", buildQueue("all", EXAM_SIZE), "Экзамен", "exam");
   };
 
+  const startReview = () => {
+    clearDraft();
+    const queue = buildReviewQueue();
+    if (!queue.length) {
+      toast("На сегодня повторений нет");
+      return;
+    }
+    startQuiz("review", queue, "Повторение", "practice");
+  };
+
   const resumeDraft = (draft) => {
     stopTimer();
     state.screen = "quiz";
@@ -904,6 +1025,7 @@
     progress.attempts += 1;
     if (ok) progress.correct += 1;
     saveProgress(progress);
+    recordSrs(question.src, ok);
     saveDraft();
 
     renderQuiz();
@@ -956,6 +1078,10 @@
       progress.attempts += total;
       progress.correct += correct;
       saveProgress(progress);
+
+      state.queue.forEach((question, index) => {
+        recordSrs(question.src, state.answers[index].ok);
+      });
     }
 
     recordAttempt(state.topicId, percent);
@@ -992,6 +1118,9 @@
       }
       case "exam":
         startExam();
+        break;
+      case "review":
+        startReview();
         break;
       case "resume": {
         const draft = loadDraft();
@@ -1082,6 +1211,8 @@
     if (!confirmed) return;
     try {
       localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(SRS_KEY);
+      localStorage.removeItem(DRAFT_KEY);
     } catch (error) {
       /* ignore */
     }
