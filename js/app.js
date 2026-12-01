@@ -680,7 +680,9 @@ import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpd
         return;
       }
 
-      if (checkOutput(result.output, task.check)) {
+      const missingCode = (task.check.codeIncludes || []).filter((part) => !editor.value.includes(part));
+
+      if (checkOutput(result.output, task.check) && missingCode.length === 0) {
         markTaskSolved(task.id);
         const head = app.querySelector(".quiz-head__count");
         if (head) head.textContent = "решено ✓";
@@ -692,13 +694,23 @@ import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpd
         return;
       }
 
+      const solutionButton = task.solution
+        ? `<button class="btn task-result__solution" data-action="show-solution">Показать решение</button>`
+        : "";
+
+      const codeNote = missingCode.length
+        ? `<p class="task-result__text">В коде не хватает: ${missingCode.map((part) => `<code>${escapeHtml(part)}</code>`).join(", ")}</p>`
+        : "";
+
       renderTaskResult(`
         <div class="task-result__box task-result__box--bad">
-          <div class="task-result__title">Вывод не совпал</div>
+          <div class="task-result__title">${missingCode.length && checkOutput(result.output, task.check) ? "Почти получилось" : "Вывод не совпал"}</div>
+          ${codeNote}
           <p class="task-result__label">Твой вывод:</p>
           <pre class="task-result__pre">${escapeHtml(result.output.slice(0, 800) || "(пусто)")}</pre>
           <p class="task-result__label">Ожидается:</p>
           <pre class="task-result__pre">${escapeHtml(describeCheck(task.check))}</pre>
+          ${solutionButton}
         </div>`);
     } catch (error) {
       const message = error instanceof RunnerError ? error.message : "Что-то пошло не так. Попробуй ещё раз.";
@@ -1018,6 +1030,17 @@ import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpd
       case "check-task":
         runTaskCheck();
         break;
+      case "show-solution": {
+        const task = taskById(state.practiceId);
+        const editor = app.querySelector(".code-editor");
+        if (task && editor && task.solution) {
+          editor.value = task.solution;
+          saveTaskCode(task.id, task.solution);
+          renderTaskResult("");
+          toast("Решение вставлено — разберись, как оно работает");
+        }
+        break;
+      }
       case "reset-task": {
         const task = taskById(state.practiceId);
         const editor = app.querySelector(".code-editor");

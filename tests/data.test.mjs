@@ -150,6 +150,16 @@ test("практика: корректная проверка", () => {
   });
 });
 
+test("практика: есть решение и корректный codeIncludes", () => {
+  PRACTICE_TASKS.forEach((task) => {
+    assert(typeof task.solution === "string" && task.solution.includes("class Main"), `${task.id}: нет решения`);
+    if (task.check.codeIncludes !== undefined) {
+      assert(Array.isArray(task.check.codeIncludes), `${task.id}: codeIncludes не массив`);
+      task.check.codeIncludes.forEach((part) => assert(typeof part === "string" && part.length > 0, `${task.id}: пустой codeIncludes`));
+    }
+  });
+});
+
 test("практика: есть подсказки и описание", () => {
   PRACTICE_TASKS.forEach((task) => {
     assert(Array.isArray(task.hints) && task.hints.length >= 1, `${task.id}: нет подсказок`);

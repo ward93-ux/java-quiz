@@ -1,17 +1,18 @@
 /* Практика: задачи по уровням. Проверка — по выводу программы.
-   Уровень 0 доступен сразу; следующие открываются после лекций. */
+   Уровень 0 — первые шаги: синтаксис, вывод, переменные.
+   Заготовка уже содержит почти весь код: на телефоне нужно править минимум. */
 
 export const PRACTICE_LEVELS = [
   {
     id: 0,
-    title: "Переменные и примитивы",
-    requires: "переменные, 8 примитивов, вывод, арифметика, приведение типов",
+    title: "Первые шаги",
+    requires: "синтаксис, System.out.println, переменные, примитивы",
   },
 ];
 
-const starter = (comment) => `class Main {
+const frame = (body, imports = "") => `${imports}class Main {
     public static void main(String[] args) {
-        // ${comment}
+${body}
     }
 }`;
 
@@ -19,114 +20,150 @@ export const PRACTICE_TASKS = [
   {
     id: "l0-t1",
     level: 0,
-    title: "Визитка типов",
+    title: "Hello, World!",
     description:
-      "Объяви по одной переменной каждого из 8 примитивных типов и выведи их значения.\n\nФормат вывода: тип, имя, значение — например `int age = 25`.",
+      "Самая первая программа. Замени `...` на текст `Hello, World!` и запусти.\n\nСтрока пишется в двойных кавычках, в конце — точка с запятой.",
     hints: [
-      "Восемь типов: byte, short, int, long, float, double, char, boolean.",
-      "char — один символ в одинарных кавычках: 'A'. Строка в двойных — это уже String.",
-      "У float и long есть суффиксы: 3.14f и 100L. Без них компилятор поругается.",
+      "Текст в Java — в двойных кавычках: \"Hello, World!\".",
+      "Каждая инструкция заканчивается символом ;",
+      "println выводит текст и переходит на новую строку.",
     ],
-    starter: starter("Задача 1: объяви 8 переменных разных типов и выведи их"),
-    check: {
-      type: "containsAll",
-      value: ["byte", "short", "int", "long", "float", "double", "char", "boolean"],
-    },
+    starter: frame('        System.out.println("...");'),
+    solution: frame('        System.out.println("Hello, World!");'),
+    check: { type: "exact", value: "Hello, World!" },
   },
   {
     id: "l0-t2",
     level: 0,
-    title: "Возраст в днях",
-    description: "Дано `int age = 25`. Посчитай, сколько это примерно дней (365 в году), и выведи результат.",
+    title: "Две строки",
+    description:
+      "Сейчас программа печатает `Java`. Добавь ещё один `println`, чтобы второй строкой вывести `Quiz`.",
     hints: [
-      "Умножение: `age * 365`.",
-      "Результат — int, он помещается в диапазон.",
+      "Скопируй строку с println и замени текст.",
+      "Два println подряд дают две строки вывода.",
     ],
-    starter: starter("Задача 2: age = 25, выведи количество дней"),
-    check: { type: "exact", value: "9125" },
+    starter: frame(`        System.out.println("Java");
+        // добавь второй println`),
+    solution: frame(`        System.out.println("Java");
+        System.out.println("Quiz");`),
+    check: { type: "exact", value: "Java\nQuiz" },
   },
   {
     id: "l0-t3",
     level: 0,
-    title: "Байты в мегабайты",
+    title: "Число без кавычек",
     description:
-      "Дано `long bytes = 1_500_000`. Переведи в мегабайты (1 МБ = 1024 × 1024 байт) и выведи.\n\nДробную часть не округляй.",
+      "Программа печатает `0`. Замени его на `42` — но без кавычек.\n\nТак ты увидишь разницу между числом и строкой.",
     hints: [
-      "Если делить на целое 1024, получится целое — дробь потеряется.",
-      "Нужно `1024.0`, тогда результат будет double.",
+      "Число пишется без кавычек: 42.",
+      "println может принимать не только строку, но и число.",
     ],
-    starter: starter("Задача 3: 1_500_000 байт переведи в мегабайты"),
-    check: { type: "containsAll", value: ["1.43"] },
+    starter: frame("        System.out.println(0);"),
+    solution: frame("        System.out.println(42);"),
+    check: { type: "exact", value: "42" },
   },
   {
     id: "l0-t4",
     level: 0,
-    title: "Переполнение byte",
-    description:
-      "Заведи `byte b = 127`, прибавь 1 и выведи результат.\n\nРядом комментарием объясни, почему получилось такое число.",
-    hints: [
-      "Диапазон byte: от −128 до 127.",
-      "При выходе за границу значение перескакивает на другой конец диапазона.",
-      "Прибавление придётся привести: `(byte) (b + 1)`.",
-    ],
-    starter: starter("Задача 4: byte b = 127; b + 1 → ?"),
-    check: { type: "containsAll", value: ["-128"] },
+    title: "Выражение",
+    description: "Выведи результат `2 + 2`, не вычисляя его вручную — пусть Java посчитает сама.",
+    hints: ["Внутри println можно писать выражение: println(2 + 2).", "Кавычки не нужны — иначе выведется текст «2 + 2»."],
+    starter: frame("        System.out.println(0);"),
+    solution: frame("        System.out.println(2 + 2);"),
+    check: { type: "exact", value: "4" },
   },
   {
     id: "l0-t5",
     level: 0,
-    title: "Отбрасывание дроби",
+    title: "Переменная int",
     description:
-      "Дано `double price = 199.99`. Получи целую часть через приведение и выведи.\n\nВ комментарии напиши: это отбрасывание или округление?",
-    hints: ["Приведение к int: `(int) price`.", "Java при этом просто отбрасывает дробную часть."],
-    starter: starter("Задача 5: 199.99 → целая часть через приведение"),
-    check: { type: "containsAll", value: ["199"], notContains: ["199.99"] },
+      "Переменная `age` уже объявлена. Выведи её значение — допиши `println`.",
+    hints: [
+      "Переменная передаётся в println без кавычек: println(age).",
+      "В кавычках было бы слово «age», а не число.",
+    ],
+    starter: frame(`        int age = 25;
+        // выведи age`),
+    solution: frame(`        int age = 25;
+        System.out.println(age);`),
+    check: { type: "exact", value: "25" },
   },
   {
     id: "l0-t6",
     level: 0,
-    title: "Символ и его код",
+    title: "Строка и число",
     description:
-      "Дано `char letter = 'A'`. Выведи сам символ, его числовой код и следующий символ.\n\nОжидаемо: A, 65, B.",
+      "Есть `name` и `age`. Выведи одной строкой: `Alex 25` — через конкатенацию с `+`.",
     hints: [
-      "char можно привести к int: `(int) letter`.",
-      "И обратно: `(char) (code + 1)`.",
+      "Склеивание строк — это +: name + \" \" + age.",
+      "Пробел — тоже строка: \" \".",
     ],
-    starter: starter("Задача 6: 'A' → символ, код и следующий символ"),
-    check: { type: "containsAll", value: ["A", "65", "B"] },
+    starter: frame(`        String name = "Alex";
+        int age = 25;
+        // выведи: Alex 25`),
+    solution: frame(`        String name = "Alex";
+        int age = 25;
+        System.out.println(name + " " + age);`),
+    check: { type: "exact", value: "Alex 25" },
   },
   {
     id: "l0-t7",
     level: 0,
-    title: "Обмен значений",
-    description:
-      "Дано `int a = 5; int b = 7;`. Поменяй значения местами и выведи в формате `a = 7` и `b = 5`.",
-    hints: ["Понадобится третья переменная: `int temp = a;`.", "Сначала a = b, потом b = temp."],
-    starter: starter("Задача 7: поменяй a и b местами"),
-    check: { type: "containsAll", value: ["a = 7", "b = 5"] },
+    title: "Сумма переменных",
+    description: "Даны `a = 5` и `b = 7`. Выведи их сумму.",
+    hints: ["Сумма: a + b.", "println(a + b) посчитает и выведет 12."],
+    starter: frame(`        int a = 5;
+        int b = 7;
+        // выведи сумму`),
+    solution: frame(`        int a = 5;
+        int b = 7;
+        System.out.println(a + b);`),
+    check: { type: "exact", value: "12" },
   },
   {
     id: "l0-t8",
     level: 0,
-    title: "Среднее без потери дроби",
-    description:
-      "Дано `int a = 5, b = 8, c = 2;`. Найди среднее арифметическое и выведи.\n\nВ комментарии объясни, почему `(a + b + c) / 3` дало бы целое число.",
+    title: "Символ char",
+    description: "Есть `char letter = 'A'`. Выведи его.",
     hints: [
-      "Деление двух int даёт int: 15 / 3 = 5.",
-      "Чтобы получить double, дели на `3.0`.",
+      "char пишется в одинарных кавычках: 'A'.",
+      "Выводится так же, как переменная: println(letter).",
     ],
-    starter: starter("Задача 8: среднее трёх чисел, результат — double"),
-    check: { type: "containsAll", value: ["5.0"] },
+    starter: frame(`        char letter = 'A';
+        // выведи letter`),
+    solution: frame(`        char letter = 'A';
+        System.out.println(letter);`),
+    check: { type: "exact", value: "A" },
   },
   {
     id: "l0-t9",
     level: 0,
-    title: "Двоичный вид",
+    title: "Дробное число",
+    description: "Есть `double price = 19.99`. Выведи его значение.",
+    hints: [
+      "double хранит число с точкой: 19.99.",
+      "println(price) выведет 19.99.",
+    ],
+    starter: frame(`        double price = 19.99;
+        // выведи price`),
+    solution: frame(`        double price = 19.99;
+        System.out.println(price);`),
+    check: { type: "exact", value: "19.99" },
+  },
+  {
+    id: "l0-t10",
+    level: 0,
+    title: "Комментарий",
     description:
-      "Выведи число 42 в двоичной системе.\n\nЭто API, которого ещё не было в лекции, — можно подсмотреть в подсказке.",
-    hints: ["В Java есть `Integer.toBinaryString(число)`."],
-    starter: starter("Задача 9: 42 → двоичное представление"),
-    check: { type: "exact", value: "101010" },
+      "Программа уже выводит `Done`. Добавь над строкой комментарий: `// моя первая программа`.\n\nКомментарии не влияют на вывод — Java их игнорирует.",
+    hints: [
+      "Комментарий начинается с // и действует до конца строки.",
+      "Комментарий не выводится и не мешает программе.",
+    ],
+    starter: frame('        System.out.println("Done");'),
+    solution: frame(`        // моя первая программа
+        System.out.println("Done");`),
+    check: { type: "exact", value: "Done", codeIncludes: ["//"] },
   },
 ];
 
