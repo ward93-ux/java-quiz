@@ -80,14 +80,22 @@ const showUpdateBar = (onUpdate) => {
 
   updateBar = document.createElement("div");
   updateBar.className = "update-bar";
+  updateBar.setAttribute("role", "status");
   updateBar.innerHTML = `
+    <span class="update-bar__icon">⬆️</span>
     <span class="update-bar__text">Доступно обновление</span>
-    <button class="btn btn--primary update-bar__btn" type="button">Обновить</button>`;
+    <button class="btn btn--primary update-bar__btn" type="button" data-update>Обновить</button>
+    <button class="update-bar__close" type="button" aria-label="Скрыть уведомление" data-dismiss>×</button>`;
 
-  updateBar.querySelector("button").addEventListener("click", () => {
+  updateBar.querySelector("[data-update]").addEventListener("click", () => {
     updateBar.remove();
     updateBar = null;
     onUpdate();
+  });
+
+  updateBar.querySelector("[data-dismiss]").addEventListener("click", () => {
+    updateBar.remove();
+    updateBar = null;
   });
 
   document.body.appendChild(updateBar);

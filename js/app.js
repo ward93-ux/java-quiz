@@ -32,6 +32,7 @@ import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpd
   const app = document.getElementById("app");
   const totalPill = document.getElementById("total-pill");
   const resetBtn = document.getElementById("reset-btn");
+  const appNav = document.getElementById("app-nav");
 
   const state = {
     screen: "home",
@@ -357,14 +358,14 @@ import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpd
             <div class="stat__label">точность ответов</div>
           </div>
         </div>
-        <div class="share-row">
-          <button class="btn" data-action="open-progress">📊 Мой прогресс</button>
-          ${
-            progress.attempts > 0 || Object.keys(progress.topics).length > 0
-              ? `<button class="btn btn--share" data-action="share">🔗 Поделиться прогрессом</button>`
-              : ""
-          }
-        </div>
+        ${
+          progress.attempts > 0 || Object.keys(progress.topics).length > 0
+            ? `<div class="share-row">
+                 <button class="btn btn--share" data-action="share">🔗 Поделиться прогрессом</button>
+                 <span class="share-hint">Ссылка откроет этот прогресс на другом устройстве</span>
+               </div>`
+            : ""
+        }
       </section>
 
       ${reviewBanner}
@@ -651,7 +652,6 @@ import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpd
 
     app.innerHTML = `
       <div class="quiz-head">
-        <button class="back-btn" data-action="exit-progress">← К темам</button>
         <span class="quiz-head__topic">Мой прогресс</span>
         <span class="quiz-head__count"></span>
       </div>
@@ -718,7 +718,6 @@ import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpd
 
     app.innerHTML = `
       <div class="quiz-head">
-        <button class="back-btn" data-action="exit-practice">← К темам</button>
         <span class="quiz-head__topic">Практика</span>
         <span class="quiz-head__count">${solved} / ${total}</span>
       </div>
@@ -850,6 +849,21 @@ import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpd
     }
   };
 
+  const NAV_SCREENS = ["home", "practice", "progress"];
+
+  const navigateTo = (screen) => {
+    if (state.screen === screen) return;
+
+    const previous = history.state && history.state.screen;
+    const method = NAV_SCREENS.includes(previous) ? "replaceState" : "pushState";
+
+    state.screen = screen;
+    state.practiceId = null;
+    if (screen === "home") state.hintsShown = 0;
+    history[method]({ screen }, "");
+    render();
+  };
+
   const openPractice = () => {
     state.screen = "practice";
     history.pushState({ screen: "practice" }, "");
@@ -886,7 +900,20 @@ import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpd
 
   /* ---------- Переходы ---------- */
 
+  const renderNav = () => {
+    if (!appNav) return;
+    const visible = NAV_SCREENS.includes(state.screen);
+    appNav.hidden = !visible;
+    if (!visible) return;
+    appNav.querySelectorAll("[data-action^='nav-']").forEach((button) => {
+      const screen = button.dataset.action.slice(4);
+      button.classList.toggle("is-active", state.screen === screen);
+      button.setAttribute("aria-current", state.screen === screen ? "page" : "false");
+    });
+  };
+
   const render = () => {
+    renderNav();
     if (state.screen === "home") renderHome();
     else if (state.screen === "quiz") renderQuiz();
     else if (state.screen === "progress") renderProgress();
@@ -1118,7 +1145,7 @@ import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpd
 
   /* ---------- События ---------- */
 
-  app.addEventListener("click", (event) => {
+  document.addEventListener("click", (event) => {
     const target = event.target.closest("[data-action]");
     if (!target) return;
 
@@ -1135,6 +1162,15 @@ import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpd
       }
       case "exam":
         startExam();
+        break;
+      case "nav-home":
+        navigateTo("home");
+        break;
+      case "nav-practice":
+        navigateTo("practice");
+        break;
+      case "nav-progress":
+        navigateTo("progress");
         break;
       case "open-progress":
         openProgress();

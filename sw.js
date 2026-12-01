@@ -2,7 +2,7 @@
    Оболочка кэшируется при установке; HTML — network-first (чтобы обновления
    приезжали сразу), ассеты — stale-while-revalidate. */
 
-const CACHE = "java-quiz-v5";
+const CACHE = "java-quiz-v7";
 
 const ASSETS = [
   "./",
@@ -55,10 +55,35 @@ self.addEventListener("message", (event) => {
 const isNavigation = (request) =>
   request.mode === "navigate" || (request.headers.get("accept") || "").includes("text/html");
 
+const isCode = (url) => /\.(js|css|webmanifest)$/.test(url.pathname);
+
 const putInCache = async (request, response) => {
   if (!response || response.status !== 200 || response.type === "opaque") return;
   const cache = await caches.open(CACHE);
   await cache.put(request, response.clone());
+};
+
+/* Свежий код важнее скорости: сначала сеть, при офлайне — кэш. */
+const networkFirst = async (request) => {
+  try {
+    const response = await fetch(request);
+    await putInCache(request, response);
+    return response;
+  } catch (error) {
+    const cached = await caches.match(request);
+    if (cached) return cached;
+    if (isNavigation(request)) return caches.match("./index.html");
+    throw error;
+  }
+};
+
+/* Картинки и иконки не меняются — отдаём из кэша сразу. */
+const cacheFirst = async (request) => {
+  const cached = await caches.match(request);
+  if (cached) return cached;
+  const response = await fetch(request);
+  await putInCache(request, response);
+  return response;
 };
 
 self.addEventListener("fetch", (event) => {
@@ -68,28 +93,10 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  if (isNavigation(request)) {
-    event.respondWith(
-      fetch(request)
-        .then(async (response) => {
-          await putInCache(request, response);
-          return response;
-        })
-        .catch(async () => (await caches.match(request)) || caches.match("./index.html"))
-    );
+  if (isNavigation(request) || isCode(url)) {
+    event.respondWith(networkFirst(request));
     return;
   }
 
-  event.respondWith(
-    caches.match(request).then((cached) => {
-      const network = fetch(request)
-        .then(async (response) => {
-          await putInCache(request, response);
-          return response;
-        })
-        .catch(() => cached);
-
-      return cached || network;
-    })
-  );
+  event.respondWith(cacheFirst(request));
 });
