@@ -60,11 +60,15 @@ import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpd
     return {
       q: question.q,
       code: question.code || "",
-      wrong: question.wrong || null,
       explain: question.explain,
       src: { topicId: topic.id, index },
       options: shuffle(
-        question.options.map((text, i) => ({ text, ok: i === question.correct, srcIndex: i }))
+        question.options.map((text, i) => ({
+          text,
+          ok: i === question.correct,
+          srcIndex: i,
+          wrong: question.wrong ? question.wrong[i] : null,
+        }))
       ),
     };
   };
@@ -416,13 +420,15 @@ import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpd
       const isOk = state.answers[state.index].ok;
       const correctText = question.options.find((option) => option.ok).text;
       const wrongList =
-        Array.isArray(question.wrong) && question.wrong.some(Boolean)
+        question.options.some((option) => !option.ok && option.wrong)
           ? `<div class="wrong-list">
                <div class="wrong-list__title">Почему другие варианты не подходят</div>
                <ul>
-                 ${question.wrong
-                   .map((text, index) =>
-                     text ? `<li><b>${LETTERS[index]}.</b> ${escapeHtml(text)}</li>` : ""
+                 ${question.options
+                   .map((option, index) =>
+                     !option.ok && option.wrong
+                       ? `<li><b>${LETTERS[index]}.</b> ${escapeHtml(option.wrong)}</li>`
+                       : ""
                    )
                    .join("")}
                </ul>

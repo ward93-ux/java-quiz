@@ -146,13 +146,13 @@ const restoreQueue = (saved) => {
     queue.push({
       q: question.q,
       code: question.code || "",
-      wrong: question.wrong || null,
       explain: question.explain,
       src: { topicId: raw.t, index: raw.i },
       options: order.map((srcIndex) => ({
         text: question.options[srcIndex],
         ok: srcIndex === question.correct,
         srcIndex,
+        wrong: question.wrong ? question.wrong[srcIndex] : null,
       })),
     });
   }
