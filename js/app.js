@@ -307,10 +307,10 @@ import { showModal, closeModal, toast, copyText, clearHash, isModalOpen } from "
 
     app.innerHTML = `
       <section class="hero">
-        <span class="hero__eyebrow">Лекции 0–1 · Основы Java</span>
+        <span class="hero__eyebrow">Лекции 0–2 · Основы Java</span>
         <h1 class="hero__title">Тренажёр по <em>Java</em></h1>
         <p class="hero__subtitle">
-          Как устроен компьютер и как устроен Java. Отвечай, читай пояснение к каждому
+          Компьютер, Java, переменные и типы. Отвечай, читай пояснение к каждому
           вопросу и возвращайся к тому, что забылось.
         </p>
         <div class="stats">
