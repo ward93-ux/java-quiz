@@ -157,6 +157,27 @@ test("практика: есть подсказки и описание", () => 
   });
 });
 
+test("код в вопросах — строка, если есть", () => {
+  ALL_QUESTIONS.forEach((question) => {
+    if (question.code === undefined) return;
+    assert(typeof question.code === "string" && question.code.trim().length > 0, `${question.q}: пустой code`);
+  });
+});
+
+test("объяснения неверных вариантов корректны", () => {
+  ALL_QUESTIONS.forEach((question) => {
+    if (question.wrong === undefined) return;
+    assert(Array.isArray(question.wrong) && question.wrong.length === 4, `${question.q}: wrong не из 4 элементов`);
+    question.wrong.forEach((text, index) => {
+      if (index === question.correct) {
+        assert(text === null, `${question.q}: у верного варианта должно быть null`);
+      } else {
+        assert(typeof text === "string" && text.length > 5, `${question.q}: пустое объяснение варианта ${index}`);
+      }
+    });
+  });
+});
+
 console.log(`\n${passed} / ${passed + failed} проверок прошло`);
 if (failed > 0) {
   console.error(`\n${failed} проверок упало`);

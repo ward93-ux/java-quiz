@@ -524,6 +524,50 @@ body {
 .feedback.is-bad .feedback__title { color: var(--bad); }
 .feedback__text { color: #c3ced9; font-size: 14px; margin: 0; }
 
+.code-block {
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  background: #0b1117;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow-x: auto;
+}
+
+.code-block code {
+  font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: #e6edf3;
+  white-space: pre;
+}
+
+.wrong-list {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.wrong-list__title {
+  font-size: 12px;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.wrong-list ul {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wrong-list li { font-size: 13.5px; color: #c3ced9; }
+.wrong-list b { color: var(--text); }
+
+
+
 .actions {
   display: flex;
   justify-content: flex-end;

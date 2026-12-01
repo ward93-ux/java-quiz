@@ -1,7 +1,7 @@
 {
   "name": "Java Quiz — тренажёр по основам Java",
   "short_name": "Java Quiz",
-  "description": "Тренажёр по основам Java: лекции 0–2, 90 вопросов с пояснениями.",
+  "description": "Тренажёр по основам Java: лекции 0–2, 102 вопроса с пояснениями.",
   "lang": "ru",
   "dir": "ltr",
   "start_url": "./",

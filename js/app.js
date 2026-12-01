@@ -59,6 +59,8 @@ import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpd
 
     return {
       q: question.q,
+      code: question.code || "",
+      wrong: question.wrong || null,
       explain: question.explain,
       src: { topicId: topic.id, index },
       options: shuffle(
@@ -413,6 +415,20 @@ import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpd
     if (!isExam && state.checked) {
       const isOk = state.answers[state.index].ok;
       const correctText = question.options.find((option) => option.ok).text;
+      const wrongList =
+        Array.isArray(question.wrong) && question.wrong.some(Boolean)
+          ? `<div class="wrong-list">
+               <div class="wrong-list__title">Почему другие варианты не подходят</div>
+               <ul>
+                 ${question.wrong
+                   .map((text, index) =>
+                     text ? `<li><b>${LETTERS[index]}.</b> ${escapeHtml(text)}</li>` : ""
+                   )
+                   .join("")}
+               </ul>
+             </div>`
+          : "";
+
       feedback = `
         <div class="feedback ${isOk ? "is-ok" : "is-bad"}">
           <div class="feedback__title">${isOk ? "Верно" : "Неверно"}</div>
@@ -420,6 +436,7 @@ import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpd
             ${isOk ? "" : `<b>Правильный ответ: ${escapeHtml(correctText)}.</b><br />`}
             ${escapeHtml(question.explain)}
           </p>
+          ${wrongList}
         </div>`;
     }
 
@@ -449,6 +466,7 @@ import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpd
       <section class="question">
         <div class="question__tag">${isExam ? "Экзамен" : "Вопрос " + (state.index + 1)}</div>
         <h2 class="question__text">${escapeHtml(question.q)}</h2>
+        ${question.code ? `<pre class="code-block"><code>${escapeHtml(question.code)}</code></pre>` : ""}
         <div class="options">${options}</div>
         ${feedback}
       </section>

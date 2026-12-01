@@ -204,6 +204,15 @@ try {
     evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth === false")
   );
 
+  await check("код-вопрос: открывается тема", async () => {
+    await evaluate("document.querySelector('[data-topic=codesnips]').click()");
+    await sleep(400);
+    const hasBlock = await evaluate("!!document.querySelector('.code-block code')");
+    await evaluate("document.querySelector('[data-action=exit]').click()");
+    await sleep(400);
+    return hasBlock;
+  });
+
   await check("практика: карточка на главной", () => evaluate("!!document.querySelector('[data-action=open-practice]')"));
   await evaluate("document.querySelector('[data-action=open-practice]').click()");
   await sleep(400);

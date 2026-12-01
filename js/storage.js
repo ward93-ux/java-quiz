@@ -145,6 +145,8 @@ const restoreQueue = (saved) => {
 
     queue.push({
       q: question.q,
+      code: question.code || "",
+      wrong: question.wrong || null,
       explain: question.explain,
       src: { topicId: raw.t, index: raw.i },
       options: order.map((srcIndex) => ({
