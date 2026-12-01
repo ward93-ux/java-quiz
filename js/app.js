@@ -7,8 +7,13 @@
   const totalPill = document.getElementById("total-pill");
   const resetBtn = document.getElementById("reset-btn");
 
+  const DRAFT_KEY = "java-quiz.draft.v1";
+  const EXAM_SIZE = 20;
+  const EXAM_MINUTES = 20;
+
   const state = {
     screen: "home",
+    mode: "practice",
     topicId: null,
     title: "",
     queue: [],
@@ -16,6 +21,9 @@
     answers: [],
     selected: null,
     checked: false,
+    examDeadline: null,
+    examStartedAt: null,
+    examElapsed: null,
   };
 
   /* ---------- Утилиты ---------- */
@@ -302,23 +310,124 @@
 
   /* ---------- Сборка очереди ---------- */
 
-  const buildQueue = (topicId) => {
-    const source =
-      topicId === "all"
-        ? ALL_QUESTIONS
-        : TOPICS.find((topic) => topic.id === topicId).questions.map((question) => ({
-            ...question,
-            topicTitle: TOPICS.find((topic) => topic.id === topicId).title,
-          }));
+  const buildQueue = (topicId, limit) => {
+    const pool = [];
+    TOPICS.forEach((topic) => {
+      topic.questions.forEach((question, index) => {
+        pool.push({ question, topicId: topic.id, index });
+      });
+    });
 
-    return shuffle(source).map((question) => ({
+    const source =
+      topicId === "all" || topicId === "exam"
+        ? pool
+        : pool.filter((entry) => entry.topicId === topicId);
+
+    const picked = shuffle(source).slice(0, limit || source.length);
+
+    return picked.map(({ question, topicId: fromTopic, index }) => ({
       q: question.q,
       explain: question.explain,
-      topicTitle: question.topicTitle || "",
+      src: { topicId: fromTopic, index },
       options: shuffle(
-        question.options.map((text, i) => ({ text, ok: i === question.correct }))
+        question.options.map((text, i) => ({ text, ok: i === question.correct, srcIndex: i }))
       ),
     }));
+  };
+
+  /* ---------- Черновик незаконченной темы ---------- */
+
+  const restoreQueue = (saved) => {
+    const queue = [];
+    for (const raw of saved) {
+      const topic = TOPICS.find((item) => item.id === raw.t);
+      if (!topic) return null;
+      const question = topic.questions[raw.i];
+      if (!question) return null;
+
+      const order = Array.isArray(raw.o) && raw.o.length === question.options.length
+        ? raw.o
+        : question.options.map((_, i) => i);
+      if (order.some((srcIndex) => !Number.isInteger(srcIndex) || question.options[srcIndex] === undefined)) {
+        return null;
+      }
+
+      queue.push({
+        q: question.q,
+        explain: question.explain,
+        src: { topicId: raw.t, index: raw.i },
+        options: order.map((srcIndex) => ({
+          text: question.options[srcIndex],
+          ok: srcIndex === question.correct,
+          srcIndex,
+        })),
+      });
+    }
+    return queue.length ? queue : null;
+  };
+
+  const loadDraft = () => {
+    try {
+      const raw = localStorage.getItem(DRAFT_KEY);
+      if (!raw) return null;
+      const data = JSON.parse(raw);
+      if (!data || data.v !== 1 || !Array.isArray(data.queue) || !data.queue.length) return null;
+
+      const queue = restoreQueue(data.queue);
+      if (!queue) {
+        localStorage.removeItem(DRAFT_KEY);
+        return null;
+      }
+
+      const index = Math.max(0, Math.min(queue.length - 1, Number(data.index) || 0));
+      const answers = Array.isArray(data.answers) ? data.answers.slice(0, queue.length) : [];
+      while (answers.length < queue.length) answers.push(null);
+
+      return {
+        topicId: String(data.topicId || "all"),
+        title: data.title || "Тренажёр",
+        queue,
+        index,
+        answers,
+        selected: Number.isInteger(data.selected) ? data.selected : null,
+      };
+    } catch (error) {
+      return null;
+    }
+  };
+
+  const saveDraft = () => {
+    if (state.screen !== "quiz" || state.mode !== "practice") return;
+    const hasWork = state.index > 0 || state.answers.some(Boolean);
+    if (!hasWork) return;
+    try {
+      localStorage.setItem(
+        DRAFT_KEY,
+        JSON.stringify({
+          v: 1,
+          topicId: state.topicId,
+          title: state.title,
+          index: state.index,
+          queue: state.queue.map((question) => ({
+            t: question.src.topicId,
+            i: question.src.index,
+            o: question.options.map((option) => option.srcIndex),
+          })),
+          answers: state.answers,
+          selected: state.selected,
+        })
+      );
+    } catch (error) {
+      /* приватный режим — черновик не сохранится */
+    }
+  };
+
+  const clearDraft = () => {
+    try {
+      localStorage.removeItem(DRAFT_KEY);
+    } catch (error) {
+      /* ignore */
+    }
   };
 
   /* ---------- Главный экран ---------- */
@@ -346,12 +455,21 @@
     totalPill.textContent = `${totalQuestions} ${plural(totalQuestions, "вопрос", "вопроса", "вопросов")}`;
 
     const allBest = topicStats(progress, "all").best;
+    const examBest = topicStats(progress, "exam").best;
+    const draft = loadDraft();
+    const resumeFor = (topicId) => (draft && draft.topicId === topicId ? draft : null);
 
     const cards = TOPICS.map((topic) => {
       const { best } = topicStats(progress, topic.id);
       const percent = best === null ? 0 : best;
+      const resume = resumeFor(topic.id);
+      const footLabel = resume
+        ? `продолжить ${resume.index + 1}/${resume.queue.length}`
+        : percent > 0
+          ? "повторить"
+          : "начать";
       return `
-        <button class="topic-card" data-action="start" data-topic="${topic.id}">
+        <button class="topic-card${resume ? " topic-card--resume" : ""}" data-action="${resume ? "resume" : "start"}" data-topic="${topic.id}">
           <span class="topic-card__head">
             <span class="topic-card__icon">${topic.icon}</span>
             <span class="topic-card__title">${escapeHtml(topic.title)}</span>
@@ -359,14 +477,15 @@
           <span class="topic-card__desc">${escapeHtml(topic.description)}</span>
           <span class="topic-card__foot">
             ${badgeHtml(best, topic.questions.length)}
-            <span>${percent > 0 ? "повторить" : "начать"} →</span>
+            <span>${footLabel} →</span>
           </span>
           <span class="topic-card__bar"><span style="--w:${percent}%"></span></span>
         </button>`;
     }).join("");
 
+    const allResume = resumeFor("all");
     const allCard = `
-      <button class="topic-card topic-card--all" data-action="start" data-topic="all">
+      <button class="topic-card topic-card--all${allResume ? " topic-card--resume" : ""}" data-action="${allResume ? "resume" : "start"}" data-topic="all">
         <span class="topic-card__head">
           <span class="topic-card__icon">🎲</span>
           <span class="topic-card__title">Все темы подряд</span>
@@ -374,9 +493,23 @@
         <span class="topic-card__desc">Случайные вопросы из всех тем — проверка перед зачётом.</span>
         <span class="topic-card__foot">
           ${badgeHtml(allBest, totalQuestions)}
-          <span>${allBest ? "повторить" : "начать"} →</span>
+          <span>${allResume ? `продолжить ${allResume.index + 1}/${allResume.queue.length}` : allBest ? "повторить" : "начать"} →</span>
         </span>
         <span class="topic-card__bar"><span style="--w:${allBest || 0}%"></span></span>
+      </button>`;
+
+    const examCard = `
+      <button class="topic-card topic-card--exam" data-action="exam">
+        <span class="topic-card__head">
+          <span class="topic-card__icon">🎯</span>
+          <span class="topic-card__title">Экзамен</span>
+        </span>
+        <span class="topic-card__desc">${EXAM_SIZE} случайных вопросов · ${EXAM_MINUTES} минут · без подсказок и пояснений.</span>
+        <span class="topic-card__foot">
+          ${badgeHtml(examBest, EXAM_SIZE)}
+          <span>${examBest ? "ещё раз" : "начать"} →</span>
+        </span>
+        <span class="topic-card__bar"><span style="--w:${examBest || 0}%"></span></span>
       </button>`;
 
     app.innerHTML = `
@@ -412,7 +545,7 @@
       </section>
 
       <h2 class="section-title"><span>Выбери тему</span><span>${doneTopics ? "прогресс сохраняется" : ""}</span></h2>
-      <div class="topics">${cards}${allCard}</div>
+      <div class="topics">${cards}${allCard}${examCard}</div>
     `;
   };
 
@@ -435,6 +568,8 @@
     const total = state.queue.length;
     const percent = Math.round((state.index / total) * 100);
     const last = state.index === total - 1;
+    const isExam = state.mode === "exam";
+    const locked = !isExam && state.checked;
 
     const options = question.options
       .map(
@@ -442,7 +577,7 @@
         <button class="${optionClass(option, index)}"
                 data-action="select"
                 data-index="${index}"
-                ${state.checked ? "disabled" : ""}>
+                ${locked ? "disabled" : ""}>
           <span class="option__key"><span>${LETTERS[index]}</span></span>
           <span class="option__text">${escapeHtml(option.text)}</span>
         </button>`
@@ -450,7 +585,7 @@
       .join("");
 
     let feedback = "";
-    if (state.checked) {
+    if (!isExam && state.checked) {
       const isOk = state.answers[state.index].ok;
       const correctText = question.options.find((option) => option.ok).text;
       feedback = `
@@ -463,20 +598,31 @@
         </div>`;
     }
 
-    const actionButton = state.checked
-      ? `<button class="btn btn--primary" data-action="next">${last ? "Показать результат" : "Дальше"} →</button>`
-      : `<button class="btn btn--primary" data-action="check" ${state.selected === null ? "disabled" : ""}>Проверить</button>`;
+    let actionButton;
+    if (isExam) {
+      actionButton = `<button class="btn btn--primary" data-action="next" ${state.selected === null ? "disabled" : ""}>${
+        last ? "Завершить экзамен" : "Далее"
+      } →</button>`;
+    } else if (state.checked) {
+      actionButton = `<button class="btn btn--primary" data-action="next">${last ? "Показать результат" : "Дальше"} →</button>`;
+    } else {
+      actionButton = `<button class="btn btn--primary" data-action="check" ${state.selected === null ? "disabled" : ""}>Проверить</button>`;
+    }
+
+    const counter = isExam
+      ? `${state.index + 1} / ${total} · <span class="timer" data-timer>${formatTime(state.examDeadline - Date.now())}</span>`
+      : `${state.index + 1} / ${total}`;
 
     app.innerHTML = `
       <div class="quiz-head">
         <button class="back-btn" data-action="exit">← К темам</button>
         <span class="quiz-head__topic">${escapeHtml(state.title)}</span>
-        <span class="quiz-head__count">${state.index + 1} / ${total}</span>
+        <span class="quiz-head__count">${counter}</span>
       </div>
       <div class="progress"><div class="progress__fill" style="--w:${percent}%"></div></div>
 
       <section class="question">
-        <div class="question__tag">Вопрос ${state.index + 1}</div>
+        <div class="question__tag">${isExam ? "Экзамен" : "Вопрос " + (state.index + 1)}</div>
         <h2 class="question__text">${escapeHtml(question.q)}</h2>
         <div class="options">${options}</div>
         ${feedback}
@@ -499,8 +645,10 @@
     const total = state.queue.length;
     const correct = state.answers.filter((answer) => answer.ok).length;
     const percent = Math.round((correct / total) * 100);
+    const isExam = state.mode === "exam";
     const [title, subtitle] = scoreMessage(percent);
     const color = percent >= 80 ? "var(--ok)" : percent >= 50 ? "var(--accent)" : "var(--bad)";
+    const pluralQuestions = plural(total, "вопрос", "вопроса", "вопросов");
 
     const mistakes = state.queue
       .map((question, index) => ({ question, answer: state.answers[index] }))
@@ -509,16 +657,24 @@
     const mistakesHtml = mistakes.length
       ? `<h2 class="section-title"><span>Разбор ошибок</span><span>${mistakes.length}</span></h2>
          <div class="mistakes">${mistakes
-           .map(
-             ({ question, answer }) => `
+           .map(({ question, answer }) => {
+             const picked =
+               answer.selected === null
+                 ? `<span class="mistake__none">Без ответа</span>`
+                 : `<b>${escapeHtml(question.options[answer.selected].text)}</b>`;
+             return `
            <div class="mistake">
              <div class="mistake__q">${escapeHtml(question.q)}</div>
-             <div class="mistake__row mistake__row--bad">Твой ответ: <b>${escapeHtml(question.options[answer.selected].text)}</b></div>
+             <div class="mistake__row mistake__row--bad">Твой ответ: ${picked}</div>
              <div class="mistake__row mistake__row--ok">Правильно: <b>${escapeHtml(question.options[answer.correct].text)}</b></div>
              <div class="mistake__row">${escapeHtml(question.explain)}</div>
-           </div>`
-           )
+           </div>`;
+           })
            .join("")}</div>`
+      : "";
+
+    const examMeta = isExam
+      ? `<p class="result__meta">Экзамен · ${total} ${pluralQuestions} · время ${formatTime(state.examElapsed || 0)}</p>`
       : "";
 
     app.innerHTML = `
@@ -531,9 +687,10 @@
         </div>
         <h1 class="result__title">${title}</h1>
         <p class="result__text">${subtitle}</p>
+        ${examMeta}
         <div class="result__actions">
           ${mistakes.length ? `<button class="btn btn--primary" data-action="retry-mistakes">Повторить ошибки (${mistakes.length})</button>` : ""}
-          <button class="btn" data-action="retry">Пройти заново</button>
+          <button class="btn" data-action="retry">${isExam ? "Новый экзамен" : "Пройти заново"}</button>
           <button class="btn" data-action="share">🔗 Ссылка с прогрессом</button>
           <button class="btn" data-action="exit">К темам</button>
         </div>
@@ -550,16 +707,59 @@
     else renderResult();
   };
 
-  const startQuiz = (topicId, questions, title) => {
+  const formatTime = (ms) => {
+    const total = Math.max(0, Math.ceil(ms / 1000));
+    const minutes = String(Math.floor(total / 60)).padStart(2, "0");
+    const seconds = String(total % 60).padStart(2, "0");
+    return `${minutes}:${seconds}`;
+  };
+
+  let timerId = null;
+
+  const stopTimer = () => {
+    if (timerId) {
+      window.clearInterval(timerId);
+      timerId = null;
+    }
+  };
+
+  const startTimer = () => {
+    stopTimer();
+    timerId = window.setInterval(() => {
+      if (state.screen !== "quiz" || state.mode !== "exam") {
+        stopTimer();
+        return;
+      }
+      const left = Math.max(0, state.examDeadline - Date.now());
+      const label = document.querySelector("[data-timer]");
+      if (label) label.textContent = formatTime(left);
+      if (left <= 0) finishQuiz(true);
+    }, 1000);
+  };
+
+  const startQuiz = (topicId, questions, title, mode = "practice") => {
     const topic = TOPICS.find((item) => item.id === topicId);
+    stopTimer();
+
     state.screen = "quiz";
+    state.mode = mode;
     state.topicId = topicId;
-    state.title = title || (topic ? topic.title : "Все темы подряд");
-    state.queue = questions || buildQueue(topicId);
+    state.title = title || (topic ? topic.title : topicId === "exam" ? "Экзамен" : "Все темы подряд");
+    state.queue = questions || buildQueue(topicId, mode === "exam" ? EXAM_SIZE : undefined);
     state.index = 0;
     state.answers = new Array(state.queue.length).fill(null);
     state.selected = null;
     state.checked = false;
+    state.examElapsed = null;
+
+    if (mode === "exam") {
+      state.examStartedAt = Date.now();
+      state.examDeadline = state.examStartedAt + EXAM_MINUTES * 60 * 1000;
+      startTimer();
+    } else {
+      state.examStartedAt = null;
+      state.examDeadline = null;
+    }
 
     /* своя запись в истории: системная кнопка «назад» вернёт к темам */
     if (!history.state || history.state.screen !== "quiz") {
@@ -569,25 +769,77 @@
     render();
   };
 
+  const startExam = () => {
+    clearDraft();
+    startQuiz("exam", buildQueue("all", EXAM_SIZE), "Экзамен", "exam");
+  };
+
+  const resumeDraft = (draft) => {
+    stopTimer();
+    state.screen = "quiz";
+    state.mode = "practice";
+    state.topicId = draft.topicId;
+    state.title = draft.title;
+    state.queue = draft.queue;
+    state.index = draft.index;
+    state.answers = draft.answers;
+    state.checked = false;
+    state.selected = null;
+
+    const answered = draft.answers[draft.index];
+    if (answered) {
+      state.checked = true;
+      state.selected = answered.selected;
+    } else if (Number.isInteger(draft.selected)) {
+      state.selected = draft.selected;
+    }
+
+    if (!history.state || history.state.screen !== "quiz") {
+      history.pushState({ screen: "quiz" }, "");
+    }
+
+    render();
+  };
+
   const exitToHome = () => {
+    saveDraft();
+    stopTimer();
+    state.mode = "practice";
+
     if (history.state && history.state.screen === "quiz") {
       history.back();
       return;
     }
+
     state.screen = "home";
     state.topicId = null;
     state.queue = [];
     render();
   };
 
+  const requestExit = () => {
+    if (state.mode === "exam" && state.screen === "quiz") {
+      showModal({
+        title: "Прервать экзамен?",
+        body: `<p class="modal__p">Результат не сохранится, таймер сбросится.</p>`,
+        actions: [
+          { label: "Продолжить", variant: "primary" },
+          { label: "Выйти", onClick: () => exitToHome() },
+        ],
+      });
+      return;
+    }
+    exitToHome();
+  };
+
   const selectOption = (index) => {
-    if (state.checked) return;
+    if (state.mode !== "exam" && state.checked) return;
     state.selected = index;
     renderQuiz();
   };
 
   const checkAnswer = () => {
-    if (state.checked || state.selected === null) return;
+    if (state.mode === "exam" || state.checked || state.selected === null) return;
     const question = state.queue[state.index];
     const correct = question.options.findIndex((option) => option.ok);
     const ok = state.selected === correct;
@@ -599,30 +851,73 @@
     progress.attempts += 1;
     if (ok) progress.correct += 1;
     saveProgress(progress);
+    saveDraft();
 
     renderQuiz();
   };
 
   const nextQuestion = () => {
+    if (state.mode === "exam") {
+      if (state.selected === null) return;
+      state.answers[state.index] = { selected: state.selected };
+
+      if (state.index + 1 < state.queue.length) {
+        state.index += 1;
+        state.selected = null;
+        renderQuiz();
+        return;
+      }
+      finishQuiz();
+      return;
+    }
+
     if (state.index + 1 < state.queue.length) {
       state.index += 1;
       state.selected = null;
       state.checked = false;
+      saveDraft();
       renderQuiz();
       return;
     }
 
+    finishQuiz();
+  };
+
+  const finishQuiz = (auto = false) => {
+    stopTimer();
+
+    const total = state.queue.length;
+    state.answers = state.answers.map((answer, index) => {
+      const correct = state.queue[index].options.findIndex((option) => option.ok);
+      if (!answer) return { ok: false, selected: null, correct };
+      const picked = answer.selected;
+      return { ok: picked === correct, selected: picked, correct };
+    });
+
     const correct = state.answers.filter((answer) => answer.ok).length;
-    const percent = Math.round((correct / state.queue.length) * 100);
+    const percent = Math.round((correct / total) * 100);
+
+    if (state.mode === "exam") {
+      state.examElapsed = state.examStartedAt ? Date.now() - state.examStartedAt : 0;
+      const progress = loadProgress();
+      progress.attempts += total;
+      progress.correct += correct;
+      saveProgress(progress);
+    }
+
     recordAttempt(state.topicId, percent);
+    clearDraft();
     state.screen = "result";
     render();
+
+    if (auto) toast("Время вышло — экзамен завершён");
   };
 
   const retryMistakes = () => {
     const questions = state.queue.filter((question, index) => !state.answers[index].ok);
     const baseTitle = state.title.replace(" · работа над ошибками", "");
-    startQuiz(state.topicId, shuffle(questions), `${baseTitle} · работа над ошибками`);
+    const topicId = state.topicId === "exam" ? "all" : state.topicId;
+    startQuiz(topicId, shuffle(questions), `${baseTitle} · работа над ошибками`, "practice");
   };
 
   /* ---------- События ---------- */
@@ -635,6 +930,15 @@
       case "start":
         startQuiz(target.dataset.topic);
         break;
+      case "exam":
+        startExam();
+        break;
+      case "resume": {
+        const draft = loadDraft();
+        if (draft && draft.topicId === target.dataset.topic) resumeDraft(draft);
+        else startQuiz(target.dataset.topic);
+        break;
+      }
       case "select":
         selectOption(Number(target.dataset.index));
         break;
@@ -645,7 +949,8 @@
         nextQuestion();
         break;
       case "retry":
-        startQuiz(state.topicId);
+        if (state.topicId === "exam") startExam();
+        else startQuiz(state.topicId);
         break;
       case "retry-mistakes":
         retryMistakes();
@@ -654,10 +959,10 @@
         shareLink();
         break;
       case "exit":
-        exitToHome();
+        requestExit();
         break;
       case "home":
-        exitToHome();
+        requestExit();
         break;
       default:
         break;
@@ -684,22 +989,31 @@
 
     if (event.key === "Enter") {
       event.preventDefault();
-      if (state.checked) nextQuestion();
-      else checkAnswer();
+      if (state.mode === "exam") {
+        if (state.selected !== null) nextQuestion();
+      } else if (state.checked) {
+        nextQuestion();
+      } else {
+        checkAnswer();
+      }
     }
 
     if (event.key === "Escape") {
       event.preventDefault();
-      exitToHome();
+      requestExit();
     }
   });
 
   window.addEventListener("popstate", () => {
+    saveDraft();
+    stopTimer();
     closeModal();
     state.screen = "home";
+    state.mode = "practice";
     state.topicId = null;
     state.queue = [];
     state.answers = [];
+    document.body.classList.remove("is-locked");
     render();
   });
 

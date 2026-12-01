@@ -256,6 +256,14 @@ body {
   transition: width 0.4s ease;
 }
 
+.topic-card--exam .topic-card__icon {
+  background: rgba(248, 81, 73, 0.14);
+  border-color: rgba(248, 81, 73, 0.38);
+}
+
+.topic-card--resume { border-color: rgba(63, 185, 80, 0.4); }
+.topic-card--resume .topic-card__foot > span:last-child { color: var(--ok); }
+
 .topic-card--all .topic-card__icon {
   background: linear-gradient(145deg, rgba(248, 152, 32, 0.18), rgba(248, 152, 32, 0.04));
   border-color: rgba(248, 152, 32, 0.4);
@@ -302,6 +310,12 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.timer {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
 }
 
 .quiz-head__count {
@@ -488,6 +502,13 @@ body {
 .result__title { margin: 0 0 6px; font-size: 24px; letter-spacing: -0.4px; }
 .result__text { margin: 0 auto 24px; color: var(--muted); max-width: 480px; }
 
+.result__meta {
+  margin: -14px auto 20px;
+  color: var(--accent);
+  font-size: 13px;
+  letter-spacing: 0.3px;
+}
+
 .mistakes {
   text-align: left;
   margin: 0 0 22px;
@@ -507,6 +528,7 @@ body {
 .mistake__row b { color: var(--text); font-weight: 550; }
 .mistake__row--ok b { color: var(--ok); }
 .mistake__row--bad b { color: var(--bad); }
+.mistake__none { color: var(--muted); font-weight: 650; }
 
 .result__actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
 
