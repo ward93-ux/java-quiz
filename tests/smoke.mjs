@@ -204,6 +204,25 @@ try {
     evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth === false")
   );
 
+  await check("service worker зарегистрирован", () =>
+    evaluate("navigator.serviceWorker.getRegistration().then(r => !!r)")
+  );
+  await check("страница под контролем service worker", () =>
+    evaluate("navigator.serviceWorker.ready.then(() => !!navigator.serviceWorker.controller)")
+  );
+
+  await send("Network.emulateNetworkConditions", { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
+  await send("Page.reload", { ignoreCache: false });
+  await sleep(1500);
+  await check("офлайн: страница отрисована", () => evaluate("!!document.querySelector('.hero')"));
+  await check("офлайн: тема открывается", async () => {
+    await evaluate("document.querySelector('[data-topic=computer]').click()");
+    await sleep(500);
+    return evaluate("!!document.querySelector('.question__text')");
+  });
+  await send("Network.emulateNetworkConditions", { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+  await sleep(300);
+
   await sleep(300);
   await check("консоль без ошибок", () => ({ ok: consoleErrors.length === 0, value: consoleErrors.slice(0, 2).join("; ") || "чисто" }));
 

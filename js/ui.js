@@ -73,8 +73,28 @@ const copyText = async (text) => {
 
 const isModalOpen = () => modalRoot.children.length > 0;
 
+let updateBar = null;
+
+const showUpdateBar = (onUpdate) => {
+  if (updateBar) return;
+
+  updateBar = document.createElement("div");
+  updateBar.className = "update-bar";
+  updateBar.innerHTML = `
+    <span class="update-bar__text">Доступно обновление</span>
+    <button class="btn btn--primary update-bar__btn" type="button">Обновить</button>`;
+
+  updateBar.querySelector("button").addEventListener("click", () => {
+    updateBar.remove();
+    updateBar = null;
+    onUpdate();
+  });
+
+  document.body.appendChild(updateBar);
+};
+
 const clearHash = () => {
   if (location.hash) history.replaceState(null, "", location.pathname + location.search);
 };
 
-export { showModal, closeModal, toast, copyText, clearHash, isModalOpen };
+export { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar };

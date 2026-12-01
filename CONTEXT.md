@@ -24,6 +24,7 @@ HTML + CSS + vanilla JS. Конспекты лекций курса лежат �
 ```
 java-quiz/
 ├── index.html              каркас, meta, manifest, иконки
+├── sw.js                   service worker (офлайн)
 ├── manifest.webmanifest    PWA: standalone, иконки
 ├── css/styles.css          тёмная тема, адаптив, модалки, тосты
 ├── js/data.js              LESSONS + TOPICS + вопросы
@@ -70,7 +71,7 @@ java-quiz/
   hash стирается после импорта, обрабатывается `hashchange`;
 - клавиатура `1–4`, `Enter`, `Esc`; системный back → главная (pushState);
 - липкая шапка теста, адаптив 320–1100 px, standalone-мета для iOS, PWA-иконки;
-- **service worker отсутствует — офлайн-режима нет.**
+- **офлайн работает**: `sw.js` кэширует оболочку, при релизе менять `CACHE`.
 
 ## Учтённые нюансы
 
@@ -84,7 +85,7 @@ java-quiz/
 ## Тесты
 
 - `npm test` → `tests/data.test.mjs`: 12 проверок целостности банка.
-- `npm run smoke` → `tests/smoke.mjs`: 10 сценариев в headless Chrome (сам поднимает сервер и профиль).
+- `npm run smoke` → `tests/smoke.mjs`: 14 сценариев в headless Chrome, включая офлайн.
 - CI: `.github/workflows/tests.yml` гоняет data-тесты на push/PR.
 
 ## Проверки

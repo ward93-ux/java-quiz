@@ -14,7 +14,7 @@ import {
   clearAll,
 } from "./storage.js";
 import { encodeProgress, decodeProgress, mergeProgress } from "./share.js";
-import { showModal, closeModal, toast, copyText, clearHash, isModalOpen } from "./ui.js";
+import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js";
 
 (() => {
   "use strict";
@@ -850,6 +850,36 @@ import { showModal, closeModal, toast, copyText, clearHash, isModalOpen } from "
     event.preventDefault();
     exitToHome();
   });
+
+  const setupServiceWorker = () => {
+    if (!("serviceWorker" in navigator)) return;
+
+    navigator.serviceWorker
+      .register("./sw.js")
+      .then((registration) => {
+        registration.addEventListener("updatefound", () => {
+          const worker = registration.installing;
+          if (!worker) return;
+          worker.addEventListener("statechange", () => {
+            if (worker.state === "installed" && navigator.serviceWorker.controller) {
+              showUpdateBar(() => worker.postMessage({ type: "SKIP_WAITING" }));
+            }
+          });
+        });
+      })
+      .catch(() => {
+        /* без SW сайт работает как обычно */
+      });
+
+    let reloading = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (reloading) return;
+      reloading = true;
+      location.reload();
+    });
+  };
+
+  setupServiceWorker();
 
   state.lecture = loadLectureFilter();
   render();
