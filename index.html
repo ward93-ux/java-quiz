@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Java Quiz — тренажёр по уроку 1</title>
+  <meta name="description" content="Тренажёр по основам Java: 6 тем, 50 вопросов с пояснениями. Урок 1 — введение в Java." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>☕</text></svg>" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <a class="brand" href="#" data-action="home">
+        <span class="brand__logo">☕</span>
+        <span class="brand__text">
+          <strong>Java Quiz</strong>
+          <small>Урок 1 · Введение в Java</small>
+        </span>
+      </a>
+      <div class="topbar__right">
+        <span class="pill" id="total-pill">50 вопросов</span>
+        <button class="icon-btn" id="reset-btn" title="Сбросить прогресс" aria-label="Сбросить прогресс">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7" />
+            <path d="M3 4v5h5" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main id="app" class="screen" aria-live="polite"></main>
+
+    <footer class="footer">
+      <span>Учебный тренажёр · вопросы с пояснениями</span>
+      <span class="footer__hint">Клавиши 1–4 — выбор, Enter — ответ/дальше</span>
+    </footer>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
