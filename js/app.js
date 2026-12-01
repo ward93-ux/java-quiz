@@ -560,10 +560,20 @@
     state.answers = new Array(state.queue.length).fill(null);
     state.selected = null;
     state.checked = false;
+
+    /* своя запись в истории: системная кнопка «назад» вернёт к темам */
+    if (!history.state || history.state.screen !== "quiz") {
+      history.pushState({ screen: "quiz" }, "");
+    }
+
     render();
   };
 
   const exitToHome = () => {
+    if (history.state && history.state.screen === "quiz") {
+      history.back();
+      return;
+    }
     state.screen = "home";
     state.topicId = null;
     state.queue = [];
@@ -682,6 +692,15 @@
       event.preventDefault();
       exitToHome();
     }
+  });
+
+  window.addEventListener("popstate", () => {
+    closeModal();
+    state.screen = "home";
+    state.topicId = null;
+    state.queue = [];
+    state.answers = [];
+    render();
   });
 
   resetBtn.addEventListener("click", () => {

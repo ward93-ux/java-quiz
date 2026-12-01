@@ -264,20 +264,31 @@ body {
 /* ---------- Экран вопроса ---------- */
 
 .quiz-head {
+  position: sticky;
+  top: 0;
+  z-index: 6;
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-bottom: 14px;
+  padding: 10px 0;
+  margin: -10px 0 12px;
+  background: rgba(11, 15, 20, 0.94);
+  box-shadow: 0 12px 20px -16px rgba(0, 0, 0, 0.9);
 }
 
 .back-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   border: 1px solid var(--border);
-  background: rgba(255, 255, 255, 0.02);
-  color: var(--muted);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
   border-radius: 10px;
-  padding: 7px 12px;
+  min-height: 40px;
+  padding: 8px 14px;
   font: inherit;
-  font-size: 13.5px;
+  font-size: 14px;
   cursor: pointer;
   transition: 0.15s ease;
 }
