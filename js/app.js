@@ -1,20 +1,31 @@
+import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js";
+import { escapeHtml, shuffle, plural, formatTime } from "./util.js";
+import {
+  loadProgress,
+  saveProgress,
+  recordAttempt,
+  loadLectureFilter,
+  saveLectureFilter,
+  recordSrs,
+  dueEntries,
+  loadDraft,
+  saveDraft,
+  clearDraft,
+  clearAll,
+} from "./storage.js";
+import { encodeProgress, decodeProgress, mergeProgress } from "./share.js";
+import { showModal, closeModal, toast, copyText, clearHash, isModalOpen } from "./ui.js";
+
 (() => {
   "use strict";
 
-  const STORAGE_KEY = "java-quiz.v1";
   const LETTERS = ["A", "B", "C", "D", "E"];
+  const EXAM_SIZE = 20;
+  const EXAM_MINUTES = 20;
+  const REVIEW_LIMIT = 20;
   const app = document.getElementById("app");
   const totalPill = document.getElementById("total-pill");
   const resetBtn = document.getElementById("reset-btn");
-
-  const DRAFT_KEY = "java-quiz.draft.v1";
-  const LECTURE_KEY = "java-quiz.lecture.v1";
-  const SRS_KEY = "java-quiz.srs.v1";
-  const SRS_INTERVALS = [1, 3, 7, 21, 60];
-  const SRS_WRONG_DELAY = 10 * 60 * 1000;
-  const REVIEW_LIMIT = 20;
-  const EXAM_SIZE = 20;
-  const EXAM_MINUTES = 20;
 
   const state = {
     screen: "home",
@@ -32,286 +43,45 @@
     lecture: "all",
   };
 
-  /* ---------- Утилиты ---------- */
+  /* ---------- Сборка очереди ---------- */
 
-  const escapeHtml = (value) =>
-    String(value).replace(/[&<>"']/g, (char) => {
-      const map = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
-      return map[char];
-    });
+  const makeRuntimeQuestion = (topicId, index) => {
+    const topic = TOPICS.find((item) => item.id === topicId);
+    const question = topic && topic.questions[index];
+    if (!topic || !question) return null;
 
-  const shuffle = (items) => {
-    const copy = items.slice();
-    for (let i = copy.length - 1; i > 0; i -= 1) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [copy[i], copy[j]] = [copy[j], copy[i]];
-    }
-    return copy;
+    return {
+      q: question.q,
+      explain: question.explain,
+      src: { topicId: topic.id, index },
+      options: shuffle(
+        question.options.map((text, i) => ({ text, ok: i === question.correct, srcIndex: i }))
+      ),
+    };
   };
 
-  const plural = (n, one, few, many) => {
-    const mod10 = n % 10;
-    const mod100 = n % 100;
-    if (mod10 === 1 && mod100 !== 11) return one;
-    if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few;
-    return many;
-  };
-
-  /* ---------- Прогресс ---------- */
-
-  const emptyProgress = () => ({ topics: {}, attempts: 0, correct: 0 });
-
-  const loadProgress = () => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return emptyProgress();
-      const parsed = JSON.parse(raw);
-      return {
-        topics: parsed.topics && typeof parsed.topics === "object" ? parsed.topics : {},
-        attempts: Number(parsed.attempts) || 0,
-        correct: Number(parsed.correct) || 0,
-      };
-    } catch (error) {
-      return emptyProgress();
-    }
-  };
-
-  const saveProgress = (progress) => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
-    } catch (error) {
-      /* приватный режим — просто не сохраняем */
-    }
-  };
-
-  const loadLectureFilter = () => {
-    try {
-      const raw = localStorage.getItem(LECTURE_KEY);
-      if (!raw || raw === "all") return "all";
-      const id = Number(raw);
-      return LESSONS.some((lesson) => lesson.id === id) ? id : "all";
-    } catch (error) {
-      return "all";
-    }
-  };
-
-  const saveLectureFilter = (value) => {
-    try {
-      localStorage.setItem(LECTURE_KEY, String(value));
-    } catch (error) {
-      /* ignore */
-    }
-  };
-
-  const srsId = (src) => `${src.topicId}:${src.index}`;
-
-  const loadSrs = () => {
-    try {
-      const raw = localStorage.getItem(SRS_KEY);
-      const data = raw ? JSON.parse(raw) : {};
-      return data && typeof data === "object" ? data : {};
-    } catch (error) {
-      return {};
-    }
-  };
-
-  const saveSrs = (data) => {
-    try {
-      localStorage.setItem(SRS_KEY, JSON.stringify(data));
-    } catch (error) {
-      /* ignore */
-    }
-  };
-
-  const recordSrs = (src, ok) => {
-    if (!src) return;
-    const data = loadSrs();
-    const id = srsId(src);
-    const previous = data[id];
-    const now = Date.now();
-
-    if (ok) {
-      const streak = (previous ? previous.streak : 0) + 1;
-      const days = SRS_INTERVALS[Math.min(streak - 1, SRS_INTERVALS.length - 1)];
-      data[id] = {
-        streak,
-        due: now + days * 24 * 60 * 60 * 1000,
-        seen: (previous ? previous.seen : 0) + 1,
-      };
-    } else {
-      data[id] = {
-        streak: 0,
-        due: now + SRS_WRONG_DELAY,
-        seen: (previous ? previous.seen : 0) + 1,
-      };
-    }
-
-    saveSrs(data);
-  };
-
-  const dueEntries = (now = Date.now()) => {
-    const data = loadSrs();
-    const entries = [];
+  const buildQueue = (topicId, limit) => {
+    const pool = [];
     TOPICS.forEach((topic) => {
       topic.questions.forEach((question, index) => {
-        const record = data[`${topic.id}:${index}`];
-        if (record && typeof record.due === "number" && record.due <= now) {
-          entries.push({ topicId: topic.id, index });
-        }
+        pool.push({ topicId: topic.id, index });
       });
     });
-    return entries;
+
+    const source =
+      topicId === "all" || topicId === "exam"
+        ? pool
+        : pool.filter((entry) => entry.topicId === topicId);
+
+    const picked = shuffle(source).slice(0, limit || source.length);
+    return picked.map((entry) => makeRuntimeQuestion(entry.topicId, entry.index)).filter(Boolean);
   };
 
-  const recordAttempt = (topicId, percent) => {
-    const progress = loadProgress();
-    const current = progress.topics[topicId];
-    progress.topics[topicId] = {
-      best: current ? Math.max(current.best, percent) : percent,
-      attempts: (current ? current.attempts : 0) + 1,
-    };
-    saveProgress(progress);
-  };
-
-
-  /* ---------- Модальные окна и тосты ---------- */
-
-  const modalRoot = document.getElementById("modal-root");
-  const toastRoot = document.getElementById("toast-root");
-
-  const closeModal = () => {
-    modalRoot.innerHTML = "";
-    document.body.classList.remove("is-locked");
-  };
-
-  const showModal = ({ title, body, actions = [], input }) => {
-    modalRoot.innerHTML = `
-      <div class="modal">
-        <div class="modal__backdrop" data-modal-close></div>
-        <div class="modal__card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-          <h2 class="modal__title" id="modal-title">${escapeHtml(title)}</h2>
-          <div class="modal__text">${body}</div>
-          ${input ? `<input class="modal__input" readonly value="${escapeHtml(input)}" onclick="this.select()" />` : ""}
-          <div class="modal__actions"></div>
-        </div>
-      </div>`;
-    document.body.classList.add("is-locked");
-
-    const box = modalRoot.querySelector(".modal__actions");
-    actions.forEach(({ label, variant, onClick }) => {
-      const button = document.createElement("button");
-      button.className = `btn${variant === "primary" ? " btn--primary" : ""}`;
-      button.textContent = label;
-      button.addEventListener("click", () => {
-        closeModal();
-        if (onClick) onClick();
-      });
-      box.appendChild(button);
-    });
-
-    modalRoot.querySelector("[data-modal-close]").addEventListener("click", closeModal);
-  };
-
-  let toastTimer = null;
-  const toast = (message) => {
-    toastRoot.innerHTML = `<div class="toast">${escapeHtml(message)}</div>`;
-    window.clearTimeout(toastTimer);
-    toastTimer = window.setTimeout(() => { toastRoot.innerHTML = ""; }, 2800);
-  };
-
-  /* ---------- Перенос прогресса ссылкой ---------- */
-
-  const encodeProgress = (progress) => {
-    const payload = JSON.stringify({
-      v: 1,
-      topics: progress.topics,
-      attempts: progress.attempts,
-      correct: progress.correct,
-    });
-    const bytes = new TextEncoder().encode(payload);
-    let binary = "";
-    bytes.forEach((byte) => { binary += String.fromCharCode(byte); });
-    return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-  };
-
-  const decodeProgress = (code) => {
-    try {
-      const normalized = code.replace(/-/g, "+").replace(/_/g, "/");
-      const padded = normalized + "=".repeat((4 - (normalized.length % 4)) % 4);
-      const binary = atob(padded);
-      const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
-      const data = JSON.parse(new TextDecoder().decode(bytes));
-      if (!data || typeof data !== "object" || data.v !== 1) return null;
-
-      const topics = {};
-      for (const [id, record] of Object.entries(data.topics || {})) {
-        if (!TOPICS.some((topic) => topic.id === id)) continue;
-        const best = Number(record && record.best);
-        if (!Number.isFinite(best)) continue;
-        topics[id] = {
-          best: Math.max(0, Math.min(100, Math.round(best))),
-          attempts: Math.max(0, Math.round(Number(record && record.attempts) || 0)),
-        };
-      }
-
-      return {
-        topics,
-        attempts: Math.max(0, Math.round(Number(data.attempts) || 0)),
-        correct: Math.max(0, Math.round(Number(data.correct) || 0)),
-      };
-    } catch (error) {
-      return null;
-    }
-  };
-
-  /* Объединяем снимки: лучший результат и максимум попыток,
-     чтобы повторный импорт одной и той же ссылки не раздувал статистику. */
-  const mergeProgress = (local, incoming) => {
-    const topics = { ...local.topics };
-    for (const [id, record] of Object.entries(incoming.topics)) {
-      const current = topics[id];
-      topics[id] = current
-        ? {
-            best: Math.max(current.best, record.best),
-            attempts: Math.max(current.attempts, record.attempts),
-          }
-        : { ...record };
-    }
-    return {
-      topics,
-      attempts: Math.max(local.attempts, incoming.attempts),
-      correct: Math.max(local.correct, incoming.correct),
-    };
-  };
-
-  const copyText = async (text) => {
-    try {
-      if (navigator.clipboard && window.isSecureContext) {
-        await navigator.clipboard.writeText(text);
-        return true;
-      }
-    } catch (error) {
-      /* пробуем запасной способ */
-    }
-    try {
-      const area = document.createElement("textarea");
-      area.value = text;
-      area.setAttribute("readonly", "");
-      area.style.position = "fixed";
-      area.style.opacity = "0";
-      document.body.appendChild(area);
-      area.select();
-      const ok = document.execCommand("copy");
-      area.remove();
-      return ok;
-    } catch (error) {
-      return false;
-    }
-  };
-
-  const clearHash = () => {
-    if (location.hash) history.replaceState(null, "", location.pathname + location.search);
-  };
+  const buildReviewQueue = () =>
+    shuffle(dueEntries())
+      .slice(0, REVIEW_LIMIT)
+      .map((entry) => makeRuntimeQuestion(entry.topicId, entry.index))
+      .filter(Boolean);
 
   const describePayload = (payload) =>
     Object.entries(payload.topics)
@@ -391,141 +161,6 @@
         },
       ],
     });
-  };
-
-  /* ---------- Сборка очереди ---------- */
-
-  const makeRuntimeQuestion = (topicId, index) => {
-    const topic = TOPICS.find((item) => item.id === topicId);
-    const question = topic && topic.questions[index];
-    if (!topic || !question) return null;
-
-    return {
-      q: question.q,
-      explain: question.explain,
-      src: { topicId: topic.id, index },
-      options: shuffle(
-        question.options.map((text, i) => ({ text, ok: i === question.correct, srcIndex: i }))
-      ),
-    };
-  };
-
-  const buildQueue = (topicId, limit) => {
-    const pool = [];
-    TOPICS.forEach((topic) => {
-      topic.questions.forEach((question, index) => {
-        pool.push({ topicId: topic.id, index });
-      });
-    });
-
-    const source =
-      topicId === "all" || topicId === "exam"
-        ? pool
-        : pool.filter((entry) => entry.topicId === topicId);
-
-    const picked = shuffle(source).slice(0, limit || source.length);
-    return picked.map((entry) => makeRuntimeQuestion(entry.topicId, entry.index)).filter(Boolean);
-  };
-
-  const buildReviewQueue = () =>
-    shuffle(dueEntries())
-      .slice(0, REVIEW_LIMIT)
-      .map((entry) => makeRuntimeQuestion(entry.topicId, entry.index))
-      .filter(Boolean);
-
-  /* ---------- Черновик незаконченной темы ---------- */
-
-  const restoreQueue = (saved) => {
-    const queue = [];
-    for (const raw of saved) {
-      const topic = TOPICS.find((item) => item.id === raw.t);
-      if (!topic) return null;
-      const question = topic.questions[raw.i];
-      if (!question) return null;
-
-      const order = Array.isArray(raw.o) && raw.o.length === question.options.length
-        ? raw.o
-        : question.options.map((_, i) => i);
-      if (order.some((srcIndex) => !Number.isInteger(srcIndex) || question.options[srcIndex] === undefined)) {
-        return null;
-      }
-
-      queue.push({
-        q: question.q,
-        explain: question.explain,
-        src: { topicId: raw.t, index: raw.i },
-        options: order.map((srcIndex) => ({
-          text: question.options[srcIndex],
-          ok: srcIndex === question.correct,
-          srcIndex,
-        })),
-      });
-    }
-    return queue.length ? queue : null;
-  };
-
-  const loadDraft = () => {
-    try {
-      const raw = localStorage.getItem(DRAFT_KEY);
-      if (!raw) return null;
-      const data = JSON.parse(raw);
-      if (!data || data.v !== 1 || !Array.isArray(data.queue) || !data.queue.length) return null;
-
-      const queue = restoreQueue(data.queue);
-      if (!queue) {
-        localStorage.removeItem(DRAFT_KEY);
-        return null;
-      }
-
-      const index = Math.max(0, Math.min(queue.length - 1, Number(data.index) || 0));
-      const answers = Array.isArray(data.answers) ? data.answers.slice(0, queue.length) : [];
-      while (answers.length < queue.length) answers.push(null);
-
-      return {
-        topicId: String(data.topicId || "all"),
-        title: data.title || "Тренажёр",
-        queue,
-        index,
-        answers,
-        selected: Number.isInteger(data.selected) ? data.selected : null,
-      };
-    } catch (error) {
-      return null;
-    }
-  };
-
-  const saveDraft = () => {
-    if (state.screen !== "quiz" || state.mode !== "practice") return;
-    const hasWork = state.index > 0 || state.answers.some(Boolean);
-    if (!hasWork) return;
-    try {
-      localStorage.setItem(
-        DRAFT_KEY,
-        JSON.stringify({
-          v: 1,
-          topicId: state.topicId,
-          title: state.title,
-          index: state.index,
-          queue: state.queue.map((question) => ({
-            t: question.src.topicId,
-            i: question.src.index,
-            o: question.options.map((option) => option.srcIndex),
-          })),
-          answers: state.answers,
-          selected: state.selected,
-        })
-      );
-    } catch (error) {
-      /* приватный режим — черновик не сохранится */
-    }
-  };
-
-  const clearDraft = () => {
-    try {
-      localStorage.removeItem(DRAFT_KEY);
-    } catch (error) {
-      /* ignore */
-    }
   };
 
   /* ---------- Главный экран ---------- */
@@ -871,13 +506,6 @@
     else renderResult();
   };
 
-  const formatTime = (ms) => {
-    const total = Math.max(0, Math.ceil(ms / 1000));
-    const minutes = String(Math.floor(total / 60)).padStart(2, "0");
-    const seconds = String(total % 60).padStart(2, "0");
-    return `${minutes}:${seconds}`;
-  };
-
   let timerId = null;
 
   const stopTimer = () => {
@@ -976,7 +604,7 @@
   };
 
   const exitToHome = () => {
-    saveDraft();
+    saveDraft(state);
     stopTimer();
     state.mode = "practice";
 
@@ -1026,7 +654,7 @@
     if (ok) progress.correct += 1;
     saveProgress(progress);
     recordSrs(question.src, ok);
-    saveDraft();
+    saveDraft(state);
 
     renderQuiz();
   };
@@ -1050,7 +678,7 @@
       state.index += 1;
       state.selected = null;
       state.checked = false;
-      saveDraft();
+      saveDraft(state);
       renderQuiz();
       return;
     }
@@ -1159,7 +787,7 @@
   });
 
   document.addEventListener("keydown", (event) => {
-    if (modalRoot.children.length) {
+    if (isModalOpen()) {
       if (event.key === "Escape") {
         event.preventDefault();
         closeModal();
@@ -1194,7 +822,7 @@
   });
 
   window.addEventListener("popstate", () => {
-    saveDraft();
+    saveDraft(state);
     stopTimer();
     closeModal();
     state.screen = "home";
@@ -1210,9 +838,7 @@
     const confirmed = window.confirm("Сбросить весь прогресс и статистику? Это действие необратимо.");
     if (!confirmed) return;
     try {
-      localStorage.removeItem(STORAGE_KEY);
-      localStorage.removeItem(SRS_KEY);
-      localStorage.removeItem(DRAFT_KEY);
+      clearAll();
     } catch (error) {
       /* ignore */
     }

@@ -772,3 +772,5 @@ const TOPICS = [
 const ALL_QUESTIONS = TOPICS.flatMap((topic) =>
   topic.questions.map((question) => ({ ...question, topicId: topic.id, topicTitle: topic.title }))
 );
+
+export { LESSONS, TOPICS, ALL_QUESTIONS };

@@ -1,0 +1,233 @@
+/* Хранилище: прогресс, расписание SRS, черновики, фильтр лекций. */
+import { TOPICS, LESSONS } from "./data.js";
+
+const STORAGE_KEY = "java-quiz.v1";
+const LECTURE_KEY = "java-quiz.lecture.v1";
+const SRS_KEY = "java-quiz.srs.v1";
+const DRAFT_KEY = "java-quiz.draft.v1";
+const SRS_INTERVALS = [1, 3, 7, 21, 60];
+const SRS_WRONG_DELAY = 10 * 60 * 1000;
+
+/* ---------- Прогресс ---------- */
+
+const emptyProgress = () => ({ topics: {}, attempts: 0, correct: 0 });
+
+const loadProgress = () => {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return emptyProgress();
+    const parsed = JSON.parse(raw);
+    return {
+      topics: parsed.topics && typeof parsed.topics === "object" ? parsed.topics : {},
+      attempts: Number(parsed.attempts) || 0,
+      correct: Number(parsed.correct) || 0,
+    };
+  } catch (error) {
+    return emptyProgress();
+  }
+};
+
+const saveProgress = (progress) => {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+  } catch (error) {
+    /* приватный режим — просто не сохраняем */
+  }
+};
+
+const loadLectureFilter = () => {
+  try {
+    const raw = localStorage.getItem(LECTURE_KEY);
+    if (!raw || raw === "all") return "all";
+    const id = Number(raw);
+    return LESSONS.some((lesson) => lesson.id === id) ? id : "all";
+  } catch (error) {
+    return "all";
+  }
+};
+
+const saveLectureFilter = (value) => {
+  try {
+    localStorage.setItem(LECTURE_KEY, String(value));
+  } catch (error) {
+    /* ignore */
+  }
+};
+
+const srsId = (src) => `${src.topicId}:${src.index}`;
+
+const loadSrs = () => {
+  try {
+    const raw = localStorage.getItem(SRS_KEY);
+    const data = raw ? JSON.parse(raw) : {};
+    return data && typeof data === "object" ? data : {};
+  } catch (error) {
+    return {};
+  }
+};
+
+const saveSrs = (data) => {
+  try {
+    localStorage.setItem(SRS_KEY, JSON.stringify(data));
+  } catch (error) {
+    /* ignore */
+  }
+};
+
+const recordSrs = (src, ok) => {
+  if (!src) return;
+  const data = loadSrs();
+  const id = srsId(src);
+  const previous = data[id];
+  const now = Date.now();
+
+  if (ok) {
+    const streak = (previous ? previous.streak : 0) + 1;
+    const days = SRS_INTERVALS[Math.min(streak - 1, SRS_INTERVALS.length - 1)];
+    data[id] = {
+      streak,
+      due: now + days * 24 * 60 * 60 * 1000,
+      seen: (previous ? previous.seen : 0) + 1,
+    };
+  } else {
+    data[id] = {
+      streak: 0,
+      due: now + SRS_WRONG_DELAY,
+      seen: (previous ? previous.seen : 0) + 1,
+    };
+  }
+
+  saveSrs(data);
+};
+
+const dueEntries = (now = Date.now()) => {
+  const data = loadSrs();
+  const entries = [];
+  TOPICS.forEach((topic) => {
+    topic.questions.forEach((question, index) => {
+      const record = data[`${topic.id}:${index}`];
+      if (record && typeof record.due === "number" && record.due <= now) {
+        entries.push({ topicId: topic.id, index });
+      }
+    });
+  });
+  return entries;
+};
+
+const recordAttempt = (topicId, percent) => {
+  const progress = loadProgress();
+  const current = progress.topics[topicId];
+  progress.topics[topicId] = {
+    best: current ? Math.max(current.best, percent) : percent,
+    attempts: (current ? current.attempts : 0) + 1,
+  };
+  saveProgress(progress);
+};
+
+
+/* ---------- Черновик незаконченной темы ---------- */
+
+const restoreQueue = (saved) => {
+  const queue = [];
+  for (const raw of saved) {
+    const topic = TOPICS.find((item) => item.id === raw.t);
+    if (!topic) return null;
+    const question = topic.questions[raw.i];
+    if (!question) return null;
+
+    const order = Array.isArray(raw.o) && raw.o.length === question.options.length
+      ? raw.o
+      : question.options.map((_, i) => i);
+    if (order.some((srcIndex) => !Number.isInteger(srcIndex) || question.options[srcIndex] === undefined)) {
+      return null;
+    }
+
+    queue.push({
+      q: question.q,
+      explain: question.explain,
+      src: { topicId: raw.t, index: raw.i },
+      options: order.map((srcIndex) => ({
+        text: question.options[srcIndex],
+        ok: srcIndex === question.correct,
+        srcIndex,
+      })),
+    });
+  }
+  return queue.length ? queue : null;
+};
+
+const loadDraft = () => {
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY);
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    if (!data || data.v !== 1 || !Array.isArray(data.queue) || !data.queue.length) return null;
+
+    const queue = restoreQueue(data.queue);
+    if (!queue) {
+      localStorage.removeItem(DRAFT_KEY);
+      return null;
+    }
+
+    const index = Math.max(0, Math.min(queue.length - 1, Number(data.index) || 0));
+    const answers = Array.isArray(data.answers) ? data.answers.slice(0, queue.length) : [];
+    while (answers.length < queue.length) answers.push(null);
+
+    return {
+      topicId: String(data.topicId || "all"),
+      title: data.title || "Тренажёр",
+      queue,
+      index,
+      answers,
+      selected: Number.isInteger(data.selected) ? data.selected : null,
+    };
+  } catch (error) {
+    return null;
+  }
+};
+
+const saveDraft = (state) => {
+  if (state.screen !== "quiz" || state.mode !== "practice") return;
+  const hasWork = state.index > 0 || state.answers.some(Boolean);
+  if (!hasWork) return;
+  try {
+    localStorage.setItem(
+      DRAFT_KEY,
+      JSON.stringify({
+        v: 1,
+        topicId: state.topicId,
+        title: state.title,
+        index: state.index,
+        queue: state.queue.map((question) => ({
+          t: question.src.topicId,
+          i: question.src.index,
+          o: question.options.map((option) => option.srcIndex),
+        })),
+        answers: state.answers,
+        selected: state.selected,
+      })
+    );
+  } catch (error) {
+    /* приватный режим — черновик не сохранится */
+  }
+};
+
+const clearDraft = () => {
+  try {
+    localStorage.removeItem(DRAFT_KEY);
+  } catch (error) {
+    /* ignore */
+  }
+};
+
+const clearAll = () => {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(SRS_KEY);
+    localStorage.removeItem(DRAFT_KEY);
+  } catch (error) {
+    /* ignore */
+  }
+};
+
+export { loadProgress, saveProgress, recordAttempt, loadLectureFilter, saveLectureFilter, recordSrs, dueEntries, loadDraft, saveDraft, clearDraft, clearAll };
