@@ -459,7 +459,7 @@
     const draft = loadDraft();
     const resumeFor = (topicId) => (draft && draft.topicId === topicId ? draft : null);
 
-    const cards = TOPICS.map((topic) => {
+    const topicCard = (topic) => {
       const { best } = topicStats(progress, topic.id);
       const percent = best === null ? 0 : best;
       const resume = resumeFor(topic.id);
@@ -481,6 +481,15 @@
           </span>
           <span class="topic-card__bar"><span style="--w:${percent}%"></span></span>
         </button>`;
+    };
+
+    const sections = LESSONS.map((lesson) => {
+      const list = TOPICS.filter((topic) => topic.lesson === lesson.id);
+      if (!list.length) return "";
+      const passed = list.filter((topic) => progress.topics[topic.id]).length;
+      return `
+        <h2 class="section-title"><span>Лекция ${lesson.id} · ${escapeHtml(lesson.title)}</span><span>${passed} / ${list.length}</span></h2>
+        <div class="topics">${list.map(topicCard).join("")}</div>`;
     }).join("");
 
     const allResume = resumeFor("all");
@@ -514,11 +523,11 @@
 
     app.innerHTML = `
       <section class="hero">
-        <span class="hero__eyebrow">Урок 1 · Введение в Java</span>
+        <span class="hero__eyebrow">Лекции 0–1 · Основы Java</span>
         <h1 class="hero__title">Тренажёр по <em>Java</em></h1>
         <p class="hero__subtitle">
-          Шесть тем из лекции и глоссария. Отвечай, читай пояснение к каждому вопросу
-          и возвращайся к тому, что забылось.
+          Как устроен компьютер и как устроен Java. Отвечай, читай пояснение к каждому
+          вопросу и возвращайся к тому, что забылось.
         </p>
         <div class="stats">
           <div class="stat">
@@ -534,18 +543,20 @@
             <div class="stat__label">точность ответов</div>
           </div>
         </div>
-        <div class="share-row">
-          ${
-            progress.attempts > 0 || Object.keys(progress.topics).length > 0
-              ? `<button class="btn btn--share" data-action="share">🔗 Поделиться прогрессом</button>
-                 <span class="share-hint">Ссылка откроет этот прогресс на другом устройстве</span>`
-              : `<span class="share-hint">Пройди первую тему — и прогрессом можно будет поделиться ссылкой</span>`
-          }
-        </div>
+        ${
+          progress.attempts > 0 || Object.keys(progress.topics).length > 0
+            ? `<div class="share-row">
+                 <button class="btn btn--share" data-action="share">🔗 Поделиться прогрессом</button>
+                 <span class="share-hint">Ссылка откроет этот прогресс на другом устройстве</span>
+               </div>`
+            : ""
+        }
       </section>
 
-      <h2 class="section-title"><span>Выбери тему</span><span>${doneTopics ? "прогресс сохраняется" : ""}</span></h2>
-      <div class="topics">${cards}${allCard}${examCard}</div>
+      ${sections}
+
+      <h2 class="section-title"><span>Проверка</span><span></span></h2>
+      <div class="topics">${allCard}${examCard}</div>
     `;
   };
 

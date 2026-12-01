@@ -1,7 +1,7 @@
 {
-  "name": "Java Quiz — тренажёр по уроку 1",
+  "name": "Java Quiz — тренажёр по основам Java",
   "short_name": "Java Quiz",
-  "description": "Тренажёр по основам Java: 6 тем, 50 вопросов с пояснениями.",
+  "description": "Тренажёр по основам Java: лекции 0–1, вопросы с пояснениями.",
   "lang": "ru",
   "dir": "ltr",
   "start_url": "./",
@@ -10,7 +10,9 @@
   "orientation": "portrait-primary",
   "background_color": "#0b0f14",
   "theme_color": "#0b0f14",
-  "categories": ["education"],
+  "categories": [
+    "education"
+  ],
   "icons": [
     {
       "src": "icons/icon-192.png",
