@@ -8,6 +8,7 @@
   const resetBtn = document.getElementById("reset-btn");
 
   const DRAFT_KEY = "java-quiz.draft.v1";
+  const LECTURE_KEY = "java-quiz.lecture.v1";
   const EXAM_SIZE = 20;
   const EXAM_MINUTES = 20;
 
@@ -24,6 +25,7 @@
     examDeadline: null,
     examStartedAt: null,
     examElapsed: null,
+    lecture: "all",
   };
 
   /* ---------- Утилиты ---------- */
@@ -75,6 +77,25 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
     } catch (error) {
       /* приватный режим — просто не сохраняем */
+    }
+  };
+
+  const loadLectureFilter = () => {
+    try {
+      const raw = localStorage.getItem(LECTURE_KEY);
+      if (!raw || raw === "all") return "all";
+      const id = Number(raw);
+      return LESSONS.some((lesson) => lesson.id === id) ? id : "all";
+    } catch (error) {
+      return "all";
+    }
+  };
+
+  const saveLectureFilter = (value) => {
+    try {
+      localStorage.setItem(LECTURE_KEY, String(value));
+    } catch (error) {
+      /* ignore */
     }
   };
 
@@ -446,8 +467,18 @@
 
   const renderHome = () => {
     const progress = loadProgress();
-    const totalQuestions = ALL_QUESTIONS.length;
-    const doneTopics = TOPICS.filter((topic) => progress.topics[topic.id]).length;
+    const activeLecture = state.lecture;
+    const visibleLessons =
+      activeLecture === "all" ? LESSONS : LESSONS.filter((lesson) => lesson.id === activeLecture);
+    const visibleTopics = TOPICS.filter((topic) =>
+      visibleLessons.some((lesson) => lesson.id === topic.lesson)
+    );
+
+    const totalQuestions =
+      activeLecture === "all"
+        ? ALL_QUESTIONS.length
+        : visibleTopics.reduce((sum, topic) => sum + topic.questions.length, 0);
+    const doneTopics = visibleTopics.filter((topic) => progress.topics[topic.id]).length;
     const accuracy = progress.attempts
       ? Math.round((progress.correct / progress.attempts) * 100)
       : 0;
@@ -483,7 +514,16 @@
         </button>`;
     };
 
-    const sections = LESSONS.map((lesson) => {
+    const tabs = `
+      <div class="lecture-tabs" role="tablist" aria-label="Лекции">
+        <button class="lecture-tab${activeLecture === "all" ? " is-active" : ""}" data-action="lecture" data-lecture="all" role="tab" aria-selected="${activeLecture === "all"}">Все лекции</button>
+        ${LESSONS.map(
+          (lesson) =>
+            `<button class="lecture-tab${activeLecture === lesson.id ? " is-active" : ""}" data-action="lecture" data-lecture="${lesson.id}" role="tab" aria-selected="${activeLecture === lesson.id}">Лекция ${lesson.id}</button>`
+        ).join("")}
+      </div>`;
+
+    const sections = visibleLessons.map((lesson) => {
       const list = TOPICS.filter((topic) => topic.lesson === lesson.id);
       if (!list.length) return "";
       const passed = list.filter((topic) => progress.topics[topic.id]).length;
@@ -499,9 +539,9 @@
           <span class="topic-card__icon">🎲</span>
           <span class="topic-card__title">Все темы подряд</span>
         </span>
-        <span class="topic-card__desc">Случайные вопросы из всех тем — проверка перед зачётом.</span>
+        <span class="topic-card__desc">Случайные вопросы из всех лекций — проверка перед зачётом.</span>
         <span class="topic-card__foot">
-          ${badgeHtml(allBest, totalQuestions)}
+          ${badgeHtml(allBest, ALL_QUESTIONS.length)}
           <span>${allResume ? `продолжить ${allResume.index + 1}/${allResume.queue.length}` : allBest ? "повторить" : "начать"} →</span>
         </span>
         <span class="topic-card__bar"><span style="--w:${allBest || 0}%"></span></span>
@@ -535,7 +575,7 @@
             <div class="stat__label">${plural(totalQuestions, "вопрос", "вопроса", "вопросов")} в базе</div>
           </div>
           <div class="stat">
-            <div class="stat__value">${doneTopics} / ${TOPICS.length}</div>
+            <div class="stat__value">${doneTopics} / ${visibleTopics.length}</div>
             <div class="stat__label">тем пройдено</div>
           </div>
           <div class="stat">
@@ -553,9 +593,11 @@
         }
       </section>
 
+      ${tabs}
+
       ${sections}
 
-      <h2 class="section-title"><span>Проверка</span><span></span></h2>
+      <h2 class="section-title"><span>Проверка</span><span>${activeLecture === "all" ? "" : "по всем лекциям"}</span></h2>
       <div class="topics">${allCard}${examCard}</div>
     `;
   };
@@ -941,6 +983,13 @@
       case "start":
         startQuiz(target.dataset.topic);
         break;
+      case "lecture": {
+        const value = target.dataset.lecture === "all" ? "all" : Number(target.dataset.lecture);
+        state.lecture = value;
+        saveLectureFilter(value);
+        renderHome();
+        break;
+      }
       case "exam":
         startExam();
         break;
@@ -1045,6 +1094,7 @@
     exitToHome();
   });
 
+  state.lecture = loadLectureFilter();
   render();
 
   if (location.hash.startsWith("#p=")) {
