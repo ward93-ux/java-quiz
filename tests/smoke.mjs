@@ -162,7 +162,7 @@ try {
   });
   await check("карточки тем", async () => {
     const cards = await evaluate("document.querySelectorAll('.topic-card').length");
-    const expected = await evaluate("import('/js/data.js').then(m => m.TOPICS.length + 3)");
+    const expected = await evaluate("import('/js/data.js').then(m => m.TOPICS.length + 4)");
     return { ok: cards === expected, value: `${cards} = ${expected}` };
   });
 
@@ -203,6 +203,25 @@ try {
   await check("мобильный без прокрутки", () =>
     evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth === false")
   );
+
+  await check("практика: карточка на главной", () => evaluate("!!document.querySelector('[data-action=open-practice]')"));
+  await evaluate("document.querySelector('[data-action=open-practice]').click()");
+  await sleep(400);
+  await check("практика: 9 задач", async () => {
+    const count = await evaluate("document.querySelectorAll('.task-item').length");
+    const expected = await evaluate("import('/js/practice.js').then(m => m.PRACTICE_TASKS.length)");
+    return { ok: count === expected, value: `${count} = ${expected}` };
+  });
+  await evaluate("document.querySelectorAll('.task-item')[0].click()");
+  await sleep(400);
+  await check("практика: задача и редактор", () =>
+    evaluate("!!document.querySelector('.code-editor') && document.querySelector('.code-editor').value.includes('class Main')")
+  );
+  await check("практика: подсказки уровня 0 видны", () => evaluate("document.querySelectorAll('.hint').length >= 2"));
+  await evaluate("document.querySelector('[data-action=exit-task]').click()");
+  await sleep(400);
+  await evaluate("document.querySelector('[data-action=exit-practice]').click()");
+  await sleep(400);
 
   await check("service worker зарегистрирован", () =>
     evaluate("navigator.serviceWorker.getRegistration().then(r => !!r)")

@@ -7,6 +7,7 @@ const SRS_KEY = "java-quiz.srs.v1";
 const DRAFT_KEY = "java-quiz.draft.v1";
 const SRS_INTERVALS = [1, 3, 7, 21, 60];
 const SRS_WRONG_DELAY = 10 * 60 * 1000;
+const PRACTICE_KEY = "java-quiz.practice.v1";
 
 /* ---------- Прогресс ---------- */
 
@@ -166,6 +167,7 @@ const loadDraft = () => {
     const queue = restoreQueue(data.queue);
     if (!queue) {
       localStorage.removeItem(DRAFT_KEY);
+    localStorage.removeItem(PRACTICE_KEY);
       return null;
     }
 
@@ -220,6 +222,36 @@ const clearDraft = () => {
   }
 };
 
+const loadPractice = () => {
+  try {
+    const raw = localStorage.getItem(PRACTICE_KEY);
+    const data = raw ? JSON.parse(raw) : {};
+    return data && typeof data === "object" ? data : {};
+  } catch (error) {
+    return {};
+  }
+};
+
+const savePractice = (data) => {
+  try {
+    localStorage.setItem(PRACTICE_KEY, JSON.stringify(data));
+  } catch (error) {
+    /* ignore */
+  }
+};
+
+const saveTaskCode = (id, code) => {
+  const data = loadPractice();
+  data[id] = { ...(data[id] || {}), code };
+  savePractice(data);
+};
+
+const markTaskSolved = (id) => {
+  const data = loadPractice();
+  data[id] = { ...(data[id] || {}), solved: true, solvedAt: Date.now() };
+  savePractice(data);
+};
+
 const clearAll = () => {
   try {
     localStorage.removeItem(STORAGE_KEY);
@@ -230,4 +262,19 @@ const clearAll = () => {
   }
 };
 
-export { loadProgress, saveProgress, recordAttempt, loadLectureFilter, saveLectureFilter, recordSrs, dueEntries, loadDraft, saveDraft, clearDraft, clearAll };
+export {
+  loadProgress,
+  saveProgress,
+  recordAttempt,
+  loadLectureFilter,
+  saveLectureFilter,
+  recordSrs,
+  dueEntries,
+  loadDraft,
+  saveDraft,
+  clearDraft,
+  clearAll,
+  loadPractice,
+  saveTaskCode,
+  markTaskSolved,
+};

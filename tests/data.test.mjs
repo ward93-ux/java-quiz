@@ -1,6 +1,7 @@
 /* Проверка целостности банка вопросов. Запуск: node tests/data.test.mjs */
 
 import { LESSONS, TOPICS, ALL_QUESTIONS } from "../js/data.js";
+import { PRACTICE_LEVELS, PRACTICE_TASKS } from "../js/practice.js";
 
 let passed = 0;
 let failed = 0;
@@ -118,6 +119,41 @@ test("ALL_QUESTIONS собран из всех тем", () => {
   ALL_QUESTIONS.forEach((question) => {
     assert(question.topicId, "у вопроса нет topicId");
     assert(question.topicTitle, "у вопроса нет topicTitle");
+  });
+});
+
+test("практика: id задач уникальны", () => {
+  const ids = PRACTICE_TASKS.map((task) => task.id);
+  assert(new Set(ids).size === ids.length, "дубли id задач");
+});
+
+test("практика: уровень существует", () => {
+  const levels = new Set(PRACTICE_LEVELS.map((level) => level.id));
+  PRACTICE_TASKS.forEach((task) => assert(levels.has(task.level), `${task.id}: нет уровня ${task.level}`));
+});
+
+test("практика: есть заготовка class Main", () => {
+  PRACTICE_TASKS.forEach((task) => {
+    assert(task.starter.includes("class Main"), `${task.id}: в starter нет class Main`);
+  });
+});
+
+test("практика: корректная проверка", () => {
+  const types = new Set(["exact", "containsAll"]);
+  PRACTICE_TASKS.forEach((task) => {
+    assert(task.check && types.has(task.check.type), `${task.id}: неверный тип проверки`);
+    if (task.check.type === "exact") {
+      assert(typeof task.check.value === "string" && task.check.value.length > 0, `${task.id}: пустое value`);
+    } else {
+      assert(Array.isArray(task.check.value) && task.check.value.length > 0, `${task.id}: пустой список value`);
+    }
+  });
+});
+
+test("практика: есть подсказки и описание", () => {
+  PRACTICE_TASKS.forEach((task) => {
+    assert(Array.isArray(task.hints) && task.hints.length >= 1, `${task.id}: нет подсказок`);
+    assert(task.description.trim().length > 20, `${task.id}: короткое описание`);
   });
 });
 

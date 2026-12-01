@@ -12,8 +12,13 @@ import {
   saveDraft,
   clearDraft,
   clearAll,
+  loadPractice,
+  saveTaskCode,
+  markTaskSolved,
 } from "./storage.js";
 import { encodeProgress, decodeProgress, mergeProgress } from "./share.js";
+import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js";
+import { runJava, checkOutput, RunnerError } from "./runner.js";
 import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js";
 
 (() => {
@@ -41,6 +46,8 @@ import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpd
     examStartedAt: null,
     examElapsed: null,
     lecture: "all",
+    practiceId: null,
+    hintsShown: 0,
   };
 
   /* ---------- Сборка очереди ---------- */
@@ -294,6 +301,22 @@ import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpd
         </span>
       </button>`;
 
+    const practiceData = loadPractice();
+    const practiceSolved = PRACTICE_TASKS.filter((task) => practiceData[task.id]?.solved).length;
+
+    const practiceCard = `
+      <button class="topic-card topic-card--practice" data-action="open-practice">
+        <span class="topic-card__head">
+          <span class="topic-card__icon">💻</span>
+          <span class="topic-card__title">Практика кода</span>
+        </span>
+        <span class="topic-card__desc">${PRACTICE_TASKS.length} задач уровня 0 с подсказками. Пиши и запускай код прямо в браузере.</span>
+        <span class="topic-card__foot">
+          <span class="badge${practiceSolved ? " badge--ok" : ""}">${practiceSolved} / ${PRACTICE_TASKS.length} решено</span>
+          <span>открыть →</span>
+        </span>
+      </button>`;
+
     const reviewBanner = dueCount
       ? `<button class="review-banner" data-action="review">
            <span class="review-banner__icon">🔁</span>
@@ -342,6 +365,9 @@ import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpd
       ${tabs}
 
       ${sections}
+
+      <h2 class="section-title"><span>Практика кода</span><span>${practiceSolved} / ${PRACTICE_TASKS.length}</span></h2>
+      <div class="topics">${practiceCard}</div>
 
       <h2 class="section-title"><span>Проверка</span><span>${activeLecture === "all" ? "" : "по всем лекциям"}</span></h2>
       <div class="topics">${reviewCard}${allCard}${examCard}</div>
@@ -498,11 +524,212 @@ import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpd
     `;
   };
 
+
+  /* ---------- Практика кода ---------- */
+
+  const taskById = (id) => PRACTICE_TASKS.find((task) => task.id === id);
+
+  const formatTaskText = (text) =>
+    escapeHtml(text)
+      .split("\n\n")
+      .map((paragraph) => `<p>${paragraph.replace(/`([^`]+)`/g, "<code>$1</code>")}</p>`)
+      .join("");
+
+  const describeCheck = (check) => {
+    if (check.type === "exact") return check.value;
+    const parts = (check.value || []).map((part) => `«${part}»`).join(", ");
+    const forbidden = (check.notContains || []).map((part) => `«${part}»`).join(", ");
+    return `${parts}${forbidden ? `, но без ${forbidden}` : ""}`;
+  };
+
+  const practiceStats = () => {
+    const data = loadPractice();
+    return {
+      solved: PRACTICE_TASKS.filter((task) => data[task.id]?.solved).length,
+      total: PRACTICE_TASKS.length,
+    };
+  };
+
+  const renderPractice = () => {
+    const data = loadPractice();
+    const { solved, total } = practiceStats();
+
+    const items = PRACTICE_TASKS.map((task, index) => {
+      const record = data[task.id] || {};
+      return `
+        <button class="task-item${record.solved ? " task-item--solved" : ""}" data-action="open-task" data-task="${task.id}">
+          <span class="task-item__num">${index + 1}</span>
+          <span class="task-item__body">
+            <span class="task-item__title">${escapeHtml(task.title)}</span>
+            <span class="task-item__meta">${record.solved ? "решено ✓" : "не решено"}</span>
+          </span>
+          <span class="task-item__arrow">→</span>
+        </button>`;
+    }).join("");
+
+    app.innerHTML = `
+      <div class="quiz-head">
+        <button class="back-btn" data-action="exit-practice">← К темам</button>
+        <span class="quiz-head__topic">Практика</span>
+        <span class="quiz-head__count">${solved} / ${total}</span>
+      </div>
+
+      <section class="task-list">
+        <p class="task-list__note">Пиши код прямо здесь и запускай — проверим по выводу программы. Задачи только из пройденного материала, подсказки рядом.</p>
+        ${items}
+      </section>`;
+  };
+
+  const renderTask = () => {
+    const task = taskById(state.practiceId);
+    if (!task) {
+      renderPractice();
+      return;
+    }
+
+    const data = loadPractice();
+    const record = data[task.id] || {};
+    const level = PRACTICE_LEVELS.find((item) => item.id === task.level);
+    const hints = task.hints || [];
+    const showAllHints = task.level === 0;
+    const shown = showAllHints ? hints.length : Math.min(state.hintsShown, hints.length);
+
+    const hintsHtml = hints.length
+      ? `<div class="hints">
+           <div class="hints__title">Подсказки${showAllHints ? "" : ` (${shown}/${hints.length})`}</div>
+           ${hints.slice(0, shown).map((hint) => `<div class="hint">${formatTaskText(hint)}</div>`).join("")}
+           ${shown < hints.length ? `<button class="btn hints__more" data-action="show-hint">Показать подсказку</button>` : ""}
+         </div>`
+      : "";
+
+    app.innerHTML = `
+      <div class="quiz-head">
+        <button class="back-btn" data-action="exit-task">← К задачам</button>
+        <span class="quiz-head__topic">Задача ${PRACTICE_TASKS.indexOf(task) + 1}</span>
+        <span class="quiz-head__count">${record.solved ? "решено ✓" : ""}</span>
+      </div>
+
+      <section class="task-view">
+        <h1 class="task-title">${escapeHtml(task.title)}</h1>
+        <div class="task-desc">${formatTaskText(task.description)}</div>
+        ${hintsHtml}
+        <textarea class="code-editor" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off">${escapeHtml(record.code || task.starter)}</textarea>
+        <div class="task-actions">
+          <button class="btn btn--primary" data-action="check-task">Проверить</button>
+          <button class="btn" data-action="reset-task">Сбросить код</button>
+        </div>
+        <div id="task-result" class="task-result" aria-live="polite"></div>
+        ${level ? `<p class="task-level">Уровень ${level.id} · ${escapeHtml(level.requires)}</p>` : ""}
+      </section>`;
+  };
+
+  const setTaskBusy = (busy) => {
+    const button = app.querySelector('[data-action="check-task"]');
+    if (!button) return;
+    button.disabled = busy;
+    button.textContent = busy ? "Запускаю…" : "Проверить";
+  };
+
+  const renderTaskResult = (html) => {
+    const box = document.getElementById("task-result");
+    if (box) box.innerHTML = html;
+  };
+
+  const runTaskCheck = async () => {
+    const task = taskById(state.practiceId);
+    const editor = app.querySelector(".code-editor");
+    if (!task || !editor) return;
+
+    saveTaskCode(task.id, editor.value);
+    setTaskBusy(true);
+    renderTaskResult(`<p class="task-result__pending">Компилирую и запускаю…</p>`);
+
+    try {
+      const result = await runJava(editor.value);
+
+      if (!result.ok) {
+        renderTaskResult(`
+          <div class="task-result__box task-result__box--bad">
+            <div class="task-result__title">${result.kind === "compile" ? "Ошибка компиляции" : "Ошибка выполнения"}</div>
+            <pre class="task-result__pre">${escapeHtml(result.message.slice(0, 1500))}</pre>
+          </div>`);
+        return;
+      }
+
+      if (checkOutput(result.output, task.check)) {
+        markTaskSolved(task.id);
+        const head = app.querySelector(".quiz-head__count");
+        if (head) head.textContent = "решено ✓";
+        renderTaskResult(`
+          <div class="task-result__box task-result__box--ok">
+            <div class="task-result__title">Верно ✓</div>
+            <pre class="task-result__pre">${escapeHtml(result.output.slice(0, 800))}</pre>
+          </div>`);
+        return;
+      }
+
+      renderTaskResult(`
+        <div class="task-result__box task-result__box--bad">
+          <div class="task-result__title">Вывод не совпал</div>
+          <p class="task-result__label">Твой вывод:</p>
+          <pre class="task-result__pre">${escapeHtml(result.output.slice(0, 800) || "(пусто)")}</pre>
+          <p class="task-result__label">Ожидается:</p>
+          <pre class="task-result__pre">${escapeHtml(describeCheck(task.check))}</pre>
+        </div>`);
+    } catch (error) {
+      const message = error instanceof RunnerError ? error.message : "Что-то пошло не так. Попробуй ещё раз.";
+      renderTaskResult(`
+        <div class="task-result__box task-result__box--bad">
+          <div class="task-result__title">Не удалось запустить</div>
+          <p class="task-result__text">${escapeHtml(message)}</p>
+          <p class="task-result__text">Можно запустить локально: скопируй код в <code>Main.java</code> и выполни <code>javac Main.java &amp;&amp; java Main</code>.</p>
+        </div>`);
+    } finally {
+      setTaskBusy(false);
+    }
+  };
+
+  const openPractice = () => {
+    state.screen = "practice";
+    history.pushState({ screen: "practice" }, "");
+    render();
+  };
+
+  const openTask = (id) => {
+    state.screen = "task";
+    state.practiceId = id;
+    state.hintsShown = 0;
+    history.pushState({ screen: "task" }, "");
+    render();
+  };
+
+  const goHome = () => {
+    const target = history.state && history.state.screen;
+
+    if (target === "quiz") {
+      history.back();
+      return;
+    }
+    if (target === "practice" || target === "task") {
+      state.screen = "home";
+      state.practiceId = null;
+      history.replaceState({ screen: "home" }, "");
+      render();
+      return;
+    }
+
+    state.screen = "home";
+    state.practiceId = null;
+    render();
+  };
+
   /* ---------- Переходы ---------- */
 
   const render = () => {
     if (state.screen === "home") renderHome();
     else if (state.screen === "quiz") renderQuiz();
+    else if (state.screen === "practice") renderPractice();
+    else if (state.screen === "task") renderTask();
     else renderResult();
   };
 
@@ -747,6 +974,44 @@ import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpd
       case "exam":
         startExam();
         break;
+      case "open-practice":
+        openPractice();
+        break;
+      case "open-task":
+        openTask(target.dataset.task);
+        break;
+      case "exit-practice":
+        if (history.state && history.state.screen === "practice") history.back();
+        else goHome();
+        break;
+      case "exit-task":
+        if (history.state && history.state.screen === "task") history.back();
+        else {
+          state.screen = "practice";
+          render();
+        }
+        break;
+      case "check-task":
+        runTaskCheck();
+        break;
+      case "reset-task": {
+        const task = taskById(state.practiceId);
+        const editor = app.querySelector(".code-editor");
+        if (task && editor) {
+          editor.value = task.starter;
+          saveTaskCode(task.id, task.starter);
+          renderTaskResult("");
+        }
+        break;
+      }
+      case "show-hint": {
+        const task = taskById(state.practiceId);
+        const editor = app.querySelector(".code-editor");
+        if (task && editor) saveTaskCode(task.id, editor.value);
+        state.hintsShown += 1;
+        renderTask();
+        break;
+      }
       case "review":
         startReview();
         break;
@@ -779,11 +1044,21 @@ import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpd
         requestExit();
         break;
       case "home":
-        requestExit();
+        goHome();
         break;
       default:
         break;
     }
+  });
+
+  let codeSaveTimer = null;
+  app.addEventListener("input", (event) => {
+    if (!event.target.classList || !event.target.classList.contains("code-editor")) return;
+    const task = taskById(state.practiceId);
+    if (!task) return;
+    const value = event.target.value;
+    window.clearTimeout(codeSaveTimer);
+    codeSaveTimer = window.setTimeout(() => saveTaskCode(task.id, value), 300);
   });
 
   document.addEventListener("keydown", (event) => {
@@ -825,12 +1100,27 @@ import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpd
     saveDraft(state);
     stopTimer();
     closeModal();
+    document.body.classList.remove("is-locked");
+
+    const target = history.state && history.state.screen;
+
+    if (target === "practice") {
+      state.screen = "practice";
+      state.practiceId = null;
+      render();
+      return;
+    }
+    if (target === "task" && state.practiceId) {
+      state.screen = "task";
+      render();
+      return;
+    }
+
     state.screen = "home";
     state.mode = "practice";
     state.topicId = null;
     state.queue = [];
     state.answers = [];
-    document.body.classList.remove("is-locked");
     render();
   });
 
@@ -848,7 +1138,7 @@ import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpd
 
   document.querySelector('[data-action="home"]').addEventListener("click", (event) => {
     event.preventDefault();
-    exitToHome();
+    goHome();
   });
 
   const setupServiceWorker = () => {

@@ -10,6 +10,7 @@
 - Код разбит на ES-модули: `data`, `storage`, `share`, `ui`, `util`, `app`.
 - Тесты: `npm test` (12 проверок банка) + `npm run smoke` (14 сценариев, включая офлайн), CI в GitHub Actions.
 - Офлайн: service worker кэширует оболочку, HTML — network-first, ассеты — stale-while-revalidate.
+- Практика кода: 9 задач уровня 0 в браузере, запуск через Wandbox, подсказки и сохранение решений.
 
 ## Спринт 5 — «Офлайн» ✅
 
