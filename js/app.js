@@ -15,6 +15,7 @@ import {
   loadPractice,
   saveTaskCode,
   markTaskSolved,
+  loadSrs,
 } from "./storage.js";
 import { encodeProgress, decodeProgress, mergeProgress } from "./share.js";
 import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js";
@@ -356,14 +357,14 @@ import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpd
             <div class="stat__label">точность ответов</div>
           </div>
         </div>
-        ${
-          progress.attempts > 0 || Object.keys(progress.topics).length > 0
-            ? `<div class="share-row">
-                 <button class="btn btn--share" data-action="share">🔗 Поделиться прогрессом</button>
-                 <span class="share-hint">Ссылка откроет этот прогресс на другом устройстве</span>
-               </div>`
-            : ""
-        }
+        <div class="share-row">
+          <button class="btn" data-action="open-progress">📊 Мой прогресс</button>
+          ${
+            progress.attempts > 0 || Object.keys(progress.topics).length > 0
+              ? `<button class="btn btn--share" data-action="share">🔗 Поделиться прогрессом</button>`
+              : ""
+          }
+        </div>
       </section>
 
       ${reviewBanner}
@@ -548,6 +549,130 @@ import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpd
     `;
   };
 
+
+
+  /* ---------- Мой прогресс ---------- */
+
+  const topicSrsStats = (srs, topic) => {
+    let scheduled = 0;
+    let due = 0;
+    let streakSum = 0;
+    const now = Date.now();
+
+    topic.questions.forEach((question, index) => {
+      const record = srs[`${topic.id}:${index}`];
+      if (!record) return;
+      scheduled += 1;
+      streakSum += record.streak || 0;
+      if (typeof record.due === "number" && record.due <= now) due += 1;
+    });
+
+    return { scheduled, due, avgStreak: scheduled ? streakSum / scheduled : 0 };
+  };
+
+  const renderProgress = () => {
+    const progress = loadProgress();
+    const srs = loadSrs();
+    const practice = loadPractice();
+
+    const accuracy = progress.attempts ? Math.round((progress.correct / progress.attempts) * 100) : 0;
+    const solvedTasks = PRACTICE_TASKS.filter((task) => practice[task.id]?.solved).length;
+    const dueTotal = dueEntries().length;
+
+    const rows = LESSONS.map((lesson) => {
+      const topics = TOPICS.filter((topic) => topic.lesson === lesson.id);
+      if (!topics.length) return "";
+
+      const items = topics
+        .map((topic) => {
+          const record = progress.topics[topic.id] || null;
+          const best = record ? record.best : null;
+          const attempts = record ? record.attempts : 0;
+          const stats = topicSrsStats(srs, topic);
+          const percent = best === null ? 0 : best;
+
+          const repeatNote = stats.due
+            ? `повторить: ${stats.due}`
+            : stats.scheduled
+              ? `в повторении: ${stats.scheduled}`
+              : attempts
+                ? "без повторений"
+                : "не начато";
+
+          const meta = [
+            `${attempts} ${plural(attempts, "попытка", "попытки", "попыток")}`,
+            repeatNote,
+          ].join(" · ");
+
+          return `
+            <div class="progress-topic">
+              <div class="progress-topic__head">
+                <span class="progress-topic__title">${topic.icon} ${escapeHtml(topic.title)}</span>
+                <span class="progress-topic__best${best !== null && best < 80 ? " progress-topic__best--weak" : ""}">${
+                  best === null ? "—" : `${best}%`
+                }</span>
+              </div>
+              <div class="progress-topic__bar"><span style="--w:${percent}%"></span></div>
+              <div class="progress-topic__meta">${meta}</div>
+            </div>`;
+        })
+        .join("");
+
+      return `
+        <h2 class="section-title"><span>Лекция ${lesson.id} · ${escapeHtml(lesson.title)}</span><span>${topics.length}</span></h2>
+        <div class="progress-list">${items}</div>`;
+    }).join("");
+
+    const weak = TOPICS.filter((topic) => {
+      const record = progress.topics[topic.id];
+      return !record || record.best < 80;
+    });
+    const startedWeak = weak
+      .filter((topic) => progress.topics[topic.id])
+      .sort((a, b) => progress.topics[a.id].best - progress.topics[b.id].best);
+    const notStarted = weak.filter((topic) => !progress.topics[topic.id]);
+    const weakOrdered = [...startedWeak, ...notStarted];
+
+    const weakHtml = weak.length
+      ? `<h2 class="section-title"><span>Стоит подтянуть</span><span>${weakOrdered.length}</span></h2>
+         <div class="weak-list">
+           ${weakOrdered
+             .slice(0, 5)
+             .map(
+               (topic) => `
+             <button class="weak-item" data-action="start" data-topic="${topic.id}">
+               <span>${topic.icon} ${escapeHtml(topic.title)}</span>
+               <span class="weak-item__cta">тренировать →</span>
+             </button>`
+             )
+             .join("")}
+         </div>`
+      : `<p class="progress-done">Все темы на 80% и выше — отличная работа.</p>`;
+
+    app.innerHTML = `
+      <div class="quiz-head">
+        <button class="back-btn" data-action="exit-progress">← К темам</button>
+        <span class="quiz-head__topic">Мой прогресс</span>
+        <span class="quiz-head__count"></span>
+      </div>
+
+      <div class="progress-stats">
+        <div class="stat"><div class="stat__value">${progress.attempts ? `${accuracy}%` : "—"}</div><div class="stat__label">точность</div></div>
+        <div class="stat"><div class="stat__value">${progress.attempts}</div><div class="stat__label">ответов</div></div>
+        <div class="stat"><div class="stat__value">${solvedTasks} / ${PRACTICE_TASKS.length}</div><div class="stat__label">задач решено</div></div>
+        <div class="stat"><div class="stat__value">${dueTotal}</div><div class="stat__label">на повторение</div></div>
+      </div>
+
+      ${rows}
+      ${weakHtml}
+    `;
+  };
+
+  const openProgress = () => {
+    state.screen = "progress";
+    history.pushState({ screen: "progress" }, "");
+    render();
+  };
 
   /* ---------- Практика кода ---------- */
 
@@ -746,7 +871,7 @@ import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpd
       history.back();
       return;
     }
-    if (target === "practice" || target === "task") {
+    if (target === "practice" || target === "task" || target === "progress") {
       state.screen = "home";
       state.practiceId = null;
       history.replaceState({ screen: "home" }, "");
@@ -764,6 +889,7 @@ import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpd
   const render = () => {
     if (state.screen === "home") renderHome();
     else if (state.screen === "quiz") renderQuiz();
+    else if (state.screen === "progress") renderProgress();
     else if (state.screen === "practice") renderPractice();
     else if (state.screen === "task") renderTask();
     else renderResult();
@@ -1010,6 +1136,13 @@ import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpd
       case "exam":
         startExam();
         break;
+      case "open-progress":
+        openProgress();
+        break;
+      case "exit-progress":
+        if (history.state && history.state.screen === "progress") history.back();
+        else goHome();
+        break;
       case "open-practice":
         openPractice();
         break;
@@ -1151,6 +1284,11 @@ import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpd
 
     const target = history.state && history.state.screen;
 
+    if (target === "progress") {
+      state.screen = "progress";
+      render();
+      return;
+    }
     if (target === "practice") {
       state.screen = "practice";
       state.practiceId = null;

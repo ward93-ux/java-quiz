@@ -213,6 +213,17 @@ try {
     return hasBlock;
   });
 
+  await check("прогресс: экран", async () => {
+    await evaluate("document.querySelector('[data-action=open-progress]').click()");
+    await sleep(500);
+    const stats = await evaluate("document.querySelectorAll('.progress-stats .stat').length");
+    const topics = await evaluate("document.querySelectorAll('.progress-topic').length");
+    const expectedTopics = await evaluate("import('./js/data.js').then(m => m.TOPICS.length)");
+    await evaluate("document.querySelector('[data-action=exit-progress]').click()");
+    await sleep(400);
+    return { ok: stats === 4 && topics === expectedTopics, value: `stats=${stats}, topics=${topics}/${expectedTopics}` };
+  });
+
   await check("практика: карточка на главной", () => evaluate("!!document.querySelector('[data-action=open-practice]')"));
   await evaluate("document.querySelector('[data-action=open-practice]').click()");
   await sleep(400);

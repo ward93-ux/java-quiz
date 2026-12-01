@@ -279,4 +279,5 @@ export {
   loadPractice,
   saveTaskCode,
   markTaskSolved,
+  loadSrs,
 };
