@@ -80,6 +80,226 @@
     saveProgress(progress);
   };
 
+
+  /* ---------- Модальные окна и тосты ---------- */
+
+  const modalRoot = document.getElementById("modal-root");
+  const toastRoot = document.getElementById("toast-root");
+
+  const closeModal = () => {
+    modalRoot.innerHTML = "";
+    document.body.classList.remove("is-locked");
+  };
+
+  const showModal = ({ title, body, actions = [], input }) => {
+    modalRoot.innerHTML = `
+      <div class="modal">
+        <div class="modal__backdrop" data-modal-close></div>
+        <div class="modal__card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+          <h2 class="modal__title" id="modal-title">${escapeHtml(title)}</h2>
+          <div class="modal__text">${body}</div>
+          ${input ? `<input class="modal__input" readonly value="${escapeHtml(input)}" onclick="this.select()" />` : ""}
+          <div class="modal__actions"></div>
+        </div>
+      </div>`;
+    document.body.classList.add("is-locked");
+
+    const box = modalRoot.querySelector(".modal__actions");
+    actions.forEach(({ label, variant, onClick }) => {
+      const button = document.createElement("button");
+      button.className = `btn${variant === "primary" ? " btn--primary" : ""}`;
+      button.textContent = label;
+      button.addEventListener("click", () => {
+        closeModal();
+        if (onClick) onClick();
+      });
+      box.appendChild(button);
+    });
+
+    modalRoot.querySelector("[data-modal-close]").addEventListener("click", closeModal);
+  };
+
+  let toastTimer = null;
+  const toast = (message) => {
+    toastRoot.innerHTML = `<div class="toast">${escapeHtml(message)}</div>`;
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => { toastRoot.innerHTML = ""; }, 2800);
+  };
+
+  /* ---------- Перенос прогресса ссылкой ---------- */
+
+  const encodeProgress = (progress) => {
+    const payload = JSON.stringify({
+      v: 1,
+      topics: progress.topics,
+      attempts: progress.attempts,
+      correct: progress.correct,
+    });
+    const bytes = new TextEncoder().encode(payload);
+    let binary = "";
+    bytes.forEach((byte) => { binary += String.fromCharCode(byte); });
+    return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  };
+
+  const decodeProgress = (code) => {
+    try {
+      const normalized = code.replace(/-/g, "+").replace(/_/g, "/");
+      const padded = normalized + "=".repeat((4 - (normalized.length % 4)) % 4);
+      const binary = atob(padded);
+      const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+      const data = JSON.parse(new TextDecoder().decode(bytes));
+      if (!data || typeof data !== "object" || data.v !== 1) return null;
+
+      const topics = {};
+      for (const [id, record] of Object.entries(data.topics || {})) {
+        if (!TOPICS.some((topic) => topic.id === id)) continue;
+        const best = Number(record && record.best);
+        if (!Number.isFinite(best)) continue;
+        topics[id] = {
+          best: Math.max(0, Math.min(100, Math.round(best))),
+          attempts: Math.max(0, Math.round(Number(record && record.attempts) || 0)),
+        };
+      }
+
+      return {
+        topics,
+        attempts: Math.max(0, Math.round(Number(data.attempts) || 0)),
+        correct: Math.max(0, Math.round(Number(data.correct) || 0)),
+      };
+    } catch (error) {
+      return null;
+    }
+  };
+
+  /* Объединяем снимки: лучший результат и максимум попыток,
+     чтобы повторный импорт одной и той же ссылки не раздувал статистику. */
+  const mergeProgress = (local, incoming) => {
+    const topics = { ...local.topics };
+    for (const [id, record] of Object.entries(incoming.topics)) {
+      const current = topics[id];
+      topics[id] = current
+        ? {
+            best: Math.max(current.best, record.best),
+            attempts: Math.max(current.attempts, record.attempts),
+          }
+        : { ...record };
+    }
+    return {
+      topics,
+      attempts: Math.max(local.attempts, incoming.attempts),
+      correct: Math.max(local.correct, incoming.correct),
+    };
+  };
+
+  const copyText = async (text) => {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (error) {
+      /* пробуем запасной способ */
+    }
+    try {
+      const area = document.createElement("textarea");
+      area.value = text;
+      area.setAttribute("readonly", "");
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      const ok = document.execCommand("copy");
+      area.remove();
+      return ok;
+    } catch (error) {
+      return false;
+    }
+  };
+
+  const clearHash = () => {
+    if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+  };
+
+  const describePayload = (payload) =>
+    Object.entries(payload.topics)
+      .map(([id, record]) => {
+        const topic = TOPICS.find((item) => item.id === id);
+        return `${escapeHtml(topic ? topic.title : id)} — ${record.best}%`;
+      })
+      .join("<br />");
+
+  const shareLink = () => {
+    const progress = loadProgress();
+    const hasProgress = progress.attempts > 0 || Object.keys(progress.topics).length > 0;
+    if (!hasProgress) {
+      toast("Сначала пройди хотя бы одну тему");
+      return;
+    }
+
+    const link = `${location.origin}${location.pathname}#p=${encodeProgress(progress)}`;
+    copyText(link).then((ok) => {
+      if (ok) {
+        toast("Ссылка скопирована");
+        return;
+      }
+      showModal({
+        title: "Ссылка с прогрессом",
+        body: `<p class="modal__p">Скопируй ссылку вручную и открой её на другом устройстве:</p>`,
+        input: link,
+        actions: [{ label: "Готово", variant: "primary" }],
+      });
+    });
+  };
+
+  const handleIncoming = (code) => {
+    const incoming = decodeProgress(code);
+    if (!incoming) {
+      clearHash();
+      toast("Ссылка повреждена — прогресс не изменён");
+      return;
+    }
+    if (!Object.keys(incoming.topics).length && !incoming.attempts) {
+      clearHash();
+      toast("В ссылке нет сохранённого прогресса");
+      return;
+    }
+
+    const local = loadProgress();
+    const merged = mergeProgress(local, incoming);
+    const hasLocal = local.attempts > 0 || Object.keys(local.topics).length > 0;
+
+    showModal({
+      title: "Загрузить прогресс из ссылки?",
+      body: `
+        <p class="modal__p">В ссылке:</p>
+        <p class="modal__list">${describePayload(incoming)}</p>
+        <p class="modal__p">${
+          hasLocal
+            ? "Твой прогресс на этом устройстве сохранится — результаты объединятся, лучший останется."
+            : "Это добавит результаты на это устройство."
+        }</p>`,
+      actions: [
+        {
+          label: "Оставить текущий",
+          onClick: () => {
+            clearHash();
+          },
+        },
+        {
+          label: "Загрузить",
+          variant: "primary",
+          onClick: () => {
+            saveProgress(merged);
+            clearHash();
+            state.screen = "home";
+            render();
+            toast("Прогресс загружен");
+          },
+        },
+      ],
+    });
+  };
+
   /* ---------- Сборка очереди ---------- */
 
   const buildQueue = (topicId) => {
@@ -180,6 +400,14 @@
             <div class="stat__value">${progress.attempts ? `${accuracy}%` : "—"}</div>
             <div class="stat__label">точность ответов</div>
           </div>
+        </div>
+        <div class="share-row">
+          ${
+            progress.attempts > 0 || Object.keys(progress.topics).length > 0
+              ? `<button class="btn btn--share" data-action="share">🔗 Поделиться прогрессом</button>
+                 <span class="share-hint">Ссылка откроет этот прогресс на другом устройстве</span>`
+              : `<span class="share-hint">Пройди первую тему — и прогрессом можно будет поделиться ссылкой</span>`
+          }
         </div>
       </section>
 
@@ -306,6 +534,7 @@
         <div class="result__actions">
           ${mistakes.length ? `<button class="btn btn--primary" data-action="retry-mistakes">Повторить ошибки (${mistakes.length})</button>` : ""}
           <button class="btn" data-action="retry">Пройти заново</button>
+          <button class="btn" data-action="share">🔗 Ссылка с прогрессом</button>
           <button class="btn" data-action="exit">К темам</button>
         </div>
       </section>
@@ -411,6 +640,9 @@
       case "retry-mistakes":
         retryMistakes();
         break;
+      case "share":
+        shareLink();
+        break;
       case "exit":
         exitToHome();
         break;
@@ -423,6 +655,14 @@
   });
 
   document.addEventListener("keydown", (event) => {
+    if (modalRoot.children.length) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeModal();
+      }
+      return;
+    }
+
     if (state.screen !== "quiz") return;
 
     const number = Number(event.key);
@@ -462,4 +702,14 @@
   });
 
   render();
+
+  if (location.hash.startsWith("#p=")) {
+    handleIncoming(location.hash.slice(3));
+  }
+
+  /* Ссылку можно вставить в адресную строку уже открытой страницы —
+     это навигация внутри документа, поэтому ловим смену хэша. */
+  window.addEventListener("hashchange", () => {
+    if (location.hash.startsWith("#p=")) handleIncoming(location.hash.slice(3));
+  });
 })();
