@@ -1,0 +1,11 @@
+{
+  "name": "java-quiz",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Тренажёр по основам Java: лекции 0–2, 90 вопросов с пояснениями",
+  "scripts": {
+    "test": "node tests/data.test.mjs",
+    "smoke": "node tests/smoke.mjs"
+  }
+}

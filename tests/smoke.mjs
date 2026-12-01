@@ -1,0 +1,224 @@
+/* Дымовой тест в headless Chrome. Запуск: node tests/smoke.mjs
+   Требуется Node 22+ (глобальный WebSocket), Python 3 и Chrome/Chromium.
+   Поднимает свой сервер на PORT (по умолчанию 8199) и свой профиль Chrome. */
+
+import { spawn } from "node:child_process";
+import { existsSync, rmSync, mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
+const PORT = Number(process.env.PORT || 8199);
+const BASE = `http://127.0.0.1:${PORT}`;
+
+const CHROME_CANDIDATES = [
+  process.env.CHROME,
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "/usr/bin/google-chrome",
+  "/usr/bin/chromium",
+  "/usr/bin/chromium-browser",
+].filter(Boolean);
+
+const chromePath = CHROME_CANDIDATES.find((candidate) => existsSync(candidate));
+if (!chromePath) {
+  console.log("SKIP  Chrome не найден — smoke-тест пропущен");
+  process.exit(0);
+}
+if (typeof WebSocket === "undefined") {
+  console.log("SKIP  нужен Node 22+ (глобальный WebSocket) — smoke-тест пропущен");
+  process.exit(0);
+}
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const profile = mkdtempSync(join(tmpdir(), "jq-smoke-"));
+let server;
+let chrome;
+let ws;
+
+const cleanup = () => {
+  try { ws?.close(); } catch {}
+  try { chrome?.kill("SIGKILL"); } catch {}
+  try { server?.kill("SIGKILL"); } catch {}
+  try { rmSync(profile, { recursive: true, force: true }); } catch {}
+};
+
+process.on("exit", cleanup);
+process.on("SIGINT", () => { cleanup(); process.exit(130); });
+
+const waitFor = async (url, timeoutMs = 15000) => {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    try {
+      const response = await fetch(url);
+      if (response.ok) return true;
+    } catch {}
+    await sleep(200);
+  }
+  return false;
+};
+
+const results = [];
+const check = async (name, fn) => {
+  try {
+    const value = await fn();
+    const ok = value === true || (typeof value === "object" && value.ok);
+    results.push({ name, ok, value: typeof value === "object" ? value.value : value });
+  } catch (error) {
+    results.push({ name, ok: false, value: `ERR ${error.message.slice(0, 80)}` });
+  }
+};
+
+try {
+  server = spawn("python3", ["-m", "http.server", String(PORT), "--bind", "127.0.0.1"], {
+    cwd: ROOT,
+    stdio: "ignore",
+  });
+  if (!(await waitFor(`${BASE}/`))) throw new Error("сервер не поднялся");
+
+  chrome = spawn(
+    chromePath,
+    [
+      "--headless=new",
+      "--no-sandbox",
+      "--disable-gpu",
+      "--disable-crash-reporter",
+      "--disable-dev-shm-usage",
+      `--remote-debugging-port=9333`,
+      `--user-data-dir=${profile}`,
+      "--no-first-run",
+      "--no-default-browser-check",
+      "about:blank",
+    ],
+    { stdio: "ignore" }
+  );
+
+  if (!(await waitFor("http://127.0.0.1:9333/json/version"))) throw new Error("Chrome не запустился");
+
+  const targets = await (await fetch("http://127.0.0.1:9333/json/list")).json();
+  const page = targets.find((target) => target.type === "page");
+  if (!page) throw new Error("нет страницы для теста");
+
+  ws = new WebSocket(page.webSocketDebuggerUrl);
+  await new Promise((resolve, reject) => {
+    ws.onopen = resolve;
+    ws.onerror = reject;
+  });
+
+  let messageId = 0;
+  const pending = new Map();
+  const consoleErrors = [];
+
+  ws.onmessage = (event) => {
+    const message = JSON.parse(event.data);
+    if (message.id && pending.has(message.id)) {
+      const { resolve, reject } = pending.get(message.id);
+      pending.delete(message.id);
+      message.error ? reject(new Error(JSON.stringify(message.error))) : resolve(message.result);
+    } else if (message.method === "Log.entryAdded" && message.params.entry.level === "error") {
+      consoleErrors.push(message.params.entry.text);
+    }
+  };
+
+  const send = (method, params = {}) =>
+    new Promise((resolve, reject) => {
+      messageId += 1;
+      pending.set(messageId, { resolve, reject });
+      ws.send(JSON.stringify({ id: messageId, method, params }));
+    });
+
+  const evaluate = async (expression) => {
+    const result = await send("Runtime.evaluate", {
+      expression,
+      awaitPromise: true,
+      returnByValue: true,
+    });
+    if (result.exceptionDetails) throw new Error(JSON.stringify(result.exceptionDetails).slice(0, 200));
+    return result.result.value;
+  };
+
+  await send("Runtime.enable");
+  await send("Log.enable");
+  await send("Page.enable");
+  await send("Network.enable");
+  await send("Network.setCacheDisabled", { cacheDisabled: true });
+  await send("Emulation.setDeviceMetricsOverride", {
+    width: 1100,
+    height: 1400,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+
+  await send("Page.navigate", { url: `${BASE}/?smoke=1` });
+  await sleep(1200);
+  await evaluate("localStorage.clear(); location.reload()");
+  await sleep(1200);
+
+  await check("страница отрисована", () => evaluate("!!document.querySelector('.hero')"));
+  await check("вкладки лекций", async () => {
+    const tabs = await evaluate("document.querySelectorAll('.lecture-tab').length");
+    const lessons = await evaluate("import('/js/data.js').then(m => m.LESSONS.length + 1)");
+    return { ok: tabs === lessons, value: `${tabs} = ${lessons}` };
+  });
+  await check("карточки тем", async () => {
+    const cards = await evaluate("document.querySelectorAll('.topic-card').length");
+    const expected = await evaluate("import('/js/data.js').then(m => m.TOPICS.length + 3)");
+    return { ok: cards === expected, value: `${cards} = ${expected}` };
+  });
+
+  await evaluate("document.querySelector('[data-topic=computer]').click()");
+  await sleep(400);
+  await check("тема открывается", () => evaluate("!!document.querySelector('.question__text')"));
+
+  await evaluate("document.querySelectorAll('.option')[0].click(); document.querySelector('[data-action=check]').click()");
+  await sleep(300);
+  await check("фидбэк с пояснением", () =>
+    evaluate("!!document.querySelector('.feedback') && document.querySelector('.feedback__text').textContent.length > 20")
+  );
+  await check("SRS записан", () =>
+    evaluate("Object.keys(JSON.parse(localStorage.getItem('java-quiz.srs.v1') || '{}')).length === 1")
+  );
+
+  await evaluate("document.querySelector('[data-action=exit]').click()");
+  await sleep(400);
+
+  await evaluate("document.querySelector('[data-action=exam]').click()");
+  await sleep(500);
+  await check("экзамен: таймер", () => evaluate("/^\\d{2}:\\d{2}$/.test(document.querySelector('[data-timer]')?.textContent || '')"));
+  await evaluate("document.querySelector('[data-action=exit]').click()");
+  await sleep(300);
+  await evaluate("[...document.querySelectorAll('.modal__actions .btn')].find(b => b.textContent.includes('Выйти')).click()");
+  await sleep(400);
+
+  await check("ссылка с прогрессом", async () => {
+    await evaluate("Object.defineProperty(navigator, 'clipboard', { value: { writeText: async t => { window.__c = t; } }, configurable: true })");
+    await evaluate("document.querySelector('[data-action=share]').click()");
+    await sleep(300);
+    const link = await evaluate("window.__c || ''");
+    return { ok: link.includes("#p="), value: link.slice(0, 40) + "…" };
+  });
+
+  await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+  await sleep(400);
+  await check("мобильный без прокрутки", () =>
+    evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth === false")
+  );
+
+  await sleep(300);
+  await check("консоль без ошибок", () => ({ ok: consoleErrors.length === 0, value: consoleErrors.slice(0, 2).join("; ") || "чисто" }));
+
+  process.stdout.write("\n");
+  let failed = 0;
+  for (const result of results) {
+    if (!result.ok) failed += 1;
+    console.log(`${result.ok ? "PASS" : "FAIL"}  ${result.name}  → ${String(result.value).slice(0, 70)}`);
+  }
+  console.log(`\n${results.length - failed} / ${results.length} проверок прошло`);
+
+  cleanup();
+  process.exit(failed > 0 ? 1 : 0);
+} catch (error) {
+  console.error("SMOKE ERROR:", error.message);
+  cleanup();
+  process.exit(1);
+}

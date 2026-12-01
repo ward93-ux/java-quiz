@@ -56,6 +56,10 @@ java-quiz/
 ├── css/styles.css    # тёмная тема, сетки, состояния вариантов, адаптив
 ├── docs/             # скриншоты для README
 ├── icons/            # иконки 32–512 px + maskable
+├── tests/
+│   ├── data.test.mjs # целостность банка вопросов (CI)
+│   └── smoke.mjs     # сценарии в headless Chrome
+├── .github/workflows/tests.yml  # CI: npm test на пуш
 ├── tools/
 │   └── make_icons.py # генератор иконок (Pillow)
 └── js/
@@ -66,6 +70,20 @@ java-quiz/
     ├── util.js       # экранирование, shuffle, склонения, время
     └── app.js        # состояние, экраны, переходы, события
 ```
+
+## Тесты
+
+![tests](https://github.com/ward93-ux/java-quiz/actions/workflows/tests.yml/badge.svg)
+
+| Команда | Что проверяет | Нужно |
+|---|---|---|
+| `npm test` | целостность банка: дубли вопросов, `correct`, 4 варианта, пояснения, привязка тем к лекциям | Node 18+ |
+| `npm run smoke` | 10 сценариев в headless Chrome: главная, тема, фидбэк, SRS, экзамен, ссылка, мобильный, консоль | Node 22+, Python 3, Chrome |
+
+`smoke` сам поднимает сервер на порту 8199 и свой профиль Chrome, ничего держать заранее не нужно.
+
+GitHub Actions запускает `data.test.mjs` на каждый пуш в `main` и на pull request:
+битый вопрос не проедет в прод.
 
 ## Перенос прогресса между устройствами
 
