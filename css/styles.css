@@ -284,8 +284,22 @@ body {
 
 .back-btn:hover { color: var(--text); border-color: #33414f; }
 
-.quiz-head__topic { font-weight: 600; font-size: 14px; }
-.quiz-head__count { margin-left: auto; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.quiz-head__topic {
+  font-weight: 600;
+  font-size: 14px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quiz-head__count {
+  margin-left: auto;
+  flex: none;
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
 
 .progress {
   height: 5px;
