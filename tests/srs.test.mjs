@@ -9,7 +9,17 @@ globalThis.localStorage = {
 };
 globalThis.window = { Telegram: undefined };
 
-const { recordSrs, loadSrs, dueEntries, recordActivity, loadDaily, snapshot, clearAll, dayKey } = await import("../js/storage.js");
+const {
+  recordSrs,
+  loadSrs,
+  dueEntries,
+  recordActivity,
+  loadDaily,
+  loadQuizDaily,
+  snapshot,
+  clearAll,
+  dayKey,
+} = await import("../js/storage.js");
 const { mergeSnapshots } = await import("../js/cloud.js");
 
 const SRS_KEY = "java-quiz.srs.v1";
@@ -92,6 +102,36 @@ test("dueEntries видит только наступившие сроки", () 
   );
   const entries = dueEntries();
   assert(entries.length === 1 && entries[0].index === 0, "выбраны не те записи");
+});
+
+test("recordActivity считает верные ответы за день", () => {
+  reset();
+  recordActivity(1, 1);
+  recordActivity(1, 0);
+  const record = loadQuizDaily()[Object.keys(loadQuizDaily())[0]];
+  assert(record.n === 2, "не учтены оба ответа");
+  assert(record.c === 1, "не учтён верный ответ");
+});
+
+test("слияние quizDaily берёт максимум по дню", () => {
+  const day = Object.keys(loadQuizDaily())[0] || "2026-12-03";
+  const snapshot = (n, c) => ({
+    progress: { topics: {}, attempts: 0, correct: 0 },
+    srs: {},
+    practice: {},
+    quizDaily: { [day]: { n, c } },
+  });
+  const merged = mergeSnapshots(snapshot(4, 1), snapshot(2, 2));
+  assert(merged.quizDaily[day].n === 4, "взят не максимум ответов");
+  assert(merged.quizDaily[day].c === 2, "взят не максимум верных");
+  reset();
+});
+
+test("clearAll очищает точность по дням", () => {
+  reset();
+  recordActivity(1, 1);
+  clearAll();
+  assert(Object.keys(loadQuizDaily()).length === 0, "quizDaily не очищен");
 });
 
 test("слияние при равной серии берёт поздний срок", () => {

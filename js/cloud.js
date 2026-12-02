@@ -1,8 +1,8 @@
 /* Синхронизация прогресса через Cloudflare Worker + D1.
    Работает только внутри Telegram: Worker проверяет подпись initData. */
 
-import { TOPICS } from "./data.js?v=0.76";
-import { isTelegram } from "./telegram.js?v=0.76";
+import { TOPICS } from "./data.js?v=0.77";
+import { isTelegram } from "./telegram.js?v=0.77";
 
 export { isTelegram };
 
@@ -146,6 +146,15 @@ export const mergeSnapshots = (local, remote) => {
 
   const daily = mergeDaily(local.daily, remote.daily);
 
+  const quizDaily = { ...(remote.quizDaily || {}) };
+  for (const [day, record] of Object.entries(local.quizDaily || {})) {
+    const other = quizDaily[day] || { n: 0, c: 0 };
+    quizDaily[day] = {
+      n: Math.max(other.n || 0, record.n || 0),
+      c: Math.max(other.c || 0, record.c || 0),
+    };
+  }
+
   return {
     progress: {
       topics,
@@ -155,6 +164,7 @@ export const mergeSnapshots = (local, remote) => {
     srs,
     practice,
     daily,
+    quizDaily,
   };
 };
 

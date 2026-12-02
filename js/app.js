@@ -1,6 +1,6 @@
-import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=0.76";
-import { topicIcon, checkIcon } from "./icons.js?v=0.76";
-import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=0.76";
+import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=0.77";
+import { topicIcon, checkIcon } from "./icons.js?v=0.77";
+import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=0.77";
 import {
   loadProgress,
   saveProgress,
@@ -24,14 +24,15 @@ import {
   markTasksSolved,
   loadSrs,
   loadDaily,
+  loadQuizDaily,
   recordActivity,
   dayKey,
-} from "./storage.js?v=0.76";
-import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=0.76";
-import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=0.76";
-import { runJava, checkOutput, RunnerError } from "./runner.js?v=0.76";
-import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=0.76";
-import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=0.76";
+} from "./storage.js?v=0.77";
+import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=0.77";
+import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=0.77";
+import { runJava, checkOutput, RunnerError } from "./runner.js?v=0.77";
+import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=0.77";
+import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=0.77";
 import {
   loadCloud,
   mergeSnapshots,
@@ -40,8 +41,8 @@ import {
   hasPending,
   getReminders,
   setReminders,
-} from "./cloud.js?v=0.76";
-import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.76";
+} from "./cloud.js?v=0.77";
+import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.77";
 
 (() => {
   "use strict";
@@ -697,6 +698,40 @@ import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.76";
       streak += 1;
     }
 
+    const quiz = loadQuizDaily();
+    const weekSum = (days) =>
+      days.reduce(
+        (acc, day) => {
+          const record = quiz[dayKey(day.date)];
+          if (!record) return acc;
+          return { n: acc.n + record.n, c: acc.c + record.c };
+        },
+        { n: 0, c: 0 }
+      );
+
+    const lastWeek = weekSum(activityDays.slice(7));
+    const prevWeek = weekSum(activityDays.slice(0, 7));
+    const weekAccuracy = lastWeek.n ? Math.round((lastWeek.c / lastWeek.n) * 100) : null;
+    const weekDelta =
+      weekAccuracy !== null && prevWeek.n
+        ? weekAccuracy - Math.round((prevWeek.c / prevWeek.n) * 100)
+        : null;
+    const accuracyLine =
+      weekAccuracy === null
+        ? "за неделю: нет ответов"
+        : `за неделю ${weekAccuracy}%${weekDelta === null ? "" : ` (${weekDelta >= 0 ? "+" : ""}${weekDelta})`}`;
+
+    const lastActive = [...activityDays].reverse().find((day) => day.count > 0);
+    const lastActiveAgo = lastActive ? 13 - activityDays.indexOf(lastActive) : null;
+    const lastActiveLabel =
+      lastActiveAgo === null
+        ? ""
+        : lastActiveAgo === 0
+          ? "сегодня"
+          : lastActiveAgo === 1
+            ? "вчера"
+            : `${lastActiveAgo} ${plural(lastActiveAgo, "день", "дня", "дней")} назад`;
+
     const activityHtml = activityTotal
       ? `<h2 class="section-title section-title--solo"><span>Активность</span></h2>
          <div class="activity" role="img" aria-label="Активность за 14 дней: ${activityTotal} ответов, сегодня ${todayCount}, серия ${streak}">
@@ -805,11 +840,11 @@ import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.76";
     app.innerHTML = `
       <div class="quiz-head">
         <span class="quiz-head__topic">Мой прогресс</span>
-        <span class="quiz-head__count"></span>
+        <span class="quiz-head__count">${lastActiveLabel}</span>
       </div>
 
       <div class="progress-stats">
-        <div class="stat"><div class="stat__value">${progress.attempts ? `${accuracy}%` : "—"}</div><div class="stat__label">точность</div></div>
+        <div class="stat"><div class="stat__value">${progress.attempts ? `${accuracy}%` : "—"}</div><div class="stat__label">точность</div><div class="stat__delta">${accuracyLine}</div></div>
         <div class="stat"><div class="stat__value">${progress.attempts}</div><div class="stat__label">ответов</div></div>
         <div class="stat"><div class="stat__value">${solvedTasks} / ${PRACTICE_TASKS.length}</div><div class="stat__label">задач решено</div></div>
         <div class="stat"><div class="stat__value">${dueTotal}</div><div class="stat__label">на повторение</div></div>
@@ -825,6 +860,9 @@ import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.76";
 
       <h2 class="section-title section-title--solo"><span>Ещё</span></h2>
       <div class="more-actions">
+        <button class="btn" data-action="exam">Экзамен${
+          progress.topics.exam ? ` · лучший ${progress.topics.exam.best}%` : ""
+        }</button>
         <button class="btn btn--share" data-action="share">${shareIcon} Поделиться прогрессом</button>
         ${
           isTelegram()
@@ -1371,7 +1409,7 @@ import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.76";
     if (ok) progress.correct += 1;
     saveProgress(progress);
     recordSrs(question.src, ok);
-    recordActivity(1);
+    recordActivity(1, ok ? 1 : 0);
     saveDraft(state);
     announce(ok ? "Верно" : "Неверно");
     if (ok) hapticSuccess();
@@ -1433,7 +1471,7 @@ import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.76";
       state.queue.forEach((question, index) => {
         recordSrs(question.src, state.answers[index].ok);
       });
-      recordActivity(total);
+      recordActivity(total, correct);
     }
 
     if (state.topicId !== "review") recordAttempt(state.topicId, percent);

@@ -1,5 +1,5 @@
 /* Хранилище: прогресс, расписание SRS, черновики, фильтр лекций. */
-import { TOPICS, LESSONS } from "./data.js?v=0.76";
+import { TOPICS, LESSONS } from "./data.js?v=0.77";
 
 const STORAGE_KEY = "java-quiz.v1";
 const LECTURE_KEY = "java-quiz.lecture.v1";
@@ -197,14 +197,54 @@ const pruneDaily = (data) => {
   );
 };
 
-const recordActivity = (amount = 1) => {
+const QUIZ_DAILY_KEY = "java-quiz.quizdaily.v1";
+
+const loadQuizDaily = () => {
+  try {
+    const raw = localStorage.getItem(QUIZ_DAILY_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+
+    const result = {};
+    for (const [day, value] of Object.entries(parsed)) {
+      const n = Number(value && value.n);
+      const c = Number(value && value.c);
+      if (Number.isFinite(n) && n >= 0) {
+        result[day] = { n, c: Number.isFinite(c) && c >= 0 ? Math.min(c, n) : 0 };
+      }
+    }
+    return result;
+  } catch (error) {
+    return {};
+  }
+};
+
+const saveQuizDaily = (data) => {
+  try {
+    localStorage.setItem(QUIZ_DAILY_KEY, JSON.stringify(data || {}));
+  } catch (error) {
+    /* приватный режим */
+  }
+  notifyChange();
+};
+
+const recordActivity = (amount = 1, correct = null) => {
   const step = Number(amount);
   if (!Number.isFinite(step) || step <= 0) return;
 
-  const data = loadDaily();
   const today = dayKey();
+  const data = loadDaily();
   data[today] = (data[today] || 0) + step;
   saveDaily(pruneDaily(data));
+
+  if (correct === null || correct === undefined) return;
+
+  const quiz = loadQuizDaily();
+  const record = quiz[today] || { n: 0, c: 0 };
+  const hits = Math.max(0, Math.min(step, Number(correct) || 0));
+  quiz[today] = { n: record.n + step, c: record.c + hits };
+  saveQuizDaily(pruneDaily(quiz));
 };
 
 
@@ -360,6 +400,7 @@ const snapshot = () => ({
   srs: loadSrs(),
   practice: loadPractice(),
   daily: loadDaily(),
+  quizDaily: loadQuizDaily(),
 });
 
 const applySnapshot = (data) => {
@@ -374,6 +415,7 @@ const applySnapshot = (data) => {
   if (data.srs) saveSrs(data.srs);
   if (data.practice) savePractice(data.practice);
   if (data.daily) saveDaily(data.daily);
+  if (data.quizDaily) saveQuizDaily(data.quizDaily);
 };
 
 const RESET_KEY = "java-quiz.reset.v1";
@@ -408,6 +450,7 @@ const clearAll = () => {
     localStorage.removeItem(SRS_KEY);
     localStorage.removeItem(DRAFT_KEY);
     localStorage.removeItem(DAILY_KEY);
+    localStorage.removeItem(QUIZ_DAILY_KEY);
   } catch (error) {
     /* ignore */
   }
@@ -438,5 +481,6 @@ export {
   dayKey,
   loadDaily,
   saveDaily,
+  loadQuizDaily,
   recordActivity,
 };
