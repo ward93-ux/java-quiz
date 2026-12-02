@@ -18,9 +18,8 @@ CANVAS = SIZE * SCALE
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "icons"
 
-BG_TOP = (255, 181, 71)
-BG_BOTTOM = (248, 152, 32)
-INK = (20, 27, 35)
+BG_TOP = (23, 32, 43)
+BG_BOTTOM = (11, 15, 20)
 ORANGE_LIGHT = (255, 181, 71)
 ORANGE = (248, 152, 32)
 ORANGE_DARK = (214, 122, 18)
@@ -63,6 +62,16 @@ def build_icon(maskable=False):
     background = vertical_gradient(CANVAS, CANVAS, BG_TOP, BG_BOTTOM)
     canvas.paste(background, (0, 0))
 
+    # тёплое свечение сверху
+    glow = Image.new("RGBA", (CANVAS, CANVAS), (0, 0, 0, 0))
+    glow_draw = ImageDraw.Draw(glow)
+    glow_draw.ellipse(
+        (-CANVAS // 4, -CANVAS // 2, CANVAS, CANVAS // 2),
+        fill=(248, 152, 32, 46),
+    )
+    glow = glow.filter(ImageFilter.GaussianBlur(80 * SCALE))
+    canvas = Image.alpha_composite(canvas, glow)
+
     layer = Image.new("RGBA", (CANVAS, CANVAS), (0, 0, 0, 0))
     d = ImageDraw.Draw(layer)
 
@@ -71,57 +80,47 @@ def build_icon(maskable=False):
     def px(value):
         return round(value * s)
 
-    # координаты в сетке 24×24, как у SVG-иконки
-    def gx(value):
-        return round(value / 24 * CANVAS)
+    # чашка
+    cup = (px(146), px(212), px(330), px(362))
+    d.rounded_rectangle(cup, radius=px(26), fill=ORANGE)
 
-    def gs(value):
-        return max(1, round(value / 24 * CANVAS))
-
-    # чашка-часы: вид сверху — круг, ручка, стрелки, блюдце
-    stroke = gs(1.25)
-
-    d.ellipse(
-        (gx(3.5), gx(4), gx(18.5), gx(19)),
-        outline=INK,
-        width=stroke,
+    # мягкий блик на чашке
+    d.rounded_rectangle(
+        (px(166), px(230), px(184), px(344)),
+        radius=px(9),
+        fill=(252, 186, 96),
     )
 
-    def bezier(points, steps=40):
-        # points: 4 контрольные точки кубической кривой
-        p0, p1, p2, p3 = points
-        result = []
-        for step in range(steps + 1):
-            t = step / steps
-            mt = 1 - t
-            result.append(
-                (
-                    mt**3 * p0[0] + 3 * mt**2 * t * p1[0] + 3 * mt * t**2 * p2[0] + t**3 * p3[0],
-                    mt**3 * p0[1] + 3 * mt**2 * t * p1[1] + 3 * mt * t**2 * p2[1] + t**3 * p3[1],
-                )
-            )
-        return result
+    # ручка
+    d.arc(
+        (px(298), px(248), px(396), px(328)),
+        start=-82, end=82, fill=ORANGE, width=px(22),
+    )
 
-    def curve(stroke_points):
-        points = [(gx(x), gx(y)) for x, y in stroke_points]
-        d.line(points, fill=INK, width=stroke, joint="curve")
-        for point in (points[0], points[-1]):
-            r = stroke / 2
-            d.ellipse((point[0] - r, point[1] - r, point[0] + r, point[1] + r), fill=INK)
-
-    # ручка: два кубических сегмента, примыкают к ободу
-    curve(bezier([(18.2, 9.3), (19.6, 9.4), (20.5, 10.3), (20.5, 11.5)]))
-    curve(bezier([(20.5, 11.5), (20.5, 12.7), (19.6, 13.6), (18.2, 13.7)]))
-
-    # стрелки
-    for start_point, end_point in (
-        ((11, 8), (11, 11.5)),
-        ((11, 11.5), (13.6, 13.2)),
-    ):
-        curve([start_point, end_point])
+    # кофе (тёмная полоса сверху)
+    d.rounded_rectangle(
+        (px(146), px(212), px(330), px(238)),
+        radius=px(14),
+        fill=ORANGE_DARK,
+    )
 
     # блюдце
-    curve([(6.5, 21), (19, 21)])
+    d.rounded_rectangle(
+        (px(128), px(372), px(348), px(398)),
+        radius=px(13),
+        fill=(70, 82, 96),
+    )
+
+    # пар
+    for offset, height in ((-52, 118), (0, 148), (52, 118)):
+        draw_steam(
+            d,
+            cx=px(238 + offset),
+            top=px(196 - height),
+            bottom=px(196),
+            amplitude=px(12),
+            width=px(11),
+        )
 
     canvas = Image.alpha_composite(canvas, layer)
 
