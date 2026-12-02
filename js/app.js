@@ -1,6 +1,6 @@
-import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=0.78";
-import { topicIcon, checkIcon } from "./icons.js?v=0.78";
-import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=0.78";
+import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=0.79";
+import { topicIcon, checkIcon } from "./icons.js?v=0.79";
+import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=0.79";
 import {
   loadProgress,
   saveProgress,
@@ -27,12 +27,12 @@ import {
   loadQuizDaily,
   recordActivity,
   dayKey,
-} from "./storage.js?v=0.78";
-import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=0.78";
-import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=0.78";
-import { runJava, checkOutput, RunnerError } from "./runner.js?v=0.78";
-import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=0.78";
-import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=0.78";
+} from "./storage.js?v=0.79";
+import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=0.79";
+import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=0.79";
+import { runJava, checkOutput, RunnerError } from "./runner.js?v=0.79";
+import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=0.79";
+import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=0.79";
 import {
   loadCloud,
   mergeSnapshots,
@@ -41,8 +41,8 @@ import {
   hasPending,
   getReminders,
   setReminders,
-} from "./cloud.js?v=0.78";
-import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.78";
+} from "./cloud.js?v=0.79";
+import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.79";
 
 (() => {
   "use strict";
