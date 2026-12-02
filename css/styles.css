@@ -53,7 +53,7 @@ body {
 .app {
   max-width: 920px;
   margin: 0 auto;
-  padding: max(24px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right))
+  padding: 8px max(20px, env(safe-area-inset-right))
     max(40px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
   min-height: 100dvh;
   display: flex;
@@ -66,22 +66,29 @@ body {
   position: sticky;
   top: 0;
   z-index: 20;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin: 0;
-  padding: 10px 0 14px;
-  background: rgba(11, 15, 20, 0.88);
+  width: 100%;
+  background: rgba(11, 15, 20, 0.9);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid transparent;
-  transition: padding 0.18s ease, border-color 0.18s ease;
+  transition: border-color 0.18s ease;
 }
 
 body.is-compact .topbar { border-bottom-color: var(--border); }
 
-body.is-compact .topbar { padding: 4px 0 10px; }
+.topbar__inner {
+  max-width: 920px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: max(10px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 14px
+    max(20px, env(safe-area-inset-left));
+  transition: padding 0.18s ease;
+}
+
+body.is-compact .topbar__inner { padding-top: 4px; padding-bottom: 6px; }
 body.is-compact .brand__logo { width: 34px; height: 34px; }
 body.is-compact .brand__subtitle { opacity: 0; max-height: 0; margin-top: 0; }
 
@@ -955,7 +962,11 @@ body.is-locked { overflow: hidden; }
 
 body.is-telegram .app { padding-top: 8px; }
 
-/* развёрнутый режим: Telegram сам сдвигает webview под свою шапку */
+/* развёрнутый режим: сверху висят кнопки Telegram — освобождаем место в шапке */
+body.is-telegram.is-tg-expanded .topbar__inner {
+  padding-top: calc(56px + env(safe-area-inset-top));
+}
+
 body.is-telegram.is-tg-expanded .app {
   padding-top: 8px;
 }
