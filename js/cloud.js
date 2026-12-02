@@ -37,6 +37,15 @@ export const setupTelegramUi = () => {
   safely(() => app.ready && app.ready());
   safely(() => app.expand && app.expand());
   safely(() => app.disableVerticalSwipes && app.disableVerticalSwipes());
+  const applyFullscreenClass = () => {
+    if (typeof document === "undefined") return;
+    const fullscreen = Boolean(app.isFullscreen);
+    document.body.classList.toggle("is-tg-fullscreen", fullscreen);
+  };
+
+  applyFullscreenClass();
+  safely(() => app.onEvent && app.onEvent("fullscreenChanged", applyFullscreenClass));
+
   safely(() => app.setHeaderColor && app.setHeaderColor("#0b0f14"));
   safely(() => app.setBackgroundColor && app.setBackgroundColor("#0b0f14"));
   safely(() => app.setBottomBarColor && app.setBottomBarColor("#0b0f14"));
