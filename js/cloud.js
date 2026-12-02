@@ -1,8 +1,8 @@
 /* Синхронизация прогресса через Cloudflare Worker + D1.
    Работает только внутри Telegram: Worker проверяет подпись initData. */
 
-import { TOPICS } from "./data.js?v=49";
-import { isTelegram } from "./telegram.js?v=49";
+import { TOPICS } from "./data.js?v=50";
+import { isTelegram } from "./telegram.js?v=50";
 
 export { isTelegram };
 
