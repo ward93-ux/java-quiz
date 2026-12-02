@@ -279,119 +279,127 @@ body {
 /* ---------- Карточки тем ---------- */
 
 .topics {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(268px, 1fr));
-  gap: 14px;
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--border);
+  margin-bottom: 8px;
 }
 
 .topic-card {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  display: grid;
+  gap: 4px;
   text-align: left;
-  padding: 18px;
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  padding: 16px 6px 18px;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
   color: inherit;
   font: inherit;
   cursor: pointer;
-  transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
-  overflow: hidden;
+  transition: background-color 0.16s ease;
 }
 
-.topic-card:hover {
-  transform: translateY(-2px);
-  border-color: rgba(248, 152, 32, 0.45);
-  background: var(--card-hover);
-}
+.topic-card:hover { background: rgba(255, 255, 255, 0.025); }
+.topic-card:active { background: rgba(255, 255, 255, 0.045); }
 
-.topic-card__head { display: flex; align-items: center; gap: 10px; }
+.topic-card__head {
+  display: grid;
+  grid-template-columns: 30px 1fr auto;
+  align-items: center;
+  gap: 12px;
+}
 
 .topic-card__icon {
   color: var(--accent);
-  width: 38px;
-  height: 38px;
+  width: 30px;
+  height: 30px;
   display: grid;
   place-items: center;
-  font-size: 19px;
-  border-radius: 11px;
-  background: rgba(255, 255, 255, 0.04);
   border: 1px solid var(--border);
+  border-radius: 8px;
 }
 
-.topic-card__title { font-weight: 650; font-size: 16px; }
+.topic-card__icon svg { width: 18px; height: 18px; }
 
-.source-badge {
-  margin-left: auto;
-  padding: 2px 7px;
-  border-radius: 999px;
-  border: 1px solid rgba(248, 152, 32, 0.45);
-  color: #f89820;
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+.topic-card__title {
+  font-weight: 650;
+  font-size: 16.5px;
+  letter-spacing: -0.01em;
 }
 
-.source-badge--draft {
-  border-color: rgba(248, 81, 73, 0.5);
-  color: #f85149;
+.topic-card__percent {
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 
-.topic-card__desc { color: var(--muted); font-size: 13.5px; margin: 0; flex: 1; }
+.topic-card.is-done .topic-card__percent { color: var(--ok); }
+
+.topic-card__desc {
+  margin-left: 42px;
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.45;
+  max-width: 62ch;
+}
 
 .topic-card__foot {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-top: 6px;
-  font-size: 12.5px;
+  margin-left: 42px;
+  margin-top: 4px;
+  font-size: 12px;
   color: var(--muted);
 }
 
-.badge {
-  font-size: 12px;
-  padding: 3px 9px;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  color: var(--muted);
+.topic-card__action {
+  color: var(--text);
+  opacity: 0.7;
   white-space: nowrap;
 }
 
-.badge--ok { color: var(--ok); border-color: rgba(63, 185, 80, 0.35); background: var(--ok-soft); }
-.badge--half { color: var(--accent); border-color: rgba(248, 152, 32, 0.35); background: var(--accent-soft); }
+.topic-card:hover .topic-card__action {
+  color: var(--accent);
+  opacity: 1;
+}
 
 .topic-card__bar {
-  height: 3px;
-  border-radius: 999px;
+  position: absolute;
+  left: 42px;
+  right: 6px;
+  bottom: 6px;
+  height: 2px;
+  border-radius: 2px;
   background: rgba(255, 255, 255, 0.06);
   overflow: hidden;
-  margin-top: 8px;
 }
 
 .topic-card__bar span {
   display: block;
   height: 100%;
   width: var(--w, 0%);
-  background: linear-gradient(90deg, #f89820, #ffb547);
-  border-radius: 999px;
+  background: var(--accent);
+  border-radius: 2px;
   transition: width 0.4s ease;
 }
 
 .topic-card--exam .topic-card__icon {
-  background: rgba(248, 81, 73, 0.14);
+  color: #f85149;
   border-color: rgba(248, 81, 73, 0.38);
 }
 
-.topic-card--resume { border-color: rgba(63, 185, 80, 0.4); }
-.topic-card--resume .topic-card__foot > span:last-child { color: var(--ok); }
-
-.topic-card--all .topic-card__icon {
-  background: linear-gradient(145deg, rgba(248, 152, 32, 0.18), rgba(248, 152, 32, 0.04));
-  border-color: rgba(248, 152, 32, 0.4);
+.topic-card--review .topic-card__icon {
+  color: #3fb950;
+  border-color: rgba(63, 185, 80, 0.35);
 }
+
+.topic-card--resume .topic-card__action { color: var(--ok); opacity: 1; }
+
+.review-banner__icon svg { width: 18px; height: 18px; display: block; }
 
 /* ---------- Экран вопроса ---------- */
 

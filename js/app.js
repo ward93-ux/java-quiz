@@ -1,6 +1,6 @@
-import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=55";
-import { topicIcon, checkIcon } from "./icons.js?v=55";
-import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=55";
+import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=56";
+import { topicIcon, checkIcon } from "./icons.js?v=56";
+import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=56";
 import {
   loadProgress,
   saveProgress,
@@ -20,13 +20,13 @@ import {
   markTaskSolved,
   markTasksSolved,
   loadSrs,
-} from "./storage.js?v=55";
-import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=55";
-import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=55";
-import { runJava, checkOutput, RunnerError } from "./runner.js?v=55";
-import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=55";
-import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=55";
-import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from "./cloud.js?v=55";
+} from "./storage.js?v=56";
+import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=56";
+import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=56";
+import { runJava, checkOutput, RunnerError } from "./runner.js?v=56";
+import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=56";
+import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=56";
+import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from "./cloud.js?v=56";
 
 (() => {
   "use strict";
@@ -264,16 +264,16 @@ import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from 
             : "";
 
       return `
-        <button class="topic-card${resume ? " topic-card--resume" : ""}" data-action="${resume ? "resume" : "start"}" data-topic="${topic.id}">
+        <button class="topic-card${resume ? " topic-card--resume" : ""}${best === 100 ? " is-done" : ""}" data-action="${resume ? "resume" : "start"}" data-topic="${topic.id}">
           <span class="topic-card__head">
             <span class="topic-card__icon">${topicIcon(topic.icon)}</span>
-            <span class="topic-card__title">${escapeHtml(topic.title)}</span>
-            ${sourceBadge}
+            <span class="topic-card__title">${escapeHtml(topic.title)}${sourceBadge}</span>
+            <span class="topic-card__percent">${best === null ? "—" : `${best}%`}</span>
           </span>
           <span class="topic-card__desc">${escapeHtml(topic.description)}</span>
           <span class="topic-card__foot">
-            ${badgeHtml(best, topic.questions.length)}
-            <span>${footLabel} →</span>
+            <span class="topic-card__meta">${topic.questions.length} ${plural(topic.questions.length, "вопрос", "вопроса", "вопросов")}</span>
+            <span class="topic-card__action">${footLabel} →</span>
           </span>
           <span class="topic-card__bar"><span style="--w:${percent}%"></span></span>
         </button>`;
@@ -299,29 +299,31 @@ import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from 
 
     const allResume = resumeFor("all");
     const allCard = `
-      <button class="topic-card topic-card--all${allResume ? " topic-card--resume" : ""}" data-action="${allResume ? "resume" : "start"}" data-topic="all">
+      <button class="topic-card topic-card--all${allResume ? " topic-card--resume" : ""}${allBest === 100 ? " is-done" : ""}" data-action="${allResume ? "resume" : "start"}" data-topic="all">
         <span class="topic-card__head">
           <span class="topic-card__icon">${checkIcon("all")}</span>
           <span class="topic-card__title">Все темы подряд</span>
+          <span class="topic-card__percent">${allBest === null ? "—" : `${allBest}%`}</span>
         </span>
         <span class="topic-card__desc">Случайные вопросы из всех лекций — проверка перед зачётом.</span>
         <span class="topic-card__foot">
-          ${badgeHtml(allBest, ALL_QUESTIONS.length)}
-          <span>${allResume ? `продолжить ${allResume.index + 1}/${allResume.queue.length}` : allBest ? "повторить" : "начать"} →</span>
+          <span class="topic-card__meta">${ALL_QUESTIONS.length} вопросов</span>
+          <span class="topic-card__action">${allResume ? `продолжить ${allResume.index + 1}/${allResume.queue.length}` : allBest ? "повторить" : "начать"} →</span>
         </span>
         <span class="topic-card__bar"><span style="--w:${allBest || 0}%"></span></span>
       </button>`;
 
     const examCard = `
-      <button class="topic-card topic-card--exam" data-action="exam">
+      <button class="topic-card topic-card--exam${examBest === 100 ? " is-done" : ""}" data-action="exam">
         <span class="topic-card__head">
           <span class="topic-card__icon">${checkIcon("exam")}</span>
           <span class="topic-card__title">Экзамен</span>
+          <span class="topic-card__percent">${examBest === null ? "—" : `${examBest}%`}</span>
         </span>
         <span class="topic-card__desc">${EXAM_SIZE} случайных вопросов · ${EXAM_MINUTES} минут · без подсказок и пояснений.</span>
         <span class="topic-card__foot">
-          ${badgeHtml(examBest, EXAM_SIZE)}
-          <span>${examBest ? "ещё раз" : "начать"} →</span>
+          <span class="topic-card__meta">${EXAM_SIZE} вопросов · ${EXAM_MINUTES} мин</span>
+          <span class="topic-card__action">${examBest ? "ещё раз" : "начать"} →</span>
         </span>
         <span class="topic-card__bar"><span style="--w:${examBest || 0}%"></span></span>
       </button>`;
@@ -332,6 +334,7 @@ import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from 
         <span class="topic-card__head">
           <span class="topic-card__icon">${checkIcon("review")}</span>
           <span class="topic-card__title">Повторение</span>
+          <span class="topic-card__percent">${dueCount ? `${dueCount}` : "0"}</span>
         </span>
         <span class="topic-card__desc">${
           dueCount
@@ -339,16 +342,14 @@ import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from 
             : "На сегодня всё повторено — возвращайся завтра."
         }</span>
         <span class="topic-card__foot">
-          ${reviewResume
-            ? `<span class="badge badge--half">продолжить ${reviewResume.index + 1}/${reviewResume.queue.length}</span>`
-            : `<span class="badge${dueCount ? " badge--half" : ""}">${dueCount ? `${dueCount} сегодня` : "всё сделано"}</span>`}
-          <span>${reviewResume ? "продолжить" : dueCount ? "повторить" : "завтра"} →</span>
+          <span class="topic-card__meta">${reviewResume ? `продолжить ${reviewResume.index + 1}/${reviewResume.queue.length}` : dueCount ? `${dueCount} сегодня` : "всё сделано"}</span>
+          <span class="topic-card__action">${reviewResume ? "продолжить" : dueCount ? "повторить" : "завтра"} →</span>
         </span>
       </button>`;
 
     const reviewBanner = dueCount
       ? `<button class="review-banner" data-action="review">
-           <span class="review-banner__icon">🔁</span>
+           <span class="review-banner__icon">${checkIcon("review")}</span>
            <span class="review-banner__text">
              <strong>Пора повторить: ${dueCount}</strong>
              <span>${plural(dueCount, "вопрос", "вопроса", "вопросов")} по интервальному повторению</span>
