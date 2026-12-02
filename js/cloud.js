@@ -34,8 +34,22 @@ export const setupTelegramUi = () => {
 
   if (typeof document !== "undefined") document.body.classList.add("is-telegram");
 
+  const expand = () => safely(() => app.expand && app.expand());
+
   safely(() => app.ready && app.ready());
-  safely(() => app.expand && app.expand());
+  expand();
+  expand();
+  [150, 400, 900, 1600].forEach((delay) => setTimeout(expand, delay));
+
+  if (typeof document !== "undefined") {
+    document.addEventListener("click", expand, { once: true, passive: true });
+    document.addEventListener("touchstart", expand, { once: true, passive: true });
+  }
+
+  safely(() => app.onEvent && app.onEvent("viewportChanged", () => {
+    if (app.isExpanded === false) expand();
+  }));
+
   safely(() => app.disableVerticalSwipes && app.disableVerticalSwipes());
   safely(() => app.setHeaderColor && app.setHeaderColor("#0b0f14"));
   safely(() => app.setBackgroundColor && app.setBackgroundColor("#0b0f14"));
