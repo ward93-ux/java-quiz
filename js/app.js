@@ -1,5 +1,5 @@
-import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js";
-import { escapeHtml, shuffle, plural, formatTime } from "./util.js";
+import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=19";
+import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=19";
 import {
   loadProgress,
   saveProgress,
@@ -19,12 +19,12 @@ import {
   markTaskSolved,
   markTasksSolved,
   loadSrs,
-} from "./storage.js";
-import { encodeProgress, decodeProgress, mergeProgress } from "./share.js";
-import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js";
-import { runJava, checkOutput, RunnerError } from "./runner.js";
-import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js";
-import { isTelegram, loadCloud, mergeSnapshots, scheduleSave, setupTelegramUi } from "./cloud.js";
+} from "./storage.js?v=19";
+import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=19";
+import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=19";
+import { runJava, checkOutput, RunnerError } from "./runner.js?v=19";
+import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=19";
+import { isTelegram, loadCloud, mergeSnapshots, scheduleSave, setupTelegramUi } from "./cloud.js?v=19";
 
 (() => {
   "use strict";

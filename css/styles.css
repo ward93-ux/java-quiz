@@ -844,7 +844,18 @@ body.is-locked { overflow: hidden; }
 /* ---------- Telegram Mini App ---------- */
 
 body.is-telegram .app {
-  padding-top: calc(16px + env(safe-area-inset-top));
+  padding-top: calc(64px + env(safe-area-inset-top, 0px));
+}
+
+.tg-shade {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: calc(56px + env(safe-area-inset-top, 0px));
+  background: linear-gradient(180deg, var(--bg) 60%, rgba(11, 15, 20, 0));
+  z-index: 6;
+  pointer-events: none;
 }
 
 body.is-telegram .update-bar {

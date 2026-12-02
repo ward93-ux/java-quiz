@@ -85,6 +85,22 @@ java-quiz/
     └── app.js        # состояние, экраны, переходы, события
 ```
 
+## Релиз
+
+Все скрипты и стили подключаются с версией (`?v=19`), чтобы браузер и service worker
+не могли отдать старую смесь файлов. Перед пушем:
+
+```bash
+node tools/bump.mjs 20   # проставит ?v=20, кэш SW и номер в подвале
+git add -A && git commit -m "..." && git push
+```
+
+Скрипт обновляет:
+
+- `index.html` — ссылки на css/js и номер версии в подвале;
+- `js/*.js` — все относительные импорты;
+- `sw.js` — имя кэша.
+
 ## Тесты
 
 ![tests](https://github.com/ward93-ux/java-quiz/actions/workflows/tests.yml/badge.svg)
