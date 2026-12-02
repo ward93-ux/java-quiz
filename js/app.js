@@ -34,6 +34,16 @@ import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpd
   const resetBtn = document.getElementById("reset-btn");
   const appNav = document.getElementById("app-nav");
 
+  const statusEl = document.getElementById("status");
+
+  const announce = (text) => {
+    if (!statusEl) return;
+    statusEl.textContent = "";
+    window.requestAnimationFrame(() => {
+      statusEl.textContent = text;
+    });
+  };
+
   const state = {
     screen: "home",
     mode: "practice",
@@ -309,22 +319,6 @@ import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpd
         </span>
       </button>`;
 
-    const practiceData = loadPractice();
-    const practiceSolved = PRACTICE_TASKS.filter((task) => practiceData[task.id]?.solved).length;
-
-    const practiceCard = `
-      <button class="topic-card topic-card--practice" data-action="open-practice">
-        <span class="topic-card__head">
-          <span class="topic-card__icon">💻</span>
-          <span class="topic-card__title">Практика кода</span>
-        </span>
-        <span class="topic-card__desc">${PRACTICE_TASKS.length} задач уровня 0 с подсказками. Пиши и запускай код прямо в браузере.</span>
-        <span class="topic-card__foot">
-          <span class="badge${practiceSolved ? " badge--ok" : ""}">${practiceSolved} / ${PRACTICE_TASKS.length} решено</span>
-          <span>открыть →</span>
-        </span>
-      </button>`;
-
     const reviewBanner = dueCount
       ? `<button class="review-banner" data-action="review">
            <span class="review-banner__icon">🔁</span>
@@ -337,35 +331,12 @@ import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpd
       : "";
 
     app.innerHTML = `
-      <section class="hero">
-        <span class="hero__eyebrow">Лекции 0–2 · Основы Java</span>
-        <h1 class="hero__title">Тренажёр по <em>Java</em></h1>
-        <p class="hero__subtitle">
-          Компьютер, Java, переменные и типы. Отвечай, читай пояснение к каждому
-          вопросу и возвращайся к тому, что забылось.
-        </p>
-        <div class="stats">
-          <div class="stat">
-            <div class="stat__value">${totalQuestions}</div>
-            <div class="stat__label">${plural(totalQuestions, "вопрос", "вопроса", "вопросов")} в базе</div>
-          </div>
-          <div class="stat">
-            <div class="stat__value">${doneTopics} / ${visibleTopics.length}</div>
-            <div class="stat__label">тем пройдено</div>
-          </div>
-          <div class="stat">
-            <div class="stat__value">${progress.attempts ? `${accuracy}%` : "—"}</div>
-            <div class="stat__label">точность ответов</div>
-          </div>
+      <section class="home-head">
+        <div class="chips">
+          <span class="chip"><b>${totalQuestions}</b> ${plural(totalQuestions, "вопрос", "вопроса", "вопросов")}</span>
+          <span class="chip"><b>${doneTopics} / ${visibleTopics.length}</b> тем</span>
+          <span class="chip"><b>${progress.attempts ? `${accuracy}%` : "—"}</b> точность</span>
         </div>
-        ${
-          progress.attempts > 0 || Object.keys(progress.topics).length > 0
-            ? `<div class="share-row">
-                 <button class="btn btn--share" data-action="share">🔗 Поделиться прогрессом</button>
-                 <span class="share-hint">Ссылка откроет этот прогресс на другом устройстве</span>
-               </div>`
-            : ""
-        }
       </section>
 
       ${reviewBanner}
@@ -374,11 +345,8 @@ import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpd
 
       ${sections}
 
-      <h2 class="section-title"><span>Практика кода</span><span>${practiceSolved} / ${PRACTICE_TASKS.length}</span></h2>
-      <div class="topics">${practiceCard}</div>
-
       <h2 class="section-title"><span>Проверка</span><span>${activeLecture === "all" ? "" : "по всем лекциям"}</span></h2>
-      <div class="topics">${reviewCard}${allCard}${examCard}</div>
+      <div class="topics">${dueCount ? "" : reviewCard}${allCard}${examCard}</div>
     `;
   };
 
@@ -663,6 +631,10 @@ import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpd
         <div class="stat"><div class="stat__value">${dueTotal}</div><div class="stat__label">на повторение</div></div>
       </div>
 
+      <div class="share-row">
+        <button class="btn btn--share" data-action="share">🔗 Поделиться прогрессом</button>
+      </div>
+
       ${rows}
       ${weakHtml}
     `;
@@ -808,6 +780,7 @@ import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpd
 
       if (checkOutput(result.output, task.check) && missingCode.length === 0) {
         markTaskSolved(task.id);
+        announce("Задача решена");
         const head = app.querySelector(".quiz-head__count");
         if (head) head.textContent = "решено ✓";
         renderTaskResult(`
@@ -1071,6 +1044,7 @@ import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpd
     saveProgress(progress);
     recordSrs(question.src, ok);
     saveDraft(state);
+    announce(ok ? "Верно" : "Неверно");
 
     renderQuiz();
   };
@@ -1083,6 +1057,7 @@ import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpd
       if (state.index + 1 < state.queue.length) {
         state.index += 1;
         state.selected = null;
+        window.scrollTo(0, 0);
         renderQuiz();
         return;
       }
@@ -1095,6 +1070,7 @@ import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpd
       state.selected = null;
       state.checked = false;
       saveDraft(state);
+      window.scrollTo(0, 0);
       renderQuiz();
       return;
     }

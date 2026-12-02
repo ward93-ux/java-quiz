@@ -154,7 +154,7 @@ try {
   await evaluate("localStorage.clear(); location.reload()");
   await sleep(1200);
 
-  await check("страница отрисована", () => evaluate("!!document.querySelector('.hero')"));
+  await check("страница отрисована", () => evaluate("!!document.querySelector('.home-head')"));
   await check("вкладки лекций", async () => {
     const tabs = await evaluate("document.querySelectorAll('.lecture-tab').length");
     const lessons = await evaluate("import('/js/data.js').then(m => m.LESSONS.length + 1)");
@@ -162,7 +162,7 @@ try {
   });
   await check("карточки тем", async () => {
     const cards = await evaluate("document.querySelectorAll('.topic-card').length");
-    const expected = await evaluate("import('/js/data.js').then(m => m.TOPICS.length + 4)");
+    const expected = await evaluate("import('/js/data.js').then(m => m.TOPICS.length + 3)");
     return { ok: cards === expected, value: `${cards} = ${expected}` };
   });
 
@@ -192,7 +192,12 @@ try {
 
   await check("ссылка с прогрессом", async () => {
     await evaluate("Object.defineProperty(navigator, 'clipboard', { value: { writeText: async t => { window.__c = t; } }, configurable: true })");
+    await evaluate("document.querySelector('[data-action=nav-progress]').click()");
+    await sleep(400);
     await evaluate("document.querySelector('[data-action=share]').click()");
+    await sleep(300);
+    await evaluate("document.querySelector('[data-action=nav-home]').click()");
+    await sleep(300);
     await sleep(300);
     const link = await evaluate("window.__c || ''");
     return { ok: link.includes("#p="), value: link.slice(0, 40) + "…" };
@@ -214,18 +219,18 @@ try {
   });
 
   await check("прогресс: экран", async () => {
-    await evaluate("document.querySelector('[data-action=open-progress]').click()");
+    await evaluate("document.querySelector('[data-action=nav-progress]').click()");
     await sleep(500);
     const stats = await evaluate("document.querySelectorAll('.progress-stats .stat').length");
     const topics = await evaluate("document.querySelectorAll('.progress-topic').length");
     const expectedTopics = await evaluate("import('./js/data.js').then(m => m.TOPICS.length)");
-    await evaluate("document.querySelector('[data-action=exit-progress]').click()");
+    await evaluate("document.querySelector('[data-action=nav-home]').click()");
     await sleep(400);
     return { ok: stats === 4 && topics === expectedTopics, value: `stats=${stats}, topics=${topics}/${expectedTopics}` };
   });
 
-  await check("практика: карточка на главной", () => evaluate("!!document.querySelector('[data-action=open-practice]')"));
-  await evaluate("document.querySelector('[data-action=open-practice]').click()");
+  await check("навигация: практика", () => evaluate("!!document.querySelector('[data-action=nav-practice]')"));
+  await evaluate("document.querySelector('[data-action=nav-practice]').click()");
   await sleep(400);
   await check("практика: 9 задач", async () => {
     const count = await evaluate("document.querySelectorAll('.task-item').length");
@@ -240,7 +245,7 @@ try {
   await check("практика: подсказки уровня 0 видны", () => evaluate("document.querySelectorAll('.hint').length >= 2"));
   await evaluate("document.querySelector('[data-action=exit-task]').click()");
   await sleep(400);
-  await evaluate("document.querySelector('[data-action=exit-practice]').click()");
+  await evaluate("document.querySelector('[data-action=nav-home]').click()");
   await sleep(400);
 
   await check("service worker зарегистрирован", () =>
@@ -253,7 +258,7 @@ try {
   await send("Network.emulateNetworkConditions", { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
   await send("Page.reload", { ignoreCache: false });
   await sleep(1500);
-  await check("офлайн: страница отрисована", () => evaluate("!!document.querySelector('.hero')"));
+  await check("офлайн: страница отрисована", () => evaluate("!!document.querySelector('.home-head')"));
   await check("офлайн: тема открывается", async () => {
     await evaluate("document.querySelector('[data-topic=computer]').click()");
     await sleep(500);
