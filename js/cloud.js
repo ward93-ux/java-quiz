@@ -2,8 +2,8 @@
    Хранилище — Telegram CloudStorage: meta + чанки по ~3800 байт, с чексуммой.
    Вне Telegram модуль не активен: сайт работает на localStorage. */
 
-import { TOPICS } from "./data.js?v=21";
-import { isTelegram } from "./telegram.js?v=21";
+import { TOPICS } from "./data.js?v=22";
+import { isTelegram } from "./telegram.js?v=22";
 
 export { isTelegram };
 
