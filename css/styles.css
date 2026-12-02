@@ -47,6 +47,7 @@
   --dim-opacity: 0.42;
   --primary-from: #ffa733;
   --primary-to: #f89820;
+  --accent-on-soft: #ffc570;
 }
 
 /* Светлая тема: те же роли, другая полярность. */
@@ -91,6 +92,7 @@
   --dim-opacity: 0.6;
   --primary-from: #c2410c;
   --primary-to: #b45309;
+  --accent-on-soft: #8f3f06;
 }
 
 * { box-sizing: border-box; }
@@ -316,7 +318,7 @@ body.is-compact .brand__subtitle { opacity: 0; max-height: 0; margin-top: 0; }
 .lecture-tab.is-active {
   background: var(--accent-soft);
   border-color: rgba(var(--accent-rgb), 0.5);
-  color: var(--accent);
+  color: var(--accent-on-soft);
 }
 
 .lecture-tabs + .section-title { margin-top: 18px; }
@@ -348,19 +350,19 @@ body.is-compact .brand__subtitle { opacity: 0; max-height: 0; margin-top: 0; }
   text-align: left;
   font: inherit;
   color: var(--text);
-  background: linear-gradient(135deg, rgba(var(--ok-rgb), 0.14), rgba(var(--ok-rgb), 0.04));
-  border: 1px solid rgba(var(--ok-rgb), 0.35);
+  background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.14), rgba(var(--accent-rgb), 0.04));
+  border: 1px solid rgba(var(--accent-rgb), 0.35);
   border-radius: var(--radius);
   cursor: pointer;
   transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
 }
 
 .review-banner:hover {
-  border-color: rgba(var(--ok-rgb), 0.6);
-  background: linear-gradient(135deg, rgba(var(--ok-rgb), 0.2), rgba(var(--ok-rgb), 0.06));
+  border-color: rgba(var(--accent-rgb), 0.6);
+  background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.2), rgba(var(--accent-rgb), 0.06));
 }
 
-.review-banner__icon { font-size: 22px; }
+.review-banner__icon { color: var(--accent-on-soft); display: flex; }
 
 .review-banner__text {
   display: flex;
@@ -373,7 +375,7 @@ body.is-compact .brand__subtitle { opacity: 0; max-height: 0; margin-top: 0; }
 .review-banner__text span { color: var(--muted); font-size: 13px; }
 
 .review-banner__cta {
-  color: var(--ok);
+  color: var(--accent-on-soft);
   font-weight: 650;
   font-size: 14px;
   white-space: nowrap;
@@ -950,7 +952,7 @@ body.is-compact .brand__subtitle { opacity: 0; max-height: 0; margin-top: 0; }
 .btn--share {
   background: rgba(var(--accent-rgb), 0.10);
   border-color: rgba(var(--accent-rgb), 0.35);
-  color: #ffc570;
+  color: var(--accent-on-soft);
   font-size: 14px;
   padding: 10px 18px;
 }
@@ -1196,7 +1198,7 @@ body.is-telegram .update-bar {
 .app-nav__item:hover { color: var(--text); background: var(--tint-soft); }
 
 .app-nav__item.is-active {
-  color: var(--accent);
+  color: var(--accent-on-soft);
   background: var(--accent-soft);
   border-color: rgba(var(--accent-rgb), 0.35);
 }
@@ -1516,7 +1518,7 @@ body.is-telegram .update-bar {
   letter-spacing: 0.1em;
   text-transform: uppercase;
   font-weight: 600;
-  color: var(--accent);
+  color: var(--accent-on-soft);
 }
 
 .hints__summary::-webkit-details-marker { display: none; }

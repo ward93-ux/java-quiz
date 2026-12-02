@@ -36,7 +36,7 @@ const TOPICS = {
 };
 
 const CHECKS = {
-  review: '<path d="M4 11a8 8 0 0 1 13.7-5.7L20 7"/><path d="M20 3v4h-4"/><path d="M20 13a8 8 0 0 1-13.7 5.7L4 17"/><path d="M4 21v-4h4"/>',
+  review: '<path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/>',
   all: '<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9Z"/><path d="m8 10 4 2.3 4-2.3"/><path d="M12 12.3V17"/>',
   exam: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/>',
 };
