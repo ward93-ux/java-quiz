@@ -1,5 +1,5 @@
-import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=46";
-import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=46";
+import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=48";
+import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=48";
 import {
   loadProgress,
   saveProgress,
@@ -19,13 +19,13 @@ import {
   markTaskSolved,
   markTasksSolved,
   loadSrs,
-} from "./storage.js?v=46";
-import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=46";
-import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=46";
-import { runJava, checkOutput, RunnerError } from "./runner.js?v=46";
-import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=46";
-import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=46";
-import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=46";
+} from "./storage.js?v=48";
+import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=48";
+import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=48";
+import { runJava, checkOutput, RunnerError } from "./runner.js?v=48";
+import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=48";
+import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=48";
+import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=48";
 
 (() => {
   "use strict";
@@ -283,7 +283,7 @@ import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=46";
         <button class="lecture-tab${activeLecture === "all" ? " is-active" : ""}" data-action="lecture" data-lecture="all" role="tab" aria-selected="${activeLecture === "all"}">Все лекции</button>
         ${LESSONS.map(
           (lesson) =>
-            `<button class="lecture-tab${activeLecture === lesson.id ? " is-active" : ""}" data-action="lecture" data-lecture="${lesson.id}" role="tab" aria-selected="${activeLecture === lesson.id}">Лекция ${lesson.id}</button>`
+            `<button class="lecture-tab${activeLecture === lesson.id ? " is-active" : ""}" data-action="lecture" data-lecture="${lesson.id}" role="tab" aria-selected="${activeLecture === lesson.id}">Лекция ${lesson.id + 1}</button>`
         ).join("")}
       </div>`;
 
@@ -292,7 +292,7 @@ import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=46";
       if (!list.length) return "";
       const passed = list.filter((topic) => progress.topics[topic.id]).length;
       return `
-        <h2 class="section-title"><span>Лекция ${lesson.id} · ${escapeHtml(lesson.title)}</span><span>${passed} / ${list.length}</span></h2>
+        <h2 class="section-title"><span>Лекция ${lesson.id + 1} · ${escapeHtml(lesson.title)}</span><span>${passed} / ${list.length}</span></h2>
         <div class="topics">${list.map(topicCard).join("")}</div>`;
     }).join("");
 
@@ -614,7 +614,7 @@ import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=46";
         .join("");
 
       return `
-        <h2 class="section-title"><span>Лекция ${lesson.id} · ${escapeHtml(lesson.title)}</span><span>${topics.length}</span></h2>
+        <h2 class="section-title"><span>Лекция ${lesson.id + 1} · ${escapeHtml(lesson.title)}</span><span>${topics.length}</span></h2>
         <div class="progress-list">${items}</div>`;
     }).join("");
 

@@ -3,17 +3,18 @@
    { q: "текст", options: ["...", "...", "...", "..."], correct: 0, explain: "пояснение" }
    correct — индекс правильного варианта в исходном массиве (перемешивается на лету). */
 
+/* id лекций остаются 0–3, в интерфейсе показываются как 1–4 — как в курсе. */
 const LESSONS = [
-  { id: 0, title: "Компьютер и языки" },
-  { id: 1, title: "Введение в Java" },
-  { id: 2, title: "Переменные и типы" },
+  { id: 0, title: "Как выбрать язык" },
+  { id: 1, title: "Java и её характеристики" },
+  { id: 2, title: "Переменные и примитивы" },
   { id: 3, title: "Классы и методы" },
 ];
 
 const TOPICS = [
   {
     id: "computer",
-    source: "лекция 0",
+    source: "лекция 1",
     lesson: 0,
     title: "Как работает компьютер",
     icon: "💾",
@@ -117,7 +118,7 @@ const TOPICS = [
   },
   {
     id: "languages",
-    source: "лекция 0",
+    source: "лекция 1",
     lesson: 0,
     title: "Языки и синтаксис",
     icon: "🧠",
@@ -233,7 +234,7 @@ const TOPICS = [
 
   {
     id: "basics",
-    source: "лекция 1",
+    source: "лекция 2",
     lesson: 1,
     title: "Основы Java",
     icon: "☕",
@@ -311,7 +312,7 @@ const TOPICS = [
   },
   {
     id: "tools",
-    source: "лекция 1",
+    source: "лекция 2",
     lesson: 1,
     title: "JVM, JRE и JDK",
     icon: "⚙️",
@@ -394,7 +395,7 @@ const TOPICS = [
   },
   {
     id: "bytecode",
-    source: "лекция 1",
+    source: "лекция 2",
     lesson: 1,
     title: "Байт-код и JIT",
     icon: "⚡",
@@ -487,7 +488,7 @@ const TOPICS = [
   },
   {
     id: "typing",
-    source: "лекция 1",
+    source: "лекция 2",
     lesson: 1,
     title: "Типизация",
     icon: "🔤",
@@ -618,7 +619,7 @@ const TOPICS = [
   },
   {
     id: "styles",
-    source: "лекция 1",
+    source: "лекция 2",
     lesson: 1,
     title: "Стили программирования",
     icon: "🧩",
@@ -706,7 +707,7 @@ const TOPICS = [
   },
   {
     id: "memory",
-    source: "лекция 1",
+    source: "лекция 2",
     lesson: 1,
     title: "Память и безопасность",
     icon: "🛡️",
@@ -804,7 +805,7 @@ const TOPICS = [
   },
   {
     id: "variables",
-    source: "лекция 2",
+    source: "лекция 3",
     lesson: 2,
     title: "Переменные и память",
     icon: "📦",
@@ -888,7 +889,7 @@ const TOPICS = [
   },
   {
     id: "primitives",
-    source: "лекция 2",
+    source: "лекция 3",
     lesson: 2,
     title: "Примитивные типы",
     icon: "🔢",
@@ -985,7 +986,7 @@ const TOPICS = [
   },
   {
     id: "codesnips",
-    source: "лекция 2",
+    source: "лекция 3",
     lesson: 2,
     title: "Код: что выведет",
     icon: "🧪",
@@ -1159,7 +1160,7 @@ const TOPICS = [
   {
     id: "classes",
     lesson: 3,
-    source: "лекция 3",
+    source: "лекция 4",
     title: "Классы и объекты",
     icon: "🧱",
     description: "Шаблон, поля, файлы .java, именование",
@@ -1279,7 +1280,7 @@ const TOPICS = [
   {
     id: "methods",
     lesson: 3,
-    source: "лекция 3",
+    source: "лекция 4",
     title: "Методы",
     icon: "⚙️",
     description: "Объявление, return, main, область видимости",
@@ -1410,6 +1411,7 @@ const TOPICS = [
 ,
   {
     id: "choosing",
+    source: "лекция 1",
     lesson: 0,
     title: "Как выбрать язык",
     icon: "🧭",
