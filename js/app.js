@@ -1,6 +1,6 @@
-import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=64";
-import { topicIcon, checkIcon } from "./icons.js?v=64";
-import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=64";
+import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=65";
+import { topicIcon, checkIcon } from "./icons.js?v=65";
+import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=65";
 import {
   loadProgress,
   saveProgress,
@@ -23,13 +23,13 @@ import {
   markTaskSolved,
   markTasksSolved,
   loadSrs,
-} from "./storage.js?v=64";
-import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=64";
-import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=64";
-import { runJava, checkOutput, RunnerError } from "./runner.js?v=64";
-import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=64";
-import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=64";
-import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from "./cloud.js?v=64";
+} from "./storage.js?v=65";
+import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=65";
+import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=65";
+import { runJava, checkOutput, RunnerError } from "./runner.js?v=65";
+import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=65";
+import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=65";
+import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from "./cloud.js?v=65";
 
 (() => {
   "use strict";
@@ -565,10 +565,11 @@ import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from 
         <p class="result__text">${subtitle}</p>
         ${examMeta}
         <div class="result__actions">
-          ${mistakes.length ? `<button class="btn btn--primary" data-action="retry-mistakes">Повторить ошибки (${mistakes.length})</button>` : ""}
-          <button class="btn" data-action="retry">${isExam ? "Новый экзамен" : "Пройти заново"}</button>
-          <button class="btn" data-action="share">🔗 Ссылка с прогрессом</button>
-          <button class="btn" data-action="exit">К темам</button>
+          ${mistakes.length ? `<button class="btn btn--primary result__main" data-action="retry-mistakes">Повторить ошибки (${mistakes.length})</button>` : ""}
+          <div class="result__secondary">
+            <button class="btn" data-action="retry">${isExam ? "Новый экзамен" : "Пройти заново"}</button>
+            <button class="btn" data-action="exit">К темам</button>
+          </div>
         </div>
       </section>
       ${mistakesHtml}
@@ -634,9 +635,15 @@ import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from 
             <div class="progress-topic">
               <div class="progress-topic__head">
                 <span class="progress-topic__title">${topicIcon(topic.icon, 14)} ${escapeHtml(topic.title)}</span>
-                <span class="progress-topic__best${best !== null && best < 80 ? " progress-topic__best--weak" : ""}">${
-                  best === null ? "—" : `${best}%`
-                }</span>
+                <span class="progress-topic__best${
+                  best === null
+                    ? " progress-topic__best--empty"
+                    : best < 50
+                      ? " progress-topic__best--weak"
+                      : best < 80
+                        ? " progress-topic__best--half"
+                        : ""
+                }">${best === null ? "—" : `${best}%`}</span>
               </div>
               <div class="progress-topic__bar"><span style="--w:${percent}%"></span></div>
               <div class="progress-topic__meta">${meta}</div>
