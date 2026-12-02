@@ -192,6 +192,118 @@ const enableReminders = async (envValue, initData) => {
   assert(response.status === 200, `set: статус ${response.status}`);
 };
 
+
+/* ---------- Мок GitHub API ---------- */
+
+const withGithubFetch = async (fn) => {
+  const original = globalThis.fetch;
+  const calls = [];
+
+  globalThis.fetch = async (url, options = {}) => {
+    const target = String(url);
+    const method = options.method || "GET";
+    const body = options.body ? JSON.parse(options.body) : null;
+    calls.push({ url: target, method, body });
+
+    if (target.includes("/labels")) {
+      if (method === "POST") {
+        return new Response(JSON.stringify({ name: body.name, color: body.color }), { status: 201 });
+      }
+      return new Response(
+        JSON.stringify([
+          { name: "bug", color: "d73a4a", description: "Something isn't working" },
+          { name: "in-progress", color: "fbca04", description: "В работе" },
+        ]),
+        { status: 200 }
+      );
+    }
+
+    if (target.includes("/issues")) {
+      if (method === "POST") {
+        return new Response(
+          JSON.stringify({
+            number: 4,
+            title: body.title,
+            state: "open",
+            labels: (body.labels || []).map((name) => ({ name })),
+            updated_at: "2026-12-03T00:00:00Z",
+            html_url: "https://github.com/ward93-ux/java-quiz/issues/4",
+            body: body.body || "",
+          }),
+          { status: 201 }
+        );
+      }
+      if (method === "PATCH") {
+        return new Response(
+          JSON.stringify({
+            number: 1,
+            title: "Issue",
+            state: body.state || "open",
+            labels: (body.labels || [{ name: "bug" }]).map((item) =>
+              typeof item === "string" ? { name: item } : item
+            ),
+            updated_at: "2026-12-03T01:00:00Z",
+            html_url: "https://github.com/ward93-ux/java-quiz/issues/1",
+            body: "",
+          }),
+          { status: 200 }
+        );
+      }
+      return new Response(
+        JSON.stringify([
+          {
+            number: 1,
+            title: "Баг",
+            state: "open",
+            labels: [{ name: "bug" }],
+            updated_at: "2026-12-03T00:00:00Z",
+            html_url: "https://github.com/ward93-ux/java-quiz/issues/1",
+            body: "текст",
+          },
+          {
+            number: 2,
+            title: "PR",
+            state: "open",
+            labels: [],
+            pull_request: { url: "https://api.github.com/repos/x/y/pulls/2" },
+            updated_at: "2026-12-03T00:00:00Z",
+            html_url: "https://github.com/ward93-ux/java-quiz/pull/2",
+            body: "",
+          },
+          {
+            number: 3,
+            title: "Закрытая",
+            state: "closed",
+            labels: [],
+            updated_at: "2026-12-02T00:00:00Z",
+            html_url: "https://github.com/ward93-ux/java-quiz/issues/3",
+            body: "",
+          },
+        ]),
+        { status: 200 }
+      );
+    }
+
+    throw new Error(`unexpected ${target}`);
+  };
+
+  try {
+    await fn({ calls });
+  } finally {
+    globalThis.fetch = original;
+  }
+};
+
+const backlogEnv = () => ({
+  DB: createDb(),
+  BOT_TOKEN,
+  OWNER_ID: String(USER_ID),
+  GITHUB_TOKEN: "test-github-token",
+});
+
+const postBacklog = async (envValue, payload) =>
+  call(envValue, "/api/backlog", { body: JSON.stringify(payload) });
+
 /* ---------- Тесты ---------- */
 
 await test("health отвечает ok/db/auth", async () => {
@@ -560,6 +672,99 @@ await test("CORS: разрешённый origin из env возвращаетс�
     response.headers.get("Access-Control-Allow-Origin") === "https://b.test",
     "origin не вернулся"
   );
+});
+
+
+await test("backlog: без initData — 401", async () => {
+  const response = await postBacklog(backlogEnv(), { action: "list" });
+  assert(response.status === 401, `статус ${response.status}`);
+});
+
+await test("backlog: чужой пользователь — 403", async () => {
+  const initData = await signInitData({ userId: 111 });
+  const response = await postBacklog(backlogEnv(), { initData, action: "list" });
+  assert(response.status === 403, `статус ${response.status}`);
+});
+
+await test("backlog: без OWNER_ID — 503", async () => {
+  const initData = await signInitData();
+  const envValue = { ...backlogEnv(), OWNER_ID: "" };
+  const response = await postBacklog(envValue, { initData, action: "list" });
+  assert(response.status === 503, `статус ${response.status}`);
+});
+
+await test("backlog: list отдаёт issues и labels, скрывает PR", async () => {
+  const initData = await signInitData();
+  await withGithubFetch(async ({ calls }) => {
+    const response = await postBacklog(backlogEnv(), { initData, action: "list" });
+    const data = await response.json();
+    assert(response.status === 200, `статус ${response.status}`);
+    assert(data.issues.length === 2, `issues: ${data.issues.length}`);
+    assert(data.issues[0].labels[0] === "bug", "метки не нормализованы");
+    assert(data.labels.some((label) => label.name === "in-progress"), "нет labels");
+    assert(calls.some((callItem) => callItem.url.includes("/issues?state=all")), "не запрошены issues");
+  });
+});
+
+await test("backlog: create отправляет title, body и labels", async () => {
+  const initData = await signInitData();
+  await withGithubFetch(async ({ calls }) => {
+    const response = await postBacklog(backlogEnv(), {
+      initData,
+      action: "create",
+      title: "Новая задача",
+      body: "Описание",
+      labels: ["bug"],
+    });
+    const data = await response.json();
+    assert(response.status === 200, `статус ${response.status}`);
+    assert(data.issue.number === 4, "issue не вернулся");
+    const created = calls.find((callItem) => callItem.method === "POST" && callItem.url.endsWith("/issues"));
+    assert(created && created.body.title === "Новая задача", "неверный request body");
+  });
+});
+
+await test("backlog: state=PATCH закрывает issue", async () => {
+  const initData = await signInitData();
+  await withGithubFetch(async ({ calls }) => {
+    const response = await postBacklog(backlogEnv(), {
+      initData,
+      action: "state",
+      number: 1,
+      state: "closed",
+    });
+    assert(response.status === 200, `статус ${response.status}`);
+    const patched = calls.find((callItem) => callItem.method === "PATCH");
+    assert(patched && patched.body.state === "closed", "состояние не отправлено");
+  });
+});
+
+await test("backlog: create-label создаёт метку", async () => {
+  const initData = await signInitData();
+  await withGithubFetch(async ({ calls }) => {
+    const response = await postBacklog(backlogEnv(), {
+      initData,
+      action: "create-label",
+      name: "tech-debt",
+      color: "d4c5f9",
+    });
+    const data = await response.json();
+    assert(response.status === 200, `статус ${response.status}`);
+    assert(data.label.name === "tech-debt", "метка не вернулась");
+    assert(calls.some((callItem) => callItem.method === "POST" && callItem.url.endsWith("/labels")), "нет запроса");
+  });
+});
+
+await test("backlog: ошибка GitHub маппится в 403", async () => {
+  const initData = await signInitData();
+  const original = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({ message: "Bad credentials" }), { status: 401 });
+  try {
+    const response = await postBacklog(backlogEnv(), { initData, action: "list" });
+    assert(response.status === 403, `статус ${response.status}`);
+  } finally {
+    globalThis.fetch = original;
+  }
 });
 
 console.log(`\n${passed} / ${passed + failed} проверок прошло`);

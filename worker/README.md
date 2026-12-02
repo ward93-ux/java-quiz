@@ -85,6 +85,20 @@ https://java-quiz-sync.<ваш-поддомен>.workers.dev/api/health
 
 Ошибки: `401 unauthorized`, `400 bad-json`, `413 too-large`, `405 method-not-allowed`.
 
+`POST /api/backlog` — только для владельца (`OWNER_ID`):
+
+```json
+{ "initData": "...", "action": "list" }
+{ "initData": "...", "action": "create", "title": "...", "body": "...", "labels": ["bug"] }
+{ "initData": "...", "action": "state", "number": 1, "state": "closed" }
+{ "initData": "...", "action": "labels", "number": 1, "labels": ["bug", "in-progress"] }
+{ "initData": "...", "action": "create-label", "name": "tech-debt", "color": "d4c5f9" }
+```
+
+Секреты и переменные: `GITHUB_TOKEN` (fine-grained PAT, Issues read/write),
+`OWNER_ID` (Telegram ID владельца), опционально `GITHUB_REPO`
+(по умолчанию `ward93-ux/java-quiz`).
+
 `POST /api/remind`
 
 ```json
