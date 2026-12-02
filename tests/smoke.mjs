@@ -3,9 +3,10 @@
    Поднимает свой сервер на PORT (по умолчанию 8199) и свой профиль Chrome. */
 
 import { spawn } from "node:child_process";
-import { existsSync, rmSync, mkdtempSync } from "node:fs";
+import { existsSync, rmSync, mkdtempSync, readFileSync, statSync } from "node:fs";
+import { createServer } from "node:http";
 import { tmpdir } from "node:os";
-import { join, dirname } from "node:path";
+import { join, dirname, extname, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -34,6 +35,38 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const profile = mkdtempSync(join(tmpdir(), "jq-smoke-"));
 let server;
 let chrome;
+
+const MIME = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".webmanifest": "application/manifest+json; charset=utf-8",
+  ".png": "image/png",
+  ".svg": "image/svg+xml",
+  ".txt": "text/plain; charset=utf-8",
+};
+
+const startServer = () =>
+  new Promise((resolve) => {
+    server = createServer((request, response) => {
+      const url = new URL(request.url, "http://localhost");
+      const safePath = normalize(decodeURIComponent(url.pathname)).replace(/^(\.\.[/\\])+/, "");
+      let filePath = join(ROOT, safePath);
+      if (safePath === "/" || safePath === "") filePath = join(ROOT, "index.html");
+
+      try {
+        if (statSync(filePath).isDirectory()) filePath = join(filePath, "index.html");
+        const body = readFileSync(filePath);
+        response.writeHead(200, { "content-type": MIME[extname(filePath)] || "application/octet-stream" });
+        response.end(body);
+      } catch (error) {
+        response.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
+        response.end("not found");
+      }
+    });
+    server.listen(PORT, "127.0.0.1", () => resolve());
+  });
 let ws;
 
 const cleanup = () => {
@@ -70,10 +103,7 @@ const check = async (name, fn) => {
 };
 
 try {
-  server = spawn("python3", ["-m", "http.server", String(PORT), "--bind", "127.0.0.1"], {
-    cwd: ROOT,
-    stdio: "ignore",
-  });
+  await startServer();
   if (!(await waitFor(`${BASE}/`))) throw new Error("сервер не поднялся");
 
   chrome = spawn(
