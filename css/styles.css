@@ -251,8 +251,25 @@ body {
 }
 
 .topic-card--review .topic-card__icon {
+  color: #3fb950;
   background: rgba(63, 185, 80, 0.12);
   border-color: rgba(63, 185, 80, 0.35);
+}
+
+.topic-card--exam .topic-card__icon {
+  color: #f85149;
+  background: rgba(248, 81, 73, 0.1);
+  border-color: rgba(248, 81, 73, 0.3);
+}
+
+.topic-card__icon svg,
+.progress-topic__title svg {
+  display: block;
+}
+
+.progress-topic__title svg {
+  display: inline-block;
+  vertical-align: -2px;
 }
 
 @media (max-width: 560px) {
@@ -293,6 +310,7 @@ body {
 .topic-card__head { display: flex; align-items: center; gap: 10px; }
 
 .topic-card__icon {
+  color: var(--accent);
   width: 38px;
   height: 38px;
   display: grid;

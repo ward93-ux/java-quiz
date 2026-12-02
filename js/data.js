@@ -17,7 +17,7 @@ const TOPICS = [
     source: "лекция 1",
     lesson: 0,
     title: "Как работает компьютер",
-    icon: "💾",
+    icon: "computer",
     description: "Процесс, память, машинный код",
     questions: [
       {
@@ -175,7 +175,7 @@ const TOPICS = [
     source: "лекция 1",
     lesson: 0,
     title: "Языки и синтаксис",
-    icon: "🧠",
+    icon: "languages",
     description: "Уровни языков, компилятор и интерпретатор",
     questions: [
       {
@@ -351,7 +351,7 @@ const TOPICS = [
     source: "лекция 2",
     lesson: 1,
     title: "Основы Java",
-    icon: "☕",
+    icon: "basics",
     description: "История, автор, WORA и что вообще такое Java",
     questions: [
       {
@@ -477,7 +477,7 @@ const TOPICS = [
     source: "лекция 2",
     lesson: 1,
     title: "JVM, JRE и JDK",
-    icon: "⚙️",
+    icon: "tools",
     description: "Три уровня: выполняю → запускаю → разрабатываю",
     questions: [
       {
@@ -608,7 +608,7 @@ const TOPICS = [
     source: "лекция 2",
     lesson: 1,
     title: "Байт-код и JIT",
-    icon: "⚡",
+    icon: "bytecode",
     description: "Как код превращается в результат: компиляция, интерпретация, JIT",
     questions: [
       {
@@ -749,7 +749,7 @@ const TOPICS = [
     source: "лекция 2",
     lesson: 1,
     title: "Типизация",
-    icon: "🔤",
+    icon: "typing",
     description: "Статическая и строгая — две разные оси, а не одна",
     questions: [
       {
@@ -946,7 +946,7 @@ const TOPICS = [
     source: "лекция 2",
     lesson: 1,
     title: "Стили программирования",
-    icon: "🧩",
+    icon: "styles",
     description: "ООП, императивный, декларативный, функциональный",
     questions: [
       {
@@ -1082,7 +1082,7 @@ const TOPICS = [
     source: "лекция 2",
     lesson: 1,
     title: "Память и безопасность",
-    icon: "🛡️",
+    icon: "memory",
     description: "Сборка мусора, проверка байт-кода, почему Java безопаснее C++",
     questions: [
       {
@@ -1228,7 +1228,7 @@ const TOPICS = [
     source: "лекция 3",
     lesson: 2,
     title: "Переменные и память",
-    icon: "📦",
+    icon: "variables",
     description: "Именованные области памяти, объявление и инициализация",
     questions: [
       {
@@ -1366,7 +1366,7 @@ const TOPICS = [
     source: "лекция 3",
     lesson: 2,
     title: "Примитивные типы",
-    icon: "🔢",
+    icon: "primitives",
     description: "byte, short, int, long, float, double, char, boolean",
     questions: [
       {
@@ -1535,7 +1535,7 @@ const TOPICS = [
     source: "лекция 3",
     lesson: 2,
     title: "Код: что выведет",
-    icon: "🧪",
+    icon: "codesnips",
     description: "Чтение кода и результат выполнения",
     questions: [
       {
@@ -1708,7 +1708,7 @@ const TOPICS = [
     lesson: 3,
     source: "лекция 4",
     title: "Классы и объекты",
-    icon: "🧱",
+    icon: "classes",
     description: "Шаблон, поля, файлы .java, именование",
     questions: [
       {
@@ -1888,7 +1888,7 @@ const TOPICS = [
     lesson: 3,
     source: "лекция 4",
     title: "Методы",
-    icon: "⚙️",
+    icon: "methods",
     description: "Объявление, return, main, область видимости",
     questions: [
       {
@@ -2086,7 +2086,7 @@ const TOPICS = [
     source: "лекция 1",
     lesson: 0,
     title: "Как выбрать язык",
-    icon: "🧭",
+    icon: "choosing",
     description: "Ассемблер, C, JVM, критерии выбора",
     questions: [
       {

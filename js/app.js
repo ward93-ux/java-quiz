@@ -1,5 +1,6 @@
-import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=54";
-import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=54";
+import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=55";
+import { topicIcon, checkIcon } from "./icons.js?v=55";
+import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=55";
 import {
   loadProgress,
   saveProgress,
@@ -19,13 +20,13 @@ import {
   markTaskSolved,
   markTasksSolved,
   loadSrs,
-} from "./storage.js?v=54";
-import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=54";
-import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=54";
-import { runJava, checkOutput, RunnerError } from "./runner.js?v=54";
-import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=54";
-import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=54";
-import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from "./cloud.js?v=54";
+} from "./storage.js?v=55";
+import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=55";
+import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=55";
+import { runJava, checkOutput, RunnerError } from "./runner.js?v=55";
+import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=55";
+import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=55";
+import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from "./cloud.js?v=55";
 
 (() => {
   "use strict";
@@ -265,7 +266,7 @@ import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from 
       return `
         <button class="topic-card${resume ? " topic-card--resume" : ""}" data-action="${resume ? "resume" : "start"}" data-topic="${topic.id}">
           <span class="topic-card__head">
-            <span class="topic-card__icon">${topic.icon}</span>
+            <span class="topic-card__icon">${topicIcon(topic.icon)}</span>
             <span class="topic-card__title">${escapeHtml(topic.title)}</span>
             ${sourceBadge}
           </span>
@@ -300,7 +301,7 @@ import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from 
     const allCard = `
       <button class="topic-card topic-card--all${allResume ? " topic-card--resume" : ""}" data-action="${allResume ? "resume" : "start"}" data-topic="all">
         <span class="topic-card__head">
-          <span class="topic-card__icon">🎲</span>
+          <span class="topic-card__icon">${checkIcon("all")}</span>
           <span class="topic-card__title">Все темы подряд</span>
         </span>
         <span class="topic-card__desc">Случайные вопросы из всех лекций — проверка перед зачётом.</span>
@@ -314,7 +315,7 @@ import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from 
     const examCard = `
       <button class="topic-card topic-card--exam" data-action="exam">
         <span class="topic-card__head">
-          <span class="topic-card__icon">🎯</span>
+          <span class="topic-card__icon">${checkIcon("exam")}</span>
           <span class="topic-card__title">Экзамен</span>
         </span>
         <span class="topic-card__desc">${EXAM_SIZE} случайных вопросов · ${EXAM_MINUTES} минут · без подсказок и пояснений.</span>
@@ -329,7 +330,7 @@ import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from 
     const reviewCard = `
       <button class="topic-card topic-card--review${reviewResume ? " topic-card--resume" : ""}" data-action="${reviewResume ? "resume" : "review"}" data-topic="review">
         <span class="topic-card__head">
-          <span class="topic-card__icon">🔁</span>
+          <span class="topic-card__icon">${checkIcon("review")}</span>
           <span class="topic-card__title">Повторение</span>
         </span>
         <span class="topic-card__desc">${
@@ -602,7 +603,7 @@ import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from 
           return `
             <div class="progress-topic">
               <div class="progress-topic__head">
-                <span class="progress-topic__title">${topic.icon} ${escapeHtml(topic.title)}</span>
+                <span class="progress-topic__title">${topicIcon(topic.icon, 14)} ${escapeHtml(topic.title)}</span>
                 <span class="progress-topic__best${best !== null && best < 80 ? " progress-topic__best--weak" : ""}">${
                   best === null ? "—" : `${best}%`
                 }</span>
@@ -636,7 +637,7 @@ import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from 
              .map(
                (topic) => `
              <button class="weak-item" data-action="start" data-topic="${topic.id}">
-               <span>${topic.icon} ${escapeHtml(topic.title)}</span>
+               <span>${topicIcon(topic.icon, 14)} ${escapeHtml(topic.title)}</span>
                <span class="weak-item__cta">тренировать →</span>
              </button>`
              )
