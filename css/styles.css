@@ -568,9 +568,10 @@ body.is-compact .brand__subtitle { opacity: 0; max-height: 0; margin-top: 0; }
   letter-spacing: -0.02em;
 }
 
-.options { display: grid; gap: 10px; }
+.options { display: grid; gap: 12px; }
 
 .option {
+  position: relative;
   display: flex;
   align-items: flex-start;
   gap: 12px;
@@ -592,6 +593,18 @@ body.is-compact .brand__subtitle { opacity: 0; max-height: 0; margin-top: 0; }
 .option:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .option:hover:not(:disabled) { border-color: var(--border-strong); background: rgba(255, 255, 255, 0.045); }
+
+.option--chosen .option__text { padding-right: 84px; }
+
+.option__badge {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
 
 .option__key {
   flex: none;
@@ -635,10 +648,48 @@ body.is-compact .brand__subtitle { opacity: 0; max-height: 0; margin-top: 0; }
 .feedback.is-ok { border-color: rgba(var(--ok-rgb), 0.4); background: var(--ok-soft); }
 .feedback.is-bad { border-color: rgba(var(--bad-rgb), 0.4); background: var(--bad-soft); }
 
-.feedback__title { font-weight: 650; margin-bottom: 4px; font-size: 14.5px; }
-.feedback.is-ok .feedback__title { color: var(--ok); }
-.feedback.is-bad .feedback__title { color: var(--bad); }
+.feedback__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.feedback__status { font-weight: 700; font-size: 15px; letter-spacing: -0.01em; }
+.feedback.is-ok .feedback__status { color: var(--ok); }
+.feedback.is-bad .feedback__status { color: var(--bad); }
+
+.feedback__answer {
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.18);
+}
+
+.feedback__label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.feedback__answer p { margin: 0; font-size: 14.5px; color: var(--text); }
+
 .feedback__text { color: var(--text-soft); font-size: 14px; margin: 0; }
+
+.quiz-progress { margin-bottom: 16px; }
+
+.quiz-progress__label {
+  display: block;
+  margin-top: 6px;
+  font-size: 11px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
 
 .code-block {
   margin: 0 0 16px;

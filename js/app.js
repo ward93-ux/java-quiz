@@ -1,6 +1,6 @@
-import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=63";
-import { topicIcon, checkIcon } from "./icons.js?v=63";
-import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=63";
+import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=64";
+import { topicIcon, checkIcon } from "./icons.js?v=64";
+import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=64";
 import {
   loadProgress,
   saveProgress,
@@ -23,13 +23,13 @@ import {
   markTaskSolved,
   markTasksSolved,
   loadSrs,
-} from "./storage.js?v=63";
-import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=63";
-import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=63";
-import { runJava, checkOutput, RunnerError } from "./runner.js?v=63";
-import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=63";
-import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=63";
-import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from "./cloud.js?v=63";
+} from "./storage.js?v=64";
+import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=64";
+import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=64";
+import { runJava, checkOutput, RunnerError } from "./runner.js?v=64";
+import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=64";
+import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=64";
+import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from "./cloud.js?v=64";
 
 (() => {
   "use strict";
@@ -421,7 +421,7 @@ import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from 
   const renderQuiz = () => {
     const question = state.queue[state.index];
     const total = state.queue.length;
-    const percent = Math.round((state.index / total) * 100);
+    const percent = Math.round(((state.index + 1) / total) * 100);
     const last = state.index === total - 1;
     const isExam = state.mode === "exam";
     const locked = !isExam && state.checked;
@@ -429,12 +429,13 @@ import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from 
     const options = question.options
       .map(
         (option, index) => `
-        <button class="${optionClass(option, index)}"
+        <button class="${optionClass(option, index)}${state.checked && state.selected === index ? " option--chosen" : ""}"
                 data-action="select"
                 data-index="${index}"
                 ${locked ? "disabled" : ""}>
           <span class="option__key"><span>${LETTERS[index]}</span></span>
           <span class="option__text">${escapeHtml(option.text)}</span>
+          ${state.checked && state.selected === index ? '<span class="option__badge">твой выбор</span>' : ""}
         </button>`
       )
       .join("");
@@ -443,29 +444,28 @@ import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from 
     if (!isExam && state.checked) {
       const isOk = state.answers[state.index].ok;
       const correctText = question.options.find((option) => option.ok).text;
-      const wrongList =
-        question.options.some((option) => !option.ok && option.wrong)
-          ? `<div class="wrong-list">
-               <div class="wrong-list__title">Почему другие варианты не подходят</div>
-               <ul>
-                 ${question.options
-                   .map((option, index) =>
-                     !option.ok && option.wrong
-                       ? `<li><b>${LETTERS[index]}.</b> ${escapeHtml(option.wrong)}</li>`
-                       : ""
-                   )
-                   .join("")}
-               </ul>
-             </div>`
-          : "";
+      const selectedWrong =
+        state.selected !== null &&
+        !question.options[state.selected].ok &&
+        question.options[state.selected].wrong;
+
+      const wrongList = selectedWrong
+        ? `<div class="wrong-list">
+             <div class="wrong-list__title">Почему твой вариант не подошёл</div>
+             <p class="wrong-list__text">${escapeHtml(question.options[state.selected].wrong)}</p>
+           </div>`
+        : "";
 
       feedback = `
         <div class="feedback ${isOk ? "is-ok" : "is-bad"}">
-          <div class="feedback__title">${isOk ? "Верно" : "Неверно"}</div>
-          <p class="feedback__text">
-            ${isOk ? "" : `<b>Правильный ответ: ${escapeHtml(correctText)}.</b><br />`}
-            ${escapeHtml(question.explain)}
-          </p>
+          <div class="feedback__head">
+            <span class="feedback__status">${isOk ? "Верно" : "Неверно"}</span>
+          </div>
+          <div class="feedback__answer">
+            <span class="feedback__label">Правильный ответ</span>
+            <p>${escapeHtml(correctText)}</p>
+          </div>
+          <p class="feedback__text">${escapeHtml(question.explain)}</p>
           ${wrongList}
         </div>`;
     }
@@ -483,7 +483,7 @@ import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from 
 
     const counter = isExam
       ? `${state.index + 1} / ${total} · <span class="timer" data-timer>${formatTime(state.examDeadline - Date.now())}</span>`
-      : `${state.index + 1} / ${total}`;
+      : "";
 
     app.innerHTML = `
       <div class="quiz-head">
@@ -491,10 +491,13 @@ import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from 
         <span class="quiz-head__topic">${escapeHtml(state.title)}</span>
         <span class="quiz-head__count">${counter}</span>
       </div>
-      <div class="progress"><div class="progress__fill" style="--w:${percent}%"></div></div>
+      <div class="quiz-progress">
+        <div class="progress"><div class="progress__fill" style="--w:${percent}%"></div></div>
+        <span class="quiz-progress__label">${isExam ? "Экзамен" : "Вопрос"} ${state.index + 1} из ${total}</span>
+      </div>
 
       <section class="question">
-        <div class="question__tag">${isExam ? "Экзамен" : "Вопрос " + (state.index + 1)}</div>
+        ${isExam ? '<div class="question__tag">Экзамен</div>' : ""}
         <h2 class="question__text">${escapeHtml(question.q)}</h2>
         ${question.code ? `<pre class="code-block"><code>${escapeHtml(question.code)}</code></pre>` : ""}
         <div class="options">${options}</div>
