@@ -1,6 +1,6 @@
-import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=58";
-import { topicIcon, checkIcon } from "./icons.js?v=58";
-import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=58";
+import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=59";
+import { topicIcon, checkIcon } from "./icons.js?v=59";
+import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=59";
 import {
   loadProgress,
   saveProgress,
@@ -20,13 +20,13 @@ import {
   markTaskSolved,
   markTasksSolved,
   loadSrs,
-} from "./storage.js?v=58";
-import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=58";
-import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=58";
-import { runJava, checkOutput, RunnerError } from "./runner.js?v=58";
-import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=58";
-import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=58";
-import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from "./cloud.js?v=58";
+} from "./storage.js?v=59";
+import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=59";
+import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=59";
+import { runJava, checkOutput, RunnerError } from "./runner.js?v=59";
+import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=59";
+import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=59";
+import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from "./cloud.js?v=59";
 
 (() => {
   "use strict";
@@ -376,6 +376,29 @@ import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from 
       <h2 class="section-title"><span>Проверка</span><span>${activeLecture === "all" ? "" : "по всем лекциям"}</span></h2>
       <div class="topics">${dueCount ? "" : reviewCard}${allCard}${examCard}</div>
     `;
+
+    requestAnimationFrame(() => {
+      const tabsEl = app.querySelector(".lecture-tabs");
+      if (!tabsEl) return;
+
+      const active = tabsEl.querySelector(".lecture-tab.is-active");
+      if (active) {
+        const target = active.offsetLeft - (tabsEl.clientWidth - active.offsetWidth) / 2;
+        tabsEl.scrollTo({ left: Math.max(0, target), behavior: "smooth" });
+      }
+
+      const update = () => {
+        tabsEl.classList.toggle("has-overflow", tabsEl.scrollWidth > tabsEl.clientWidth + 1);
+        tabsEl.classList.toggle("is-scrolled", tabsEl.scrollLeft > 2);
+        tabsEl.classList.toggle(
+          "is-scroll-end",
+          tabsEl.scrollLeft + tabsEl.clientWidth >= tabsEl.scrollWidth - 2
+        );
+      };
+
+      update();
+      tabsEl.addEventListener("scroll", update, { passive: true });
+    });
   };
 
   /* ---------- Экран вопроса ---------- */
@@ -1488,6 +1511,35 @@ import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from 
     if (hasPending()) push();
   };
 
+  const setupHeader = () => {
+    let ticking = false;
+
+    const measure = () => {
+      const topbar = document.querySelector(".topbar");
+      if (!topbar) return;
+      document.documentElement.style.setProperty("--topbar-h", `${topbar.offsetHeight}px`);
+    };
+
+    const apply = () => {
+      document.body.classList.toggle("is-compact", window.scrollY > 48);
+      measure();
+      ticking = false;
+    };
+
+    window.addEventListener(
+      "scroll",
+      () => {
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(apply);
+      },
+      { passive: true }
+    );
+
+    window.addEventListener("resize", measure, { passive: true });
+    apply();
+  };
+
   const setupServiceWorker = () => {
     if (!("serviceWorker" in navigator)) return;
 
@@ -1541,6 +1593,7 @@ import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from 
   };
 
   setupServiceWorker();
+  setupHeader();
 
   state.lecture = loadLectureFilter();
   render();

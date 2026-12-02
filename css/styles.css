@@ -62,12 +62,29 @@ body {
 /* ---------- Шапка ---------- */
 
 .topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 10px 0 22px;
+  margin: 0;
+  padding: 10px 0 14px;
+  background: rgba(11, 15, 20, 0.88);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid transparent;
+  transition: padding 0.18s ease, border-color 0.18s ease;
 }
+
+body.is-compact .topbar { border-bottom-color: var(--border); }
+
+body.is-compact .topbar { padding: 4px 0 10px; }
+body.is-compact .brand__logo { width: 34px; height: 34px; }
+body.is-compact .brand__subtitle { opacity: 0; max-height: 0; margin-top: 0; }
+
+.brand__logo { transition: width 0.18s ease, height 0.18s ease; }
 
 .brand {
   display: flex;
@@ -89,6 +106,17 @@ body {
 }
 
 .brand__text { display: flex; flex-direction: column; line-height: 1.2; }
+
+.brand__subtitle {
+  margin-top: 3px;
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  max-height: 14px;
+  overflow: hidden;
+  transition: opacity 0.15s ease, max-height 0.18s ease;
+}
 .brand__title { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
 
 .topbar__right { display: flex; align-items: center; gap: 10px; }
@@ -184,6 +212,18 @@ body {
 }
 
 .lecture-tabs::-webkit-scrollbar { display: none; }
+
+.lecture-tabs.has-overflow {
+  mask-image: linear-gradient(90deg, #000 calc(100% - 26px), transparent);
+}
+
+.lecture-tabs.has-overflow.is-scrolled {
+  mask-image: linear-gradient(90deg, transparent, #000 18px, #000 calc(100% - 26px), transparent);
+}
+
+.lecture-tabs.has-overflow.is-scroll-end {
+  mask-image: linear-gradient(90deg, transparent, #000 18px, #000);
+}
 
 .lecture-tab {
   flex: none;
@@ -423,7 +463,7 @@ body {
 
 .quiz-head {
   position: sticky;
-  top: 0;
+  top: var(--topbar-h, 72px);
   z-index: 6;
   display: flex;
   align-items: center;
