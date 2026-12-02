@@ -739,6 +739,26 @@ body.is-compact .brand__subtitle { opacity: 0; max-height: 0; margin-top: 0; }
 
 .feedback__text { color: var(--text-soft); font-size: 14px; margin: 0; }
 
+.feedback__pre {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 220px;
+  overflow: auto;
+  color: var(--text);
+}
+
+.feedback code {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--tint-strong);
+}
+
 .quiz-progress { margin-bottom: 16px; }
 
 .quiz-progress__label {
@@ -1343,52 +1363,107 @@ body.is-telegram .update-bar {
   border-color: rgba(56, 139, 253, 0.35);
 }
 
-.task-list { display: flex; flex-direction: column; gap: 10px; }
+.task-list {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--border);
+  margin: 0 0 24px;
+}
 
 .task-list__note {
   color: var(--muted);
   font-size: 13.5px;
-  margin: 0 0 6px;
+  margin: 0 0 10px;
   max-width: 640px;
 }
 
-.task-item {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 14px 16px;
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 12px;
+.task-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 30px 1fr 18px;
+  align-items: start;
+  gap: 12px;
+  padding: 16px 6px;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+  transition: background-color 0.16s ease;
 }
 
-.task-item:hover { border-color: var(--border-strong); background: var(--card-hover); }
-.task-item--solved { border-color: rgba(var(--ok-rgb), 0.35); }
+.task-row:hover { background: var(--tint-soft); }
 
-.task-item__num {
-  flex: none;
-  width: 28px;
-  height: 28px;
+.task-row__num {
+  width: 30px;
+  height: 30px;
   display: grid;
   place-items: center;
   border-radius: 8px;
   border: 1px solid var(--border);
-  font-size: 12.5px;
+  font-size: 11.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.task-row--solved .task-row__num { color: var(--ok); border-color: rgba(var(--ok-rgb), 0.4); }
+
+.task-row__body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+
+.task-row__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-weight: 600;
+  font-size: 15.5px;
+  letter-spacing: -0.01em;
+}
+
+.task-row__done {
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(var(--ok-rgb), 0.35);
+  color: var(--ok);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.task-row__desc { color: var(--muted); font-size: 13px; line-height: 1.45; max-width: 62ch; }
+
+.task-row__meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 2px;
+  font-size: 11.5px;
   color: var(--muted);
 }
 
-.task-item--solved .task-item__num { color: var(--ok); border-color: rgba(var(--ok-rgb), 0.4); }
+.difficulty { display: inline-flex; align-items: center; gap: 3px; }
 
-.task-item__body { display: flex; flex-direction: column; gap: 2px; flex: 1; }
-.task-item__title { font-weight: 600; font-size: 15px; }
-.task-item__meta { font-size: 12.5px; color: var(--muted); }
-.task-item--solved .task-item__meta { color: var(--ok); }
-.task-item__arrow { color: var(--muted); }
+.difficulty__dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--border-strong);
+}
+
+.difficulty__dot.is-on { background: var(--accent); }
+
+.difficulty__label { margin-left: 4px; }
+
+.task-row__arrow { color: var(--muted); align-self: center; }
+
+.task-level {
+  margin: 12px 0 0;
+  font-size: 11.5px;
+  color: var(--muted);
+}
 
 .task-view {
   background: var(--card);
@@ -1427,7 +1502,7 @@ body.is-telegram .update-bar {
   margin-bottom: 8px;
 }
 
-.hint { font-size: 14px; color: #d8c3a5; }
+.hint { font-size: 14px; color: var(--text-soft); }
 .hint p { margin: 0 0 6px; }
 
 .hints__more { margin-top: 4px; font-size: 13px; padding: 7px 14px; }

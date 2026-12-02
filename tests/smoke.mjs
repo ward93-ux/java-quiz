@@ -263,11 +263,11 @@ try {
   await evaluate("document.querySelector('[data-action=nav-practice]').click()");
   await sleep(400);
   await check("практика: 9 задач", async () => {
-    const count = await evaluate("document.querySelectorAll('.task-item').length");
+    const count = await evaluate("document.querySelectorAll('.task-row').length");
     const expected = await evaluate("import('/js/practice.js').then(m => m.PRACTICE_TASKS.length)");
     return { ok: count === expected, value: `${count} = ${expected}` };
   });
-  await evaluate("document.querySelectorAll('.task-item')[0].click()");
+  await evaluate("document.querySelectorAll('.task-row')[0].click()");
   await sleep(400);
   await check("практика: задача и редактор", () =>
     evaluate("!!document.querySelector('.code-editor') && document.querySelector('.code-editor').value.includes('class Main')")

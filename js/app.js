@@ -1,6 +1,6 @@
-import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=0.68";
-import { topicIcon, checkIcon } from "./icons.js?v=0.68";
-import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=0.68";
+import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=0.69";
+import { topicIcon, checkIcon } from "./icons.js?v=0.69";
+import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=0.69";
 import {
   loadProgress,
   saveProgress,
@@ -23,14 +23,14 @@ import {
   markTaskSolved,
   markTasksSolved,
   loadSrs,
-} from "./storage.js?v=0.68";
-import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=0.68";
-import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=0.68";
-import { runJava, checkOutput, RunnerError } from "./runner.js?v=0.68";
-import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=0.68";
-import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=0.68";
-import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from "./cloud.js?v=0.68";
-import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.68";
+} from "./storage.js?v=0.69";
+import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=0.69";
+import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=0.69";
+import { runJava, checkOutput, RunnerError } from "./runner.js?v=0.69";
+import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=0.69";
+import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=0.69";
+import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from "./cloud.js?v=0.69";
+import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.69";
 
 (() => {
   "use strict";
@@ -754,34 +754,69 @@ import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.68";
     };
   };
 
+  const taskLecture = (task) => task.lecture || (task.level === 2 ? 9 : task.level === 1 ? 4 : 3);
+
+  const taskDifficulty = (task) => Math.min(3, Math.max(1, Number(task.difficulty) || 1));
+
+  const difficultyHtml = (task) => {
+    const level = taskDifficulty(task);
+    const names = { 1: "просто", 2: "средне", 3: "сложно" };
+    const dots = Array.from({ length: 3 }, (_, index) =>
+      `<span class="difficulty__dot${index < level ? " is-on" : ""}"></span>`
+    ).join("");
+    return `<span class="difficulty" aria-label="Сложность: ${names[level]}">${dots}<span class="difficulty__label">${names[level]}</span></span>`;
+  };
+
+  const lectureTitleFor = (lecture, tasks) => {
+    const lesson = LESSONS.find((item) => item.id + 1 === lecture);
+    if (lesson) return lesson.title;
+    const level = PRACTICE_LEVELS.find((item) => tasks.some((task) => task.level === item.id));
+    return level ? level.title : `Лекция ${lecture}`;
+  };
+
   const renderPractice = () => {
     const data = loadPractice();
     const { solved, total } = practiceStats();
 
-    const levels = PRACTICE_LEVELS.map((level) => {
-      const tasks = PRACTICE_TASKS.filter((task) => task.level === level.id);
-      if (!tasks.length) return "";
+    const lectures = [...new Set(PRACTICE_TASKS.map(taskLecture))].sort((a, b) => a - b);
 
-      const items = tasks
-        .map((task, index) => {
-          const record = data[task.id] || {};
-          return `
-        <button class="task-item${record.solved ? " task-item--solved" : ""}" data-action="open-task" data-task="${task.id}">
-          <span class="task-item__num">${index + 1}</span>
-          <span class="task-item__body">
-            <span class="task-item__title">${escapeHtml(task.title)}</span>
-            <span class="task-item__meta">${record.solved ? "решено ✓" : "не решено"}</span>
+    const sections = lectures
+      .map((lecture) => {
+        const tasks = PRACTICE_TASKS.filter((task) => taskLecture(task) === lecture);
+        if (!tasks.length) return "";
+
+        const solvedHere = tasks.filter((task) => data[task.id]?.solved).length;
+        const level = PRACTICE_LEVELS.find((item) => item.id === tasks[0].level);
+        const note = level ? level.requires : "";
+
+        const items = tasks
+          .map((task, index) => {
+            const record = data[task.id] || {};
+            const description = (task.description || "")
+              .split("\n")[0]
+              .replace(/^Лекция\s+\d+\.\s*/i, "");
+            return `
+        <button class="task-row${record.solved ? " task-row--solved" : ""}" data-action="open-task" data-task="${task.id}">
+          <span class="task-row__num">${String(index + 1).padStart(2, "0")}</span>
+          <span class="task-row__body">
+            <span class="task-row__title">${escapeHtml(task.title)}${record.solved ? '<span class="task-row__done">решено</span>' : ""}</span>
+            <span class="task-row__desc">${formatTaskText(description)}</span>
+            <span class="task-row__meta">
+              ${difficultyHtml(task)}
+              <span>~${task.minutes || 8} мин</span>
+            </span>
           </span>
-          <span class="task-item__arrow">→</span>
+          <span class="task-row__arrow">→</span>
         </button>`;
-        })
-        .join("");
+          })
+          .join("");
 
-      return `
-      <h2 class="section-title"><span>Уровень ${level.id} · ${escapeHtml(level.title)}</span></h2>
-      <p class="task-list__note">${escapeHtml(level.requires)}</p>
-      <section class="task-list">${items}</section>`;
-    }).join("");
+        return `
+        <h2 class="section-title"><span>Лекция ${lecture} · ${escapeHtml(lectureTitleFor(lecture, tasks))}</span><span>${solvedHere} / ${tasks.length}</span></h2>
+        <p class="task-list__note">${escapeHtml(note)}</p>
+        <section class="task-list">${items}</section>`;
+      })
+      .join("");
 
     app.innerHTML = `
       <div class="quiz-head">
@@ -789,8 +824,8 @@ import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.68";
         <span class="quiz-head__count">${solved} / ${total}</span>
       </div>
 
-      <p class="task-list__note">Пиши код прямо здесь и запускай — проверим по выводу программы. Заготовка почти готова: нужно поправить пару строк.</p>
-      ${levels}`;
+      <p class="task-list__note">Задачи сгруппированы по лекциям курса. Пиши код прямо здесь, запускай — проверим по выводу программы.</p>
+      ${sections}`;
   };
 
   const renderTask = () => {
@@ -818,13 +853,15 @@ import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.68";
     app.innerHTML = `
       <div class="quiz-head">
         <button class="back-btn" data-action="exit-task">← К задачам</button>
-        <span class="quiz-head__topic">Уровень ${level ? level.id : task.level} · задача ${PRACTICE_TASKS.filter((item) => item.level === task.level).indexOf(task) + 1}</span>
+        <span class="quiz-head__topic">Лекция ${taskLecture(task)} · задача ${
+          PRACTICE_TASKS.filter((item) => taskLecture(item) === taskLecture(task)).indexOf(task) + 1
+        }</span>
         <span class="quiz-head__count">${record.solved ? "решено ✓" : ""}</span>
       </div>
 
       <section class="task-view">
         <h1 class="task-title">${escapeHtml(task.title)}</h1>
-        <div class="task-desc">${formatTaskText(task.description)}</div>
+        <div class="task-desc">${formatTaskText((task.description || "").replace(/^Лекция\s+\d+\.\s*/i, ""))}</div>
         ${hintsHtml}
         <textarea class="code-editor" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off">${escapeHtml(record.code || task.starter)}</textarea>
         <div class="task-actions">
@@ -832,7 +869,7 @@ import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.68";
           <button class="btn" data-action="reset-task">Сбросить код</button>
         </div>
         <div id="task-result" class="task-result" aria-live="polite"></div>
-        ${level ? `<p class="task-level">Уровень ${level.id} · ${escapeHtml(level.requires)}</p>` : ""}
+        <p class="task-level">Сложность: ${["просто", "средне", "сложно"][taskDifficulty(task) - 1]} · ~${task.minutes || 8} мин${level ? ` · ${escapeHtml(level.requires)}` : ""}</p>
       </section>`;
   };
 
@@ -846,6 +883,18 @@ import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.68";
   const renderTaskResult = (html) => {
     const box = document.getElementById("task-result");
     if (box) box.innerHTML = html;
+  };
+
+  const firstDifference = (expected, actual) => {
+    const left = String(expected).split("\n");
+    const right = String(actual).split("\n");
+
+    for (let index = 0; index < Math.max(left.length, right.length); index += 1) {
+      if ((left[index] || "") === (right[index] || "")) continue;
+      return `Строка ${index + 1}: ожидалось «${(left[index] || "").slice(0, 60)}», получено «${(right[index] || "").slice(0, 60)}».`;
+    }
+
+    return "Проверь код и условие задачи.";
   };
 
   const runTaskCheck = async () => {
@@ -863,9 +912,15 @@ import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.68";
       if (!result.ok) {
         hapticError();
         renderTaskResult(`
-          <div class="task-result__box task-result__box--bad">
-            <div class="task-result__title">${result.kind === "compile" ? "Ошибка компиляции" : "Ошибка выполнения"}</div>
-            <pre class="task-result__pre">${escapeHtml(result.message.slice(0, 1500))}</pre>
+          <div class="feedback is-bad">
+            <div class="feedback__head"><span class="feedback__status">${
+              result.kind === "compile" ? "Ошибка компиляции" : "Ошибка выполнения"
+            }</span></div>
+            <div class="feedback__answer">
+              <span class="feedback__label">Сообщение</span>
+              <pre class="feedback__pre">${escapeHtml(result.message.slice(0, 1200))}</pre>
+            </div>
+            <p class="feedback__text">Проверь точку с запятой, парность скобок и имя класса <code>Main</code>.</p>
           </div>`);
         return;
       }
@@ -879,30 +934,46 @@ import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.68";
         const head = app.querySelector(".quiz-head__count");
         if (head) head.textContent = "решено ✓";
         renderTaskResult(`
-          <div class="task-result__box task-result__box--ok">
-            <div class="task-result__title">Верно ✓</div>
-            <pre class="task-result__pre">${escapeHtml(result.output.slice(0, 800))}</pre>
+          <div class="feedback is-ok">
+            <div class="feedback__head"><span class="feedback__status">Верно</span></div>
+            <div class="feedback__answer">
+              <span class="feedback__label">Вывод программы</span>
+              <pre class="feedback__pre">${escapeHtml(result.output.slice(0, 800))}</pre>
+            </div>
+            <p class="feedback__text">Задача решена и сохранена — можно идти дальше.</p>
           </div>`);
         return;
       }
 
-      const solutionButton = task.solution
-        ? `<button class="btn task-result__solution" data-action="show-solution">Показать решение</button>`
-        : "";
-
-      const codeNote = missingCode.length
-        ? `<p class="task-result__text">В коде не хватает: ${missingCode.map((part) => `<code>${escapeHtml(part)}</code>`).join(", ")}</p>`
-        : "";
+      const expected = describeCheck(task.check);
+      const actual = result.output.slice(0, 800) || "(пусто)";
 
       renderTaskResult(`
-        <div class="task-result__box task-result__box--bad">
-          <div class="task-result__title">${missingCode.length && checkOutput(result.output, task.check) ? "Почти получилось" : "Вывод не совпал"}</div>
-          ${codeNote}
-          <p class="task-result__label">Твой вывод:</p>
-          <pre class="task-result__pre">${escapeHtml(result.output.slice(0, 800) || "(пусто)")}</pre>
-          <p class="task-result__label">Ожидается:</p>
-          <pre class="task-result__pre">${escapeHtml(describeCheck(task.check))}</pre>
-          ${solutionButton}
+        <div class="feedback is-bad">
+          <div class="feedback__head"><span class="feedback__status">${
+            missingCode.length && checkOutput(result.output, task.check) ? "Почти получилось" : "Вывод не совпал"
+          }</span></div>
+          ${
+            missingCode.length
+              ? `<p class="feedback__text">В коде не хватает: ${missingCode
+                  .map((part) => `<code>${escapeHtml(part)}</code>`)
+                  .join(", ")}</p>`
+              : ""
+          }
+          <div class="feedback__answer">
+            <span class="feedback__label">Ожидаемый вывод</span>
+            <pre class="feedback__pre">${escapeHtml(expected)}</pre>
+          </div>
+          <div class="feedback__answer">
+            <span class="feedback__label">Твой вывод</span>
+            <pre class="feedback__pre">${escapeHtml(actual)}</pre>
+          </div>
+          <p class="feedback__text">${escapeHtml(firstDifference(expected, actual))}</p>
+          ${
+            task.solution
+              ? `<button class="btn task-result__solution" data-action="show-solution">Показать решение</button>`
+              : ""
+          }
         </div>`);
     } catch (error) {
       const message = error instanceof RunnerError ? error.message : "Что-то пошло не так. Попробуй ещё раз.";
