@@ -80,47 +80,47 @@ def build_icon(maskable=False):
     def px(value):
         return round(value * s)
 
-    # чашка
-    cup = (px(146), px(212), px(330), px(362))
-    d.rounded_rectangle(cup, radius=px(26), fill=ORANGE)
+    # координаты в сетке 24×24, как у SVG-иконки
+    def gx(value):
+        return round(value / 24 * CANVAS)
 
-    # мягкий блик на чашке
+    def gs(value):
+        return max(1, round(value / 24 * CANVAS))
+
+    # чашка (контур)
+    cup_stroke = gs(1.35)
     d.rounded_rectangle(
-        (px(166), px(230), px(184), px(344)),
-        radius=px(9),
-        fill=(252, 186, 96),
+        (gx(6), gx(9), gx(15), gx(17.2)),
+        radius=gx(2.4),
+        outline=ORANGE,
+        width=cup_stroke,
     )
 
-    # ручка
+    # ручка — аккуратное ухо справа
     d.arc(
-        (px(298), px(248), px(396), px(328)),
-        start=-82, end=82, fill=ORANGE, width=px(22),
+        (gx(14.4), gx(10.2), gx(19.2), gx(15.4)),
+        start=-76,
+        end=76,
+        fill=ORANGE,
+        width=gs(1.4),
     )
 
-    # кофе (тёмная полоса сверху)
-    d.rounded_rectangle(
-        (px(146), px(212), px(330), px(238)),
-        radius=px(14),
-        fill=ORANGE_DARK,
-    )
-
-    # блюдце
-    d.rounded_rectangle(
-        (px(128), px(372), px(348), px(398)),
-        radius=px(13),
-        fill=(70, 82, 96),
-    )
-
-    # пар
-    for offset, height in ((-52, 118), (0, 148), (52, 118)):
-        draw_steam(
-            d,
-            cx=px(238 + offset),
-            top=px(196 - height),
-            bottom=px(196),
-            amplitude=px(12),
-            width=px(11),
-        )
+    # пар — две плавные волны с круглыми концами
+    steam_stroke = gs(1)
+    for center in (8.4, 11.6):
+        points = []
+        for step in range(97):
+            t = step / 96
+            points.append(
+                (
+                    gx(center + 0.42 * __import__("math").sin(t * 3.14159 * 1.9)),
+                    gx(5.9 - 3.4 * t),
+                )
+            )
+        d.line(points, fill=ORANGE, width=steam_stroke, joint="curve")
+        for point in (points[0], points[-1]):
+            r = steam_stroke / 2
+            d.ellipse((point[0] - r, point[1] - r, point[0] + r, point[1] + r), fill=ORANGE)
 
     canvas = Image.alpha_composite(canvas, layer)
 
