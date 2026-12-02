@@ -1,5 +1,5 @@
-import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=25";
-import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=25";
+import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=26";
+import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=26";
 import {
   loadProgress,
   saveProgress,
@@ -19,13 +19,13 @@ import {
   markTaskSolved,
   markTasksSolved,
   loadSrs,
-} from "./storage.js?v=25";
-import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=25";
-import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=25";
-import { runJava, checkOutput, RunnerError } from "./runner.js?v=25";
-import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=25";
-import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError, telegramDiagnostics } from "./telegram.js?v=25";
-import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=25";
+} from "./storage.js?v=26";
+import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=26";
+import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=26";
+import { runJava, checkOutput, RunnerError } from "./runner.js?v=26";
+import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=26";
+import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError, telegramDiagnostics } from "./telegram.js?v=26";
+import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=26";
 
 (() => {
   "use strict";
@@ -911,11 +911,12 @@ import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=25";
     const badge = document.getElementById("footer-tg");
     if (info && badge) {
       const app = document.querySelector(".app");
-      const rect = app ? Math.round(app.getBoundingClientRect().top) : 0;
+      const head = document.querySelector(".home-head") || app;
+      const rect = head ? Math.round(head.getBoundingClientRect().top) : 0;
       const pad = app ? Math.round(parseFloat(getComputedStyle(app).paddingTop) || 0) : 0;
       badge.hidden = false;
-      badge.textContent = `TG${info.version} ${info.expanded ? "exp" : "cmp"} r${rect} p${pad} vv${Math.round(window.visualViewport ? window.visualViewport.offsetTop : 0)}`;
-      badge.title = JSON.stringify({ ...info, rectTop: rect, paddingTop: pad });
+      badge.textContent = `TG${info.version} ${info.expanded ? "exp" : "cmp"} t${rect} p${pad} s${Math.round(window.scrollY)}`;
+      badge.title = JSON.stringify({ ...info, headTop: rect, paddingTop: pad });
     }
     setBackButton(state.screen !== "home");
     setClosingConfirmation(state.screen === "quiz");
