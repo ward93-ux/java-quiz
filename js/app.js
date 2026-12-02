@@ -1,6 +1,6 @@
-import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=0.72";
-import { topicIcon, checkIcon } from "./icons.js?v=0.72";
-import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=0.72";
+import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=0.73";
+import { topicIcon, checkIcon } from "./icons.js?v=0.73";
+import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=0.73";
 import {
   loadProgress,
   saveProgress,
@@ -23,14 +23,14 @@ import {
   markTaskSolved,
   markTasksSolved,
   loadSrs,
-} from "./storage.js?v=0.72";
-import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=0.72";
-import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=0.72";
-import { runJava, checkOutput, RunnerError } from "./runner.js?v=0.72";
-import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=0.72";
-import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=0.72";
-import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from "./cloud.js?v=0.72";
-import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.72";
+} from "./storage.js?v=0.73";
+import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=0.73";
+import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=0.73";
+import { runJava, checkOutput, RunnerError } from "./runner.js?v=0.73";
+import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=0.73";
+import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=0.73";
+import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from "./cloud.js?v=0.73";
+import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.73";
 
 (() => {
   "use strict";
@@ -1307,7 +1307,7 @@ import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.72";
       });
     }
 
-    recordAttempt(state.topicId, percent);
+    if (state.topicId !== "review") recordAttempt(state.topicId, percent);
     clearDraft();
     state.screen = "result";
     render();
@@ -1767,6 +1767,22 @@ import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.72";
 
 
   };
+
+  const REFRESH_TICK_MS = 60000;
+  let dueSnapshot = dueEntries().length;
+
+  const refreshDue = () => {
+    const count = dueEntries().length;
+    if (count === dueSnapshot) return;
+    dueSnapshot = count;
+    if (isModalOpen()) return;
+    if (state.screen === "home" || state.screen === "progress") render();
+  };
+
+  window.setInterval(refreshDue, REFRESH_TICK_MS);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") refreshDue();
+  });
 
   setupServiceWorker();
   setupTheme();

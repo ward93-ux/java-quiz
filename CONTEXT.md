@@ -1,6 +1,6 @@
 # Контекст проекта
 
-Обновлено 2026-12-02, версия **0.72**.
+Обновлено 2026-12-02, версия **0.73**.
 
 ## Что это
 
@@ -105,7 +105,7 @@ SRS по большей серии, задачи объединением. За�
 
 ## Тесты и CI
 
-- `npm test` — 20 data + 7 check + 9 share + 11 cloud + 16 worker.
+- `npm test` — 20 data + 7 check + 6 srs + 9 share + 11 cloud + 16 worker.
 - `node tests/smoke.mjs` — 20 сценариев в headless Chrome (сам поднимает сервер).
 - CI: GitHub Actions на push/PR (data, check, share, cloud, worker).
 - Локально: `python3 -m http.server 8123` (ES-модули не грузятся с `file://`).

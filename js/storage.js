@@ -1,5 +1,5 @@
 /* Хранилище: прогресс, расписание SRS, черновики, фильтр лекций. */
-import { TOPICS, LESSONS } from "./data.js?v=0.72";
+import { TOPICS, LESSONS } from "./data.js?v=0.73";
 
 const STORAGE_KEY = "java-quiz.v1";
 const LECTURE_KEY = "java-quiz.lecture.v1";
@@ -89,6 +89,19 @@ const recordSrs = (src, ok) => {
   const now = Date.now();
 
   if (ok) {
+    const early = previous && typeof previous.due === "number" && now < previous.due;
+
+    if (early) {
+      // Ответили раньше срока — серию не повышаем, чтобы её нельзя было накрутить.
+      data[id] = {
+        streak: previous.streak,
+        due: previous.due,
+        seen: (previous.seen || 0) + 1,
+      };
+      saveSrs(data);
+      return;
+    }
+
     const streak = (previous ? previous.streak : 0) + 1;
     const days = SRS_INTERVALS[Math.min(streak - 1, SRS_INTERVALS.length - 1)];
     data[id] = {

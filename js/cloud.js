@@ -1,8 +1,8 @@
 /* Синхронизация прогресса через Cloudflare Worker + D1.
    Работает только внутри Telegram: Worker проверяет подпись initData. */
 
-import { TOPICS } from "./data.js?v=0.72";
-import { isTelegram } from "./telegram.js?v=0.72";
+import { TOPICS } from "./data.js?v=0.73";
+import { isTelegram } from "./telegram.js?v=0.73";
 
 export { isTelegram };
 
@@ -55,7 +55,11 @@ const mergeSrsRecord = (a, b) => {
   if (!b) return a;
 
   const streak = Math.max(a.streak, b.streak);
-  const leader = a.streak === streak ? a : b;
+
+  let leader;
+  if (a.streak > b.streak) leader = a;
+  else if (b.streak > a.streak) leader = b;
+  else leader = (a.due || 0) >= (b.due || 0) ? a : b;
 
   return {
     streak,
