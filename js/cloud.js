@@ -44,20 +44,13 @@ export const setupTelegramUi = () => {
 
     const safe = app.contentSafeAreaInset || app.safeAreaInset || {};
     const expanded = Boolean(app.isExpanded) || Boolean(app.isFullscreen);
-    /* в Telegram всегда резервируем место под кнопки «Закрыть» и меню */
-    const top = Math.max(Number(safe.top) || 0, 56);
+    const top = Math.max(Number(safe.top) || 0, expanded ? 56 : 0);
     const bottom = Math.max(Number(safe.bottom) || 0, 0);
 
     document.documentElement.style.setProperty("--jq-tg-top", `${top}px`);
     document.documentElement.style.setProperty("--jq-tg-bottom", `${bottom}px`);
     document.body.classList.toggle("is-tg-fullscreen", Boolean(app.isFullscreen));
     document.body.classList.toggle("is-tg-expanded", expanded);
-
-    if (!document.querySelector(".tg-shade")) {
-      const shade = document.createElement("div");
-      shade.className = "tg-shade";
-      document.body.appendChild(shade);
-    }
   };
 
   applyInsets();

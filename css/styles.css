@@ -851,18 +851,6 @@ body.is-telegram .app-nav {
   bottom: calc(10px + var(--jq-tg-bottom, 0px) + env(safe-area-inset-bottom, 0px));
 }
 
-/* градиент под кнопками Telegram: контент уходит под него, а не «просвечивает» */
-.tg-shade {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: calc(var(--jq-tg-top, 0px) + env(safe-area-inset-top, 0px));
-  background: linear-gradient(180deg, var(--bg) 62%, rgba(11, 15, 20, 0));
-  z-index: 6;
-  pointer-events: none;
-}
-
 body.is-telegram .update-bar {
   top: calc(8px + env(safe-area-inset-top));
 }
