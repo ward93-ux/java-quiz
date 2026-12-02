@@ -1,5 +1,5 @@
-import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=20";
-import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=20";
+import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=21";
+import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=21";
 import {
   loadProgress,
   saveProgress,
@@ -19,12 +19,13 @@ import {
   markTaskSolved,
   markTasksSolved,
   loadSrs,
-} from "./storage.js?v=20";
-import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=20";
-import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=20";
-import { runJava, checkOutput, RunnerError } from "./runner.js?v=20";
-import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=20";
-import { isTelegram, loadCloud, mergeSnapshots, scheduleSave, setupTelegramUi } from "./cloud.js?v=20";
+} from "./storage.js?v=21";
+import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=21";
+import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=21";
+import { runJava, checkOutput, RunnerError } from "./runner.js?v=21";
+import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=21";
+import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError, telegramDiagnostics } from "./telegram.js?v=21";
+import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=21";
 
 (() => {
   "use strict";
@@ -782,6 +783,7 @@ import { isTelegram, loadCloud, mergeSnapshots, scheduleSave, setupTelegramUi } 
       const result = await runJava(editor.value);
 
       if (!result.ok) {
+        hapticError();
         renderTaskResult(`
           <div class="task-result__box task-result__box--bad">
             <div class="task-result__title">${result.kind === "compile" ? "Ошибка компиляции" : "Ошибка выполнения"}</div>
@@ -795,6 +797,7 @@ import { isTelegram, loadCloud, mergeSnapshots, scheduleSave, setupTelegramUi } 
       if (checkOutput(result.output, task.check) && missingCode.length === 0) {
         markTaskSolved(task.id);
         announce("Задача решена");
+        hapticSuccess();
         const head = app.querySelector(".quiz-head__count");
         if (head) head.textContent = "решено ✓";
         renderTaskResult(`
@@ -899,6 +902,19 @@ import { isTelegram, loadCloud, mergeSnapshots, scheduleSave, setupTelegramUi } 
     });
   };
 
+  const syncTelegramChrome = () => {
+    if (!isTelegram()) return;
+
+    const info = telegramDiagnostics();
+    const footer = document.querySelector(".footer__version");
+    if (info && footer) {
+      footer.textContent = `TG${info.version} top${info.contentTop}/${info.safeTop} ${info.expanded ? "exp" : "cmp"}${info.fullscreen ? "/fs" : ""}`;
+      footer.title = JSON.stringify(info);
+    }
+    setBackButton(state.screen !== "home");
+    setClosingConfirmation(state.screen === "quiz");
+  };
+
   const render = () => {
     renderNav();
     if (state.screen === "home") renderHome();
@@ -907,6 +923,7 @@ import { isTelegram, loadCloud, mergeSnapshots, scheduleSave, setupTelegramUi } 
     else if (state.screen === "practice") renderPractice();
     else if (state.screen === "task") renderTask();
     else renderResult();
+    syncTelegramChrome();
   };
 
   let timerId = null;
@@ -1022,6 +1039,26 @@ import { isTelegram, loadCloud, mergeSnapshots, scheduleSave, setupTelegramUi } 
     render();
   };
 
+  const handleTelegramBack = () => {
+    if (isModalOpen()) {
+      closeModal();
+      return;
+    }
+    if (state.screen === "quiz") {
+      requestExit();
+      return;
+    }
+    if (state.screen === "task") {
+      if (history.state && history.state.screen === "task") history.back();
+      else {
+        state.screen = "practice";
+        render();
+      }
+      return;
+    }
+    goHome();
+  };
+
   const requestExit = () => {
     if (state.mode === "exam" && state.screen === "quiz") {
       showModal({
@@ -1059,6 +1096,8 @@ import { isTelegram, loadCloud, mergeSnapshots, scheduleSave, setupTelegramUi } 
     recordSrs(question.src, ok);
     saveDraft(state);
     announce(ok ? "Верно" : "Неверно");
+    if (ok) hapticSuccess();
+    else hapticError();
 
     renderQuiz();
   };
@@ -1367,7 +1406,7 @@ import { isTelegram, loadCloud, mergeSnapshots, scheduleSave, setupTelegramUi } 
   const setupCloud = () => {
     if (!isTelegram()) return;
 
-    setupTelegramUi();
+    setupTelegram({ onBack: handleTelegramBack });
     setCloudBadge("syncing", "☁️", "Загрузка прогресса из Telegram");
 
     loadCloud()

@@ -2,7 +2,10 @@
    Хранилище — Telegram CloudStorage: meta + чанки по ~3800 байт, с чексуммой.
    Вне Telegram модуль не активен: сайт работает на localStorage. */
 
-import { TOPICS } from "./data.js?v=20";
+import { TOPICS } from "./data.js?v=21";
+import { isTelegram } from "./telegram.js?v=21";
+
+export { isTelegram };
 
 const META_KEY = "jq:meta";
 const CHUNK_PREFIX = "jq:c";
@@ -10,51 +13,6 @@ const CHUNK_BYTES = 3800;
 const FORMAT_VERSION = 1;
 const SAVE_DELAY = 2500;
 const CALL_TIMEOUT = 8000;
-
-const webApp = () => (typeof window !== "undefined" && window.Telegram && window.Telegram.WebApp) || null;
-
-export const isTelegram = () => {
-  const app = webApp();
-  return Boolean(app && app.initData);
-};
-
-/* ---------- Интерфейс внутри Telegram ---------- */
-
-const safely = (fn) => {
-  try {
-    fn();
-  } catch (error) {
-    /* метод может отсутствовать в старых клиентах */
-  }
-};
-
-export const setupTelegramUi = () => {
-  const app = webApp();
-  if (!app) return;
-
-  if (typeof document !== "undefined") {
-    document.body.classList.add("is-telegram");
-    if (!document.querySelector(".tg-shade")) {
-      const shade = document.createElement("div");
-      shade.className = "tg-shade";
-      document.body.appendChild(shade);
-    }
-  }
-
-  safely(() => app.ready && app.ready());
-  safely(() => app.expand && app.expand());
-  safely(() => app.disableVerticalSwipes && app.disableVerticalSwipes());
-  safely(() => app.setHeaderColor && app.setHeaderColor("#0b0f14"));
-  safely(() => app.setBackgroundColor && app.setBackgroundColor("#0b0f14"));
-  safely(() => app.setBottomBarColor && app.setBottomBarColor("#0b0f14"));
-
-  /* полноэкранный режим — там, где поддерживается (Bot API 8.0+) */
-  safely(() => {
-    if (app.isVersionAtLeast && app.isVersionAtLeast("8.0") && app.requestFullscreen) {
-      app.requestFullscreen();
-    }
-  });
-};
 
 /* ---------- Чексумма и нарезка ---------- */
 
@@ -116,7 +74,7 @@ const withTimeout = (run) =>
   });
 
 const cloudStorage = () => {
-  const app = webApp();
+  const app = typeof window !== "undefined" && window.Telegram && window.Telegram.WebApp;
   return app ? app.CloudStorage : null;
 };
 

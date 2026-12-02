@@ -2,9 +2,9 @@
    Оболочка кэшируется при установке; HTML — network-first (чтобы обновления
    приезжали сразу), ассеты — stale-while-revalidate. */
 
-const CACHE = "java-quiz-v20";
+const CACHE = "java-quiz-v21";
 
-const ASSETS = [
+const BASE_ASSETS = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
@@ -17,12 +17,33 @@ const ASSETS = [
   "./icons/icon-maskable-512.png",
 ];
 
+const collectAssets = async () => {
+  const urls = new Set(BASE_ASSETS);
+
+  try {
+    const html = await (await fetch("./index.html", { cache: "no-store" })).text();
+    const entries = [...html.matchAll(/(?:src|href)="((?:js|css)\/[^"]+)"/g)].map((match) => match[1]);
+    entries.forEach((entry) => urls.add(`./${entry}`));
+
+    const appEntry = entries.find((entry) => entry.startsWith("js/app.js"));
+    if (appEntry) {
+      const appJs = await (await fetch(`./${appEntry}`, { cache: "no-store" })).text();
+      const imports = [...appJs.matchAll(/from "\.\/([^"]+\.js)\?[^"]*"/g)].map((match) => `./js/${match[1]}`);
+      imports.forEach((entry) => urls.add(entry));
+    }
+  } catch (error) {
+    /* не удалось собрать список — кэшируем хотя бы оболочку */
+  }
+
+  return [...urls];
+};
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {
       const cache = await caches.open(CACHE);
-      await cache.addAll(ASSETS);
-      /* активируемся сразу: страница перезагрузится сама на свежей версии */
+      const assets = await collectAssets();
+      await cache.addAll(assets);
       await self.skipWaiting();
     })()
   );

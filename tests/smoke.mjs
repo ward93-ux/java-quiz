@@ -163,7 +163,7 @@ try {
       awaitPromise: true,
       returnByValue: true,
     });
-    if (result.exceptionDetails) throw new Error(JSON.stringify(result.exceptionDetails).slice(0, 200));
+    if (result.exceptionDetails) throw new Error(`EXPR: ${expression} | ${JSON.stringify(result.exceptionDetails.exception?.description || result.exceptionDetails).slice(0, 300)}`);
     return result.result.value;
   };
 
