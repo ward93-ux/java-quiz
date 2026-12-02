@@ -2,7 +2,7 @@
    Оболочка кэшируется при установке; HTML — network-first (чтобы обновления
    приезжали сразу), ассеты — stale-while-revalidate. */
 
-const CACHE = "java-quiz-v10";
+const CACHE = "java-quiz-v11";
 
 const ASSETS = [
   "./",
@@ -17,6 +17,8 @@ const ASSETS = [
   "./js/util.js",
   "./js/practice.js",
   "./js/runner.js",
+  "./js/cloud.js",
+  "./js/vendor/telegram-web-app.js",
   "./icons/icon-32.png",
   "./icons/icon-64.png",
   "./icons/icon-180.png",

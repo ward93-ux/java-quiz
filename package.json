@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Тренажёр по основам Java: лекции 0–2, 90 вопросов с пояснениями",
   "scripts": {
-    "test": "node tests/data.test.mjs && node tests/check.test.mjs && node tests/share.test.mjs",
+    "test": "node tests/data.test.mjs && node tests/check.test.mjs && node tests/share.test.mjs && node tests/cloud.test.mjs",
     "smoke": "node tests/smoke.mjs"
   }
 }

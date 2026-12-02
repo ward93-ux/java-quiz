@@ -12,6 +12,8 @@ import {
   saveDraft,
   clearDraft,
   clearAll,
+  snapshot,
+  applySnapshot,
   loadPractice,
   saveTaskCode,
   markTaskSolved,
@@ -22,6 +24,7 @@ import { encodeProgress, decodeProgress, mergeProgress } from "./share.js";
 import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js";
 import { runJava, checkOutput, RunnerError } from "./runner.js";
 import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js";
+import { isTelegram, loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js";
 
 (() => {
   "use strict";
@@ -34,6 +37,7 @@ import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpd
   const totalPill = document.getElementById("total-pill");
   const resetBtn = document.getElementById("reset-btn");
   const appNav = document.getElementById("app-nav");
+  const cloudBadge = document.getElementById("cloud-badge");
 
   const statusEl = document.getElementById("status");
 
@@ -1348,6 +1352,44 @@ import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpd
     goHome();
   });
 
+  const setCloudBadge = (state, text, title) => {
+    if (!cloudBadge) return;
+    if (!state) {
+      cloudBadge.hidden = true;
+      return;
+    }
+    cloudBadge.hidden = false;
+    cloudBadge.textContent = text;
+    cloudBadge.title = title;
+    cloudBadge.dataset.state = state;
+  };
+
+  const setupCloud = () => {
+    if (!isTelegram()) return;
+
+    setCloudBadge("syncing", "☁️", "Загрузка прогресса из Telegram");
+
+    loadCloud()
+      .then((remote) => {
+        if (remote) {
+          applySnapshot(mergeSnapshots(snapshot(), remote));
+          render();
+        }
+        setCloudBadge("synced", "☁️", "Прогресс синхронизирован с Telegram");
+      })
+      .catch(() => {
+        setCloudBadge("error", "⚠️", "Не удалось загрузить прогресс из Telegram — работаем локально");
+      });
+
+    document.addEventListener("javaquiz:changed", () => {
+      setCloudBadge("saving", "☁️", "Сохранение в Telegram…");
+      scheduleSave(() => snapshot(), (error) => {
+        if (error) setCloudBadge("error", "⚠️", "Не синхронизировано — попробуем позже");
+        else setCloudBadge("synced", "☁️", "Прогресс синхронизирован с Telegram");
+      });
+    });
+  };
+
   const setupServiceWorker = () => {
     if (!("serviceWorker" in navigator)) return;
 
@@ -1380,6 +1422,7 @@ import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpd
 
   state.lecture = loadLectureFilter();
   render();
+  setupCloud();
 
   if (location.hash.startsWith("#p=")) {
     handleIncoming(location.hash.slice(3));

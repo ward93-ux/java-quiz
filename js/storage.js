@@ -13,6 +13,10 @@ const PRACTICE_KEY = "java-quiz.practice.v1";
 
 const emptyProgress = () => ({ topics: {}, attempts: 0, correct: 0 });
 
+const notifyChange = () => {
+  if (typeof document !== "undefined") document.dispatchEvent(new Event("javaquiz:changed"));
+};
+
 const loadProgress = () => {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -34,6 +38,7 @@ const saveProgress = (progress) => {
   } catch (error) {
     /* приватный режим — просто не сохраняем */
   }
+  notifyChange();
 };
 
 const loadLectureFilter = () => {
@@ -73,6 +78,7 @@ const saveSrs = (data) => {
   } catch (error) {
     /* ignore */
   }
+  notifyChange();
 };
 
 const recordSrs = (src, ok) => {
@@ -240,6 +246,7 @@ const savePractice = (data) => {
   } catch (error) {
     /* ignore */
   }
+  notifyChange();
 };
 
 const saveTaskCode = (id, code) => {
@@ -272,6 +279,25 @@ const markTaskSolved = (id) => {
   savePractice(data);
 };
 
+const snapshot = () => ({
+  progress: loadProgress(),
+  srs: loadSrs(),
+  practice: loadPractice(),
+});
+
+const applySnapshot = (data) => {
+  if (!data) return;
+  if (data.progress) {
+    saveProgress({
+      topics: data.progress.topics || {},
+      attempts: Number(data.progress.attempts) || 0,
+      correct: Number(data.progress.correct) || 0,
+    });
+  }
+  if (data.srs) saveSrs(data.srs);
+  if (data.practice) savePractice(data.practice);
+};
+
 const clearAll = () => {
   try {
     localStorage.removeItem(STORAGE_KEY);
@@ -299,4 +325,6 @@ export {
   markTaskSolved,
   markTasksSolved,
   loadSrs,
+  snapshot,
+  applySnapshot,
 };

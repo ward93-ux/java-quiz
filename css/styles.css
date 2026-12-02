@@ -821,6 +821,26 @@ body.is-locked { overflow: hidden; }
 
 .chip b { color: var(--text); font-weight: 650; }
 
+.cloud-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 8px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.02);
+  font-size: 14px;
+  cursor: default;
+}
+
+.cloud-badge[hidden] { display: none; }
+
+.cloud-badge[data-state="synced"] { border-color: rgba(63, 185, 80, 0.4); }
+.cloud-badge[data-state="saving"] { border-color: rgba(248, 152, 32, 0.45); }
+.cloud-badge[data-state="error"] { border-color: rgba(248, 81, 73, 0.5); }
+
 /* ---------- Верхняя навигация ---------- */
 
 .app-nav {
