@@ -1,5 +1,5 @@
-import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=34";
-import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=34";
+import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=35";
+import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=35";
 import {
   loadProgress,
   saveProgress,
@@ -19,13 +19,13 @@ import {
   markTaskSolved,
   markTasksSolved,
   loadSrs,
-} from "./storage.js?v=34";
-import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=34";
-import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=34";
-import { runJava, checkOutput, RunnerError } from "./runner.js?v=34";
-import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=34";
-import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=34";
-import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=34";
+} from "./storage.js?v=35";
+import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=35";
+import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=35";
+import { runJava, checkOutput, RunnerError } from "./runner.js?v=35";
+import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=35";
+import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=35";
+import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=35";
 
 (() => {
   "use strict";
@@ -663,6 +663,7 @@ import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=34";
 
       <div class="share-row">
         <button class="btn btn--share" data-action="share">🔗 Поделиться прогрессом</button>
+        ${isTelegram() && lastCloudError ? `<p class="cloud-error">Облако: ${lastCloudError}</p>` : ""}
         <button class="btn btn--reset" data-action="reset-progress">↺ Сбросить прогресс</button>
       </div>
 
