@@ -272,7 +272,9 @@ try {
   await check("практика: задача и редактор", () =>
     evaluate("!!document.querySelector('.code-editor') && document.querySelector('.code-editor').value.includes('class Main')")
   );
-  await check("практика: подсказки уровня 0 видны", () => evaluate("document.querySelectorAll('.hint').length >= 2"));
+  await check("практика: подсказки свёрнуты", () =>
+    evaluate("!!document.querySelector('.hints') && !document.querySelector('.hints').open")
+  );
   await evaluate("document.querySelector('[data-action=exit-task]').click()");
   await sleep(400);
   await evaluate("document.querySelector('[data-action=nav-home]').click()");

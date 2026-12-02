@@ -41,9 +41,7 @@ export const PRACTICE_TASKS = [
     description:
       "Лекция 3. Первая программа: замени `...` на текст `Hello, World!` и запусти.\n\nСтрока пишется в двойных кавычках, в конце — точка с запятой.",
     hints: [
-      "Текст в Java — в двойных кавычках: \"Hello, World!\".",
-      "Каждая инструкция заканчивается символом ;",
-      "println выводит текст и переходит на новую строку.",
+      "Замени `...` на `Hello, World!` — кавычки и `;` уже стоят.",
     ],
     starter: frame('        System.out.println("...");'),
     solution: frame('        System.out.println("Hello, World!");'),
@@ -59,8 +57,7 @@ export const PRACTICE_TASKS = [
     description:
       "Лекция 3. Сейчас программа печатает `Java`. Добавь ещё один `println`, чтобы второй строкой вывести `Quiz`.",
     hints: [
-      "Скопируй строку с println и замени текст.",
-      "Два println подряд дают две строки вывода.",
+      "Скопируй строку с `println` и поменяй текст.",
     ],
     starter: frame(`        System.out.println("Java");
         // добавь второй println`),
@@ -78,8 +75,7 @@ export const PRACTICE_TASKS = [
     description:
       "Лекция 3. Программа печатает `0`. Замени его на `42` — но без кавычек.\n\nТак ты увидишь разницу между числом и строкой.",
     hints: [
-      "Число пишется без кавычек: 42.",
-      "println может принимать не только строку, но и число.",
+      "Число пишется без кавычек: `System.out.println(42);`",
     ],
     starter: frame("        System.out.println(0);"),
     solution: frame("        System.out.println(42);"),
@@ -93,7 +89,9 @@ export const PRACTICE_TASKS = [
     minutes: 5,
     title: "Выражение",
     description: "Лекция 3. Выведи результат `2 + 2`, не вычисляя его вручную — пусть Java посчитает сама.",
-    hints: ["Внутри println можно писать выражение: println(2 + 2).", "Кавычки не нужны — иначе выведется текст «2 + 2»."],
+    hints: [
+      "Внутри `println` можно считать: `2 + 2`, без кавычек.",
+    ],
     starter: frame("        System.out.println(0);"),
     solution: frame("        System.out.println(2 + 2);"),
     check: { type: "exact", value: "4" },
@@ -107,8 +105,7 @@ export const PRACTICE_TASKS = [
     title: "Переменная int",
     description: "Лекция 3. Переменная `age` уже объявлена. Выведи её значение — допиши `println`.",
     hints: [
-      "Переменная передаётся в println без кавычек: println(age).",
-      "В кавычках было бы слово «age», а не число.",
+      "Передай переменную в `println` без кавычек: `println(age);`",
     ],
     starter: frame(`        int age = 25;
         // выведи age`),
@@ -144,7 +141,9 @@ export const PRACTICE_TASKS = [
     minutes: 5,
     title: "Сумма переменных",
     description: "Лекция 3. Даны `a = 5` и `b = 7`. Выведи их сумму.",
-    hints: ["Сумма: a + b.", "println(a + b) посчитает и выведет 12."],
+    hints: [
+      "Сложи переменные внутри `println`: `println(a + b);`",
+    ],
     starter: frame(`        int a = 5;
         int b = 7;
         // выведи сумму`),
@@ -162,8 +161,7 @@ export const PRACTICE_TASKS = [
     title: "Символ char",
     description: "Лекция 3. Есть `char letter = 'A'`. Выведи его.",
     hints: [
-      "char пишется в одинарных кавычках: 'A'.",
-      "Выводится так же, как переменная: println(letter).",
+      "Выведи переменную так же, как обычное значение: `println(letter);`",
     ],
     starter: frame(`        char letter = 'A';
         // выведи letter`),
@@ -180,8 +178,7 @@ export const PRACTICE_TASKS = [
     title: "Дробное число",
     description: "Лекция 3. Есть `double price = 19.99`. Выведи его значение.",
     hints: [
-      "double хранит число с точкой: 19.99.",
-      "println(price) выведет 19.99.",
+      "`double` печатается как есть: `println(price);`",
     ],
     starter: frame(`        double price = 19.99;
         // выведи price`),
@@ -193,19 +190,29 @@ export const PRACTICE_TASKS = [
     id: "l0-t10",
     level: 0,
     lecture: 3,
-    difficulty: 1,
-    minutes: 5,
-    title: "Комментарий",
+    difficulty: 2,
+    minutes: 8,
+    title: "Обмен значениями",
     description:
-      "Лекция 3. Программа уже выводит `Done`. Добавь над строкой комментарий `// моя первая программа`.\n\nКомментарии не влияют на вывод — Java их игнорирует.",
+      "Лекция 3. В переменных `a = 5` и `b = 7`. Поменяй значения местами, чтобы программа вывела `7 5`.\n\nОдной строкой здесь не обойтись — понадобится третья переменная.",
     hints: [
-      "Комментарий начинается с // и действует до конца строки.",
-      "Комментарий не выводится и не мешает программе.",
+      "Сохрани одно значение в третью переменную, пока не перезаписал его.",
+      "Порядок: `temp = a; a = b; b = temp;`",
     ],
-    starter: frame('        System.out.println("Done");'),
-    solution: frame(`        // моя первая программа
-        System.out.println("Done");`),
-    check: { type: "exact", value: "Done", codeIncludes: ["//"] },
+    starter: frame(`        int a = 5;
+        int b = 7;
+
+        // поменяй значения местами
+        System.out.println(a + " " + b);`),
+    solution: frame(`        int a = 5;
+        int b = 7;
+
+        int temp = a;
+        a = b;
+        b = temp;
+
+        System.out.println(a + " " + b);`),
+    check: { type: "exact", value: "7 5" },
   },
   {
     id: "l0-t11",
@@ -217,9 +224,7 @@ export const PRACTICE_TASKS = [
     description:
       "Лекция 3. Выведи строку `Возраст: 25`, склеив текст и число через `+`.\n\nСейчас в конкатенации стоит `0` — замени его на `25`.",
     hints: [
-      "Текст в кавычках, число — без: `\"Возраст: \" + 25`.",
-      "Плюс склеивает строку с числом в одну строку.",
-      "Пробел после двоеточия уже есть в кавычках.",
+      "Склей строку и число через `+`: `\"Возраст: \" + 25`",
     ],
     starter: frame('        System.out.println("Возраст: " + 0); // ← замени 0 на 25'),
     solution: frame('        System.out.println("Возраст: " + 25);'),
@@ -235,9 +240,8 @@ export const PRACTICE_TASKS = [
     description:
       "Лекция 3. Объяви переменную `double result` и посчитай в ней `10.0 / 4`.\n\nСейчас программа выводит `0.0` — замени `println` на объявление переменной с делением и вывод результата.",
     hints: [
-      "double хранит число с точкой: `10.0`, а не `10`.",
-      "Объявление с вычислением: `double result = a / b;`.",
-      "Выведи результат: `System.out.println(result);`.",
+      "Объяви `double result = a / b;`.",
+      "Затем выведи: `println(result);`",
     ],
     starter: frame(`        double a = 10.0;
         double b = 4.0;
@@ -351,8 +355,7 @@ export const PRACTICE_TASKS = [
     description:
       "Лекция 9. Цикл считает сумму, но останавливается на `9` — поэтому получается `45` вместо `55`.\n\nИсправь условие цикла, чтобы число `10` тоже попало в сумму.",
     hints: [
-      "Условие `i < 10` не включает 10.",
-      "Нужно `i <= 10`.",
+      "Условие должно включать 10: `i <= 10`.",
     ],
     starter: frame(`        int sum = 0;
 
@@ -430,8 +433,7 @@ export const PRACTICE_TASKS = [
     description:
       "Лекция 9. `while` печатает числа от `5` до `2` и останавливается. Нужно, чтобы выводилось и `1`.\n\nИсправь условие цикла.",
     hints: [
-      "Условие `i > 1` не пропускает 1.",
-      "Нужно `i >= 1` или `i > 0`.",
+      "Условие должно пропускать 1: `i >= 1`.",
     ],
     starter: frame(`        int i = 5;
 
@@ -459,6 +461,7 @@ export const PRACTICE_TASKS = [
     hints: [
       "`n % 10` даёт последнюю цифру.",
       "`n / 10` отбрасывает последнюю цифру.",
+      "Сначала прибавь цифру, потом сократи `n`.",
     ],
     starter: frame(`        int n = 1234;
         int sum = 0;
@@ -491,9 +494,8 @@ export const PRACTICE_TASKS = [
     description:
       "Лекция 4. `Student` — класс с двумя полями, объект `s` уже создан.\n\nПрисвой полю `name` значение `Alex` и выведи его.",
     hints: [
-      "Поле доступно через точку: `s.name`.",
-      "Строка пишется в кавычках: `s.name = \"Alex\";`.",
-      "Вывод: `System.out.println(s.name);`.",
+      "К полю обращаются через точку: `s.name`.",
+      "Присвой строку в кавычках и выведи поле.",
     ],
     starter: `class Student {
     String name;
@@ -610,79 +612,76 @@ class Main {
     level: 1,
     lecture: 4,
     difficulty: 2,
-    minutes: 10,
-    title: "Метод с параметрами",
+    minutes: 8,
+    title: "Среднее двух чисел",
     description:
-      "Лекция 4. Метод `multiply` принимает два числа, но возвращает `0`.\n\nВерни произведение `a` и `b`: `Operations.multiply(5, 3)`.",
+      "Лекция 4. Метод `average` принимает два числа, но возвращает `0`. Верни их среднее.\n\nДля `4` и `8` ответ — `6`.",
     hints: [
-      "Умножение в Java — оператор `*`.",
-      "Нужно `return a * b;`.",
+      "Сначала сложи числа, потом раздели результат — скобки обязательны.",
+      "`return (a + b) / 2;`",
     ],
     starter: `class Operations {
-    static int multiply(int a, int b) {
-        return 0; // ← верни произведение
+    static int average(int a, int b) {
+        return 0; // ← верни среднее
     }
 }
 
 class Main {
     public static void main(String[] args) {
-        int result = Operations.multiply(5, 3);
+        int result = Operations.average(4, 8);
         System.out.println(result);
     }
 }`,
     solution: `class Operations {
-    static int multiply(int a, int b) {
-        return a * b;
+    static int average(int a, int b) {
+        return (a + b) / 2;
     }
 }
 
 class Main {
     public static void main(String[] args) {
-        int result = Operations.multiply(5, 3);
+        int result = Operations.average(4, 8);
         System.out.println(result);
     }
 }`,
-    check: { type: "exact", value: "15" },
+    check: { type: "exact", value: "6" },
   },
   {
     id: "cls-t5",
     level: 1,
     lecture: 4,
     difficulty: 2,
-    minutes: 10,
-    title: "Максимум из двух (return)",
+    minutes: 8,
+    title: "Метод возвращает строку",
     description:
-      "Лекция 4. `Operations.max(a, b)` должен возвращать большее из двух чисел, но всегда возвращает `0`.\n\nИсправь `return`, чтобы вывод стал `12`.",
+      "Лекция 4. Метод `greet` должен вернуть приветствие для имени, но возвращает пустую строку.\n\nДля `Alex` ожидается `Привет, Alex`.",
     hints: [
-      "Сравнение: `a > b`.",
-      "Выбрать одно из двух можно условным оператором: `a > b ? a : b`.",
-      "`return` отдаёт значение в `main`, где оно и печатается.",
+      "Склеить строку и имя можно через `+`.",
+      '`return "Привет, " + name;`',
     ],
-    starter: `class Operations {
-    static int max(int a, int b) {
-        return 0; // ← верни большее число
+    starter: `class Greeter {
+    static String greet(String name) {
+        return ""; // ← верни приветствие
     }
 }
 
 class Main {
     public static void main(String[] args) {
-        int result = Operations.max(7, 12);
-        System.out.println(result);
+        System.out.println(Greeter.greet("Alex"));
     }
 }`,
-    solution: `class Operations {
-    static int max(int a, int b) {
-        return a > b ? a : b;
+    solution: `class Greeter {
+    static String greet(String name) {
+        return "Привет, " + name;
     }
 }
 
 class Main {
     public static void main(String[] args) {
-        int result = Operations.max(7, 12);
-        System.out.println(result);
+        System.out.println(Greeter.greet("Alex"));
     }
 }`,
-    check: { type: "exact", value: "12" },
+    check: { type: "exact", value: "Привет, Alex" },
   },
   {
     id: "cls-t6",
@@ -694,9 +693,8 @@ class Main {
     description:
       "Лекция 4. У класса `Counter` есть поле `value` и метод `increment()`. Метод должен увеличивать поле на `1` и возвращать новое значение — сейчас он поле не меняет.\n\nИсправь присваивание. `main` вызывает метод дважды, поэтому ожидаемый вывод — `2`.",
     hints: [
-      "Присваивание: `value = value + 1;`.",
-      "Можно короче: `value++`.",
-      "Поле живёт в объекте, поэтому второй вызов видит результат первого.",
+      "Увеличить поле на 1 можно так: `value++`.",
+      "Поле живёт в объекте — второй вызов видит результат первого.",
     ],
     starter: `class Counter {
     int value = 0;
