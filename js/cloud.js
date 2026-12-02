@@ -37,25 +37,14 @@ export const setupTelegramUi = () => {
   safely(() => app.ready && app.ready());
   safely(() => app.expand && app.expand());
   safely(() => app.disableVerticalSwipes && app.disableVerticalSwipes());
-  /* Отступы под кнопки Telegram. contentSafeAreaInset есть с Bot API 8.0,
-     но в режиме Fullsize часто приходит нулевым — берём минимум 56 px. */
-  const applyInsets = () => {
+  const applyFullscreenClass = () => {
     if (typeof document === "undefined") return;
-
-    const safe = app.contentSafeAreaInset || app.safeAreaInset || {};
-    const expanded = Boolean(app.isExpanded) || Boolean(app.isFullscreen);
-    const top = Math.max(Number(safe.top) || 0, expanded ? 56 : 0);
-    const bottom = Math.max(Number(safe.bottom) || 0, 0);
-
-    document.documentElement.style.setProperty("--jq-tg-top", `${top}px`);
-    document.documentElement.style.setProperty("--jq-tg-bottom", `${bottom}px`);
-    document.body.classList.toggle("is-tg-fullscreen", Boolean(app.isFullscreen));
-    document.body.classList.toggle("is-tg-expanded", expanded);
+    const fullscreen = Boolean(app.isFullscreen);
+    document.body.classList.toggle("is-tg-fullscreen", fullscreen);
   };
 
-  applyInsets();
-  safely(() => app.onEvent && app.onEvent("viewportChanged", applyInsets));
-  safely(() => app.onEvent && app.onEvent("fullscreenChanged", applyInsets));
+  applyFullscreenClass();
+  safely(() => app.onEvent && app.onEvent("fullscreenChanged", applyFullscreenClass));
 
   safely(() => app.setHeaderColor && app.setHeaderColor("#0b0f14"));
   safely(() => app.setBackgroundColor && app.setBackgroundColor("#0b0f14"));
