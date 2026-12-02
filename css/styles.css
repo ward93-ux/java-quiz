@@ -962,8 +962,9 @@ body.is-locked { overflow: hidden; }
 
 body.is-telegram .app { padding-top: 8px; }
 
-/* развёрнутый режим: сверху висят кнопки Telegram — освобождаем место в шапке */
-body.is-telegram.is-tg-expanded .topbar__inner {
+/* только настоящий fullscreen: кнопки Telegram висят поверх страницы.
+   В Fullsize клиент сам сдвигает webview под свою шапку — отступ не нужен. */
+body.is-telegram.is-tg-fullscreen .topbar__inner {
   padding-top: calc(56px + env(safe-area-inset-top));
 }
 
