@@ -1,6 +1,6 @@
-import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=0.75";
-import { topicIcon, checkIcon } from "./icons.js?v=0.75";
-import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=0.75";
+import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=0.76";
+import { topicIcon, checkIcon } from "./icons.js?v=0.76";
+import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=0.76";
 import {
   loadProgress,
   saveProgress,
@@ -26,12 +26,12 @@ import {
   loadDaily,
   recordActivity,
   dayKey,
-} from "./storage.js?v=0.75";
-import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=0.75";
-import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=0.75";
-import { runJava, checkOutput, RunnerError } from "./runner.js?v=0.75";
-import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=0.75";
-import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=0.75";
+} from "./storage.js?v=0.76";
+import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=0.76";
+import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=0.76";
+import { runJava, checkOutput, RunnerError } from "./runner.js?v=0.76";
+import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=0.76";
+import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=0.76";
 import {
   loadCloud,
   mergeSnapshots,
@@ -40,8 +40,8 @@ import {
   hasPending,
   getReminders,
   setReminders,
-} from "./cloud.js?v=0.75";
-import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.75";
+} from "./cloud.js?v=0.76";
+import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.76";
 
 (() => {
   "use strict";
@@ -677,6 +677,82 @@ import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.75";
     const solvedTasks = PRACTICE_TASKS.filter((task) => practice[task.id]?.solved).length;
     const dueTotal = dueEntries().length;
 
+    /* активность по дням */
+    const daily = loadDaily();
+    const activityDays = Array.from({ length: 14 }, (_, offset) => {
+      const date = new Date();
+      date.setHours(12, 0, 0, 0);
+      date.setDate(date.getDate() - (13 - offset));
+      return { date, count: daily[dayKey(date)] || 0 };
+    });
+    const activityMax = Math.max(1, ...activityDays.map((day) => day.count));
+    const activityWeek = activityDays.slice(7).reduce((sum, day) => sum + day.count, 0);
+    const activityTotal = activityDays.reduce((sum, day) => sum + day.count, 0);
+    const todayCount = activityDays[activityDays.length - 1].count;
+    const dayLabel = (date) => date.toLocaleDateString("ru-RU", { day: "numeric", month: "short" });
+
+    let streak = 0;
+    for (let index = activityDays.length - 1; index >= 0; index -= 1) {
+      if (!activityDays[index].count) break;
+      streak += 1;
+    }
+
+    const activityHtml = activityTotal
+      ? `<h2 class="section-title section-title--solo"><span>Активность</span></h2>
+         <div class="activity" role="img" aria-label="Активность за 14 дней: ${activityTotal} ответов, сегодня ${todayCount}, серия ${streak}">
+           <div class="activity__bars">
+             ${activityDays
+               .map(
+                 (day) => `<span class="activity__bar${day.count ? "" : " is-empty"}" title="${dayLabel(day.date)} · ${day.count} ${
+                   plural(day.count, "ответ", "ответа", "ответов")
+                 }"><span style="--h:${Math.round((day.count / activityMax) * 100)}%"></span></span>`
+               )
+               .join("")}
+           </div>
+           <div class="activity__labels"><span>${dayLabel(activityDays[0].date)}</span><span>сегодня: ${todayCount}</span></div>
+           <div class="activity__meta">серия: ${streak} ${plural(streak, "день", "дня", "дней")} · за неделю: ${activityWeek}</div>
+         </div>`
+      : `<h2 class="section-title section-title--solo"><span>Активность</span></h2>
+         <p class="progress-done">Пока нет отметок — ответь на пару вопросов, и здесь появится график.</p>`;
+
+    /* следующие шаги */
+    const weakTopics = TOPICS.filter((topic) => {
+      const record = progress.topics[topic.id];
+      return !record || record.best < 80;
+    });
+    const startedWeak = weakTopics
+      .filter((topic) => progress.topics[topic.id])
+      .sort((a, b) => progress.topics[a.id].best - progress.topics[b.id].best);
+    const notStarted = weakTopics.filter((topic) => !progress.topics[topic.id]);
+    const steps = [...startedWeak, ...notStarted].slice(0, 3);
+
+    const stepsHtml = steps.length
+      ? `<h2 class="section-title"><span>Следующие шаги</span><span>${weakTopics.length}</span></h2>
+         <div class="step-list">
+           ${steps
+             .map((topic) => {
+               const record = progress.topics[topic.id];
+               const best = record ? record.best : null;
+               const gap = best === null ? null : Math.max(1, Math.ceil((topic.questions.length * (80 - best)) / 100));
+               return `
+             <button class="step" data-action="start" data-topic="${topic.id}">
+               <span class="step__body">
+                 <span class="step__title">${topicIcon(topic.icon, 14)} ${escapeHtml(topic.title)}</span>
+                 <span class="step__note">${
+                   best === null
+                     ? "не начато · цель 80%"
+                     : `${best}% · до цели ${gap} ${plural(gap, "вопрос", "вопроса", "вопросов")}`
+                 }</span>
+               </span>
+               <span class="step__cta">${best === null ? "начать" : "тренировать"} →</span>
+             </button>`;
+             })
+             .join("")}
+         </div>`
+      : `<h2 class="section-title section-title--solo"><span>Следующие шаги</span></h2>
+         <p class="progress-done">Все темы на 80% и выше — отличная работа.</p>`;
+
+    /* список тем */
     const rows = LESSONS.map((lesson) => {
       const topics = TOPICS.filter((topic) => topic.lesson === lesson.id);
       if (!topics.length) return "";
@@ -693,18 +769,15 @@ import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.75";
             ? `повторить: ${stats.due}`
             : stats.scheduled
               ? `в повторении: ${stats.scheduled}`
-              : attempts
-                ? "без повторений"
-                : "не начато";
+              : "без повторений";
 
-          const meta = [
-            `${attempts} ${plural(attempts, "попытка", "попытки", "попыток")}`,
-            repeatNote,
-          ].join(" · ");
+          const meta = !attempts
+            ? "нажми, чтобы начать"
+            : [`${attempts} ${plural(attempts, "попытка", "попытки", "попыток")}`, repeatNote].join(" · ");
 
           return `
-            <div class="progress-topic">
-              <div class="progress-topic__head">
+            <button class="progress-topic" data-action="start" data-topic="${topic.id}">
+              <span class="progress-topic__head">
                 <span class="progress-topic__title">${topicIcon(topic.icon, 14)} ${escapeHtml(topic.title)}</span>
                 <span class="progress-topic__best${
                   best === null
@@ -715,10 +788,10 @@ import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.75";
                         ? " progress-topic__best--half"
                         : ""
                 }">${best === null ? "—" : `${best}%`}</span>
-              </div>
-              <div class="progress-topic__bar"><span style="--w:${percent}%"></span></div>
-              <div class="progress-topic__meta">${meta}</div>
-            </div>`;
+              </span>
+              <span class="progress-topic__bar"><span style="--w:${percent}%"></span><i class="progress-topic__goal" aria-hidden="true"></i></span>
+              <span class="progress-topic__meta">${meta}</span>
+            </button>`;
         })
         .join("");
 
@@ -727,66 +800,7 @@ import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.75";
         <div class="progress-list">${items}</div>`;
     }).join("");
 
-    const weak = TOPICS.filter((topic) => {
-      const record = progress.topics[topic.id];
-      return !record || record.best < 80;
-    });
-    const startedWeak = weak
-      .filter((topic) => progress.topics[topic.id])
-      .sort((a, b) => progress.topics[a.id].best - progress.topics[b.id].best);
-    const notStarted = weak.filter((topic) => !progress.topics[topic.id]);
-    const weakOrdered = [...startedWeak, ...notStarted];
-
-    const weakHtml = weak.length
-      ? `<h2 class="section-title"><span>Стоит подтянуть</span><span>${weakOrdered.length}</span></h2>
-         <div class="weak-list">
-           ${weakOrdered
-             .slice(0, 5)
-             .map(
-               (topic) => `
-             <button class="weak-item" data-action="start" data-topic="${topic.id}">
-               <span>${topicIcon(topic.icon, 14)} ${escapeHtml(topic.title)}</span>
-               <span class="weak-item__cta">тренировать →</span>
-             </button>`
-             )
-             .join("")}
-         </div>`
-      : `<p class="progress-done">Все темы на 80% и выше — отличная работа.</p>`;
-
-    const daily = loadDaily();
-    const activityDays = Array.from({ length: 14 }, (_, offset) => {
-      const date = new Date();
-      date.setHours(12, 0, 0, 0);
-      date.setDate(date.getDate() - (13 - offset));
-      return { date, count: daily[dayKey(date)] || 0 };
-    });
-    const activityMax = Math.max(1, ...activityDays.map((day) => day.count));
-    const activityWeek = activityDays.slice(7).reduce((sum, day) => sum + day.count, 0);
-    const activityTotal = activityDays.reduce((sum, day) => sum + day.count, 0);
-    const dayLabel = (date) => date.toLocaleDateString("ru-RU", { day: "numeric", month: "short" });
-
-    const activityHtml = activityTotal
-      ? `<h2 class="section-title section-title--solo"><span>Активность</span></h2>
-         <div class="activity" role="img" aria-label="Активность за 14 дней: ${activityTotal} ответов, за неделю ${activityWeek}">
-           <div class="activity__bars">
-             ${activityDays
-               .map(
-                 (day) => `<span class="activity__bar${day.count ? "" : " is-empty"}" title="${dayLabel(day.date)} · ${day.count} ${
-                   plural(day.count, "ответ", "ответа", "ответов")
-                 }"><span style="--h:${Math.round((day.count / activityMax) * 100)}%"></span></span>`
-               )
-               .join("")}
-           </div>
-           <div class="activity__labels"><span>${dayLabel(activityDays[0].date)}</span><span>${activityWeek} за 7 дней</span></div>
-         </div>`
-      : `<h2 class="section-title section-title--solo"><span>Активность</span></h2>
-         <p class="progress-done">Пока нет отметок — ответь на пару вопросов, и здесь появится график.</p>`;
-
-    const remindersHtml = isTelegram()
-      ? `<h2 class="section-title section-title--solo"><span>Напоминания</span></h2>
-         <button class="btn remind-toggle" data-action="toggle-reminders" aria-pressed="false" disabled>Проверяю…</button>
-         <p class="remind-note">Бот пришлёт сообщение, когда накопятся просроченные вопросы. Нужно нажать Start у бота <b>@java_ur_bot</b>.</p>`
-      : "";
+    const shareIcon = `<svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>`;
 
     app.innerHTML = `
       <div class="quiz-head">
@@ -801,27 +815,29 @@ import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.75";
         <div class="stat"><div class="stat__value">${dueTotal}</div><div class="stat__label">на повторение</div></div>
       </div>
 
+      ${progress.attempts ? "" : '<p class="progress-hint">Точность появится после первой темы — начни с любой карточки ниже.</p>'}
+
       ${activityHtml}
 
-      ${remindersHtml}
-
-      <div class="share-row">
-        <button class="btn btn--share" data-action="share">🔗 Поделиться прогрессом</button>
-        ${isTelegram() && lastCloudError ? `<p class="cloud-error">Облако: ${lastCloudError}</p>` : ""}
-        <button class="btn btn--reset" data-action="reset-progress">↺ Сбросить прогресс</button>
-      </div>
+      ${stepsHtml}
 
       ${rows}
-      ${weakHtml}
+
+      <h2 class="section-title section-title--solo"><span>Ещё</span></h2>
+      <div class="more-actions">
+        <button class="btn btn--share" data-action="share">${shareIcon} Поделиться прогрессом</button>
+        ${
+          isTelegram()
+            ? `<button class="btn remind-toggle" data-action="toggle-reminders" aria-pressed="false" disabled>Проверяю…</button>
+               <p class="remind-note">Бот пришлёт сообщение, когда накопятся просроченные вопросы. Нужно нажать Start у бота <b>@java_ur_bot</b>.</p>`
+            : ""
+        }
+        <button class="btn btn--reset" data-action="reset-progress">Сбросить прогресс</button>
+        ${isTelegram() && lastCloudError ? `<p class="cloud-error">Облако: ${lastCloudError}</p>` : ""}
+      </div>
     `;
 
     requestAnimationFrame(updateReminders);
-  };
-
-  const openProgress = () => {
-    state.screen = "progress";
-    history.pushState({ screen: "progress" }, "");
-    render();
   };
 
   /* ---------- Практика кода ---------- */
