@@ -1,5 +1,5 @@
-import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=23";
-import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=23";
+import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=24";
+import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=24";
 import {
   loadProgress,
   saveProgress,
@@ -19,13 +19,13 @@ import {
   markTaskSolved,
   markTasksSolved,
   loadSrs,
-} from "./storage.js?v=23";
-import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=23";
-import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=23";
-import { runJava, checkOutput, RunnerError } from "./runner.js?v=23";
-import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=23";
-import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError, telegramDiagnostics } from "./telegram.js?v=23";
-import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=23";
+} from "./storage.js?v=24";
+import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=24";
+import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=24";
+import { runJava, checkOutput, RunnerError } from "./runner.js?v=24";
+import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=24";
+import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError, telegramDiagnostics } from "./telegram.js?v=24";
+import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=24";
 
 (() => {
   "use strict";
@@ -648,6 +648,7 @@ import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=23";
 
       <div class="share-row">
         <button class="btn btn--share" data-action="share">🔗 Поделиться прогрессом</button>
+        <button class="btn btn--reset" data-action="reset-progress">↺ Сбросить прогресс</button>
       </div>
 
       ${rows}
@@ -1237,6 +1238,15 @@ import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=23";
           saveTaskCode(task.id, task.solution);
           renderTaskResult("");
           toast("Решение вставлено — разберись, как оно работает");
+        }
+        break;
+      }
+      case "reset-progress": {
+        const confirmed = window.confirm("Сбросить весь прогресс и статистику? Это действие необратимо.");
+        if (confirmed) {
+          clearAll();
+          state.screen = "home";
+          render();
         }
         break;
       }

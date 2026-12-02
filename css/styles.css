@@ -843,15 +843,18 @@ body.is-locked { overflow: hidden; }
 
 /* ---------- Telegram Mini App ---------- */
 
-/* компактный режим: шапка Telegram вне webview, отступ не нужен */
-body.is-telegram .app {
-  padding-top: env(safe-area-inset-top, 0px);
-}
+/* в Telegram своя шапка — нашу убираем */
+body.is-telegram .topbar { display: none; }
+
+body.is-telegram .app { padding-top: 8px; }
 
 /* развёрнутый режим: кнопки Telegram висят поверх страницы */
 body.is-telegram.is-tg-expanded .app {
   padding-top: calc(max(var(--jq-top, 0px), 56px) + env(safe-area-inset-top, 0px));
 }
+
+/* в браузере сброс живёт в шапке */
+body:not(.is-telegram) .btn--reset { display: none; }
 
 body.is-telegram.is-tg-expanded .tg-shade {
   display: block;
