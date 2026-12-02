@@ -1,0 +1,114 @@
+/* ==========================================================================
+   unprompted — Production Anti-Slop Design Tokens (OKLCH + Hex Fallbacks)
+   https://github.com/mocasus/unprompted
+   ========================================================================== */
+
+:root {
+  /* 1. Tinted Editorial Paper Surfaces (Light Default) */
+  --bg-canvas: #f7f5f0;
+  --bg-canvas: oklch(0.973 0.007 85);
+
+  --bg-surface: #fdfcfa;
+  --bg-surface: oklch(0.991 0.004 85);
+
+  --bg-subtle: #efece4;
+  --bg-subtle: oklch(0.946 0.010 82);
+
+  /* 2. Calibrated Carbon Ink Foregrounds */
+  --fg-primary: #181614;
+  --fg-primary: oklch(0.205 0.012 65);
+
+  --fg-secondary: #524e48;
+  --fg-secondary: oklch(0.415 0.014 68);
+
+  --fg-muted: #78736b;
+  --fg-muted: oklch(0.565 0.012 70);
+
+  /* 3. Hairline Structural Borders */
+  --border-hairline: rgba(24, 22, 20, 0.12);
+  --border-strong: rgba(24, 22, 20, 0.28);
+
+  /* 4. Single Deliberate Accent (Editorial Vermilion — <= 10% viewport) */
+  --accent: #d43d22;
+  --accent: oklch(0.545 0.195 32);
+  --accent-fg: #fdfcfa;
+
+  /* 5. Contrasting Voice Font Stacks */
+  --font-display: "Instrument Serif", "Newsreader", "Georgia", serif;
+  --font-sans: "Plus Jakarta Sans", "Inter Tight", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "IBM Plex Mono", ui-monospace, monospace;
+
+  /* 6. Fluid Optical Type Scale */
+  --text-xs: clamp(0.72rem, 0.70rem + 0.10vw, 0.78rem);
+  --text-sm: clamp(0.84rem, 0.81rem + 0.15vw, 0.92rem);
+  --text-base: clamp(0.97rem, 0.94rem + 0.18vw, 1.05rem);
+  --text-lg: clamp(1.14rem, 1.08rem + 0.30vw, 1.28rem);
+  --text-xl: clamp(1.42rem, 1.28rem + 0.65vw, 1.78rem);
+  --text-2xl: clamp(1.90rem, 1.60rem + 1.35vw, 2.65rem);
+  --text-display: clamp(2.50rem, 1.92rem + 2.75vw, 4.25rem);
+
+  /* 7. Spatial & Radius Discipline */
+  --measure-prose: 64ch;
+  --container-max: 76rem;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 12px;
+
+  /* 8. Tactile Bevels, Layered Shadows & Spring Motion Curves */
+  --shadow-btn-primary:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.24),
+    0 0 0 1px rgba(24, 22, 20, 0.92),
+    0 2px 5px rgba(24, 22, 20, 0.18);
+  --shadow-btn-ceramic:
+    inset 0 1px 0 #ffffff,
+    0 0 0 1px rgba(24, 22, 20, 0.11),
+    0 1px 2px rgba(24, 22, 20, 0.06);
+  --shadow-surface-elevated:
+    0 1px 1px rgba(24, 22, 20, 0.04),
+    0 8px 24px -4px rgba(24, 22, 20, 0.08),
+    0 0 0 1px rgba(24, 22, 20, 0.08);
+
+  --ease-out-quart: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-fast: 150ms;
+  --duration-base: 220ms;
+}
+
+[data-theme="dark"] {
+  --bg-canvas: #0f0f0e;
+  --bg-canvas: oklch(0.165 0.005 80);
+
+  --bg-surface: #171715;
+  --bg-surface: oklch(0.205 0.006 80);
+
+  --bg-subtle: #20201d;
+  --bg-subtle: oklch(0.242 0.007 80);
+
+  --fg-primary: #eceae3;
+  --fg-primary: oklch(0.935 0.008 85);
+
+  --fg-secondary: #aca89f;
+  --fg-secondary: oklch(0.735 0.010 82);
+
+  --fg-muted: #77746d;
+  --fg-muted: oklch(0.555 0.009 80);
+
+  --border-hairline: rgba(236, 234, 227, 0.11);
+  --border-strong: rgba(236, 234, 227, 0.26);
+
+  --accent: #e09f24;
+  --accent: oklch(0.765 0.155 75);
+  --accent-fg: #0f0f0e;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

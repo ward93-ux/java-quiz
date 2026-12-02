@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>unprompted — Reference Product Page</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./tokens.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background-color: var(--bg-canvas);
+      color: var(--fg-primary);
+      font-family: "Inter", var(--font-sans);
+      font-size: var(--text-base);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 68rem;
+      margin-inline: auto;
+      padding-inline: clamp(1.25rem, 4vw, 2.5rem);
+    }
+
+    .nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-block: 1.25rem;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .wordmark {
+      font-weight: 700;
+      font-size: 1.05rem;
+      letter-spacing: -0.025em;
+      color: var(--fg-primary);
+      text-decoration: none;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 1.75rem;
+    }
+
+    .nav-links a {
+      color: var(--fg-secondary);
+      text-decoration: none;
+      font-size: 0.9rem;
+      transition: color var(--duration-fast) var(--ease-out-quart);
+    }
+
+    .nav-links a:hover { color: var(--fg-primary); }
+
+    .theme-btn {
+      background: transparent;
+      color: var(--fg-secondary);
+      border: 1px solid var(--border-hairline);
+      border-radius: 6px;
+      padding: 0.4rem 0.75rem;
+      font-size: 0.82rem;
+      font-family: inherit;
+      cursor: pointer;
+      min-height: 36px;
+      transition: border-color var(--duration-fast) var(--ease-out-quart),
+                  color var(--duration-fast) var(--ease-out-quart);
+    }
+
+    .theme-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--fg-primary);
+    }
+
+    .theme-btn:focus-visible, .cmd-copy:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .hero {
+      padding-block: clamp(4rem, 8vw, 6.5rem);
+      max-width: 44rem;
+    }
+
+    .hero h1 {
+      font-size: clamp(2.25rem, 1.8rem + 2.2vw, 3.5rem);
+      font-weight: 700;
+      letter-spacing: -0.035em;
+      line-height: 1.06;
+      text-wrap: balance;
+    }
+
+    .hero p {
+      margin-top: 1.15rem;
+      color: var(--fg-secondary);
+      font-size: 1.08rem;
+      line-height: 1.62;
+      max-width: 56ch;
+    }
+
+    .cmd-bar {
+      margin-top: 2rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 1rem;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 0.55rem 0.65rem 0.55rem 1rem;
+      font-family: "JetBrains Mono", var(--font-mono);
+      font-size: 0.88rem;
+    }
+
+    .cmd-copy {
+      background-color: var(--fg-primary);
+      color: var(--bg-canvas);
+      border: none;
+      border-radius: 5px;
+      padding: 0.45rem 0.8rem;
+      font-family: "Inter", sans-serif;
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color var(--duration-fast) var(--ease-out-quart),
+                  transform 120ms var(--ease-out-quart);
+    }
+
+    .cmd-copy:hover { background-color: var(--accent); color: var(--accent-fg); }
+    .cmd-copy:active { transform: translateY(1px); }
+
+    .skills-section {
+      padding-block: 3rem 4.5rem;
+      border-top: 1px solid var(--border-hairline);
+    }
+
+    .skills-section h2 {
+      font-size: 1.35rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      margin-bottom: 1.25rem;
+    }
+
+    .skill-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .skill-table th {
+      text-align: left;
+      font-weight: 500;
+      color: var(--fg-muted);
+      padding: 0.65rem 0.75rem;
+      border-bottom: 1px solid var(--border-strong);
+    }
+
+    .skill-table td {
+      padding: 0.85rem 0.75rem;
+      border-bottom: 1px solid var(--border-hairline);
+      vertical-align: top;
+    }
+
+    .skill-name {
+      font-family: "JetBrains Mono", var(--font-mono);
+      font-size: 0.84rem;
+      white-space: nowrap;
+    }
+
+    .footer {
+      padding-block: 2rem;
+      border-top: 1px solid var(--border-hairline);
+      color: var(--fg-muted);
+      font-size: 0.84rem;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    @media (max-width: 640px) {
+      .nav-links a { display: none; }
+      .skill-table th:last-child, .skill-table td:last-child { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <nav class="nav" aria-label="Primary">
+      <a href="#top" class="wordmark">unprompted.</a>
+      <div class="nav-links">
+        <a href="#skills">Skills</a>
+        <a href="https://github.com/mocasus/unprompted">GitHub</a>
+        <button type="button" class="theme-btn" id="themeToggle">Toggle theme</button>
+      </div>
+    </nav>
+
+    <header class="hero" id="top">
+      <h1>Rules and visual direction for AI coding agents.</h1>
+      <p>
+        Stops generic UI templates, hype copywriting, low-contrast forms, clipped mobile tables, and narrated code comments. Direction stays in your own DESIGN.md.
+      </p>
+      <div class="cmd-bar">
+        <code id="installCmd">npx github:mocasus/unprompted</code>
+        <button type="button" class="cmd-copy" id="copyBtn">Copy</button>
+      </div>
+    </header>
+
+    <section class="skills-section" id="skills">
+      <h2>Modular skills</h2>
+      <table class="skill-table">
+        <thead>
+          <tr>
+            <th>Skill</th>
+            <th>Scope</th>
+            <th>Rules</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="skill-name">unprompted</td>
+            <td>Core filter, severity tiers, DESIGN.md gate, and Delivery Gate report</td>
+            <td>36</td>
+          </tr>
+          <tr>
+            <td class="skill-name">unprompted-ui</td>
+            <td>Layout composition, surface contrast, typography scale, motion, and Web Vitals</td>
+            <td>16</td>
+          </tr>
+          <tr>
+            <td class="skill-name">unprompted-direction</td>
+            <td>Scaffolds, extracts, and validates project DESIGN.md and CSS tokens</td>
+            <td>6</td>
+          </tr>
+          <tr>
+            <td class="skill-name">unprompted-copywriting</td>
+            <td>Direct headlines, honest metrics, microcopy, and anti-LLM sentence rhythm</td>
+            <td>6</td>
+          </tr>
+          <tr>
+            <td class="skill-name">unprompted-a11y</td>
+            <td>WCAG 2.2 contrast solver, focus-visible rings, keyboard, and form labels</td>
+            <td>7</td>
+          </tr>
+          <tr>
+            <td class="skill-name">unprompted-mobile</td>
+            <td>320px viewport reflow, 44px touch targets, and responsive table adaptation</td>
+            <td>4</td>
+          </tr>
+          <tr>
+            <td class="skill-name">unprompted-code</td>
+            <td>Strips ASCII section banners, emoji logs, and line-restating comments</td>
+            <td>3</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <footer class="footer">
+      <span>MIT License</span>
+      <span>Zero runtime dependencies</span>
+    </footer>
+  </div>
+
+  <script>
+    document.getElementById("themeToggle").addEventListener("click", () => {
+      const root = document.documentElement;
+      root.setAttribute("data-theme", root.getAttribute("data-theme") === "dark" ? "light" : "dark");
+    });
+    document.getElementById("copyBtn").addEventListener("click", (e) => {
+      navigator.clipboard?.writeText(document.getElementById("installCmd").textContent);
+      e.currentTarget.textContent = "Copied";
+      setTimeout(() => { e.currentTarget.textContent = "Copy"; }, 1400);
+    });
+  </script>
+</body>
+</html>

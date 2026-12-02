@@ -21,7 +21,7 @@
 html, body { margin: 0; padding: 0; }
 
 body {
-  min-height: 100vh;
+  min-height: 100dvh;
   background:
     radial-gradient(900px 480px at 15% -10%, rgba(248, 152, 32, 0.10), transparent 60%),
     radial-gradient(800px 420px at 95% 0%, rgba(56, 139, 253, 0.08), transparent 55%),
@@ -37,7 +37,7 @@ body {
   max-width: 920px;
   margin: 0 auto;
   padding: 24px 20px 40px;
-  min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
 }
@@ -908,6 +908,12 @@ body.is-telegram .update-bar {
 
 .app-nav[hidden] { display: none; }
 
+.app-nav__icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
 .app-nav__item {
   flex: 1;
   display: inline-flex;
@@ -936,7 +942,7 @@ body.is-telegram .update-bar {
 }
 
 @media (min-width: 721px) {
-  .app-nav { max-width: 560px; margin-left: auto; margin-right: auto; }
+  .app-nav { width: calc(100% - 24px); max-width: 560px; margin-left: auto; margin-right: auto; }
 }
 
 @media (max-width: 720px) {
@@ -1276,8 +1282,6 @@ body.is-telegram .update-bar {
   color: #f85149;
   text-align: center;
 }
-
-.footer__tg { color: #4d5b69; font-variant-numeric: tabular-nums; }
 
 .footer__version { color: #45525f; font-variant-numeric: tabular-nums; }
 

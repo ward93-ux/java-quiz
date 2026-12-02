@@ -536,4 +536,3 @@ class Main {
   },
 ];
 
-export const tasksByLevel = (level) => PRACTICE_TASKS.filter((task) => task.level === level);

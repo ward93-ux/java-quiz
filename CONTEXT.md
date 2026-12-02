@@ -65,6 +65,9 @@ js/vendor/       Telegram WebApp SDK (локально, MIT)
 worker/          Cloudflare Worker + D1
 tests/           data, check, share, cloud, smoke
 tools/bump.mjs   версии ресурсов, кэш, подвал
+tools/release.mjs релиз: bump → тесты → пуш → проверка живой версии
+DESIGN.md        дизайн-контракт (архетип instrument)
+.agents/skills/  скилл /unprompted: аудит, контраст, архетипы
 лекции/          конспекты лекция-0…3.txt (номера файлов ≠ номерам курса)
 ```
 
@@ -93,6 +96,20 @@ tools/bump.mjs   версии ресурсов, кэш, подвал
 - практика с проверкой по выводу и «Показать решение»;
 - Mini App: лого и название в шапке, системный «назад», вибрация, статус облака;
 - «Мой прогресс»: сводка, темы по лекциям, «Стоит подтянуть».
+
+## Дизайн
+
+Направление — `instrument`: тёмный приборный интерфейс, один янтарный акцент,
+контурные SVG-иконки, без эмодзи и «карточного супа». Контракт — [DESIGN.md](DESIGN.md).
+Проверки:
+
+```bash
+node .agents/skills/unprompted/scripts/slop-audit.mjs index.html css/styles.css
+node .agents/skills/unprompted-a11y/scripts/contrast-check.mjs --fg "#8b9aab" --bg "#0b0f14"
+```
+
+Текущий результат: Craft Score 96/100 (A), контраст 6.69:1 (AA).
+Одно предупреждение — ложное: правило U-11 ловит `@media (min-width: 721px)`.
 
 ## Тесты и CI
 
