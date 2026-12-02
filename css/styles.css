@@ -846,23 +846,15 @@ body.is-locked { overflow: hidden; }
 /* в Telegram своя шапка — нашу убираем */
 body.is-telegram .topbar { display: none; }
 
-.cloud-pill {
-  position: fixed;
-  bottom: calc(96px + env(safe-area-inset-bottom, 0px));
-  right: 12px;
-  z-index: 30;
-  padding: 6px 10px;
-  border-radius: 999px;
-  background: rgba(13, 19, 26, 0.92);
-  border: 1px solid var(--border);
-  font-size: 13px;
-  line-height: 1;
-  pointer-events: none;
+.cloud-chip {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  border-color: var(--border);
 }
 
-.cloud-pill[data-state="synced"] { border-color: rgba(63, 185, 80, 0.5); }
-.cloud-pill[data-state="saving"] { border-color: rgba(248, 152, 32, 0.55); }
-.cloud-pill[data-state="error"] { border-color: rgba(248, 81, 73, 0.6); }
+.cloud-chip[data-state="synced"] { color: var(--accent-green, #3fb950); border-color: rgba(63, 185, 80, 0.45); }
+.cloud-chip[data-state="saving"] { color: var(--accent, #f89820); border-color: rgba(248, 152, 32, 0.5); }
+.cloud-chip[data-state="error"] { color: #f85149; border-color: rgba(248, 81, 73, 0.55); }
 
 body.is-telegram .app { padding-top: 8px; }
 

@@ -1,5 +1,5 @@
-import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=26";
-import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=26";
+import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=27";
+import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=27";
 import {
   loadProgress,
   saveProgress,
@@ -19,13 +19,13 @@ import {
   markTaskSolved,
   markTasksSolved,
   loadSrs,
-} from "./storage.js?v=26";
-import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=26";
-import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=26";
-import { runJava, checkOutput, RunnerError } from "./runner.js?v=26";
-import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=26";
-import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError, telegramDiagnostics } from "./telegram.js?v=26";
-import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=26";
+} from "./storage.js?v=27";
+import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=27";
+import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=27";
+import { runJava, checkOutput, RunnerError } from "./runner.js?v=27";
+import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=27";
+import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError, telegramDiagnostics } from "./telegram.js?v=27";
+import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=27";
 
 (() => {
   "use strict";
@@ -39,7 +39,7 @@ import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=26";
   const resetBtn = document.getElementById("reset-btn");
   const appNav = document.getElementById("app-nav");
   const cloudBadge = document.getElementById("cloud-badge");
-  const cloudPill = document.getElementById("cloud-pill");
+  let cloudState = null;
 
   const statusEl = document.getElementById("status");
 
@@ -352,6 +352,7 @@ import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=26";
           <span class="chip"><b>${totalQuestions}</b> ${plural(totalQuestions, "вопрос", "вопроса", "вопросов")}</span>
           <span class="chip"><b>${doneTopics} / ${visibleTopics.length}</b> тем</span>
           <span class="chip"><b>${progress.attempts ? `${accuracy}%` : "—"}</b> точность</span>
+          ${isTelegram() ? '<span class="chip cloud-chip" data-cloud hidden>☁️</span>' : ""}
         </div>
       </section>
 
@@ -930,6 +931,8 @@ import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=26";
     else if (state.screen === "practice") renderPractice();
     else if (state.screen === "task") renderTask();
     else renderResult();
+
+    applyCloudState();
     syncTelegramChrome();
   };
 
@@ -1407,18 +1410,32 @@ import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=26";
     goHome();
   });
 
-  const setCloudBadge = (state, text, title) => {
-    [cloudBadge, cloudPill].forEach((element) => {
-      if (!element) return;
-      if (!state) {
+  const applyCloudState = () => {
+    document.querySelectorAll("[data-cloud]").forEach((element) => {
+      if (!cloudState) {
         element.hidden = true;
         return;
       }
       element.hidden = false;
-      element.textContent = text;
-      element.title = title;
-      element.dataset.state = state;
+      element.textContent = cloudState.text;
+      element.title = cloudState.title;
+      element.dataset.state = cloudState.state;
     });
+  };
+
+  const setCloudBadge = (state, text, title) => {
+    cloudState = state ? { state, text, title } : null;
+    applyCloudState();
+
+    if (!cloudBadge) return;
+    if (!cloudState) {
+      cloudBadge.hidden = true;
+      return;
+    }
+    cloudBadge.hidden = false;
+    cloudBadge.textContent = text;
+    cloudBadge.title = title;
+    cloudBadge.dataset.state = state;
   };
 
   const setupCloud = () => {
