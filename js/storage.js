@@ -248,12 +248,21 @@ const saveTaskCode = (id, code) => {
   savePractice(data);
 };
 
-const markTasksSolved = (ids) => {
-  if (!Array.isArray(ids) || ids.length === 0) return;
+const markTasksSolved = (entries) => {
+  if (!Array.isArray(entries) || entries.length === 0) return;
   const data = loadPractice();
-  ids.forEach((id) => {
-    data[id] = { ...(data[id] || {}), solved: true };
+
+  entries.forEach((entry) => {
+    const id = typeof entry === "string" ? entry : entry && entry.id;
+    if (!id) return;
+    const record = data[id] || {};
+    data[id] = {
+      ...record,
+      solved: true,
+      code: record.code || (typeof entry === "object" && entry.code ? entry.code : undefined),
+    };
   });
+
   savePractice(data);
 };
 

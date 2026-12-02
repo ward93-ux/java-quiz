@@ -41,12 +41,12 @@ test("круговой рейс: темы и точность", () => {
   assert(decoded.correct === 9, "потеряны правильные");
 });
 
-test("круговой рейс: решённые задачи", () => {
+test("круговой рейс: решённые задачи и код", () => {
   const decoded = roundtrip(progress, practice);
-  assert(
-    Array.isArray(decoded.practice) && decoded.practice.sort().join(",") === "l0-t1,l0-t2",
-    `ожидались решённые l0-t1,l0-t2, получено ${JSON.stringify(decoded.practice)}`
-  );
+  const ids = decoded.practice.map((entry) => entry.id).sort().join(",");
+  assert(ids === "l0-t1,l0-t2", `ожидались l0-t1,l0-t2, получено ${ids}`);
+  const first = decoded.practice.find((entry) => entry.id === "l0-t1");
+  assert(first.code === "class Main {}", "код решения не перенесён");
 });
 
 test("нерешённые задачи не попадают в ссылку", () => {
@@ -61,13 +61,13 @@ test("старая ссылка без задач открывается", () =>
 });
 
 test("неизвестные id задач отбрасываются", () => {
-  const payload = JSON.stringify({ v: 1, topics: {}, attempts: 0, correct: 0, practice: ["hack", "l0-t1"] });
+  const payload = JSON.stringify({ v: 1, topics: {}, attempts: 0, correct: 0, practice: ["hack", { id: "l0-t1", code: "" }] });
   const bytes = new TextEncoder().encode(payload);
   let binary = "";
   bytes.forEach((b) => { binary += String.fromCharCode(b); });
   const code = btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   const decoded = decodeProgress(code);
-  assert(decoded.practice.length === 1 && decoded.practice[0] === "l0-t1", "чужой id не отфильтрован");
+  assert(decoded.practice.length === 1 && decoded.practice[0].id === "l0-t1", "чужой id не отфильтрован");
 });
 
 test("битая ссылка возвращает null", () => {
@@ -83,6 +83,12 @@ test("слияние: максимум по темам", () => {
   assert(merged.topics.typing.best === 100, "потеряна тема");
   assert(merged.topics.tools.best === 60, "новая тема не добавлена");
   assert(merged.attempts === 8, "попытки не максимум");
+});
+
+test("длинный код обрезается, ссылка не растёт бесконечно", () => {
+  const huge = { "l0-t1": { solved: true, code: "x".repeat(5000) } };
+  const code = encodeProgress(progress, huge);
+  assert(code.length < 2000, `ссылка слишком длинная: ${code.length}`);
 });
 
 test("размер ссылки разумный", () => {

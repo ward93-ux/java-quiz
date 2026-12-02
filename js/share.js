@@ -4,10 +4,22 @@ import { PRACTICE_TASKS } from "./practice.js";
 
 /* ---------- Перенос прогресса ссылкой ---------- */
 
-const solvedTaskIds = (practice) =>
-  PRACTICE_TASKS.filter((task) => practice && practice[task.id] && practice[task.id].solved).map(
-    (task) => task.id
+const MAX_CODE_CHARS = 400;
+const MAX_TOTAL_CODE = 2000;
+
+const solvedTaskEntries = (practice) => {
+  const solved = PRACTICE_TASKS.filter(
+    (task) => practice && practice[task.id] && practice[task.id].solved
   );
+
+  const withCode = solved.map((task) => {
+    const code = typeof practice[task.id].code === "string" ? practice[task.id].code : "";
+    return { id: task.id, code: code.slice(0, MAX_CODE_CHARS) };
+  });
+
+  const total = withCode.reduce((sum, entry) => sum + entry.code.length, 0);
+  return total <= MAX_TOTAL_CODE ? withCode : withCode.map(({ id }) => ({ id }));
+};
 
 const encodeProgress = (progress, practice = {}) => {
   const payload = JSON.stringify({
@@ -15,7 +27,7 @@ const encodeProgress = (progress, practice = {}) => {
     topics: progress.topics,
     attempts: progress.attempts,
     correct: progress.correct,
-    practice: solvedTaskIds(practice),
+    practice: solvedTaskEntries(practice),
   });
   const bytes = new TextEncoder().encode(payload);
   let binary = "";
@@ -45,7 +57,15 @@ const decodeProgress = (code) => {
 
     const knownTasks = new Set(PRACTICE_TASKS.map((task) => task.id));
     const practice = Array.isArray(data.practice)
-      ? data.practice.filter((id) => typeof id === "string" && knownTasks.has(id))
+      ? data.practice
+          .map((entry) =>
+            typeof entry === "string"
+              ? { id: entry, code: "" }
+              : entry && typeof entry.id === "string"
+                ? { id: entry.id, code: typeof entry.code === "string" ? entry.code.slice(0, MAX_CODE_CHARS) : "" }
+                : null
+          )
+          .filter((entry) => entry && knownTasks.has(entry.id))
       : [];
 
     return {
