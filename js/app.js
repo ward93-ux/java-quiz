@@ -1,6 +1,6 @@
-import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=67";
-import { topicIcon, checkIcon } from "./icons.js?v=67";
-import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=67";
+import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=0.68";
+import { topicIcon, checkIcon } from "./icons.js?v=0.68";
+import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=0.68";
 import {
   loadProgress,
   saveProgress,
@@ -23,14 +23,14 @@ import {
   markTaskSolved,
   markTasksSolved,
   loadSrs,
-} from "./storage.js?v=67";
-import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=67";
-import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=67";
-import { runJava, checkOutput, RunnerError } from "./runner.js?v=67";
-import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=67";
-import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=67";
-import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from "./cloud.js?v=67";
-import { initTheme, cycleTheme, themePref } from "./theme.js?v=67";
+} from "./storage.js?v=0.68";
+import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=0.68";
+import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=0.68";
+import { runJava, checkOutput, RunnerError } from "./runner.js?v=0.68";
+import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=0.68";
+import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=0.68";
+import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from "./cloud.js?v=0.68";
+import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.68";
 
 (() => {
   "use strict";
@@ -1492,6 +1492,20 @@ import { initTheme, cycleTheme, themePref } from "./theme.js?v=67";
 
 
 
+  const CLOUD_PATHS = {
+    synced:
+      '<path d="M7 17.5h9.2a3.8 3.8 0 0 0 .6-7.56A5.4 5.4 0 0 0 6.4 9.4 3.7 3.7 0 0 0 7 17.5Z"/><path d="m9.6 13.2 1.9 1.9 3.3-3.3"/>',
+    saving:
+      '<path d="M7 17.5h9.2a3.8 3.8 0 0 0 .6-7.56A5.4 5.4 0 0 0 6.4 9.4 3.7 3.7 0 0 0 7 17.5Z"/><path d="M9.2 13.4h.01M12 13.4h.01M14.8 13.4h.01"/>',
+    error:
+      '<path d="M7 17.5h9.2a3.8 3.8 0 0 0 .6-7.56A5.4 5.4 0 0 0 6.4 9.4 3.7 3.7 0 0 0 7 17.5Z"/><path d="m9.8 11.8 4.4 4.4M14.2 11.8l-4.4 4.4"/>',
+  };
+
+  const cloudIcon = (state) =>
+    `<svg class="cloud-badge__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${
+      CLOUD_PATHS[state] || CLOUD_PATHS.synced
+    }</svg>`;
+
   const setCloudBadge = (state, text, title) => {
     if (!cloudBadge) return;
     if (!state) {
@@ -1499,8 +1513,9 @@ import { initTheme, cycleTheme, themePref } from "./theme.js?v=67";
       return;
     }
     cloudBadge.hidden = false;
-    cloudBadge.textContent = text;
+    cloudBadge.innerHTML = cloudIcon(state);
     cloudBadge.title = title;
+    cloudBadge.setAttribute("aria-label", title || "Статус синхронизации");
     cloudBadge.dataset.state = state;
   };
 

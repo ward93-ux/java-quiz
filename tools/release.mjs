@@ -17,9 +17,9 @@ const run = (command) => execSync(command, { cwd: ROOT, stdio: "inherit" });
 
 const currentVersion = () => {
   const html = readFileSync(join(ROOT, "index.html"), "utf8");
-  const match = html.match(/class="footer__version"[^>]*>v(\d+)</);
+  const match = html.match(/class="footer__version"[^>]*>([\d.]+)</);
   if (!match) throw new Error("не нашёл версию в подвале index.html");
-  return Number(match[1]);
+  return match[1];
 };
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -29,8 +29,8 @@ const liveVersion = async () => {
     const response = await fetch(`${SITE}index.html`, { headers: { "cache-control": "no-cache" } });
     if (!response.ok) return null;
     const html = await response.text();
-    const match = html.match(/class="footer__version"[^>]*>v(\d+)</);
-    return match ? Number(match[1]) : null;
+    const match = html.match(/class="footer__version"[^>]*>([\d.]+)</);
+    return match ? match[1] : null;
   } catch (error) {
     /* сеть моргнула — попробуем на следующем шаге, релиз не валим */
     return null;
@@ -57,7 +57,8 @@ const pagesFailure = async (sha) => {
 
 const main = async () => {
   const from = currentVersion();
-  const to = from + 1;
+  const [major, minor] = from.split(".");
+  const to = `${major}.${Number(minor) + 1}`;
 
   console.log(`\nРелиз v${from} → v${to}\n`);
 

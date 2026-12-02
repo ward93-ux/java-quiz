@@ -1077,7 +1077,7 @@ body.is-locked { overflow: hidden; }
   justify-content: center;
   min-width: 44px;
   height: 44px;
-  padding: 0 8px;
+  padding: 0;
   border-radius: 10px;
   border: 1px solid var(--border);
   background: var(--tint-soft);
@@ -1087,9 +1087,11 @@ body.is-locked { overflow: hidden; }
 
 .cloud-badge[hidden] { display: none; }
 
-.cloud-badge[data-state="synced"] { border-color: rgba(var(--ok-rgb), 0.4); }
-.cloud-badge[data-state="saving"] { border-color: rgba(var(--accent-rgb), 0.45); }
-.cloud-badge[data-state="error"] { border-color: rgba(var(--bad-rgb), 0.5); }
+.cloud-badge[data-state="synced"] { color: var(--ok); border-color: rgba(var(--ok-rgb), 0.45); }
+.cloud-badge[data-state="saving"] { color: var(--accent); border-color: rgba(var(--accent-rgb), 0.5); }
+.cloud-badge[data-state="error"] { color: var(--bad); border-color: rgba(var(--bad-rgb), 0.55); }
+
+.cloud-badge__icon { width: 20px; height: 20px; }
 
 /* ---------- Telegram Mini App ---------- */
 
