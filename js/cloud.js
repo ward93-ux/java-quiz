@@ -2,14 +2,14 @@
    Хранилище — Telegram CloudStorage: meta + чанки по ~3800 байт, с чексуммой.
    Вне Telegram модуль не активен: сайт работает на localStorage. */
 
-import { TOPICS } from "./data.js?v=29";
-import { isTelegram } from "./telegram.js?v=29";
+import { TOPICS } from "./data.js?v=30";
+import { isTelegram } from "./telegram.js?v=30";
 
 export { isTelegram };
 
 const META_KEY = "jq:meta";
 const CHUNK_PREFIX = "jq:c";
-const CHUNK_BYTES = 3800;
+const CHUNK_BYTES = 3000;
 const FORMAT_VERSION = 1;
 const SAVE_DELAY = 2500;
 const CALL_TIMEOUT = 8000;
@@ -187,36 +187,81 @@ export const loadCloud = async () => {
   };
 };
 
+/* iOS-клиент часто записывает значение, но не вызывает колбэк.
+   Поэтому не ждём подтверждения, а проверяем результат чтением. */
+const fireSet = (key, value) =>
+  new Promise((resolve) => {
+    let finished = false;
+    const finish = (outcome) => {
+      if (finished) return;
+      finished = true;
+      resolve(outcome);
+    };
+
+    const timer = setTimeout(() => finish("timeout"), 700);
+
+    try {
+      cloudStorage().setItem(key, value, () => {
+        clearTimeout(timer);
+        finish("ok");
+      });
+    } catch (error) {
+      clearTimeout(timer);
+      finish("error");
+    }
+  });
+
+const writeMeta = (text, chunks) =>
+  JSON.stringify({
+    v: FORMAT_VERSION,
+    chunks,
+    checksum: checksum(text),
+    updatedAt: new Date().toISOString(),
+  });
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 export const saveCloud = async (snapshot) => {
   if (!isTelegram()) throw new Error("not-telegram");
 
   const text = JSON.stringify(snapshot);
   const chunks = chunkString(text);
+  const expected = checksum(text);
+
+  let previous = null;
+  try {
+    previous = parseMeta((await getItems([META_KEY]))[META_KEY]);
+  } catch (error) {
+    /* старых данных нет или чтение не удалось — не критично */
+  }
 
   for (let index = 0; index < chunks.length; index += 1) {
-    await setItem(`${CHUNK_PREFIX}${index + 1}`, chunks[index]);
+    await fireSet(`${CHUNK_PREFIX}${index + 1}`, chunks[index]);
   }
 
-  const previous = parseMeta((await getItems([META_KEY]))[META_KEY]);
-  if (previous && previous.chunks > chunks.length) {
-    const extra = Array.from(
-      { length: previous.chunks - chunks.length },
-      (_, index) => `${CHUNK_PREFIX}${chunks.length + index + 1}`
-    );
-    await removeItems(extra);
+  await fireSet(META_KEY, writeMeta(text, chunks.length));
+
+  /* проверяем чтением: запись могла пройти без колбэка */
+  for (const delay of [300, 900, 1800]) {
+    await sleep(delay);
+    try {
+      const stored = parseMeta((await getItems([META_KEY]))[META_KEY]);
+      if (stored && stored.checksum === expected) {
+        if (previous && previous.chunks > chunks.length) {
+          const extra = Array.from(
+            { length: previous.chunks - chunks.length },
+            (_, index) => `${CHUNK_PREFIX}${chunks.length + index + 1}`
+          );
+          removeItems(extra).catch(() => {});
+        }
+        return { chunks: chunks.length, bytes: text.length, verified: true };
+      }
+    } catch (error) {
+      /* пробуем ещё раз */
+    }
   }
 
-  await setItem(
-    META_KEY,
-    JSON.stringify({
-      v: FORMAT_VERSION,
-      chunks: chunks.length,
-      checksum: checksum(text),
-      updatedAt: new Date().toISOString(),
-    })
-  );
-
-  return { chunks: chunks.length, bytes: text.length };
+  throw new Error("verify-failed");
 };
 
 /* ---------- Дебаунс ---------- */
