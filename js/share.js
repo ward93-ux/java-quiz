@@ -1,6 +1,6 @@
 /* Кодирование прогресса в ссылку и обратно. */
-import { TOPICS } from "./data.js?v=0.83";
-import { PRACTICE_TASKS } from "./practice.js?v=0.83";
+import { TOPICS } from "./data.js?v=0.82";
+import { PRACTICE_TASKS } from "./practice.js?v=0.82";
 
 /* ---------- Перенос прогресса ссылкой ---------- */
 

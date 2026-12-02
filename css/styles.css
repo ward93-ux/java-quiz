@@ -1258,7 +1258,7 @@ body.is-telegram .update-bar {
   border-color: rgba(var(--accent-rgb), 0.35);
 }
 
-@media (min-width: 45.06em) {
+@media (min-width: 721px) {
   .app-nav { width: calc(100% - 24px); max-width: 560px; margin-left: auto; margin-right: auto; }
 }
 
@@ -1792,7 +1792,7 @@ body.is-telegram .update-bar {
   padding-bottom: 90px;
 }
 
-@media (min-width: 52.5em) {
+@media (min-width: 840px) {
   .backlog-board { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
 }
 
@@ -1942,7 +1942,7 @@ body.is-telegram .update-bar {
   background: rgba(0, 0, 0, 0.55);
 }
 
-@media (min-width: 45em) {
+@media (min-width: 720px) {
   .backlog-sheet { align-items: center; }
 }
 
