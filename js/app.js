@@ -1,5 +1,5 @@
-import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=30";
-import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=30";
+import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=31";
+import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=31";
 import {
   loadProgress,
   saveProgress,
@@ -19,13 +19,13 @@ import {
   markTaskSolved,
   markTasksSolved,
   loadSrs,
-} from "./storage.js?v=30";
-import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=30";
-import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=30";
-import { runJava, checkOutput, RunnerError } from "./runner.js?v=30";
-import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=30";
-import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError, telegramDiagnostics } from "./telegram.js?v=30";
-import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=30";
+} from "./storage.js?v=31";
+import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=31";
+import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=31";
+import { runJava, checkOutput, RunnerError } from "./runner.js?v=31";
+import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=31";
+import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError, telegramDiagnostics } from "./telegram.js?v=31";
+import { loadCloud, mergeSnapshots, scheduleSave, probeCloud } from "./cloud.js?v=31";
 
 (() => {
   "use strict";
@@ -653,6 +653,7 @@ import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=30";
         <button class="btn btn--share" data-action="share">🔗 Поделиться прогрессом</button>
         <button class="btn btn--reset" data-action="reset-progress">↺ Сбросить прогресс</button>
         <button class="btn btn--diag" data-action="copy-diagnostics">📋 Скопировать диагностику</button>
+        <button class="btn btn--diag" data-action="probe-cloud">🧪 Проверить облако</button>
       </div>
 
       ${rows}
@@ -1250,6 +1251,13 @@ import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=30";
           renderTaskResult("");
           toast("Решение вставлено — разберись, как оно работает");
         }
+        break;
+      }
+      case "probe-cloud": {
+        toast("Проверяю облако…");
+        probeCloud()
+          .then((result) => copyText(`probe ${JSON.stringify(result)}`).then(() => toast(`Тест: ${result.match ? "ок" : "не ок"} — скопировано`)))
+          .catch((error) => toast(`Ошибка теста: ${error.message}`));
         break;
       }
       case "copy-diagnostics": {

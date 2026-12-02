@@ -2,8 +2,8 @@
    Хранилище — Telegram CloudStorage: meta + чанки по ~3800 байт, с чексуммой.
    Вне Telegram модуль не активен: сайт работает на localStorage. */
 
-import { TOPICS } from "./data.js?v=30";
-import { isTelegram } from "./telegram.js?v=30";
+import { TOPICS } from "./data.js?v=31";
+import { isTelegram } from "./telegram.js?v=31";
 
 export { isTelegram };
 
@@ -262,6 +262,29 @@ export const saveCloud = async (snapshot) => {
   }
 
   throw new Error("verify-failed");
+};
+
+/* ---------- Диагностика ---------- */
+
+export const probeCloud = async () => {
+  if (!isTelegram()) return { error: "not-telegram" };
+
+  const key = "jq:probe";
+  const value = String(Date.now());
+
+  const write = await fireSet(key, value);
+  await sleep(900);
+
+  let readValue = "";
+  let readError = "";
+  try {
+    const values = await getItems([key]);
+    readValue = values[key] || "";
+  } catch (error) {
+    readError = error.message || String(error);
+  }
+
+  return { write, value, read: readValue, match: readValue === value, readError };
 };
 
 /* ---------- Дебаунс ---------- */
