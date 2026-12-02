@@ -1,14 +1,16 @@
 /* Синхронизация прогресса через Cloudflare Worker + D1.
    Работает только внутри Telegram: Worker проверяет подпись initData. */
 
-import { TOPICS } from "./data.js?v=48";
-import { isTelegram } from "./telegram.js?v=48";
+import { TOPICS } from "./data.js?v=49";
+import { isTelegram } from "./telegram.js?v=49";
 
 export { isTelegram };
 
 const API_URL = "https://java-quiz-sync.u-vouba.workers.dev/api/progress";
+const PENDING_KEY = "java-quiz.pending.v1";
 const SAVE_DELAY = 2000;
 const REQUEST_TIMEOUT = 10000;
+const RETRY_DELAYS = [2000, 10000, 60000];
 
 const initData = () => {
   try {
@@ -113,19 +115,81 @@ export const saveCloud = async (snapshot) => {
   return true;
 };
 
-/* ---------- Дебаунс ---------- */
+/* ---------- Очередь и повторы ---------- */
 
 let saveTimer = null;
+let retryTimer = null;
+let retryIndex = 0;
+let saving = false;
 
-export const scheduleSave = (getSnapshot, onDone) => {
-  if (!isTelegram()) return;
-  window.clearTimeout(saveTimer);
-  saveTimer = window.setTimeout(async () => {
-    try {
-      await saveCloud(getSnapshot());
-      if (onDone) onDone(null);
-    } catch (error) {
-      if (onDone) onDone(error);
+const setPending = (value) => {
+  try {
+    localStorage.setItem(PENDING_KEY, value ? "1" : "0");
+  } catch (error) {
+    /* приватный режим — работаем без пометки */
+  }
+};
+
+export const hasPending = () => {
+  try {
+    return localStorage.getItem(PENDING_KEY) === "1";
+  } catch (error) {
+    return false;
+  }
+};
+
+const clearTimers = () => {
+  clearTimeout(saveTimer);
+  clearTimeout(retryTimer);
+  saveTimer = null;
+  retryTimer = null;
+};
+
+const attemptSave = async (getSnapshot, onDone, timings) => {
+  if (saving) return;
+  saving = true;
+
+  try {
+    await saveCloud(getSnapshot());
+    setPending(false);
+    retryIndex = 0;
+    if (onDone) onDone(null);
+  } catch (error) {
+    setPending(true);
+    if (onDone) onDone(error);
+
+    const delays = timings.retryDelays;
+    if (retryIndex < delays.length) {
+      clearTimeout(retryTimer);
+      retryTimer = setTimeout(() => {
+        attemptSave(getSnapshot, onDone, timings);
+      }, delays[retryIndex]);
+      retryIndex += 1;
     }
-  }, SAVE_DELAY);
+  } finally {
+    saving = false;
+  }
+};
+
+const schedule = (getSnapshot, onDone, timings) => {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    attemptSave(getSnapshot, onDone, timings);
+  }, timings.saveDelay);
+};
+
+const defaultTimings = { saveDelay: SAVE_DELAY, retryDelays: RETRY_DELAYS };
+
+export const scheduleSave = (getSnapshot, onDone, timings = defaultTimings) => {
+  if (!isTelegram()) return;
+  setPending(true);
+  schedule(getSnapshot, onDone, timings);
+};
+
+/* Немедленная отправка: перед уходом в фон, при возврате сети, при старте. */
+export const flushCloud = (getSnapshot, onDone, timings = defaultTimings) => {
+  if (!isTelegram() || !hasPending()) return;
+  clearTimers();
+  retryIndex = 0;
+  attemptSave(getSnapshot, onDone, timings);
 };

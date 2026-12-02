@@ -1,5 +1,5 @@
-import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=48";
-import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=48";
+import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=49";
+import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=49";
 import {
   loadProgress,
   saveProgress,
@@ -19,13 +19,13 @@ import {
   markTaskSolved,
   markTasksSolved,
   loadSrs,
-} from "./storage.js?v=48";
-import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=48";
-import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=48";
-import { runJava, checkOutput, RunnerError } from "./runner.js?v=48";
-import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=48";
-import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=48";
-import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=48";
+} from "./storage.js?v=49";
+import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=49";
+import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=49";
+import { runJava, checkOutput, RunnerError } from "./runner.js?v=49";
+import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=49";
+import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=49";
+import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from "./cloud.js?v=49";
 
 (() => {
   "use strict";
@@ -1450,19 +1450,40 @@ import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=48";
         setCloudBadge("error", "⚠️", `Загрузка не удалась: ${lastCloudError}`);
       });
 
+    const onCloudResult = (error) => {
+      if (error) {
+        lastCloudError = error.message || String(error);
+        setCloudBadge("error", "⚠️", `Сохранение не удалось: ${lastCloudError}`);
+      } else {
+        lastCloudError = "";
+        setCloudBadge("synced", "☁️", "Прогресс синхронизирован с Telegram");
+      }
+    };
+
+    const push = () => {
+      if (!hasPending()) return;
+      setCloudBadge("saving", "☁️", "Сохранение в Telegram…");
+      scheduleSave(() => snapshot(), onCloudResult);
+    };
+
     document.addEventListener("javaquiz:changed", () => {
       setCloudBadge("saving", "☁️", "Сохранение в Telegram…");
-      scheduleSave(() => snapshot(), (error) => {
-        if (error) {
-          lastCloudError = error.message || String(error);
-          setCloudBadge("error", "⚠️", `Сохранение не удалось: ${lastCloudError}`);
-          announce(`Не удалось сохранить в облако: ${lastCloudError}`);
-        } else {
-          lastCloudError = "";
-          setCloudBadge("synced", "☁️", "Прогресс синхронизирован с Telegram");
-        }
-      });
+      scheduleSave(() => snapshot(), onCloudResult);
     });
+
+    window.addEventListener("online", () => {
+      flushCloud(() => snapshot(), onCloudResult);
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") {
+        flushCloud(() => snapshot(), onCloudResult);
+      } else {
+        push();
+      }
+    });
+
+    if (hasPending()) push();
   };
 
   const setupServiceWorker = () => {

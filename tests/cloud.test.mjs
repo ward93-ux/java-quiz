@@ -1,6 +1,6 @@
 /* Проверка синхронизации через Worker. Запуск: node tests/cloud.test.mjs */
 
-import { mergeSnapshots, isTelegram, loadCloud, saveCloud } from "../js/cloud.js";
+import { mergeSnapshots, isTelegram, loadCloud, saveCloud, scheduleSave, flushCloud, hasPending } from "../js/cloud.js";
 
 let passed = 0;
 let failed = 0;
@@ -33,7 +33,15 @@ const calls = [];
 let stored = null;
 let nextStatus = 200;
 
+const local = new Map();
+
 const installTelegram = () => {
+  globalThis.localStorage = {
+    getItem: (key) => (local.has(key) ? local.get(key) : null),
+    setItem: (key, value) => local.set(key, String(value)),
+    removeItem: (key) => local.delete(key),
+    clear: () => local.clear(),
+  };
   globalThis.window = { Telegram: { WebApp: { initData: "mock-init-data" } } };
   globalThis.fetch = async (url, options) => {
     const body = JSON.parse(options.body);
@@ -55,6 +63,8 @@ const installTelegram = () => {
 const removeTelegram = () => {
   delete globalThis.window;
   delete globalThis.fetch;
+  delete globalThis.localStorage;
+  local.clear();
   calls.length = 0;
   stored = null;
   nextStatus = 200;
@@ -145,6 +155,65 @@ await test("ошибка 401 пробрасывается", async () => {
   }
 
   assert(message === "http-401", `неверная ошибка: ${message}`);
+});
+
+const waitUntil = async (check, timeout = 1000) => {
+  const started = Date.now();
+  while (Date.now() - started < timeout) {
+    if (check()) return true;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  return false;
+};
+
+await test("очередь: ошибка сети ставит пометку и повторяет отправку", async () => {
+  removeTelegram();
+  installTelegram();
+
+  let failures = 1;
+  calls.length = 0;
+  globalThis.fetch = async (url, options) => {
+    calls.push(JSON.parse(options.body));
+    if (failures > 0) {
+      failures -= 1;
+      throw new Error("network");
+    }
+    return { ok: true, status: 200, json: async () => ({ ok: true, updatedAt: "now" }) };
+  };
+
+  const results = [];
+  scheduleSave(() => snapshot(), (error) => results.push(error), { saveDelay: 0, retryDelays: [10] });
+
+  const done = await waitUntil(() => !hasPending(), 1000);
+  assert(done, "пометка не снялась после повтора");
+  assert(calls.length === 2, `ожидалось 2 запроса, получено ${calls.length}`);
+  assert(results[0] instanceof Error, "первая попытка не вернула ошибку");
+  assert(results[1] === null, "повтор не завершился успехом");
+});
+
+await test("очередь: успешная отправка снимает пометку", async () => {
+  removeTelegram();
+  installTelegram();
+
+  await saveCloud(snapshot());
+  await new Promise((resolve) => scheduleSave(() => snapshot(), resolve, { saveDelay: 0 }));
+  assert(!hasPending(), "пометка осталась после успеха");
+});
+
+await test("flush: отправляет только при пометке", async () => {
+  removeTelegram();
+  installTelegram();
+
+  calls.length = 0;
+  flushCloud(() => snapshot(), () => {});
+  assert(calls.length === 0, "flush отправил без пометки");
+
+  globalThis.localStorage.setItem("java-quiz.pending.v1", "1");
+  assert(hasPending(), "пометка не установилась");
+
+  flushCloud(() => snapshot(), () => {});
+  await waitUntil(() => calls.length > 0, 500);
+  assert(calls.length === 1, `ожидался 1 запрос, получено ${calls.length}`);
 });
 
 removeTelegram();
