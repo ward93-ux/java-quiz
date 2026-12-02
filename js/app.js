@@ -1,5 +1,5 @@
-import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=22";
-import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=22";
+import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=23";
+import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=23";
 import {
   loadProgress,
   saveProgress,
@@ -19,13 +19,13 @@ import {
   markTaskSolved,
   markTasksSolved,
   loadSrs,
-} from "./storage.js?v=22";
-import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=22";
-import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=22";
-import { runJava, checkOutput, RunnerError } from "./runner.js?v=22";
-import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=22";
-import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError, telegramDiagnostics } from "./telegram.js?v=22";
-import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=22";
+} from "./storage.js?v=23";
+import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=23";
+import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=23";
+import { runJava, checkOutput, RunnerError } from "./runner.js?v=23";
+import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=23";
+import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError, telegramDiagnostics } from "./telegram.js?v=23";
+import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=23";
 
 (() => {
   "use strict";
@@ -906,10 +906,11 @@ import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=22";
     if (!isTelegram()) return;
 
     const info = telegramDiagnostics();
-    const footer = document.querySelector(".footer__version");
-    if (info && footer) {
-      footer.textContent = `TG${info.version} top${info.contentTop}/${info.safeTop} ${info.expanded ? "exp" : "cmp"}${info.fullscreen ? "/fs" : ""}`;
-      footer.title = JSON.stringify(info);
+    const badge = document.getElementById("footer-tg");
+    if (info && badge) {
+      badge.hidden = false;
+      badge.textContent = `TG${info.version} top${info.contentTop}/${info.safeTop} ${info.expanded ? "exp" : "cmp"}${info.fullscreen ? "/fs" : ""}`;
+      badge.title = JSON.stringify(info);
     }
     setBackButton(state.screen !== "home");
     setClosingConfirmation(state.screen === "quiz");

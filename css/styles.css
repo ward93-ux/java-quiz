@@ -1253,7 +1253,9 @@ body.is-telegram .update-bar {
   .stat__value { font-size: 20px; }
   .stat__label { font-size: 11px; line-height: 1.3; }
   .question { padding: 18px; }
-  .footer__version { color: #45525f; font-variant-numeric: tabular-nums; }
+  .footer__tg { color: #4d5b69; font-variant-numeric: tabular-nums; }
+
+.footer__version { color: #45525f; font-variant-numeric: tabular-nums; }
 
 .footer__hint { display: none; }
   .topics { grid-template-columns: 1fr; }
