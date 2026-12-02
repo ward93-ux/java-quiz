@@ -1,5 +1,5 @@
-import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=31";
-import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=31";
+import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=32";
+import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=32";
 import {
   loadProgress,
   saveProgress,
@@ -19,13 +19,13 @@ import {
   markTaskSolved,
   markTasksSolved,
   loadSrs,
-} from "./storage.js?v=31";
-import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=31";
-import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=31";
-import { runJava, checkOutput, RunnerError } from "./runner.js?v=31";
-import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=31";
-import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError, telegramDiagnostics } from "./telegram.js?v=31";
-import { loadCloud, mergeSnapshots, scheduleSave, probeCloud } from "./cloud.js?v=31";
+} from "./storage.js?v=32";
+import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=32";
+import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=32";
+import { runJava, checkOutput, RunnerError } from "./runner.js?v=32";
+import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=32";
+import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=32";
+import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=32";
 
 (() => {
   "use strict";
@@ -41,6 +41,19 @@ import { loadCloud, mergeSnapshots, scheduleSave, probeCloud } from "./cloud.js?
   const cloudBadge = document.getElementById("cloud-badge");
   let cloudState = null;
   let lastCloudError = "";
+
+  const applyCloudState = () => {
+    const pill = document.getElementById("cloud-pill");
+    if (!pill) return;
+    if (!cloudState) {
+      pill.hidden = true;
+      return;
+    }
+    pill.hidden = false;
+    pill.textContent = cloudState.text;
+    pill.title = cloudState.title;
+    pill.dataset.state = cloudState.state;
+  };
 
   const statusEl = document.getElementById("status");
 
@@ -353,7 +366,6 @@ import { loadCloud, mergeSnapshots, scheduleSave, probeCloud } from "./cloud.js?
           <span class="chip"><b>${totalQuestions}</b> ${plural(totalQuestions, "вопрос", "вопроса", "вопросов")}</span>
           <span class="chip"><b>${doneTopics} / ${visibleTopics.length}</b> тем</span>
           <span class="chip"><b>${progress.attempts ? `${accuracy}%` : "—"}</b> точность</span>
-          ${isTelegram() ? '<span class="chip cloud-chip" data-cloud hidden>☁️</span>' : ""}
         </div>
       </section>
 
@@ -652,8 +664,6 @@ import { loadCloud, mergeSnapshots, scheduleSave, probeCloud } from "./cloud.js?
       <div class="share-row">
         <button class="btn btn--share" data-action="share">🔗 Поделиться прогрессом</button>
         <button class="btn btn--reset" data-action="reset-progress">↺ Сбросить прогресс</button>
-        <button class="btn btn--diag" data-action="copy-diagnostics">📋 Скопировать диагностику</button>
-        <button class="btn btn--diag" data-action="probe-cloud">🧪 Проверить облако</button>
       </div>
 
       ${rows}
@@ -910,19 +920,6 @@ import { loadCloud, mergeSnapshots, scheduleSave, probeCloud } from "./cloud.js?
 
   const syncTelegramChrome = () => {
     if (!isTelegram()) return;
-
-    const info = telegramDiagnostics();
-    const badge = document.getElementById("footer-tg");
-    if (info && badge) {
-      const app = document.querySelector(".app");
-      const head = document.querySelector(".home-head") || app;
-      const rect = head ? Math.round(head.getBoundingClientRect().top) : 0;
-      const pad = app ? Math.round(parseFloat(getComputedStyle(app).paddingTop) || 0) : 0;
-      badge.hidden = false;
-      const errorText = lastCloudError ? ` e:${lastCloudError.slice(0, 28)}` : "";
-      badge.textContent = `TG${info.version} ${info.expanded ? "exp" : "cmp"} t${rect} p${pad} s${Math.round(window.scrollY)}${errorText}`;
-      badge.title = JSON.stringify({ ...info, headTop: rect, paddingTop: pad });
-    }
     setBackButton(state.screen !== "home");
     setClosingConfirmation(state.screen === "quiz");
   };
@@ -1253,37 +1250,6 @@ import { loadCloud, mergeSnapshots, scheduleSave, probeCloud } from "./cloud.js?
         }
         break;
       }
-      case "probe-cloud": {
-        toast("Проверяю облако…");
-        probeCloud()
-          .then((result) => copyText(`probe ${JSON.stringify(result)}`).then(() => toast(`Тест: ${result.match ? "ок" : "не ок"} — скопировано`)))
-          .catch((error) => toast(`Ошибка теста: ${error.message}`));
-        break;
-      }
-      case "copy-diagnostics": {
-        const info = telegramDiagnostics();
-        const app = document.querySelector(".app");
-        const head = document.querySelector(".home-head") || app;
-        const payload = {
-          version: document.querySelector(".footer__version")?.textContent || "",
-          telegram: info,
-          cloud: cloudState,
-          lastCloudError,
-          layout: {
-            headTop: head ? Math.round(head.getBoundingClientRect().top) : null,
-            paddingTop: app ? getComputedStyle(app).paddingTop : null,
-            scrollY: Math.round(window.scrollY),
-            innerHeight: window.innerHeight,
-            visualOffset: window.visualViewport ? window.visualViewport.offsetTop : null,
-          },
-          userAgent: navigator.userAgent,
-        };
-        copyText(JSON.stringify(payload, null, 2)).then(
-          () => toast("Диагностика скопирована — вставь в чат"),
-          () => toast("Не удалось скопировать")
-        );
-        break;
-      }
       case "reset-progress": {
         const confirmed = window.confirm("Сбросить весь прогресс и статистику? Это действие необратимо.");
         if (confirmed) {
@@ -1445,19 +1411,7 @@ import { loadCloud, mergeSnapshots, scheduleSave, probeCloud } from "./cloud.js?
     goHome();
   });
 
-  const applyCloudState = () => {
-    document.querySelectorAll("[data-cloud]").forEach((element) => {
-      if (!cloudState) {
-        element.hidden = true;
-        return;
-      }
-      element.hidden = false;
-      element.textContent = cloudState.text;
-      element.title = cloudState.title;
-      element.dataset.state = cloudState.state;
-      element.setAttribute("data-action", "copy-diagnostics");
-    });
-  };
+
 
   const setCloudBadge = (state, text, title) => {
     cloudState = state ? { state, text, title } : null;
