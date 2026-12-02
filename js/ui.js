@@ -1,17 +1,60 @@
 /* UI-примитивы: модальные окна, тосты, буфер обмена. */
-import { escapeHtml } from "./util.js?v=65";
+import { escapeHtml } from "./util.js?v=66";
 
 /* ---------- Модальные окна и тосты ---------- */
 
 const modalRoot = document.getElementById("modal-root");
 const toastRoot = document.getElementById("toast-root");
 
-const closeModal = () => {
-  modalRoot.innerHTML = "";
-  document.body.classList.remove("is-locked");
+let lastFocused = null;
+
+const focusable = (root) =>
+  [...root.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')].filter(
+    (element) => !element.disabled && element.offsetParent !== null
+  );
+
+const onModalKeydown = (event) => {
+  if (event.key === "Escape") {
+    event.preventDefault();
+    closeModal();
+    return;
+  }
+
+  if (event.key !== "Tab") return;
+
+  const card = modalRoot.querySelector(".modal__card");
+  if (!card) return;
+
+  const items = focusable(card);
+  if (!items.length) {
+    event.preventDefault();
+    return;
+  }
+
+  const first = items[0];
+  const last = items[items.length - 1];
+
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault();
+    first.focus();
+  }
 };
 
-const showModal = ({ title, body, actions = [], input }) => {
+const closeModal = () => {
+  document.removeEventListener("keydown", onModalKeydown);
+  modalRoot.innerHTML = "";
+  document.body.classList.remove("is-locked");
+
+  if (lastFocused && typeof lastFocused.focus === "function") {
+    lastFocused.focus();
+  }
+  lastFocused = null;
+};
+
+const showModal = ({ title, body, actions = [], input, returnFocus }) => {
   modalRoot.innerHTML = `
     <div class="modal">
       <div class="modal__backdrop" data-modal-close></div>
@@ -23,6 +66,8 @@ const showModal = ({ title, body, actions = [], input }) => {
       </div>
     </div>`;
   document.body.classList.add("is-locked");
+  lastFocused = returnFocus || document.activeElement;
+  document.addEventListener("keydown", onModalKeydown);
 
   const box = modalRoot.querySelector(".modal__actions");
   actions.forEach(({ label, variant, onClick }) => {
@@ -37,6 +82,13 @@ const showModal = ({ title, body, actions = [], input }) => {
   });
 
   modalRoot.querySelector("[data-modal-close]").addEventListener("click", closeModal);
+
+  const card = modalRoot.querySelector(".modal__card");
+  const firstAction = box.querySelector("button") || card.querySelector("input") || card;
+  if (!firstAction.hasAttribute("tabindex") && firstAction === card) {
+    card.setAttribute("tabindex", "-1");
+  }
+  firstAction.focus();
 };
 
 let toastTimer = null;
@@ -55,6 +107,7 @@ const copyText = async (text) => {
   } catch (error) {
     /* пробуем запасной способ */
   }
+  const previousFocus = document.activeElement;
   try {
     const area = document.createElement("textarea");
     area.value = text;
@@ -65,6 +118,7 @@ const copyText = async (text) => {
     area.select();
     const ok = document.execCommand("copy");
     area.remove();
+    if (previousFocus && typeof previousFocus.focus === "function") previousFocus.focus();
     return ok;
   } catch (error) {
     return false;

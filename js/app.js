@@ -1,6 +1,6 @@
-import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=65";
-import { topicIcon, checkIcon } from "./icons.js?v=65";
-import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=65";
+import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=66";
+import { topicIcon, checkIcon } from "./icons.js?v=66";
+import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=66";
 import {
   loadProgress,
   saveProgress,
@@ -23,13 +23,13 @@ import {
   markTaskSolved,
   markTasksSolved,
   loadSrs,
-} from "./storage.js?v=65";
-import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=65";
-import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=65";
-import { runJava, checkOutput, RunnerError } from "./runner.js?v=65";
-import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=65";
-import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=65";
-import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from "./cloud.js?v=65";
+} from "./storage.js?v=66";
+import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=66";
+import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=66";
+import { runJava, checkOutput, RunnerError } from "./runner.js?v=66";
+import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=66";
+import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=66";
+import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from "./cloud.js?v=66";
 
 (() => {
   "use strict";
@@ -135,6 +135,7 @@ import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from 
   };
 
   const shareLink = () => {
+    const returnFocus = document.activeElement;
     const progress = loadProgress();
     const practice = loadPractice();
     const solvedTasks = PRACTICE_TASKS.filter((task) => practice[task.id]?.solved).length;
@@ -156,6 +157,7 @@ import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from 
         body: `<p class="modal__p">Скопируй ссылку вручную и открой её на другом устройстве:</p>`,
         input: link,
         actions: [{ label: "Готово", variant: "primary" }],
+        returnFocus,
       });
     });
   };
@@ -401,6 +403,19 @@ import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from 
 
       update();
       tabsEl.addEventListener("scroll", update, { passive: true });
+
+      tabsEl.addEventListener("keydown", (event) => {
+        if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+        const tabs = [...tabsEl.querySelectorAll(".lecture-tab")];
+        const current = tabs.indexOf(document.activeElement);
+        if (current === -1) return;
+        event.preventDefault();
+        const step = event.key === "ArrowRight" ? 1 : tabs.length - 1;
+        const next = tabs[(current + step) % tabs.length];
+        next.focus();
+        next.click();
+        requestAnimationFrame(() => app.querySelector(".lecture-tab.is-active")?.focus());
+      });
     });
   };
 
@@ -432,6 +447,7 @@ import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from 
         <button class="${optionClass(option, index)}${state.checked && state.selected === index ? " option--chosen" : ""}"
                 data-action="select"
                 data-index="${index}"
+                aria-pressed="${state.selected === index}"
                 ${locked ? "disabled" : ""}>
           <span class="option__key"><span>${LETTERS[index]}</span></span>
           <span class="option__text">${escapeHtml(option.text)}</span>
