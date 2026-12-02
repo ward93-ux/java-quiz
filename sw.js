@@ -2,7 +2,7 @@
    Оболочка кэшируется при установке; HTML — network-first (чтобы обновления
    приезжали сразу), ассеты — stale-while-revalidate. */
 
-const CACHE = "java-quiz-v11";
+const CACHE = "java-quiz-v12";
 
 const ASSETS = [
   "./",
@@ -33,8 +33,8 @@ self.addEventListener("install", (event) => {
     (async () => {
       const cache = await caches.open(CACHE);
       await cache.addAll(ASSETS);
-      /* первая установка — включаемся сразу; обновление ждёт кнопки «Обновить» */
-      if (!self.registration.active) await self.skipWaiting();
+      /* активируемся сразу: страница перезагрузится сама на свежей версии */
+      await self.skipWaiting();
     })()
   );
 });

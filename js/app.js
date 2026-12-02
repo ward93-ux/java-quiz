@@ -1394,8 +1394,9 @@ import { isTelegram, loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js"
     if (!("serviceWorker" in navigator)) return;
 
     navigator.serviceWorker
-      .register("./sw.js")
+      .register("./sw.js", { updateViaCache: "none" })
       .then((registration) => {
+        registration.update().catch(() => {});
         registration.addEventListener("updatefound", () => {
           const worker = registration.installing;
           if (!worker) return;
@@ -1411,7 +1412,14 @@ import { isTelegram, loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js"
       });
 
     let reloading = false;
+    let hadController = Boolean(navigator.serviceWorker.controller);
+
     navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (!hadController) {
+        /* первая установка: страница уже свежая, перезагружать не нужно */
+        hadController = true;
+        return;
+      }
       if (reloading) return;
       reloading = true;
       location.reload();
