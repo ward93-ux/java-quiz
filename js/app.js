@@ -1,6 +1,6 @@
-import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=0.70";
-import { topicIcon, checkIcon } from "./icons.js?v=0.70";
-import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=0.70";
+import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=0.71";
+import { topicIcon, checkIcon } from "./icons.js?v=0.71";
+import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=0.71";
 import {
   loadProgress,
   saveProgress,
@@ -23,14 +23,14 @@ import {
   markTaskSolved,
   markTasksSolved,
   loadSrs,
-} from "./storage.js?v=0.70";
-import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=0.70";
-import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=0.70";
-import { runJava, checkOutput, RunnerError } from "./runner.js?v=0.70";
-import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=0.70";
-import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=0.70";
-import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from "./cloud.js?v=0.70";
-import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.70";
+} from "./storage.js?v=0.71";
+import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=0.71";
+import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=0.71";
+import { runJava, checkOutput, RunnerError } from "./runner.js?v=0.71";
+import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=0.71";
+import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=0.71";
+import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from "./cloud.js?v=0.71";
+import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.71";
 
 (() => {
   "use strict";
@@ -843,17 +843,24 @@ import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.70";
     const shown = showAllHints ? hints.length : Math.min(state.hintsShown, hints.length);
 
     const hintsHtml = hints.length
-      ? `<div class="hints">
-           <div class="hints__title">Подсказки${showAllHints ? "" : ` (${shown}/${hints.length})`}</div>
-           ${hints.slice(0, shown).map((hint) => `<div class="hint">${formatTaskText(hint)}</div>`).join("")}
-           ${shown < hints.length ? `<button class="btn hints__more" data-action="show-hint">Показать подсказку</button>` : ""}
-         </div>`
+      ? `<details class="hints">
+           <summary class="hints__summary">
+             <span>Подсказки${showAllHints ? ` (${hints.length})` : ` (${shown}/${hints.length})`}</span>
+             <svg class="hints__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+               <path d="m6 9 6 6 6-6" />
+             </svg>
+           </summary>
+           <div class="hints__body">
+             ${hints.slice(0, shown).map((hint) => `<div class="hint">${formatTaskText(hint)}</div>`).join("")}
+             ${shown < hints.length ? `<button class="btn hints__more" data-action="show-hint">Следующая подсказка</button>` : ""}
+           </div>
+         </details>`
       : "";
 
     app.innerHTML = `
       <div class="quiz-head">
         <button class="back-btn" data-action="exit-task">← К задачам</button>
-        <span class="quiz-head__topic">Лекция ${taskLecture(task)} · задача ${
+        <span class="quiz-head__topic">Лекция ${taskLecture(task)} · Задача ${
           PRACTICE_TASKS.filter((item) => taskLecture(item) === taskLecture(task)).indexOf(task) + 1
         }</span>
         <span class="quiz-head__count">${record.solved ? "решено ✓" : ""}</span>
