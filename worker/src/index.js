@@ -83,7 +83,13 @@ export default {
     }
 
     if (url.pathname === "/api/health") {
-      return cors(json({ ok: true }));
+      return cors(
+        json({
+          ok: true,
+          db: Boolean(env.DB),
+          auth: Boolean(env.BOT_TOKEN),
+        })
+      );
     }
 
     if (url.pathname !== "/api/progress") {
