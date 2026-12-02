@@ -10,6 +10,11 @@ export const PRACTICE_LEVELS = [
   },
   {
     id: 1,
+    title: "Классы и методы",
+    requires: "класс, поля, методы, new, return",
+  },
+  {
+    id: 2,
     title: "Ветвления и циклы",
     requires: "if/else, for, while, операторы",
   },
@@ -173,7 +178,7 @@ export const PRACTICE_TASKS = [
 
   {
     id: "l1-t1",
-    level: 1,
+    level: 2, // id сохранён ради прогресса и старых ссылок
     title: "Чётное или нечётное",
     description:
       "Программа проверяет число `n`. Сейчас ветки перепутаны: для чётного числа печатается «нечётное».\n\nПоменяй тексты местами, чтобы вывод был верным.",
@@ -199,7 +204,7 @@ export const PRACTICE_TASKS = [
   },
   {
     id: "l1-t2",
-    level: 1,
+    level: 2, // id сохранён ради прогресса и старых ссылок
     title: "Максимум из двух",
     description:
       "Есть два числа, `a = 7` и `b = 12`. Программа печатает `a` в обеих ветках.\n\nИсправь ветку `else`, чтобы печаталось большее число.",
@@ -227,7 +232,7 @@ export const PRACTICE_TASKS = [
   },
   {
     id: "l1-t3",
-    level: 1,
+    level: 2, // id сохранён ради прогресса и старых ссылок
     title: "Знак числа",
     description:
       "Число `n = -5`. Программа должна печатать `положительное`, `отрицательное` или `ноль`.\n\nСейчас она всегда печатает одно и то же — добавь проверки через `else if`.",
@@ -255,7 +260,7 @@ export const PRACTICE_TASKS = [
   },
   {
     id: "l1-t4",
-    level: 1,
+    level: 2, // id сохранён ради прогресса и старых ссылок
     title: "Сумма от 1 до 10",
     description:
       "Цикл считает сумму, но останавливается на 9 — поэтому получается 45 вместо 55.\n\nИсправь условие цикла, чтобы число 10 тоже попало в сумму.",
@@ -281,7 +286,7 @@ export const PRACTICE_TASKS = [
   },
   {
     id: "l1-t5",
-    level: 1,
+    level: 2, // id сохранён ради прогресса и старых ссылок
     title: "Таблица умножения на 3",
     description:
       "Цикл выводит числа от 1 до 5. Нужно печатать строки вида `3 x 1 = 3`.\n\nСобери строку из текста, `i` и произведения `3 * i`.",
@@ -299,7 +304,7 @@ export const PRACTICE_TASKS = [
   },
   {
     id: "l1-t6",
-    level: 1,
+    level: 2, // id сохранён ради прогресса и старых ссылок
     title: "Факториал 5",
     description:
       "Факториал — произведение чисел от 1 до 5. Сейчас программа складывает их и получает 15.\n\nИсправь накопление, чтобы получилось 120.",
@@ -325,7 +330,7 @@ export const PRACTICE_TASKS = [
   },
   {
     id: "l1-t7",
-    level: 1,
+    level: 2, // id сохранён ради прогресса и старых ссылок
     title: "Обратный отсчёт",
     description:
       "`while` печатает числа от 5 до 2 и останавливается. Нужно, чтобы выводилось и 1.\n\nИсправь условие цикла.",
@@ -349,7 +354,7 @@ export const PRACTICE_TASKS = [
   },
   {
     id: "l1-t8",
-    level: 1,
+    level: 2, // id сохранён ради прогресса и старых ссылок
     title: "Сумма цифр числа",
     description:
       "Программа должна сложить цифры числа 1234 и получить 10.\n\nСейчас она прибавляет само число. Последняя цифра — это остаток от деления на 10: `n % 10`.",
@@ -375,6 +380,176 @@ export const PRACTICE_TASKS = [
         }
 
         System.out.println(sum);`),
+    check: { type: "exact", value: "10" },
+  },
+
+  {
+    id: "cls-t1",
+    level: 1,
+    title: "Класс и объект",
+    description:
+      "`Student` — это класс с двумя полями. В `main` уже создан объект `s`.\n\nПрисвой полю `name` значение `Alex` и выведи его.",
+    hints: [
+      "Поле доступно через точку: `s.name`.",
+      "Строка пишется в кавычках: `s.name = \"Alex\";`.",
+      "Вывод: `System.out.println(s.name);`.",
+    ],
+    starter: `class Student {
+    String name;
+    int age;
+}
+
+class Main {
+    public static void main(String[] args) {
+        Student s = new Student();
+        s.name = "..."; // ← вставь Alex
+        System.out.println(s.name);
+    }
+}`,
+    solution: `class Student {
+    String name;
+    int age;
+}
+
+class Main {
+    public static void main(String[] args) {
+        Student s = new Student();
+        s.name = "Alex";
+        System.out.println(s.name);
+    }
+}`,
+    check: { type: "exact", value: "Alex" },
+  },
+  {
+    id: "cls-t2",
+    level: 1,
+    title: "Конструктор",
+    description:
+      "Конструктор принимает имя и возраст, но сохраняет только имя — возраст остаётся 0.\n\nДобавь вторую строку в конструктор.",
+    hints: [
+      "`this.name = name;` сохраняет имя.",
+      "По аналогии нужно `this.age = age;`.",
+    ],
+    starter: `class Student {
+    String name;
+    int age;
+
+    Student(String name, int age) {
+        this.name = name;
+        // ← сохрани возраст
+    }
+}
+
+class Main {
+    public static void main(String[] args) {
+        Student s = new Student("Alex", 25);
+        System.out.println(s.name + " " + s.age);
+    }
+}`,
+    solution: `class Student {
+    String name;
+    int age;
+
+    Student(String name, int age) {
+        this.name = name;
+        this.age = age;
+    }
+}
+
+class Main {
+    public static void main(String[] args) {
+        Student s = new Student("Alex", 25);
+        System.out.println(s.name + " " + s.age);
+    }
+}`,
+    check: { type: "exact", value: "Alex 25" },
+  },
+  {
+    id: "cls-t3",
+    level: 1,
+    title: "Геттер",
+    description:
+      "Счётчик умеет увеличиваться, но геттер всегда возвращает 0.\n\nИсправь метод `get`, чтобы он отдавал текущее значение.",
+    hints: [
+      "`return` возвращает значение из метода.",
+      "Нужно вернуть поле `value`.",
+    ],
+    starter: `class Counter {
+    int value = 0;
+
+    void add() {
+        value = value + 1;
+    }
+
+    int get() {
+        return 0; // ← верни value
+    }
+}
+
+class Main {
+    public static void main(String[] args) {
+        Counter c = new Counter();
+        c.add();
+        c.add();
+        System.out.println(c.get());
+    }
+}`,
+    solution: `class Counter {
+    int value = 0;
+
+    void add() {
+        value = value + 1;
+    }
+
+    int get() {
+        return value;
+    }
+}
+
+class Main {
+    public static void main(String[] args) {
+        Counter c = new Counter();
+        c.add();
+        c.add();
+        System.out.println(c.get());
+    }
+}`,
+    check: { type: "exact", value: "2" },
+  },
+  {
+    id: "cls-t4",
+    level: 1,
+    title: "Метод с параметрами",
+    description:
+      "Метод `sum` принимает два числа, но всегда возвращает 0.\n\nВерни сумму параметров `a` и `b`.",
+    hints: [
+      "Параметры `a` и `b` доступны внутри метода.",
+      "Нужно `return a + b;`.",
+    ],
+    starter: `class Calculator {
+    int sum(int a, int b) {
+        return 0; // ← верни сумму
+    }
+}
+
+class Main {
+    public static void main(String[] args) {
+        Calculator calc = new Calculator();
+        System.out.println(calc.sum(4, 6));
+    }
+}`,
+    solution: `class Calculator {
+    int sum(int a, int b) {
+        return a + b;
+    }
+}
+
+class Main {
+    public static void main(String[] args) {
+        Calculator calc = new Calculator();
+        System.out.println(calc.sum(4, 6));
+    }
+}`,
     check: { type: "exact", value: "10" },
   },
 ];

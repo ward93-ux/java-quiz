@@ -1,5 +1,5 @@
-import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=36";
-import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=36";
+import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=37";
+import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=37";
 import {
   loadProgress,
   saveProgress,
@@ -19,13 +19,13 @@ import {
   markTaskSolved,
   markTasksSolved,
   loadSrs,
-} from "./storage.js?v=36";
-import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=36";
-import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=36";
-import { runJava, checkOutput, RunnerError } from "./runner.js?v=36";
-import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=36";
-import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=36";
-import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=36";
+} from "./storage.js?v=37";
+import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=37";
+import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=37";
+import { runJava, checkOutput, RunnerError } from "./runner.js?v=37";
+import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=37";
+import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=37";
+import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=37";
 
 (() => {
   "use strict";
@@ -767,7 +767,7 @@ import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=36";
     app.innerHTML = `
       <div class="quiz-head">
         <button class="back-btn" data-action="exit-task">← К задачам</button>
-        <span class="quiz-head__topic">Уровень ${level ? level.id : task.level} · задача ${PRACTICE_TASKS.indexOf(task) + 1}</span>
+        <span class="quiz-head__topic">Уровень ${level ? level.id : task.level} · задача ${PRACTICE_TASKS.filter((item) => item.level === task.level).indexOf(task) + 1}</span>
         <span class="quiz-head__count">${record.solved ? "решено ✓" : ""}</span>
       </div>
 
