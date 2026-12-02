@@ -38,7 +38,6 @@ import { isTelegram, loadCloud, mergeSnapshots, scheduleSave, setupTelegramUi } 
   const resetBtn = document.getElementById("reset-btn");
   const appNav = document.getElementById("app-nav");
   const cloudBadge = document.getElementById("cloud-badge");
-  const expandBtn = document.getElementById("expand-btn");
 
   const statusEl = document.getElementById("status");
 
@@ -1370,18 +1369,6 @@ import { isTelegram, loadCloud, mergeSnapshots, scheduleSave, setupTelegramUi } 
 
     setupTelegramUi();
     setCloudBadge("syncing", "☁️", "Загрузка прогресса из Telegram");
-
-    if (expandBtn) {
-      expandBtn.hidden = false;
-      expandBtn.addEventListener("click", () => {
-        const app = window.Telegram && window.Telegram.WebApp;
-        try {
-          if (app && app.expand) app.expand();
-        } catch (error) {
-          /* старый клиент */
-        }
-      });
-    }
 
     loadCloud()
       .then((remote) => {
