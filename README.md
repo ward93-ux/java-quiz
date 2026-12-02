@@ -39,6 +39,12 @@ HTML + CSS + ES-модули.
 
 ![Светлая тема](docs/screenshot-light.png)
 
+Другие экраны: [практика](docs/screenshot-practice.png),
+[разбор задачи](docs/screenshot-task.png),
+[мой прогресс](docs/screenshot-my-progress.png),
+[разбор вопроса](docs/screenshot-feedback.png),
+[результат теста](docs/screenshot-result.png).
+
 ## Telegram Mini App
 
 Прогресс синхронизируется через Cloudflare Worker + D1 (`worker/`), подпись
@@ -73,15 +79,15 @@ js/share.js           ссылка #p=
 js/ui.js              модалки (focus-trap), тосты
 js/runner.js          запуск Java: Judge0, резерв Wandbox
 js/icons.js           контурные SVG
-worker/               Cloudflare Worker + D1
-tests/                data, check, share, cloud, worker, smoke
+worker/               Cloudflare Worker + D1, Cron напоминаний
+tests/                data, check, srs, share, cloud, worker, smoke
 tools/                bump.mjs, release.mjs, make_icons.py
 ```
 
 ## Тесты и CI
 
 ```bash
-npm test          # data, check, share, cloud, worker
+npm test          # data, check, srs, share, cloud, worker
 npm run smoke     # 20 сценариев в headless Chrome
 ```
 
