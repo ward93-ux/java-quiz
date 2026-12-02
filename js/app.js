@@ -1,6 +1,6 @@
-import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=62";
-import { topicIcon, checkIcon } from "./icons.js?v=62";
-import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=62";
+import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=63";
+import { topicIcon, checkIcon } from "./icons.js?v=63";
+import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=63";
 import {
   loadProgress,
   saveProgress,
@@ -13,6 +13,9 @@ import {
   saveDraft,
   clearDraft,
   clearAll,
+  markReset,
+  hasReset,
+  clearReset,
   snapshot,
   applySnapshot,
   loadPractice,
@@ -20,13 +23,13 @@ import {
   markTaskSolved,
   markTasksSolved,
   loadSrs,
-} from "./storage.js?v=62";
-import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=62";
-import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=62";
-import { runJava, checkOutput, RunnerError } from "./runner.js?v=62";
-import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=62";
-import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=62";
-import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from "./cloud.js?v=62";
+} from "./storage.js?v=63";
+import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=63";
+import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=63";
+import { runJava, checkOutput, RunnerError } from "./runner.js?v=63";
+import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=63";
+import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=63";
+import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from "./cloud.js?v=63";
 
 (() => {
   "use strict";
@@ -1285,8 +1288,26 @@ import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from 
         const confirmed = window.confirm("Сбросить весь прогресс и статистику? Это действие необратимо.");
         if (confirmed) {
           clearAll();
+          markReset();
           state.screen = "home";
           render();
+
+          /* сразу затираем облако, иначе при следующем запуске merge вернёт старый прогресс */
+          if (isTelegram()) {
+            setCloudBadge("saving", "☁️", "Сброс… синхронизация");
+            scheduleSave(
+              () => snapshot(),
+              (error) => {
+                if (error) {
+                  setCloudBadge("error", "⚠️", "Сброс сохранён локально — облако обновится позже");
+                  return;
+                }
+                clearReset();
+                setCloudBadge("synced", "☁️", "Прогресс сброшен и синхронизирован");
+              },
+              { saveDelay: 0, retryDelays: [2000, 10000] }
+            );
+          }
         }
         break;
       }
@@ -1464,6 +1485,23 @@ import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from 
 
     loadCloud()
       .then((remote) => {
+        if (hasReset()) {
+          /* был сброс, но облако ещё старое — не подтягиваем его обратно */
+          scheduleSave(
+            () => snapshot(),
+            (error) => {
+              if (error) {
+                setCloudBadge("error", "⚠️", "Сброс сохранён локально — облако обновится позже");
+                return;
+              }
+              clearReset();
+              setCloudBadge("synced", "☁️", "Прогресс сброшен и синхронизирован");
+            },
+            { saveDelay: 0, retryDelays: [2000, 10000] }
+          );
+          return;
+        }
+
         if (remote) {
           applySnapshot(mergeSnapshots(snapshot(), remote));
           render();
