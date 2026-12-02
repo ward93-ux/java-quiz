@@ -1,8 +1,8 @@
 /* Дашборд бэклога: GitHub Issues через Worker, доступен только владельцу.
    Экран живёт отдельно от app.js, чтобы не раздувать и без того большой файл. */
 
-import { escapeHtml } from "./util.js?v=0.82";
-import { toast } from "./ui.js?v=0.82";
+import { escapeHtml } from "./util.js?v=0.83";
+import { toast } from "./ui.js?v=0.83";
 
 const ENDPOINT = "https://java-quiz-sync.u-vouba.workers.dev/api/backlog";
 const WORK_LABEL = "in-progress";
