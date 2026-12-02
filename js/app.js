@@ -1,5 +1,5 @@
-import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=27";
-import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=27";
+import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=28";
+import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=28";
 import {
   loadProgress,
   saveProgress,
@@ -19,13 +19,13 @@ import {
   markTaskSolved,
   markTasksSolved,
   loadSrs,
-} from "./storage.js?v=27";
-import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=27";
-import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=27";
-import { runJava, checkOutput, RunnerError } from "./runner.js?v=27";
-import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=27";
-import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError, telegramDiagnostics } from "./telegram.js?v=27";
-import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=27";
+} from "./storage.js?v=28";
+import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=28";
+import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=28";
+import { runJava, checkOutput, RunnerError } from "./runner.js?v=28";
+import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=28";
+import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError, telegramDiagnostics } from "./telegram.js?v=28";
+import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=28";
 
 (() => {
   "use strict";
@@ -40,6 +40,7 @@ import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=27";
   const appNav = document.getElementById("app-nav");
   const cloudBadge = document.getElementById("cloud-badge");
   let cloudState = null;
+  let lastCloudError = "";
 
   const statusEl = document.getElementById("status");
 
@@ -916,7 +917,8 @@ import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=27";
       const rect = head ? Math.round(head.getBoundingClientRect().top) : 0;
       const pad = app ? Math.round(parseFloat(getComputedStyle(app).paddingTop) || 0) : 0;
       badge.hidden = false;
-      badge.textContent = `TG${info.version} ${info.expanded ? "exp" : "cmp"} t${rect} p${pad} s${Math.round(window.scrollY)}`;
+      const errorText = lastCloudError ? ` e:${lastCloudError.slice(0, 28)}` : "";
+      badge.textContent = `TG${info.version} ${info.expanded ? "exp" : "cmp"} t${rect} p${pad} s${Math.round(window.scrollY)}${errorText}`;
       badge.title = JSON.stringify({ ...info, headTop: rect, paddingTop: pad });
     }
     setBackButton(state.screen !== "home");
@@ -1452,15 +1454,22 @@ import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=27";
         }
         setCloudBadge("synced", "☁️", "Прогресс синхронизирован с Telegram");
       })
-      .catch(() => {
-        setCloudBadge("error", "⚠️", "Не удалось загрузить прогресс из Telegram — работаем локально");
+      .catch((error) => {
+        lastCloudError = error.message || String(error);
+        setCloudBadge("error", "⚠️", `Загрузка не удалась: ${lastCloudError}`);
       });
 
     document.addEventListener("javaquiz:changed", () => {
       setCloudBadge("saving", "☁️", "Сохранение в Telegram…");
       scheduleSave(() => snapshot(), (error) => {
-        if (error) setCloudBadge("error", "⚠️", "Не синхронизировано — попробуем позже");
-        else setCloudBadge("synced", "☁️", "Прогресс синхронизирован с Telegram");
+        if (error) {
+          lastCloudError = error.message || String(error);
+          setCloudBadge("error", "⚠️", `Сохранение не удалось: ${lastCloudError}`);
+          announce(`Не удалось сохранить в облако: ${lastCloudError}`);
+        } else {
+          lastCloudError = "";
+          setCloudBadge("synced", "☁️", "Прогресс синхронизирован с Telegram");
+        }
       });
     });
   };
