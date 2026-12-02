@@ -520,6 +520,48 @@ await test("scheduled без BOT_TOKEN или DB не падает", async () =>
   await worker.scheduled({}, undefined, {});
 });
 
+await test("CORS: ALLOWED_ORIGINS из env разрешает свой домен", async () => {
+  const envValue = createDb();
+  envValue.ALLOWED_ORIGINS = "https://staging.example, https://prod.example";
+  const request = new Request("https://java-quiz-sync.test/api/health", {
+    method: "GET",
+    headers: { Origin: "https://staging.example" },
+  });
+  const response = await worker.fetch(request, envValue);
+  assert(
+    response.headers.get("Access-Control-Allow-Origin") === "https://staging.example",
+    "staging origin не разрешён"
+  );
+});
+
+await test("CORS: чужой origin получает первый разрешённый", async () => {
+  const envValue = createDb();
+  envValue.ALLOWED_ORIGINS = "https://a.test, https://b.test";
+  const request = new Request("https://java-quiz-sync.test/api/health", {
+    method: "GET",
+    headers: { Origin: "https://evil.test" },
+  });
+  const response = await worker.fetch(request, envValue);
+  assert(
+    response.headers.get("Access-Control-Allow-Origin") === "https://a.test",
+    "чужой origin не отсечён"
+  );
+});
+
+await test("CORS: разрешённый origin из env возвращается как есть", async () => {
+  const envValue = createDb();
+  envValue.ALLOWED_ORIGINS = "https://a.test, https://b.test";
+  const request = new Request("https://java-quiz-sync.test/api/health", {
+    method: "GET",
+    headers: { Origin: "https://b.test" },
+  });
+  const response = await worker.fetch(request, envValue);
+  assert(
+    response.headers.get("Access-Control-Allow-Origin") === "https://b.test",
+    "origin не вернулся"
+  );
+});
+
 console.log(`\n${passed} / ${passed + failed} проверок прошло`);
 if (failed > 0) {
   console.error(`\n${failed} проверок упало`);

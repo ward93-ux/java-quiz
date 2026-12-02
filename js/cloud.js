@@ -1,8 +1,8 @@
 /* Синхронизация прогресса через Cloudflare Worker + D1.
    Работает только внутри Telegram: Worker проверяет подпись initData. */
 
-import { TOPICS } from "./data.js?v=0.80";
-import { isTelegram } from "./telegram.js?v=0.80";
+import { TOPICS } from "./data.js?v=0.81";
+import { isTelegram } from "./telegram.js?v=0.81";
 
 export { isTelegram };
 
@@ -75,6 +75,13 @@ export const setReminders = async (enabled) => {
   if (!isTelegram()) throw new Error("not-telegram");
   const data = await remindRequest({ mode: "set", enabled: Boolean(enabled) });
   return { enabled: Boolean(data.enabled) };
+};
+
+/* Сброс на другом устройстве важнее старых локальных данных. */
+export const shouldTakeRemoteReset = (local, remote) => {
+  const remoteReset = Number(remote && remote.resetAt) || 0;
+  const localUpdated = Number(local && local.updatedAt) || 0;
+  return remoteReset > 0 && remoteReset > localUpdated;
 };
 
 /* ---------- Слияние ---------- */

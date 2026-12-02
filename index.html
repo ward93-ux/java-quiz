@@ -13,7 +13,21 @@
   <link rel="icon" href="icons/icon-64.png" sizes="64x64" type="image/png" />
   <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="stylesheet" href="css/styles.css?v=0.80" />
+  <script>
+    /* тема до отрисовки: без вспышки при светлой системе */
+    (function () {
+      try {
+        var pref = localStorage.getItem("java-quiz.theme.v1") || "auto";
+        var dark = matchMedia("(prefers-color-scheme: dark)").matches;
+        var theme = pref === "auto" ? (dark ? "dark" : "light") : pref;
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.style.colorScheme = theme;
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = theme === "light" ? "#f4f6f8" : "#0b0f14";
+      } catch (error) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="css/styles.css?v=0.81" />
 </head>
 <body>
   <header class="topbar">
@@ -90,14 +104,14 @@
     <footer class="footer">
       <span>Учебный тренажёр · вопросы с пояснениями</span>
       <span class="footer__hint">Клавиши 1–4 — выбор, Enter — ответ/дальше</span>
-      <span class="footer__version" title="Версия приложения">0.80</span>
+      <span class="footer__version" title="Версия приложения">0.81</span>
     </footer>
   </div>
 
   <div id="modal-root"></div>
   <div id="toast-root" class="toast-root" aria-live="polite"></div>
 
-  <script src="js/vendor/telegram-web-app.js?v=0.80"></script>
-  <script type="module" src="js/app.js?v=0.80"></script>
+  <script src="js/vendor/telegram-web-app.js?v=0.81"></script>
+  <script type="module" src="js/app.js?v=0.81"></script>
 </body>
 </html>

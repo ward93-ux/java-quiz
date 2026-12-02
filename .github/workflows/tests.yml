@@ -6,8 +6,8 @@ on:
   pull_request:
 
 jobs:
-  data:
-    name: Проверка банка вопросов
+  unit:
+    name: Юнит-тесты (data, check, srs, share, cloud, worker)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -18,9 +18,27 @@ jobs:
         run: node tests/data.test.mjs
       - name: check.test.mjs
         run: node tests/check.test.mjs
+      - name: srs.test.mjs
+        run: node tests/srs.test.mjs
       - name: share.test.mjs
         run: node tests/share.test.mjs
       - name: cloud.test.mjs
         run: node tests/cloud.test.mjs
       - name: worker.test.mjs
         run: node tests/worker.test.mjs
+
+  smoke:
+    name: Smoke в headless Chrome
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Установить Chromium
+        run: npx --yes playwright install --with-deps chromium
+      - name: Найти Chrome
+        run: echo "CHROME=$(find "$HOME/.cache/ms-playwright" -name chrome -type f | head -1)" >> "$GITHUB_ENV"
+      - name: smoke
+        run: node tests/smoke.mjs

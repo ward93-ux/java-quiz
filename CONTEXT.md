@@ -1,6 +1,6 @@
 # Контекст проекта
 
-Обновлено 2026-12-03, версия **0.80**.
+Обновлено 2026-12-03, версия **0.81**.
 
 ## Что это
 
@@ -68,7 +68,8 @@ solution, hints[], check {type, value, notContains?, codeIncludes?}`.
 | `java-quiz.lecture.v1` | активная вкладка (0–3) |
 | `java-quiz.theme.v1` | `auto` / `light` / `dark` |
 | `java-quiz.pending.v1` | есть несохранённые изменения |
-| `java-quiz.reset.v1` | был сброс, старое облако не подтягивать |
+| `java-quiz.reset.v1` | время сброса (tombstone), старое облако не подтягивать |
+| `java-quiz.updated.v1` | время последнего локального изменения |
 
 ## Синхронизация и напоминания
 
@@ -76,7 +77,10 @@ Telegram: `POST /api/progress` → Worker → D1; подпись `initData` пр
 сервере, токен только в секретах Cloudflare. Слияние: темы `max`, SRS по большей
 серии (при равенстве — поздний срок), задачи и дни объединением, активность по
 максимуму. Запись через 2 с; ошибка → пометка и повторы 2/10/60 с, досыл при
-возврате сети/приложения. Сброс ставит маркер, старое облако не возвращается.
+возврате сети/приложения. Сброс пишет tombstone `resetAt` в снимок: устройство со старыми данными видит,
+что сброс новее его `updatedAt`, и принимает пустое состояние вместо слияния
+(остаётся редкий случай, если на втором устройстве успели позаниматься после
+сброса — вынесено в бэклог).
 
 Напоминания: `POST /api/remind` (`get|set`), таблица `users` в D1; Cron раз в час
 пишет «Пора повторить: N» при просроченных SRS, не чаще раза в 20 часов.
@@ -97,7 +101,8 @@ Telegram: `POST /api/progress` → Worker → D1; подпись `initData` пр
 
 - `npm test` — 20 data + 7 check + 15 srs + 9 share + 11 cloud + 34 worker.
 - `node tests/smoke.mjs` — 20 сценариев в headless Chrome.
-- CI: GitHub Actions (data, check, srs, share, cloud, worker).
+- CI: GitHub Actions — юнит-тесты (data, check, srs, share, cloud, worker)
+  и smoke в headless Chrome (Playwright).
 - Локально: `python3 -m http.server 8123`.
 - Релиз: `npm run release "сообщение"` — bump → тесты → коммит → пуш → ждёт версию.
 

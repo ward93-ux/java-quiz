@@ -20,14 +20,25 @@
 
    Напоминания о просроченных повторениях шлёт Cron Trigger раз в час. */
 
-const ALLOWED_ORIGIN = "https://ward93-ux.github.io";
+const DEFAULT_ORIGIN = "https://ward93-ux.github.io";
 const APP_URL = "https://ward93-ux.github.io/java-quiz/";
 const MAX_BODY = 64 * 1024;
 const AUTH_TTL = 7 * 24 * 60 * 60;
 const REMIND_INTERVAL = 20 * 60 * 60 * 1000;
 
-const cors = (response) => {
-  response.headers.set("Access-Control-Allow-Origin", ALLOWED_ORIGIN);
+const allowedOrigins = (env) =>
+  String((env && env.ALLOWED_ORIGINS) || DEFAULT_ORIGIN)
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
+const cors = (response, env, request) => {
+  const allowed = allowedOrigins(env);
+  const origin = request ? request.headers.get("Origin") : "";
+  response.headers.set(
+    "Access-Control-Allow-Origin",
+    origin && allowed.includes(origin) ? origin : allowed[0]
+  );
   response.headers.set("Access-Control-Allow-Methods", "POST, GET, OPTIONS");
   response.headers.set("Access-Control-Allow-Headers", "Content-Type");
   response.headers.set("Vary", "Origin");
@@ -234,13 +245,14 @@ const scheduled = async (event, env, ctx) => {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    const withCors = (response) => cors(response, env, request);
 
     if (request.method === "OPTIONS") {
-      return cors(new Response(null, { status: 204 }));
+      return withCors(new Response(null, { status: 204 }));
     }
 
     if (url.pathname === "/api/health") {
-      return cors(
+      return withCors(
         json({
           ok: true,
           db: Boolean(env.DB),
@@ -250,32 +262,32 @@ export default {
     }
 
     if (url.pathname === "/api/remind") {
-      return cors(await handleRemind(request, env));
+      return withCors(await handleRemind(request, env));
     }
 
     if (url.pathname !== "/api/progress") {
-      return cors(json({ error: "not-found" }, 404));
+      return withCors(json({ error: "not-found" }, 404));
     }
 
     if (request.method !== "POST") {
-      return cors(json({ error: "method-not-allowed" }, 405));
+      return withCors(json({ error: "method-not-allowed" }, 405));
     }
 
     const raw = await request.text();
     if (raw.length > MAX_BODY) {
-      return cors(json({ error: "too-large" }, 413));
+      return withCors(json({ error: "too-large" }, 413));
     }
 
     let body;
     try {
       body = JSON.parse(raw);
     } catch (error) {
-      return cors(json({ error: "bad-json" }, 400));
+      return withCors(json({ error: "bad-json" }, 400));
     }
 
     const user = await verifyInitData(body.initData, env.BOT_TOKEN);
     if (!user) {
-      return cors(json({ error: "unauthorized" }, 401));
+      return withCors(json({ error: "unauthorized" }, 401));
     }
 
     if (body.mode === "load") {
@@ -285,7 +297,7 @@ export default {
         .bind(user.id)
         .first();
 
-      return cors(
+      return withCors(
         json({
           progress: row ? JSON.parse(row.data) : null,
           updatedAt: row ? row.updated_at : null,
@@ -296,12 +308,12 @@ export default {
     if (body.mode === "save") {
       const progress = body.progress;
       if (!progress || typeof progress !== "object") {
-        return cors(json({ error: "bad-progress" }, 400));
+        return withCors(json({ error: "bad-progress" }, 400));
       }
 
       const data = JSON.stringify(progress);
       if (data.length > MAX_BODY) {
-        return cors(json({ error: "too-large" }, 413));
+        return withCors(json({ error: "too-large" }, 413));
       }
 
       const now = new Date().toISOString();
@@ -313,10 +325,10 @@ export default {
         .bind(user.id, data, now)
         .run();
 
-      return cors(json({ ok: true, updatedAt: now }));
+      return withCors(json({ ok: true, updatedAt: now }));
     }
 
-    return cors(json({ error: "bad-mode" }, 400));
+    return withCors(json({ error: "bad-mode" }, 400));
   },
   scheduled,
 };

@@ -19,8 +19,11 @@ const {
   snapshot,
   clearAll,
   dayKey,
+  markReset,
+  hasReset,
+  applySnapshot,
 } = await import("../js/storage.js");
-const { mergeSnapshots } = await import("../js/cloud.js");
+const { mergeSnapshots, shouldTakeRemoteReset } = await import("../js/cloud.js");
 
 const SRS_KEY = "java-quiz.srs.v1";
 const DAILY_KEY = "java-quiz.daily.v1";
@@ -194,6 +197,33 @@ test("clearAll очищает дневную активность", () => {
   clearAll();
   assert(localStorage.getItem(DAILY_KEY) === null, "ключ дневной активности остался");
   assert(Object.keys(loadDaily()).length === 0, "дневная активность не очистилась");
+});
+
+test("markReset ставит отметку времени", () => {
+  reset();
+  const before = Date.now();
+  markReset();
+  const record = snapshot();
+  assert(record.resetAt >= before, "нет отметки сброса");
+  assert(hasReset(), "маркер сброса не выставлен");
+});
+
+test("applySnapshot принимает сброс с другого устройства", () => {
+  reset();
+  applySnapshot({
+    progress: { topics: {}, attempts: 0, correct: 0 },
+    resetAt: 5000,
+    updatedAt: 5000,
+  });
+  const record = snapshot();
+  assert(record.resetAt === 5000, "отметка сброса не принята");
+  assert(record.updatedAt === 5000, "время обновления не принято");
+});
+
+test("сброс с другого устройства важнее старых локальных данных", () => {
+  assert(shouldTakeRemoteReset({ updatedAt: 1000 }, { resetAt: 2000 }), "сброс проигнорирован");
+  assert(!shouldTakeRemoteReset({ updatedAt: 3000 }, { resetAt: 2000 }), "новые данные затёрты");
+  assert(!shouldTakeRemoteReset({ updatedAt: 1000 }, {}), "сброс без отметки сработал");
 });
 
 console.log(`\n${passed} / ${passed + failed} проверок прошло`);

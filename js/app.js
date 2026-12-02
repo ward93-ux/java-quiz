@@ -1,6 +1,6 @@
-import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=0.80";
-import { topicIcon, checkIcon } from "./icons.js?v=0.80";
-import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=0.80";
+import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=0.81";
+import { topicIcon, checkIcon } from "./icons.js?v=0.81";
+import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=0.81";
 import {
   loadProgress,
   saveProgress,
@@ -15,7 +15,7 @@ import {
   clearAll,
   markReset,
   hasReset,
-  clearReset,
+  resetTimestamp,
   snapshot,
   applySnapshot,
   loadPractice,
@@ -27,12 +27,12 @@ import {
   loadQuizDaily,
   recordActivity,
   dayKey,
-} from "./storage.js?v=0.80";
-import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=0.80";
-import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=0.80";
-import { runJava, checkOutput, RunnerError } from "./runner.js?v=0.80";
-import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=0.80";
-import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=0.80";
+} from "./storage.js?v=0.81";
+import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=0.81";
+import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=0.81";
+import { runJava, checkOutput, RunnerError } from "./runner.js?v=0.81";
+import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=0.81";
+import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=0.81";
 import {
   loadCloud,
   mergeSnapshots,
@@ -41,8 +41,9 @@ import {
   hasPending,
   getReminders,
   setReminders,
-} from "./cloud.js?v=0.80";
-import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.80";
+  shouldTakeRemoteReset,
+} from "./cloud.js?v=0.81";
+import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.81";
 
 (() => {
   "use strict";
@@ -1566,16 +1567,15 @@ import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.80";
 
           /* сразу затираем облако, иначе при следующем запуске merge вернёт старый прогресс */
           if (isTelegram()) {
-            setCloudBadge("saving", "☁️", "Сброс… синхронизация");
+            setCloudBadge("saving", "Сброс… синхронизация");
             scheduleSave(
               () => snapshot(),
               (error) => {
                 if (error) {
-                  setCloudBadge("error", "⚠️", "Сброс сохранён локально — облако обновится позже");
+                  setCloudBadge("error", "Сброс сохранён локально — облако обновится позже");
                   return;
                 }
-                clearReset();
-                setCloudBadge("synced", "☁️", "Прогресс сброшен и синхронизирован");
+                setCloudBadge("synced", "Прогресс сброшен и синхронизирован");
               },
               { saveDelay: 0, retryDelays: [2000, 10000] }
             );
@@ -1754,7 +1754,7 @@ import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.80";
       CLOUD_PATHS[state] || CLOUD_PATHS.synced
     }</svg>`;
 
-  const setCloudBadge = (state, text, title) => {
+  const setCloudBadge = (state, title) => {
     if (!cloudBadge) return;
     if (!state) {
       cloudBadge.hidden = true;
@@ -1771,21 +1771,28 @@ import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.80";
     if (!isTelegram()) return;
 
     setupTelegram({ onBack: handleTelegramBack });
-    setCloudBadge("syncing", "☁️", "Загрузка прогресса из Telegram");
+    setCloudBadge("syncing", "Загрузка прогресса из Telegram");
 
     loadCloud()
       .then((remote) => {
-        if (hasReset()) {
-          /* был сброс, но облако ещё старое — не подтягиваем его обратно */
+        /* сброс сделали на другом устройстве — оно важнее старых локальных данных */
+        if (remote && shouldTakeRemoteReset(snapshot(), remote)) {
+          applySnapshot(remote);
+          render();
+          setCloudBadge("synced", "Прогресс сброшен на другом устройстве");
+          return;
+        }
+
+        /* свой сброс ещё не улетел в облако — не подтягиваем старое обратно */
+        if (hasReset() && !(remote && Number(remote.resetAt) >= resetTimestamp())) {
           scheduleSave(
             () => snapshot(),
             (error) => {
               if (error) {
-                setCloudBadge("error", "⚠️", "Сброс сохранён локально — облако обновится позже");
+                setCloudBadge("error", "Сброс сохранён локально — облако обновится позже");
                 return;
               }
-              clearReset();
-              setCloudBadge("synced", "☁️", "Прогресс сброшен и синхронизирован");
+              setCloudBadge("synced", "Прогресс сброшен и синхронизирован");
             },
             { saveDelay: 0, retryDelays: [2000, 10000] }
           );
@@ -1796,31 +1803,31 @@ import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.80";
           applySnapshot(mergeSnapshots(snapshot(), remote));
           render();
         }
-        setCloudBadge("synced", "☁️", "Прогресс синхронизирован с Telegram");
+        setCloudBadge("synced", "Прогресс синхронизирован с Telegram");
       })
       .catch((error) => {
         lastCloudError = error.message || String(error);
-        setCloudBadge("error", "⚠️", `Загрузка не удалась: ${lastCloudError}`);
+        setCloudBadge("error", `Загрузка не удалась: ${lastCloudError}`);
       });
 
     const onCloudResult = (error) => {
       if (error) {
         lastCloudError = error.message || String(error);
-        setCloudBadge("error", "⚠️", `Сохранение не удалось: ${lastCloudError}`);
+        setCloudBadge("error", `Сохранение не удалось: ${lastCloudError}`);
       } else {
         lastCloudError = "";
-        setCloudBadge("synced", "☁️", "Прогресс синхронизирован с Telegram");
+        setCloudBadge("synced", "Прогресс синхронизирован с Telegram");
       }
     };
 
     const push = () => {
       if (!hasPending()) return;
-      setCloudBadge("saving", "☁️", "Сохранение в Telegram…");
+      setCloudBadge("saving", "Сохранение в Telegram…");
       scheduleSave(() => snapshot(), onCloudResult);
     };
 
     document.addEventListener("javaquiz:changed", () => {
-      setCloudBadge("saving", "☁️", "Сохранение в Telegram…");
+      setCloudBadge("saving", "Сохранение в Telegram…");
       scheduleSave(() => snapshot(), onCloudResult);
     });
 

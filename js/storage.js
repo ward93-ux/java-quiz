@@ -1,5 +1,5 @@
 /* Хранилище: прогресс, расписание SRS, черновики, фильтр лекций. */
-import { TOPICS, LESSONS } from "./data.js?v=0.80";
+import { TOPICS, LESSONS } from "./data.js?v=0.81";
 
 const STORAGE_KEY = "java-quiz.v1";
 const LECTURE_KEY = "java-quiz.lecture.v1";
@@ -14,7 +14,27 @@ const DAILY_KEY = "java-quiz.daily.v1";
 
 const emptyProgress = () => ({ topics: {}, attempts: 0, correct: 0 });
 
+const UPDATED_KEY = "java-quiz.updated.v1";
+
+const loadUpdated = () => {
+  try {
+    return Number(localStorage.getItem(UPDATED_KEY)) || 0;
+  } catch (error) {
+    return 0;
+  }
+};
+
+const setUpdated = (timestamp) => {
+  try {
+    const value = Number(timestamp);
+    if (value > 0) localStorage.setItem(UPDATED_KEY, String(value));
+  } catch (error) {
+    /* ignore */
+  }
+};
+
 const notifyChange = () => {
+  setUpdated(Date.now());
   if (typeof document !== "undefined") document.dispatchEvent(new Event("javaquiz:changed"));
 };
 
@@ -401,6 +421,8 @@ const snapshot = () => ({
   practice: loadPractice(),
   daily: loadDaily(),
   quizDaily: loadQuizDaily(),
+  resetAt: resetTimestamp(),
+  updatedAt: loadUpdated(),
 });
 
 const applySnapshot = (data) => {
@@ -416,25 +438,38 @@ const applySnapshot = (data) => {
   if (data.practice) savePractice(data.practice);
   if (data.daily) saveDaily(data.daily);
   if (data.quizDaily) saveQuizDaily(data.quizDaily);
+
+  /* снимок с облака: сохраняем его отметки, чтобы сравнение было честным */
+  setUpdated(data.updatedAt);
+  if (Number(data.resetAt) > 0) {
+    try {
+      localStorage.setItem(RESET_KEY, String(Number(data.resetAt)));
+    } catch (error) {
+      /* ignore */
+    }
+  }
 };
 
 const RESET_KEY = "java-quiz.reset.v1";
 
+const resetTimestamp = () => {
+  try {
+    return Number(localStorage.getItem(RESET_KEY)) || 0;
+  } catch (error) {
+    return 0;
+  }
+};
+
 const markReset = () => {
   try {
-    localStorage.setItem(RESET_KEY, "1");
+    localStorage.setItem(RESET_KEY, String(Date.now()));
+    setUpdated(Date.now());
   } catch (error) {
     /* ignore */
   }
 };
 
-const hasReset = () => {
-  try {
-    return localStorage.getItem(RESET_KEY) === "1";
-  } catch (error) {
-    return false;
-  }
-};
+const hasReset = () => resetTimestamp() > 0;
 
 const clearReset = () => {
   try {
@@ -451,6 +486,7 @@ const clearAll = () => {
     localStorage.removeItem(DRAFT_KEY);
     localStorage.removeItem(DAILY_KEY);
     localStorage.removeItem(QUIZ_DAILY_KEY);
+    localStorage.removeItem(UPDATED_KEY);
   } catch (error) {
     /* ignore */
   }
@@ -482,5 +518,6 @@ export {
   loadDaily,
   saveDaily,
   loadQuizDaily,
+  resetTimestamp,
   recordActivity,
 };
