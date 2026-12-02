@@ -53,7 +53,8 @@ body {
 .app {
   max-width: 920px;
   margin: 0 auto;
-  padding: 24px 20px 40px;
+  padding: max(24px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right))
+    max(40px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
@@ -90,6 +91,7 @@ body.is-compact .brand__subtitle { opacity: 0; max-height: 0; margin-top: 0; }
   display: flex;
   align-items: center;
   gap: 12px;
+  min-height: 44px;
   text-decoration: none;
   color: inherit;
 }
@@ -132,8 +134,8 @@ body.is-compact .brand__subtitle { opacity: 0; max-height: 0; margin-top: 0; }
 }
 
 .icon-btn {
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   display: grid;
   place-items: center;
   border-radius: 10px;
@@ -227,6 +229,9 @@ body.is-compact .brand__subtitle { opacity: 0; max-height: 0; margin-top: 0; }
 
 .lecture-tab {
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   border: 1px solid var(--border);
   background: rgba(255, 255, 255, 0.02);
   color: var(--muted);
@@ -479,12 +484,12 @@ body.is-compact .brand__subtitle { opacity: 0; max-height: 0; margin-top: 0; }
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-height: 44px;
   border: 1px solid var(--border);
   background: rgba(255, 255, 255, 0.04);
   color: var(--text);
   border-radius: 10px;
-  min-height: 40px;
-  padding: 8px 14px;
+  padding: 10px 14px;
   font: inherit;
   font-size: 14px;
   cursor: pointer;
@@ -1038,8 +1043,8 @@ body.is-telegram .update-bar {
   .app-nav {
     position: fixed;
     top: auto;
-    left: 10px;
-    right: 10px;
+    left: max(10px, env(safe-area-inset-left));
+    right: max(10px, env(safe-area-inset-right));
     bottom: calc(10px + env(safe-area-inset-bottom));
     z-index: 40;
     margin: 0;
@@ -1047,7 +1052,7 @@ body.is-telegram .update-bar {
     box-shadow: 0 -6px 30px rgba(0, 0, 0, 0.5);
   }
 
-  .app { padding-bottom: 112px; }
+  .app { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 
   .app-nav__item { flex-direction: column; gap: 2px; padding: 6px 2px 8px; font-size: 10.5px; }
   .app-nav__item:not(.is-active) { color: var(--muted); }
@@ -1090,12 +1095,16 @@ body.is-telegram .update-bar {
 
 .update-bar__close {
   flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
   background: none;
   border: 0;
   color: var(--muted);
   font-size: 20px;
   line-height: 1;
-  padding: 4px 6px;
+  padding: 0;
   cursor: pointer;
 }
 
