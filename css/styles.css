@@ -1,4 +1,11 @@
 :root {
+  --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  --fs-xs: 11.5px;
+  --fs-sm: 13.5px;
+  --fs-md: 15.5px;
+  --fs-lg: 18px;
+  --fs-xl: 22px;
+  --fs-2xl: 30px;
   --bg: #0b0f14;
   --bg-soft: #10161d;
   --card: #141b23;
@@ -72,7 +79,7 @@ body {
 }
 
 .brand__text { display: flex; flex-direction: column; line-height: 1.2; }
-.brand__title { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: 0.2px; }
+.brand__title { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
 
 .topbar__right { display: flex; align-items: center; gap: 10px; }
 
@@ -201,8 +208,9 @@ body {
   justify-content: space-between;
   gap: 12px;
   margin: 0 0 12px;
-  font-size: 14px;
-  letter-spacing: 0.4px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--muted);
 }
@@ -437,7 +445,8 @@ body {
 
 .quiz-head__topic {
   font-weight: 600;
-  font-size: 14px;
+  font-size: 15px;
+  letter-spacing: -0.01em;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -477,9 +486,8 @@ body {
 .question {
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 22px;
-  box-shadow: var(--shadow);
+  border-radius: 14px;
+  padding: 20px;
 }
 
 .question__tag {
@@ -492,9 +500,10 @@ body {
 
 .question__text {
   margin: 0 0 18px;
-  font-size: clamp(18px, 2.6vw, 21px);
-  line-height: 1.35;
-  letter-spacing: -0.2px;
+  font-size: clamp(20px, 2.6vw, 24px);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
 }
 
 .options { display: grid; gap: 10px; }
@@ -511,7 +520,7 @@ body {
   border-radius: 12px;
   color: var(--text);
   font: inherit;
-  font-size: 15px;
+  font-size: var(--fs-md);
   cursor: pointer;
   transition: 0.14s ease;
 }
@@ -575,7 +584,7 @@ body {
 }
 
 .code-block code {
-  font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 13.5px;
   line-height: 1.6;
   color: #e6edf3;
@@ -672,10 +681,10 @@ body {
   to { transform: scale(1); opacity: 1; }
 }
 
-.ring__value { font-size: 34px; font-weight: 750; letter-spacing: -1px; line-height: 1; }
+.ring__value { font-size: 34px; font-weight: 750; letter-spacing: -0.03em; line-height: 1; font-variant-numeric: tabular-nums; }
 .ring__caption { font-size: 12px; color: var(--muted); margin-top: 4px; }
 
-.result__title { margin: 0 0 6px; font-size: 24px; letter-spacing: -0.4px; }
+.result__title { margin: 0 0 6px; font-size: 26px; letter-spacing: -0.03em; }
 .result__text { margin: 0 auto 24px; color: var(--muted); max-width: 480px; }
 
 .result__meta {
@@ -861,7 +870,7 @@ body.is-locked { overflow: hidden; }
   white-space: nowrap;
 }
 
-.chip b { color: var(--text); font-weight: 650; }
+.chip b { color: var(--text); font-weight: 650; font-variant-numeric: tabular-nums; }
 
 .cloud-badge {
   display: inline-flex;
@@ -1221,7 +1230,7 @@ body.is-telegram .update-bar {
   border: 1px solid var(--border);
   border-radius: 12px;
   color: #e6edf3;
-  font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 13.5px;
   line-height: 1.55;
   tab-size: 4;

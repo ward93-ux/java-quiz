@@ -1,5 +1,5 @@
 /* UI-примитивы: модальные окна, тосты, буфер обмена. */
-import { escapeHtml } from "./util.js?v=56";
+import { escapeHtml } from "./util.js?v=57";
 
 /* ---------- Модальные окна и тосты ---------- */
 
