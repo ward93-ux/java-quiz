@@ -859,27 +859,6 @@ body.is-locked { overflow: hidden; }
 
 /* ---------- Telegram Mini App ---------- */
 
-/* в Telegram своя шапка — нашу убираем */
-body.is-telegram .topbar { display: none; }
-
-.cloud-pill {
-  position: fixed;
-  top: calc(8px + env(safe-area-inset-top, 0px));
-  right: 12px;
-  z-index: 30;
-  padding: 6px 10px;
-  border-radius: 999px;
-  background: rgba(13, 19, 26, 0.92);
-  border: 1px solid var(--border);
-  font-size: 13px;
-  line-height: 1;
-  pointer-events: none;
-}
-
-.cloud-pill[data-state="synced"] { border-color: rgba(63, 185, 80, 0.5); }
-.cloud-pill[data-state="saving"] { border-color: rgba(248, 152, 32, 0.55); }
-.cloud-pill[data-state="error"] { border-color: rgba(248, 81, 73, 0.6); }
-
 body.is-telegram .app { padding-top: 8px; }
 
 /* развёрнутый режим: Telegram сам сдвигает webview под свою шапку */

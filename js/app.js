@@ -1,5 +1,5 @@
-import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=42";
-import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=42";
+import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=44";
+import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=44";
 import {
   loadProgress,
   saveProgress,
@@ -19,13 +19,13 @@ import {
   markTaskSolved,
   markTasksSolved,
   loadSrs,
-} from "./storage.js?v=42";
-import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=42";
-import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=42";
-import { runJava, checkOutput, RunnerError } from "./runner.js?v=42";
-import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=42";
-import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=42";
-import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=42";
+} from "./storage.js?v=44";
+import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=44";
+import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=44";
+import { runJava, checkOutput, RunnerError } from "./runner.js?v=44";
+import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=44";
+import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=44";
+import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=44";
 
 (() => {
   "use strict";
@@ -39,21 +39,9 @@ import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=42";
   const resetBtn = document.getElementById("reset-btn");
   const appNav = document.getElementById("app-nav");
   const cloudBadge = document.getElementById("cloud-badge");
-  let cloudState = null;
   let lastCloudError = "";
 
-  const applyCloudState = () => {
-    const pill = document.getElementById("cloud-pill");
-    if (!pill) return;
-    if (!cloudState) {
-      pill.hidden = true;
-      return;
-    }
-    pill.hidden = false;
-    pill.textContent = cloudState.text;
-    pill.title = cloudState.title;
-    pill.dataset.state = cloudState.state;
-  };
+
 
   const statusEl = document.getElementById("status");
 
@@ -952,7 +940,6 @@ import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=42";
     else if (state.screen === "task") renderTask();
     else renderResult();
 
-    applyCloudState();
     syncTelegramChrome();
   };
 
@@ -1433,11 +1420,8 @@ import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=42";
 
 
   const setCloudBadge = (state, text, title) => {
-    cloudState = state ? { state, text, title } : null;
-    applyCloudState();
-
     if (!cloudBadge) return;
-    if (!cloudState) {
+    if (!state) {
       cloudBadge.hidden = true;
       return;
     }
