@@ -96,7 +96,7 @@ tools/bump.mjs   версии ресурсов, кэш, подвал
 
 ## Тесты и CI
 
-- `npm test` — 20 data + 7 check + 9 share + 11 cloud.
+- `npm test` — 20 data + 7 check + 9 share + 11 cloud + 16 worker.
 - `node tests/smoke.mjs` — 20 сценариев в headless Chrome (сам поднимает сервер).
 - CI: GitHub Actions на push/PR (data, check, share, cloud).
 - Локально: `python3 -m http.server 8123` (ES-модули не грузятся с `file://`).

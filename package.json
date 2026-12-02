@@ -3,9 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Тренажёр по основам Java: лекции 0–2, 90 вопросов с пояснениями",
+  "description": "Java Time — тренажёр по основам Java: 4 лекции, 132 вопроса, 22 задачи практики",
   "scripts": {
-    "test": "node tests/data.test.mjs && node tests/check.test.mjs && node tests/share.test.mjs && node tests/cloud.test.mjs",
+    "test": "node tests/data.test.mjs && node tests/check.test.mjs && node tests/share.test.mjs && node tests/cloud.test.mjs && node tests/worker.test.mjs",
     "smoke": "node tests/smoke.mjs"
   }
 }

@@ -22,3 +22,5 @@ jobs:
         run: node tests/share.test.mjs
       - name: cloud.test.mjs
         run: node tests/cloud.test.mjs
+      - name: worker.test.mjs
+        run: node tests/worker.test.mjs
