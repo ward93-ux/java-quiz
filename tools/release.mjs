@@ -25,11 +25,16 @@ const currentVersion = () => {
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const liveVersion = async () => {
-  const response = await fetch(`${SITE}index.html`, { headers: { "cache-control": "no-cache" } });
-  if (!response.ok) return null;
-  const html = await response.text();
-  const match = html.match(/class="footer__version"[^>]*>v(\d+)</);
-  return match ? Number(match[1]) : null;
+  try {
+    const response = await fetch(`${SITE}index.html`, { headers: { "cache-control": "no-cache" } });
+    if (!response.ok) return null;
+    const html = await response.text();
+    const match = html.match(/class="footer__version"[^>]*>v(\d+)</);
+    return match ? Number(match[1]) : null;
+  } catch (error) {
+    /* сеть моргнула — попробуем на следующем шаге, релиз не валим */
+    return null;
+  }
 };
 
 const pagesFailure = async (sha) => {
