@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>UX mockup — Java Quiz</title>
+<style>
+  :root {
+    --bg: #0b0f14;
+    --card: #141b23;
+    --border: #222d3a;
+    --text: #e8eef5;
+    --muted: #8b9aab;
+    --accent: #f89820;
+    --accent-soft: rgba(248, 152, 32, 0.12);
+    --ok: #3fb950;
+    --ok-soft: rgba(63, 185, 80, 0.12);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 32px;
+    background: #06090d;
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+  }
+  .headline { margin: 0 0 6px; font-size: 20px; letter-spacing: -0.3px; }
+  .sub { margin: 0 0 24px; color: var(--muted); font-size: 13px; }
+  .row { display: flex; gap: 28px; align-items: flex-start; flex-wrap: wrap; }
+  .col { display: flex; flex-direction: column; gap: 10px; }
+  .caption { font-size: 12px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+  .caption--new { color: var(--accent); }
+
+  .phone {
+    width: 340px;
+    height: 640px;
+    overflow: hidden;
+    border-radius: 28px;
+    border: 1px solid #26313d;
+    background: var(--bg);
+    position: relative;
+    box-shadow: 0 30px 80px rgba(0,0,0,.6);
+  }
+  .screen { padding: 16px 14px 0; height: 100%; overflow: hidden; }
+  .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .logo { width: 36px; height: 36px; border-radius: 11px; background: linear-gradient(145deg,#22180b,#17110a); border: 1px solid rgba(248,152,32,.35); display: grid; place-items: center; font-size: 17px; }
+  .brand strong { font-size: 15px; display: block; line-height: 1.2; }
+  .brand small { color: var(--muted); font-size: 11px; }
+
+  .topnav { display: flex; gap: 4px; padding: 4px; background: rgba(20,27,35,.86); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 14px; }
+  .topnav span { flex: 1; text-align: center; padding: 8px 4px; font-size: 12px; color: var(--muted); border-radius: 9px; }
+  .topnav .on { color: var(--accent); background: var(--accent-soft); }
+
+  .eyebrow { display: inline-block; font-size: 10px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--accent); background: var(--accent-soft); border: 1px solid rgba(248,152,32,.25); padding: 4px 9px; border-radius: 999px; margin-bottom: 10px; }
+  h1 { margin: 0 0 6px; font-size: 27px; letter-spacing: -.6px; }
+  h1 em { font-style: normal; color: var(--accent); }
+  .lead { margin: 0 0 14px; color: var(--muted); font-size: 13px; line-height: 1.45; }
+
+  .stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-bottom: 12px; }
+  .stat { background: var(--card); border: 1px solid var(--border); border-radius: 13px; padding: 11px 12px; }
+  .stat b { display: block; font-size: 19px; }
+  .stat span { font-size: 10.5px; color: var(--muted); }
+
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .chip { font-size: 11px; color: var(--muted); border: 1px solid var(--border); background: rgba(255,255,255,.02); padding: 5px 9px; border-radius: 999px; }
+  .chip b { color: var(--text); }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 10px; border: 1px solid var(--border); background: rgba(255,255,255,.03); color: var(--text); font-size: 12.5px; padding: 9px 14px; }
+  .btn--primary { background: linear-gradient(180deg,#ffa733,#f89820); border-color: #ffb547; color: #1a1206; font-weight: 650; }
+  .btn--share { background: rgba(248,152,32,.1); border-color: rgba(248,152,32,.35); color: #ffc570; }
+
+  .banner { display: flex; align-items: center; gap: 10px; padding: 11px 13px; border-radius: 12px; background: linear-gradient(135deg, rgba(63,185,80,.14), rgba(63,185,80,.04)); border: 1px solid rgba(63,185,80,.35); margin-bottom: 12px; }
+  .banner b { font-size: 12.5px; display: block; }
+  .banner span { font-size: 11px; color: var(--muted); }
+  .banner .go { margin-left: auto; color: var(--ok); font-size: 12px; }
+
+  .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+  .tab { font-size: 11.5px; padding: 6px 11px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
+  .tab.on { color: var(--accent); background: var(--accent-soft); border-color: rgba(248,152,32,.5); }
+
+  .section { display: flex; justify-content: space-between; align-items: baseline; font-size: 10.5px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 13px; margin-bottom: 9px; }
+  .card__head { display: flex; gap: 9px; align-items: center; margin-bottom: 5px; }
+  .card__icon { width: 30px; height: 30px; border-radius: 9px; background: rgba(255,255,255,.04); border: 1px solid var(--border); display: grid; place-items: center; font-size: 15px; }
+  .card__title { font-size: 13.5px; font-weight: 600; }
+  .card__desc { font-size: 11.5px; color: var(--muted); margin: 0 0 8px; }
+  .card__foot { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+  .badge { font-size: 10.5px; border: 1px solid var(--border); border-radius: 999px; padding: 2px 8px; }
+  .bar { height: 3px; border-radius: 999px; background: rgba(255,255,255,.06); margin-top: 8px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: linear-gradient(90deg,#f89820,#ffb547); }
+
+  .bottomnav { position: absolute; left: 10px; right: 10px; bottom: 10px; display: flex; gap: 4px; padding: 5px; background: rgba(20,27,35,.95); border: 1px solid var(--border); border-radius: 16px; backdrop-filter: blur(12px); }
+  .bottomnav div { flex: 1; text-align: center; padding: 8px 2px 9px; font-size: 10.5px; color: var(--muted); border-radius: 11px; }
+  .bottomnav div span { display: block; font-size: 16px; margin-bottom: 2px; }
+  .bottomnav .on { color: var(--accent); background: var(--accent-soft); }
+
+  .notes { max-width: 420px; font-size: 12.5px; color: var(--muted); line-height: 1.6; }
+  .notes b { color: var(--text); }
+  .notes ul { margin: 8px 0 0; padding-left: 18px; }
+  .notes li { margin-bottom: 8px; }
+  .ok { color: var(--ok); }
+  .warn { color: var(--accent); }
+</style>
+</head>
+<body>
+  <h1 class="headline">UX-полировка: до и после</h1>
+  <p class="sub">Мобильный экран 390 px. Слева — как сейчас, справа — предложение.</p>
+
+  <div class="row">
+    <div class="col">
+      <div class="caption">Сейчас</div>
+      <div class="phone">
+        <div class="screen">
+          <div class="brand">
+            <div class="logo">☕</div>
+            <div><strong>Java Quiz</strong><small>Лекции 0–2 · Основы Java</small></div>
+          </div>
+
+          <div class="topnav"><span class="on">📚 Темы</span><span>💻 Практика</span><span>📊 Прогресс</span></div>
+
+          <span class="eyebrow">Лекции 0–2 · Основы Java</span>
+          <h1>Тренажёр по <em>Java</em></h1>
+          <p class="lead">Компьютер, Java, переменные и типы. Отвечай, читай пояснение к каждому вопросу и возвращайся к тому, что забылось.</p>
+
+          <div class="stats">
+            <div class="stat"><b>102</b><span>вопросов</span></div>
+            <div class="stat"><b>2 / 11</b><span>тем</span></div>
+            <div class="stat"><b>80%</b><span>точность</span></div>
+          </div>
+
+          <div style="margin-bottom:12px"><span class="btn btn--share">🔗 Поделиться прогрессом</span></div>
+
+          <div class="tabs"><span class="tab on">Все лекции</span><span class="tab">Лекция 0</span><span class="tab">Лекция 1</span></div>
+          <div class="section"><span>Лекция 0</span><span>0 / 2</span></div>
+          <div class="card">
+            <div class="card__head"><div class="card__icon">💾</div><div class="card__title">Как работает компьютер</div></div>
+            <p class="card__desc">Процесс, память, машинный код</p>
+            <div class="card__foot"><span class="badge">9 вопросов</span><span>начать →</span></div>
+          </div>
+          <div class="card" style="opacity:.9">
+            <div class="card__head"><div class="card__icon">💻</div><div class="card__title">Практика кода</div></div>
+            <p class="card__desc">10 задач · пиши и запускай в браузере</p>
+            <div class="card__foot"><span class="badge">0 / 10</span><span>открыть →</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="caption caption--new">Предлагаю</div>
+      <div class="phone">
+        <div class="screen">
+          <div class="brand">
+            <div class="logo">☕</div>
+            <div><strong>Java Quiz</strong><small>Лекции 0–2</small></div>
+          </div>
+
+          <div class="chips">
+            <span class="chip"><b>102</b> вопроса</span>
+            <span class="chip"><b>2 / 11</b> тем</span>
+            <span class="chip"><b>80%</b> точность</span>
+          </div>
+
+          <div class="banner">
+            <span>🔁</span>
+            <div><b>Пора повторить: 5</b><span>интервальное повторение</span></div>
+            <span class="go">Начать →</span>
+          </div>
+
+          <div class="tabs"><span class="tab on">Все</span><span class="tab">0</span><span class="tab">1</span><span class="tab">2</span></div>
+          <div class="section"><span>Лекция 0</span><span>0 / 2</span></div>
+          <div class="card">
+            <div class="card__head"><div class="card__icon">💾</div><div class="card__title">Как работает компьютер</div></div>
+            <p class="card__desc">Процесс, память, машинный код</p>
+            <div class="card__foot"><span class="badge">9 вопросов</span><span>начать →</span></div>
+            <div class="bar"><i style="width:0%"></i></div>
+          </div>
+          <div class="card">
+            <div class="card__head"><div class="card__icon">🧠</div><div class="card__title">Языки и синтаксис</div></div>
+            <p class="card__desc">Уровни языков, компилятор и интерпретатор</p>
+            <div class="card__foot"><span class="badge">10 вопросов</span><span>начать →</span></div>
+            <div class="bar"><i style="width:0%"></i></div>
+          </div>
+
+          <div class="bottomnav">
+            <div class="on"><span>📚</span>Темы</div>
+            <div><span>💻</span>Практика</div>
+            <div><span>📊</span>Прогресс</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="notes">
+      <b>Что меняется</b>
+      <ul>
+        <li><span class="warn">Убрал</span> дублирующую навигацию сверху — на телефоне она уходит вниз, в зону большого пальца.</li>
+        <li><span class="warn">Убрал</span> крупный герой и кнопку «Поделиться» с первого экрана — статистика стала строкой чипов.</li>
+        <li><span class="warn">Убрал</span> карточку «Практика» из списка — практика теперь отдельный раздел в таб-баре.</li>
+        <li><span class="ok">Оставил</span> один вход в повторение — баннер, без дублирующей карточки.</li>
+        <li><span class="ok">Итог:</span> первая тема видна сразу, без 700 px прокрутки.</li>
+        <li>На десктопе навигация остаётся сверху — там таб-бар снизу не нужен.</li>
+      </ul>
+    </div>
+  </div>
+</body>
+</html>
