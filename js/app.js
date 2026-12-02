@@ -1,5 +1,5 @@
-import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=51";
-import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=51";
+import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=52";
+import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=52";
 import {
   loadProgress,
   saveProgress,
@@ -19,13 +19,13 @@ import {
   markTaskSolved,
   markTasksSolved,
   loadSrs,
-} from "./storage.js?v=51";
-import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=51";
-import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=51";
-import { runJava, checkOutput, RunnerError } from "./runner.js?v=51";
-import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=51";
-import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=51";
-import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from "./cloud.js?v=51";
+} from "./storage.js?v=52";
+import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=52";
+import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=52";
+import { runJava, checkOutput, RunnerError } from "./runner.js?v=52";
+import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=52";
+import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=52";
+import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from "./cloud.js?v=52";
 
 (() => {
   "use strict";
@@ -1510,6 +1510,12 @@ import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from 
     let reloading = false;
     let hadController = Boolean(navigator.serviceWorker.controller);
 
+    const reload = () => {
+      if (reloading) return;
+      reloading = true;
+      location.reload();
+    };
+
     navigator.serviceWorker.addEventListener("controllerchange", () => {
       if (!hadController) {
         /* первая установка: страница уже свежая, перезагружать не нужно */
@@ -1517,9 +1523,19 @@ import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from 
         return;
       }
       if (reloading) return;
-      reloading = true;
-      location.reload();
+
+      /* Не рвём тест или задачу: показываем баннер, обновляемся по кнопке
+         или когда пользователь сам вернётся на главную. */
+      if (state.screen !== "home" || isModalOpen()) {
+        showUpdateBar(reload);
+        return;
+      }
+
+      reload();
     });
+
+
+
   };
 
   setupServiceWorker();
