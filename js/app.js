@@ -1,6 +1,6 @@
-import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=0.82";
-import { topicIcon, checkIcon } from "./icons.js?v=0.82";
-import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=0.82";
+import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=0.81";
+import { topicIcon, checkIcon } from "./icons.js?v=0.81";
+import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=0.81";
 import {
   loadProgress,
   saveProgress,
@@ -27,12 +27,12 @@ import {
   loadQuizDaily,
   recordActivity,
   dayKey,
-} from "./storage.js?v=0.82";
-import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=0.82";
-import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=0.82";
-import { runJava, checkOutput, RunnerError } from "./runner.js?v=0.82";
-import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=0.82";
-import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=0.82";
+} from "./storage.js?v=0.81";
+import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=0.81";
+import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=0.81";
+import { runJava, checkOutput, RunnerError } from "./runner.js?v=0.81";
+import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=0.81";
+import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=0.81";
 import {
   loadCloud,
   mergeSnapshots,
@@ -42,9 +42,8 @@ import {
   getReminders,
   setReminders,
   shouldTakeRemoteReset,
-} from "./cloud.js?v=0.82";
-import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.82";
-import { openBacklog, destroyBacklog } from "./backlog.js?v=0.82";
+} from "./cloud.js?v=0.81";
+import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.81";
 
 (() => {
   "use strict";
@@ -862,11 +861,6 @@ import { openBacklog, destroyBacklog } from "./backlog.js?v=0.82";
 
       <h2 class="section-title section-title--solo"><span>Ещё</span></h2>
       <div class="more-actions">
-        ${
-          isTelegram()
-            ? '<button class="btn" data-action="nav-backlog">Бэклог задач</button>'
-            : ""
-        }
         <button class="btn" data-action="exam">Экзамен${
           progress.topics.exam ? ` · лучший ${progress.topics.exam.best}%` : ""
         }</button>
@@ -1157,8 +1151,6 @@ import { openBacklog, destroyBacklog } from "./backlog.js?v=0.82";
   const navigateTo = (screen) => {
     if (state.screen === screen) return;
 
-    destroyBacklog();
-
     const previous = history.state && history.state.screen;
     const method = NAV_SCREENS.includes(previous) ? "replaceState" : "pushState";
 
@@ -1368,12 +1360,6 @@ import { openBacklog, destroyBacklog } from "./backlog.js?v=0.82";
       closeModal();
       return;
     }
-    if (state.screen === "backlog") {
-      destroyBacklog();
-      state.screen = "progress";
-      renderProgress();
-      return;
-    }
     if (state.screen === "quiz") {
       requestExit();
       return;
@@ -1532,15 +1518,6 @@ import { openBacklog, destroyBacklog } from "./backlog.js?v=0.82";
         break;
       case "nav-progress":
         navigateTo("progress");
-        break;
-      case "nav-backlog":
-        state.screen = "backlog";
-        openBacklog(app, {
-          onExit: () => {
-            state.screen = "progress";
-            renderProgress();
-          },
-        });
         break;
       case "open-progress":
         openProgress();

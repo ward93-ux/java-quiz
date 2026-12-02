@@ -1,6 +1,6 @@
 # Контекст проекта
 
-Обновлено 2026-12-03, версия **0.82**.
+Обновлено 2026-12-03, версия **0.81**.
 
 ## Что это
 
@@ -82,10 +82,6 @@ Telegram: `POST /api/progress` → Worker → D1; подпись `initData` пр
 (остаётся редкий случай, если на втором устройстве успели позаниматься после
 сброса — вынесено в бэклог).
 
-Бэклог: `POST /api/backlog` (`list/create/state/labels/create-label`), доступ
-только владельцу (`OWNER_ID`), GitHub через `GITHUB_TOKEN` Worker'а.
-Скилл управления — `.dsh/skills/java-quiz-backlog/SKILL.md`.
-
 Напоминания: `POST /api/remind` (`get|set`), таблица `users` в D1; Cron раз в час
 пишет «Пора повторить: N» при просроченных SRS, не чаще раза в 20 часов.
 Нужен Start у бота. Деплой — [worker/README.md](worker/README.md).
@@ -103,7 +99,7 @@ Telegram: `POST /api/progress` → Worker → D1; подпись `initData` пр
 
 ## Тесты, релиз
 
-- `npm test` — 20 data + 7 check + 18 srs + 9 share + 11 cloud + 45 worker.
+- `npm test` — 20 data + 7 check + 15 srs + 9 share + 11 cloud + 34 worker.
 - `node tests/smoke.mjs` — 20 сценариев в headless Chrome.
 - CI: GitHub Actions — юнит-тесты (data, check, srs, share, cloud, worker)
   и smoke в headless Chrome (Playwright).
