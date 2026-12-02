@@ -423,134 +423,116 @@ class Main {
   {
     id: "cls-t2",
     level: 1,
-    title: "Конструктор",
+    title: "Метод объекта",
     description:
-      "Конструктор принимает имя и возраст, но сохраняет только имя — возраст остаётся 0.\n\nДобавь вторую строку в конструктор.",
+      "У класса `Person` есть метод `introduce`. Сейчас он печатает только `My name is` — без имени.\n\nДобавь в вывод поле `name`.",
     hints: [
-      "`this.name = name;` сохраняет имя.",
-      "По аналогии нужно `this.age = age;`.",
+      "Строки склеиваются через `+`.",
+      "Нужно `\"My name is \" + name`.",
     ],
-    starter: `class Student {
+    starter: `class Person {
     String name;
-    int age;
 
-    Student(String name, int age) {
-        this.name = name;
-        // ← сохрани возраст
+    void introduce() {
+        System.out.println("My name is"); // ← добавь имя
     }
 }
 
 class Main {
     public static void main(String[] args) {
-        Student s = new Student("Alex", 25);
-        System.out.println(s.name + " " + s.age);
+        Person p = new Person();
+        p.name = "Alex";
+        p.introduce();
     }
 }`,
-    solution: `class Student {
+    solution: `class Person {
     String name;
-    int age;
 
-    Student(String name, int age) {
-        this.name = name;
-        this.age = age;
+    void introduce() {
+        System.out.println("My name is " + name);
     }
 }
 
 class Main {
     public static void main(String[] args) {
-        Student s = new Student("Alex", 25);
-        System.out.println(s.name + " " + s.age);
+        Person p = new Person();
+        p.name = "Alex";
+        p.introduce();
     }
 }`,
-    check: { type: "exact", value: "Alex 25" },
+    check: { type: "exact", value: "My name is Alex" },
   },
   {
     id: "cls-t3",
     level: 1,
-    title: "Геттер",
+    title: "Статический метод",
     description:
-      "Счётчик умеет увеличиваться, но геттер всегда возвращает 0.\n\nИсправь метод `get`, чтобы он отдавал текущее значение.",
-    hints: [
-      "`return` возвращает значение из метода.",
-      "Нужно вернуть поле `value`.",
-    ],
-    starter: `class Counter {
-    int value = 0;
-
-    void add() {
-        value = value + 1;
-    }
-
-    int get() {
-        return 0; // ← верни value
-    }
-}
-
-class Main {
-    public static void main(String[] args) {
-        Counter c = new Counter();
-        c.add();
-        c.add();
-        System.out.println(c.get());
-    }
-}`,
-    solution: `class Counter {
-    int value = 0;
-
-    void add() {
-        value = value + 1;
-    }
-
-    int get() {
-        return value;
-    }
-}
-
-class Main {
-    public static void main(String[] args) {
-        Counter c = new Counter();
-        c.add();
-        c.add();
-        System.out.println(c.get());
-    }
-}`,
-    check: { type: "exact", value: "2" },
-  },
-  {
-    id: "cls-t4",
-    level: 1,
-    title: "Метод с параметрами",
-    description:
-      "Метод `sum` принимает два числа, но всегда возвращает 0.\n\nВерни сумму параметров `a` и `b`.",
+      "Метод `sum` должен возвращать сумму аргументов, но возвращает 0.\n\nИсправь `return` и проверь: `Operations.sum(5, 3)`.",
     hints: [
       "Параметры `a` и `b` доступны внутри метода.",
       "Нужно `return a + b;`.",
     ],
-    starter: `class Calculator {
-    int sum(int a, int b) {
+    starter: `class Operations {
+    static int sum(int a, int b) {
         return 0; // ← верни сумму
     }
 }
 
 class Main {
     public static void main(String[] args) {
-        Calculator calc = new Calculator();
-        System.out.println(calc.sum(4, 6));
+        int result = Operations.sum(5, 3);
+        System.out.println(result);
     }
 }`,
-    solution: `class Calculator {
-    int sum(int a, int b) {
+    solution: `class Operations {
+    static int sum(int a, int b) {
         return a + b;
     }
 }
 
 class Main {
     public static void main(String[] args) {
-        Calculator calc = new Calculator();
-        System.out.println(calc.sum(4, 6));
+        int result = Operations.sum(5, 3);
+        System.out.println(result);
     }
 }`,
-    check: { type: "exact", value: "10" },
+    check: { type: "exact", value: "8" },
+  },
+  {
+    id: "cls-t4",
+    level: 1,
+    title: "Метод с параметрами",
+    description:
+      "Метод `multiply` принимает два числа, но возвращает 0.\n\nВерни произведение `a` и `b`: `Operations.multiply(5, 3)`.",
+    hints: [
+      "Умножение в Java — оператор `*`.",
+      "Нужно `return a * b;`.",
+    ],
+    starter: `class Operations {
+    static int multiply(int a, int b) {
+        return 0; // ← верни произведение
+    }
+}
+
+class Main {
+    public static void main(String[] args) {
+        int result = Operations.multiply(5, 3);
+        System.out.println(result);
+    }
+}`,
+    solution: `class Operations {
+    static int multiply(int a, int b) {
+        return a * b;
+    }
+}
+
+class Main {
+    public static void main(String[] args) {
+        int result = Operations.multiply(5, 3);
+        System.out.println(result);
+    }
+}`,
+    check: { type: "exact", value: "15" },
   },
 ];
 

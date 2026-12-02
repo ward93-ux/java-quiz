@@ -305,6 +305,22 @@ body {
 
 .topic-card__title { font-weight: 650; font-size: 16px; }
 
+.source-badge {
+  margin-left: auto;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(248, 152, 32, 0.45);
+  color: #f89820;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.source-badge--draft {
+  border-color: rgba(248, 81, 73, 0.5);
+  color: #f85149;
+}
+
 .topic-card__desc { color: var(--muted); font-size: 13.5px; margin: 0; flex: 1; }
 
 .topic-card__foot {

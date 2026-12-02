@@ -1,5 +1,5 @@
-import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=39";
-import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=39";
+import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=41";
+import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=41";
 import {
   loadProgress,
   saveProgress,
@@ -19,13 +19,13 @@ import {
   markTaskSolved,
   markTasksSolved,
   loadSrs,
-} from "./storage.js?v=39";
-import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=39";
-import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=39";
-import { runJava, checkOutput, RunnerError } from "./runner.js?v=39";
-import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=39";
-import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=39";
-import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=39";
+} from "./storage.js?v=41";
+import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=41";
+import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=41";
+import { runJava, checkOutput, RunnerError } from "./runner.js?v=41";
+import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=41";
+import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=41";
+import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=41";
 
 (() => {
   "use strict";
@@ -267,11 +267,19 @@ import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=39";
         : percent > 0
           ? "повторить"
           : "начать";
+      const sourceBadge =
+        topic.source === "черновик"
+          ? '<span class="source-badge source-badge--draft">черновик</span>'
+          : topic.source === "нужна сверка"
+            ? '<span class="source-badge">сверка</span>'
+            : "";
+
       return `
         <button class="topic-card${resume ? " topic-card--resume" : ""}" data-action="${resume ? "resume" : "start"}" data-topic="${topic.id}">
           <span class="topic-card__head">
             <span class="topic-card__icon">${topic.icon}</span>
             <span class="topic-card__title">${escapeHtml(topic.title)}</span>
+            ${sourceBadge}
           </span>
           <span class="topic-card__desc">${escapeHtml(topic.description)}</span>
           <span class="topic-card__foot">
