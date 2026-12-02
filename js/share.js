@@ -1,14 +1,21 @@
 /* Кодирование прогресса в ссылку и обратно. */
 import { TOPICS } from "./data.js";
+import { PRACTICE_TASKS } from "./practice.js";
 
 /* ---------- Перенос прогресса ссылкой ---------- */
 
-const encodeProgress = (progress) => {
+const solvedTaskIds = (practice) =>
+  PRACTICE_TASKS.filter((task) => practice && practice[task.id] && practice[task.id].solved).map(
+    (task) => task.id
+  );
+
+const encodeProgress = (progress, practice = {}) => {
   const payload = JSON.stringify({
     v: 1,
     topics: progress.topics,
     attempts: progress.attempts,
     correct: progress.correct,
+    practice: solvedTaskIds(practice),
   });
   const bytes = new TextEncoder().encode(payload);
   let binary = "";
@@ -36,10 +43,16 @@ const decodeProgress = (code) => {
       };
     }
 
+    const knownTasks = new Set(PRACTICE_TASKS.map((task) => task.id));
+    const practice = Array.isArray(data.practice)
+      ? data.practice.filter((id) => typeof id === "string" && knownTasks.has(id))
+      : [];
+
     return {
       topics,
       attempts: Math.max(0, Math.round(Number(data.attempts) || 0)),
       correct: Math.max(0, Math.round(Number(data.correct) || 0)),
+      practice,
     };
   } catch (error) {
     return null;

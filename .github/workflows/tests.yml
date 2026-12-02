@@ -18,3 +18,5 @@ jobs:
         run: node tests/data.test.mjs
       - name: check.test.mjs
         run: node tests/check.test.mjs
+      - name: share.test.mjs
+        run: node tests/share.test.mjs

@@ -15,6 +15,7 @@ import {
   loadPractice,
   saveTaskCode,
   markTaskSolved,
+  markTasksSolved,
   loadSrs,
 } from "./storage.js";
 import { encodeProgress, decodeProgress, mergeProgress } from "./share.js";
@@ -108,23 +109,31 @@ import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpd
       .map((entry) => makeRuntimeQuestion(entry.topicId, entry.index))
       .filter(Boolean);
 
-  const describePayload = (payload) =>
-    Object.entries(payload.topics)
-      .map(([id, record]) => {
-        const topic = TOPICS.find((item) => item.id === id);
-        return `${escapeHtml(topic ? topic.title : id)} — ${record.best}%`;
-      })
-      .join("<br />");
+  const describePayload = (payload) => {
+    const rows = Object.entries(payload.topics).map(([id, record]) => {
+      const topic = TOPICS.find((item) => item.id === id);
+      return `${escapeHtml(topic ? topic.title : id)} — ${record.best}%`;
+    });
+
+    if (Array.isArray(payload.practice) && payload.practice.length > 0) {
+      rows.push(`Практика — решено задач: ${payload.practice.length}`);
+    }
+
+    return rows.join("<br />");
+  };
 
   const shareLink = () => {
     const progress = loadProgress();
-    const hasProgress = progress.attempts > 0 || Object.keys(progress.topics).length > 0;
+    const practice = loadPractice();
+    const solvedTasks = PRACTICE_TASKS.filter((task) => practice[task.id]?.solved).length;
+    const hasProgress =
+      progress.attempts > 0 || Object.keys(progress.topics).length > 0 || solvedTasks > 0;
     if (!hasProgress) {
       toast("Сначала пройди хотя бы одну тему");
       return;
     }
 
-    const link = `${location.origin}${location.pathname}#p=${encodeProgress(progress)}`;
+    const link = `${location.origin}${location.pathname}#p=${encodeProgress(progress, practice)}`;
     copyText(link).then((ok) => {
       if (ok) {
         toast("Ссылка скопирована");
@@ -178,6 +187,7 @@ import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpd
           variant: "primary",
           onClick: () => {
             saveProgress(merged);
+            markTasksSolved(incoming.practice);
             clearHash();
             state.screen = "home";
             render();

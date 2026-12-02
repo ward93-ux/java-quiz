@@ -248,6 +248,15 @@ const saveTaskCode = (id, code) => {
   savePractice(data);
 };
 
+const markTasksSolved = (ids) => {
+  if (!Array.isArray(ids) || ids.length === 0) return;
+  const data = loadPractice();
+  ids.forEach((id) => {
+    data[id] = { ...(data[id] || {}), solved: true };
+  });
+  savePractice(data);
+};
+
 const markTaskSolved = (id) => {
   const data = loadPractice();
   data[id] = { ...(data[id] || {}), solved: true, solvedAt: Date.now() };
@@ -279,5 +288,6 @@ export {
   loadPractice,
   saveTaskCode,
   markTaskSolved,
+  markTasksSolved,
   loadSrs,
 };
