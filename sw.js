@@ -2,7 +2,7 @@
    Оболочка кэшируется при установке; HTML — network-first (чтобы обновления
    приезжали сразу), ассеты — stale-while-revalidate. */
 
-const CACHE = "java-quiz-v17";
+const CACHE = "java-quiz-v18";
 
 const ASSETS = [
   "./",
@@ -68,7 +68,8 @@ const putInCache = async (request, response) => {
 /* Свежий код важнее скорости: сначала сеть, при офлайне — кэш. */
 const networkFirst = async (request) => {
   try {
-    const response = await fetch(request);
+    /* no-store: обходим HTTP-кэш, иначе модули приезжают старыми */
+    const response = await fetch(request, { cache: "no-store" });
     await putInCache(request, response);
     return response;
   } catch (error) {
