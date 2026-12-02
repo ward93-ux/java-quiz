@@ -1,5 +1,5 @@
-import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=24";
-import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=24";
+import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=25";
+import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=25";
 import {
   loadProgress,
   saveProgress,
@@ -19,13 +19,13 @@ import {
   markTaskSolved,
   markTasksSolved,
   loadSrs,
-} from "./storage.js?v=24";
-import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=24";
-import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=24";
-import { runJava, checkOutput, RunnerError } from "./runner.js?v=24";
-import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=24";
-import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError, telegramDiagnostics } from "./telegram.js?v=24";
-import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=24";
+} from "./storage.js?v=25";
+import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=25";
+import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=25";
+import { runJava, checkOutput, RunnerError } from "./runner.js?v=25";
+import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=25";
+import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError, telegramDiagnostics } from "./telegram.js?v=25";
+import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=25";
 
 (() => {
   "use strict";
@@ -39,6 +39,7 @@ import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=24";
   const resetBtn = document.getElementById("reset-btn");
   const appNav = document.getElementById("app-nav");
   const cloudBadge = document.getElementById("cloud-badge");
+  const cloudPill = document.getElementById("cloud-pill");
 
   const statusEl = document.getElementById("status");
 
@@ -909,9 +910,12 @@ import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=24";
     const info = telegramDiagnostics();
     const badge = document.getElementById("footer-tg");
     if (info && badge) {
+      const app = document.querySelector(".app");
+      const rect = app ? Math.round(app.getBoundingClientRect().top) : 0;
+      const pad = app ? Math.round(parseFloat(getComputedStyle(app).paddingTop) || 0) : 0;
       badge.hidden = false;
-      badge.textContent = `TG${info.version} top${info.contentTop}/${info.safeTop} ${info.expanded ? "exp" : "cmp"}${info.fullscreen ? "/fs" : ""}`;
-      badge.title = JSON.stringify(info);
+      badge.textContent = `TG${info.version} ${info.expanded ? "exp" : "cmp"} r${rect} p${pad} vv${Math.round(window.visualViewport ? window.visualViewport.offsetTop : 0)}`;
+      badge.title = JSON.stringify({ ...info, rectTop: rect, paddingTop: pad });
     }
     setBackButton(state.screen !== "home");
     setClosingConfirmation(state.screen === "quiz");
@@ -1403,15 +1407,17 @@ import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=24";
   });
 
   const setCloudBadge = (state, text, title) => {
-    if (!cloudBadge) return;
-    if (!state) {
-      cloudBadge.hidden = true;
-      return;
-    }
-    cloudBadge.hidden = false;
-    cloudBadge.textContent = text;
-    cloudBadge.title = title;
-    cloudBadge.dataset.state = state;
+    [cloudBadge, cloudPill].forEach((element) => {
+      if (!element) return;
+      if (!state) {
+        element.hidden = true;
+        return;
+      }
+      element.hidden = false;
+      element.textContent = text;
+      element.title = title;
+      element.dataset.state = state;
+    });
   };
 
   const setupCloud = () => {
