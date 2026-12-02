@@ -1,5 +1,5 @@
-import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=28";
-import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=28";
+import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=29";
+import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=29";
 import {
   loadProgress,
   saveProgress,
@@ -19,13 +19,13 @@ import {
   markTaskSolved,
   markTasksSolved,
   loadSrs,
-} from "./storage.js?v=28";
-import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=28";
-import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=28";
-import { runJava, checkOutput, RunnerError } from "./runner.js?v=28";
-import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=28";
-import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError, telegramDiagnostics } from "./telegram.js?v=28";
-import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=28";
+} from "./storage.js?v=29";
+import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=29";
+import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=29";
+import { runJava, checkOutput, RunnerError } from "./runner.js?v=29";
+import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=29";
+import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError, telegramDiagnostics } from "./telegram.js?v=29";
+import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=29";
 
 (() => {
   "use strict";
@@ -652,6 +652,7 @@ import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=28";
       <div class="share-row">
         <button class="btn btn--share" data-action="share">🔗 Поделиться прогрессом</button>
         <button class="btn btn--reset" data-action="reset-progress">↺ Сбросить прогресс</button>
+        <button class="btn btn--diag" data-action="copy-diagnostics">📋 Скопировать диагностику</button>
       </div>
 
       ${rows}
@@ -1251,6 +1252,30 @@ import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=28";
         }
         break;
       }
+      case "copy-diagnostics": {
+        const info = telegramDiagnostics();
+        const app = document.querySelector(".app");
+        const head = document.querySelector(".home-head") || app;
+        const payload = {
+          version: document.querySelector(".footer__version")?.textContent || "",
+          telegram: info,
+          cloud: cloudState,
+          lastCloudError,
+          layout: {
+            headTop: head ? Math.round(head.getBoundingClientRect().top) : null,
+            paddingTop: app ? getComputedStyle(app).paddingTop : null,
+            scrollY: Math.round(window.scrollY),
+            innerHeight: window.innerHeight,
+            visualOffset: window.visualViewport ? window.visualViewport.offsetTop : null,
+          },
+          userAgent: navigator.userAgent,
+        };
+        copyText(JSON.stringify(payload, null, 2)).then(
+          () => toast("Диагностика скопирована — вставь в чат"),
+          () => toast("Не удалось скопировать")
+        );
+        break;
+      }
       case "reset-progress": {
         const confirmed = window.confirm("Сбросить весь прогресс и статистику? Это действие необратимо.");
         if (confirmed) {
@@ -1422,6 +1447,7 @@ import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=28";
       element.textContent = cloudState.text;
       element.title = cloudState.title;
       element.dataset.state = cloudState.state;
+      element.setAttribute("data-action", "copy-diagnostics");
     });
   };
 

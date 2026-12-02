@@ -848,6 +848,7 @@ body.is-telegram .topbar { display: none; }
 
 .cloud-chip {
   margin-left: auto;
+  cursor: pointer;
   font-variant-numeric: tabular-nums;
   border-color: var(--border);
 }
@@ -864,7 +865,8 @@ body.is-telegram.is-tg-expanded .app {
 }
 
 /* в браузере сброс живёт в шапке */
-body:not(.is-telegram) .btn--reset { display: none; }
+body:not(.is-telegram) .btn--reset,
+body:not(.is-telegram) .btn--diag { display: none; }
 
 body.is-telegram.is-tg-expanded .tg-shade {
   display: block;
