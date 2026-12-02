@@ -1,88 +1,44 @@
-/* Облачный прогресс для Telegram Mini App.
-   Хранилище — Telegram CloudStorage: meta + чанки по ~3800 байт, с чексуммой.
-   Вне Telegram модуль не активен: сайт работает на localStorage. */
+/* Синхронизация прогресса через Cloudflare Worker + D1.
+   Работает только внутри Telegram: Worker проверяет подпись initData. */
 
-import { TOPICS } from "./data.js?v=32";
-import { isTelegram } from "./telegram.js?v=32";
+import { TOPICS } from "./data.js?v=34";
+import { isTelegram } from "./telegram.js?v=34";
 
 export { isTelegram };
 
-const META_KEY = "jq:meta";
-const CHUNK_PREFIX = "jq:c";
-const CHUNK_BYTES = 3000;
-const FORMAT_VERSION = 1;
-const SAVE_DELAY = 2500;
-const CALL_TIMEOUT = 8000;
+const API_URL = "https://java-quiz-sync.u-vouba.workers.dev/api/progress";
+const SAVE_DELAY = 2000;
+const REQUEST_TIMEOUT = 10000;
 
-/* ---------- Чексумма и нарезка ---------- */
-
-export const checksum = (text) => {
-  let hash = 2166136261;
-  for (let i = 0; i < text.length; i += 1) {
-    hash ^= text.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
+const initData = () => {
+  try {
+    return (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData) || "";
+  } catch (error) {
+    return "";
   }
-  return (hash >>> 0).toString(16).padStart(8, "0");
 };
 
-export const chunkString = (text, maxBytes = CHUNK_BYTES) => {
-  const encoder = new TextEncoder();
-  const chunks = [];
-  let current = "";
-  let bytes = 0;
+const request = async (payload) => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT);
 
-  for (const char of text) {
-    const size = encoder.encode(char).length;
-    if (bytes + size > maxBytes && current) {
-      chunks.push(current);
-      current = "";
-      bytes = 0;
-    }
-    current += char;
-    bytes += size;
+  try {
+    const response = await fetch(API_URL, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ ...payload, initData: initData() }),
+      signal: controller.signal,
+    });
+
+    if (!response.ok) throw new Error(`http-${response.status}`);
+    return await response.json();
+  } catch (error) {
+    if (error.name === "AbortError") throw new Error("timeout");
+    throw error;
+  } finally {
+    clearTimeout(timer);
   }
-
-  if (current) chunks.push(current);
-  return chunks.length ? chunks : [""];
 };
-
-/* ---------- Обёртки CloudStorage ---------- */
-
-const withTimeout = (run) =>
-  new Promise((resolve, reject) => {
-    let finished = false;
-    const timer = setTimeout(() => {
-      if (finished) return;
-      finished = true;
-      reject(new Error("cloud-timeout"));
-    }, CALL_TIMEOUT);
-
-    const done = (error, result) => {
-      if (finished) return;
-      finished = true;
-      clearTimeout(timer);
-      if (error) reject(new Error(String(error)));
-      else resolve(result);
-    };
-
-    try {
-      run(done);
-    } catch (error) {
-      clearTimeout(timer);
-      reject(error);
-    }
-  });
-
-const cloudStorage = () => {
-  const app = typeof window !== "undefined" && window.Telegram && window.Telegram.WebApp;
-  return app ? app.CloudStorage : null;
-};
-
-const getItems = (keys) =>
-  withTimeout((done) => cloudStorage().getItems(keys, (error, values) => done(error, values)));
-
-const removeItems = (keys) =>
-  withTimeout((done) => cloudStorage().removeItems(keys, (error) => done(error)));
 
 /* ---------- Слияние ---------- */
 
@@ -141,124 +97,20 @@ export const mergeSnapshots = (local, remote) => {
   };
 };
 
-/* ---------- Чтение и запись ---------- */
-
-const parseMeta = (value) => {
-  try {
-    const meta = JSON.parse(value);
-    if (!meta || meta.v !== FORMAT_VERSION) return null;
-    if (!Number.isInteger(meta.chunks) || meta.chunks < 1) return null;
-    if (typeof meta.checksum !== "string") return null;
-    return meta;
-  } catch (error) {
-    return null;
-  }
-};
+/* ---------- API ---------- */
 
 export const loadCloud = async () => {
   if (!isTelegram()) throw new Error("not-telegram");
 
-  const metaValues = await getItems([META_KEY]);
-  const meta = parseMeta(metaValues[META_KEY]);
-  if (!meta) return null;
-
-  const keys = Array.from({ length: meta.chunks }, (_, index) => `${CHUNK_PREFIX}${index + 1}`);
-  const values = await getItems(keys);
-  const text = keys.map((key) => values[key] || "").join("");
-
-  if (!text || checksum(text) !== meta.checksum) {
-    throw new Error("cloud-corrupted");
-  }
-
-  const data = JSON.parse(text);
-  if (!data || typeof data !== "object" || !data.progress) return null;
-
-  return {
-    progress: {
-      topics: data.progress.topics || {},
-      attempts: Number(data.progress.attempts) || 0,
-      correct: Number(data.progress.correct) || 0,
-    },
-    srs: data.srs || {},
-    practice: data.practice || {},
-  };
+  const data = await request({ mode: "load" });
+  return data && data.progress ? data.progress : null;
 };
-
-/* iOS-клиент часто записывает значение, но не вызывает колбэк.
-   Поэтому не ждём подтверждения, а проверяем результат чтением. */
-const fireSet = (key, value) =>
-  new Promise((resolve) => {
-    let finished = false;
-    const finish = (outcome) => {
-      if (finished) return;
-      finished = true;
-      resolve(outcome);
-    };
-
-    const timer = setTimeout(() => finish("timeout"), 700);
-
-    try {
-      cloudStorage().setItem(key, value, () => {
-        clearTimeout(timer);
-        finish("ok");
-      });
-    } catch (error) {
-      clearTimeout(timer);
-      finish("error");
-    }
-  });
-
-const writeMeta = (text, chunks) =>
-  JSON.stringify({
-    v: FORMAT_VERSION,
-    chunks,
-    checksum: checksum(text),
-    updatedAt: new Date().toISOString(),
-  });
-
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export const saveCloud = async (snapshot) => {
   if (!isTelegram()) throw new Error("not-telegram");
 
-  const text = JSON.stringify(snapshot);
-  const chunks = chunkString(text);
-  const expected = checksum(text);
-
-  let previous = null;
-  try {
-    previous = parseMeta((await getItems([META_KEY]))[META_KEY]);
-  } catch (error) {
-    /* старых данных нет или чтение не удалось — не критично */
-  }
-
-  for (let index = 0; index < chunks.length; index += 1) {
-    await fireSet(`${CHUNK_PREFIX}${index + 1}`, chunks[index]);
-  }
-
-  await fireSet(META_KEY, writeMeta(text, chunks.length));
-
-  /* проверяем чтением: запись могла пройти без колбэка */
-  for (const delay of [300, 900, 1800]) {
-    await sleep(delay);
-    try {
-      const stored = parseMeta((await getItems([META_KEY]))[META_KEY]);
-      if (stored && stored.checksum === expected) {
-        if (previous && previous.chunks > chunks.length) {
-          const extra = Array.from(
-            { length: previous.chunks - chunks.length },
-            (_, index) => `${CHUNK_PREFIX}${chunks.length + index + 1}`
-          );
-          removeItems(extra).catch(() => {});
-        }
-        return { chunks: chunks.length, bytes: text.length, verified: true };
-      }
-    } catch (error) {
-      /* пробуем ещё раз */
-    }
-  }
-
-  throw new Error("verify-failed");
+  await request({ mode: "save", progress: snapshot });
+  return true;
 };
 
 /* ---------- Дебаунс ---------- */

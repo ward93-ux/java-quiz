@@ -1,5 +1,5 @@
-import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=32";
-import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=32";
+import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=34";
+import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=34";
 import {
   loadProgress,
   saveProgress,
@@ -19,13 +19,13 @@ import {
   markTaskSolved,
   markTasksSolved,
   loadSrs,
-} from "./storage.js?v=32";
-import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=32";
-import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=32";
-import { runJava, checkOutput, RunnerError } from "./runner.js?v=32";
-import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=32";
-import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=32";
-import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=32";
+} from "./storage.js?v=34";
+import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=34";
+import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=34";
+import { runJava, checkOutput, RunnerError } from "./runner.js?v=34";
+import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=34";
+import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=34";
+import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=34";
 
 (() => {
   "use strict";

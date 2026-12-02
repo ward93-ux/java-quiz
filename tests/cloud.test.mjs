@@ -1,6 +1,6 @@
-/* Проверка облачного хранилища Telegram. Запуск: node tests/cloud.test.mjs */
+/* Проверка синхронизации через Worker. Запуск: node tests/cloud.test.mjs */
 
-import { checksum, chunkString, mergeSnapshots, isTelegram, loadCloud, saveCloud } from "../js/cloud.js";
+import { mergeSnapshots, isTelegram, loadCloud, saveCloud } from "../js/cloud.js";
 
 let passed = 0;
 let failed = 0;
@@ -27,62 +27,38 @@ const snapshot = (overrides = {}) => ({
   ...overrides,
 });
 
-/* Мок Telegram CloudStorage */
+/* Мок Telegram + fetch */
 
-const storage = new Map();
+const calls = [];
+let stored = null;
+let nextStatus = 200;
 
 const installTelegram = () => {
-  globalThis.window = {
-    Telegram: {
-      WebApp: {
-        initData: "query_id=AAH&hash=test",
-        CloudStorage: {
-          getItems(keys, cb) {
-            const values = {};
-            keys.forEach((key) => values[key] = storage.has(key) ? storage.get(key) : "");
-            setTimeout(() => cb(null, values), 0);
-          },
-          setItem(key, value, cb) {
-            storage.set(key, value);
-            setTimeout(() => cb(null), 0);
-          },
-          removeItems(keys, cb) {
-            keys.forEach((key) => storage.delete(key));
-            setTimeout(() => cb(null), 0);
-          },
-        },
-      },
-    },
+  globalThis.window = { Telegram: { WebApp: { initData: "mock-init-data" } } };
+  globalThis.fetch = async (url, options) => {
+    const body = JSON.parse(options.body);
+    calls.push({ url, body });
+
+    if (nextStatus !== 200) {
+      return { ok: false, status: nextStatus, json: async () => ({ error: "unauthorized" }) };
+    }
+
+    if (body.mode === "save") {
+      stored = body.progress;
+      return { ok: true, status: 200, json: async () => ({ ok: true, updatedAt: "now" }) };
+    }
+
+    return { ok: true, status: 200, json: async () => ({ progress: stored, updatedAt: "now" }) };
   };
 };
 
 const removeTelegram = () => {
   delete globalThis.window;
-  storage.clear();
+  delete globalThis.fetch;
+  calls.length = 0;
+  stored = null;
+  nextStatus = 200;
 };
-
-await test("чексумма стабильна и зависит от текста", () => {
-  assert(checksum("abc") === checksum("abc"), "нестабильная чексумма");
-  assert(checksum("abc") !== checksum("abd"), "чексумма не реагирует на изменение");
-  assert(/^[0-9a-f]{8}$/.test(checksum("abc")), "неверный формат");
-});
-
-await test("нарезка чанков сохраняет текст", () => {
-  const text = "Привет, мир! ".repeat(500);
-  const chunks = chunkString(text, 1000);
-  assert(chunks.length > 1, "текст не разбит");
-  assert(chunks.join("") === text, "текст потерялся при нарезке");
-  chunks.forEach((chunk, index) => {
-    const bytes = new TextEncoder().encode(chunk).length;
-    assert(bytes <= 1000, `чанк ${index} больше лимита: ${bytes}`);
-  });
-});
-
-await test("нарезка не рвёт многобайтовые символы", () => {
-  const chunks = chunkString("😀".repeat(50), 12);
-  chunks.forEach((chunk) => assert(!chunk.includes("\uFFFD"), "символ повреждён"));
-  assert(chunks.join("") === "😀".repeat(50), "потеряны символы");
-});
 
 await test("слияние: максимум по темам и попыткам", () => {
   const local = snapshot({
@@ -113,55 +89,62 @@ await test("слияние: задачи объединяются, код не �
   assert(merged.practice["l0-t2"].solved, "потеряна локальная задача");
 });
 
-await test("вне Telegram облако недоступно", () => {
+await test("вне Telegram облако недоступно", async () => {
   removeTelegram();
   assert(!isTelegram(), "Telegram определён без данных");
-});
-
-await test("сохранение и чтение: несколько чанков", async () => {
-  removeTelegram();
-  installTelegram();
-  assert(isTelegram(), "Telegram не определён");
-
-  const big = snapshot({
-    practice: Object.fromEntries(
-      Array.from({ length: 10 }, (_, i) => [`l0-t${i + 1}`, { solved: true, code: "x".repeat(400) }])
-    ),
-  });
-
-  const result = await saveCloud(big);
-  assert(result.chunks >= 2, `ожидалось ≥2 чанка, получено ${result.chunks}`);
-
-  const loaded = await loadCloud();
-  assert(JSON.stringify(loaded) === JSON.stringify(big), "данные не совпали после круга");
-});
-
-await test("битый чанк отклоняется", async () => {
-  removeTelegram();
-  installTelegram();
-  await saveCloud(snapshot());
-  storage.set("jq:c1", storage.get("jq:c1").slice(0, -3) + "abc");
   let threw = false;
   try {
     await loadCloud();
   } catch (error) {
-    threw = error.message === "cloud-corrupted";
+    threw = error.message === "not-telegram";
   }
-  assert(threw, "повреждение не обнаружено");
+  assert(threw, "loadCloud не отказал вне Telegram");
 });
 
-await test("лишние чанки удаляются при уменьшении", async () => {
+await test("сохранение отправляет снимок и initData", async () => {
   removeTelegram();
   installTelegram();
-  const big = snapshot({
-    practice: Object.fromEntries(
-      Array.from({ length: 10 }, (_, i) => [`l0-t${i + 1}`, { solved: true, code: "x".repeat(400) }])
-    ),
-  });
-  const first = await saveCloud(big);
-  const second = await saveCloud(snapshot());
-  assert(first.chunks > second.chunks, "подготовка не удалась");
-  assert(!storage.has("jq:c" + first.chunks), "лишний чанк остался");
+
+  await saveCloud(snapshot());
+
+  assert(calls.length === 1, `ожидался 1 запрос, получено ${calls.length}`);
+  const body = calls[0].body;
+  assert(body.mode === "save", "режим не save");
+  assert(body.initData === "mock-init-data", "initData не передан");
+  assert(body.progress.progress.topics.computer.best === 100, "снимок не передан");
+});
+
+await test("загрузка возвращает прогресс с сервера", async () => {
+  removeTelegram();
+  installTelegram();
+
+  await saveCloud(snapshot());
+  const loaded = await loadCloud();
+
+  assert(loaded.progress.topics.computer.best === 100, "прогресс не загрузился");
+});
+
+await test("пустой ответ сервера — нет прогресса", async () => {
+  removeTelegram();
+  installTelegram();
+
+  const loaded = await loadCloud();
+  assert(loaded === null, "ожидался null");
+});
+
+await test("ошибка 401 пробрасывается", async () => {
+  removeTelegram();
+  installTelegram();
+  nextStatus = 401;
+
+  let message = "";
+  try {
+    await saveCloud(snapshot());
+  } catch (error) {
+    message = error.message;
+  }
+
+  assert(message === "http-401", `неверная ошибка: ${message}`);
 });
 
 removeTelegram();
