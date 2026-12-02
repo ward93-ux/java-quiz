@@ -1,6 +1,6 @@
-import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=66";
-import { topicIcon, checkIcon } from "./icons.js?v=66";
-import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=66";
+import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=67";
+import { topicIcon, checkIcon } from "./icons.js?v=67";
+import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=67";
 import {
   loadProgress,
   saveProgress,
@@ -23,13 +23,14 @@ import {
   markTaskSolved,
   markTasksSolved,
   loadSrs,
-} from "./storage.js?v=66";
-import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=66";
-import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=66";
-import { runJava, checkOutput, RunnerError } from "./runner.js?v=66";
-import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=66";
-import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=66";
-import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from "./cloud.js?v=66";
+} from "./storage.js?v=67";
+import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=67";
+import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=67";
+import { runJava, checkOutput, RunnerError } from "./runner.js?v=67";
+import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=67";
+import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=67";
+import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from "./cloud.js?v=67";
+import { initTheme, cycleTheme, themePref } from "./theme.js?v=67";
 
 (() => {
   "use strict";
@@ -1575,6 +1576,24 @@ import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from 
     if (hasPending()) push();
   };
 
+  const setupTheme = () => {
+    initTheme();
+
+    const button = document.getElementById("theme-btn");
+    if (!button) return;
+
+    const label = () => {
+      const names = { auto: "авто", light: "светлая", dark: "тёмная" };
+      button.title = `Тема: ${names[themePref()]}`;
+    };
+
+    label();
+    button.addEventListener("click", () => {
+      cycleTheme();
+      label();
+    });
+  };
+
   const setupHeader = () => {
     let ticking = false;
 
@@ -1657,6 +1676,7 @@ import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from 
   };
 
   setupServiceWorker();
+  setupTheme();
   setupHeader();
 
   state.lecture = loadLectureFilter();
