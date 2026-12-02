@@ -1,5 +1,5 @@
 /* Хранилище: прогресс, расписание SRS, черновики, фильтр лекций. */
-import { TOPICS, LESSONS } from "./data.js?v=0.74";
+import { TOPICS, LESSONS } from "./data.js?v=0.75";
 
 const STORAGE_KEY = "java-quiz.v1";
 const LECTURE_KEY = "java-quiz.lecture.v1";
@@ -8,6 +8,7 @@ const DRAFT_KEY = "java-quiz.draft.v1";
 const SRS_INTERVALS = [1, 3, 7, 21, 60];
 const SRS_WRONG_DELAY = 10 * 60 * 1000;
 const PRACTICE_KEY = "java-quiz.practice.v1";
+const DAILY_KEY = "java-quiz.daily.v1";
 
 /* ---------- Прогресс ---------- */
 
@@ -142,6 +143,68 @@ const recordAttempt = (topicId, percent) => {
     attempts: (current ? current.attempts : 0) + 1,
   };
   saveProgress(progress);
+};
+
+
+/* ---------- Дневная активность ---------- */
+
+const DAILY_HISTORY_DAYS = 90;
+
+const dayKey = (date = new Date()) => {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+};
+
+const loadDaily = () => {
+  try {
+    const raw = localStorage.getItem(DAILY_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+
+    const daily = {};
+    for (const [day, value] of Object.entries(parsed)) {
+      const count = Number(value);
+      if (Number.isFinite(count) && count >= 0) daily[day] = count;
+    }
+    return daily;
+  } catch (error) {
+    return {};
+  }
+};
+
+const saveDaily = (data) => {
+  try {
+    localStorage.setItem(DAILY_KEY, JSON.stringify(data || {}));
+  } catch (error) {
+    /* приватный режим — просто не сохраняем */
+  }
+  notifyChange();
+};
+
+const pruneDaily = (data) => {
+  const cutoff = new Date();
+  cutoff.setDate(cutoff.getDate() - (DAILY_HISTORY_DAYS - 1));
+  const cutoffKey = dayKey(cutoff);
+
+  return Object.fromEntries(
+    Object.entries(data)
+      .filter(([day]) => day >= cutoffKey)
+      .sort(([a], [b]) => (a < b ? 1 : a > b ? -1 : 0))
+      .slice(0, DAILY_HISTORY_DAYS)
+  );
+};
+
+const recordActivity = (amount = 1) => {
+  const step = Number(amount);
+  if (!Number.isFinite(step) || step <= 0) return;
+
+  const data = loadDaily();
+  const today = dayKey();
+  data[today] = (data[today] || 0) + step;
+  saveDaily(pruneDaily(data));
 };
 
 
@@ -296,6 +359,7 @@ const snapshot = () => ({
   progress: loadProgress(),
   srs: loadSrs(),
   practice: loadPractice(),
+  daily: loadDaily(),
 });
 
 const applySnapshot = (data) => {
@@ -309,6 +373,7 @@ const applySnapshot = (data) => {
   }
   if (data.srs) saveSrs(data.srs);
   if (data.practice) savePractice(data.practice);
+  if (data.daily) saveDaily(data.daily);
 };
 
 const RESET_KEY = "java-quiz.reset.v1";
@@ -342,6 +407,7 @@ const clearAll = () => {
     localStorage.removeItem(STORAGE_KEY);
     localStorage.removeItem(SRS_KEY);
     localStorage.removeItem(DRAFT_KEY);
+    localStorage.removeItem(DAILY_KEY);
   } catch (error) {
     /* ignore */
   }
@@ -369,4 +435,8 @@ export {
   loadSrs,
   snapshot,
   applySnapshot,
+  dayKey,
+  loadDaily,
+  saveDaily,
+  recordActivity,
 };

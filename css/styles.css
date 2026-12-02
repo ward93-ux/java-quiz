@@ -941,6 +941,60 @@ body.is-compact .brand__subtitle { opacity: 0; max-height: 0; margin-top: 0; }
 
 /* ---------- Поделиться прогрессом ---------- */
 
+.remind-toggle { margin-bottom: 8px; }
+
+.remind-note {
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+  margin: 0 0 22px;
+  max-width: 62ch;
+}
+
+.remind-note b { color: var(--text); font-weight: 650; }
+
+.activity { margin: 2px 0 22px; }
+
+.activity__bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 56px;
+  padding-top: 4px;
+}
+
+.activity__bar {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  background: var(--tint-strong);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.activity__bar.is-empty > span {
+  height: 2px;
+  background: var(--border-strong);
+  border-radius: 1px;
+}
+
+.activity__bar > span {
+  display: block;
+  width: 100%;
+  height: var(--h, 0%);
+  background: var(--accent);
+  border-radius: 3px 3px 0 0;
+}
+
+.activity__labels {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
 .share-row {
   display: flex;
   align-items: center;
@@ -1634,6 +1688,7 @@ body.is-telegram .update-bar {
   .app { padding: 16px 14px 30px; }
   .pill { display: none; }
   .section-title > span:last-child { display: none; }
+  .section-title.section-title--solo > span:last-child { display: inline; }
   .stats { grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .stat { padding: 12px 10px; }
   .stat__value { font-size: 20px; }

@@ -1,6 +1,7 @@
 # Worker синхронизации прогресса
 
-Хранит прогресс в Cloudflare D1, проверяет подпись `initData` от Telegram.
+Хранит прогресс в Cloudflare D1, проверяет подпись `initData` от Telegram и
+присылает напоминания о просроченных повторениях.
 
 ## Что нужно
 
@@ -24,6 +25,13 @@ Workers & Pages → **D1 SQL Database** → **Create** → имя `java-quiz` �
 CREATE TABLE IF NOT EXISTS progress (
   user_id INTEGER PRIMARY KEY,
   data TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS users (
+  user_id INTEGER PRIMARY KEY,
+  enabled INTEGER NOT NULL DEFAULT 0,
+  last_reminded INTEGER NOT NULL DEFAULT 0,
   updated_at TEXT NOT NULL
 );
 ```
@@ -74,6 +82,97 @@ https://java-quiz-sync.<ваш-поддомен>.workers.dev/api/health
 ```
 
 Ошибки: `401 unauthorized`, `400 bad-json`, `413 too-large`, `405 method-not-allowed`.
+
+`POST /api/remind`
+
+```json
+{ "initData": "...", "mode": "get" }
+{ "initData": "...", "mode": "set", "enabled": true }
+```
+
+Ответы:
+
+```json
+{ "ok": true, "enabled": false, "due": 0 }
+{ "ok": true, "enabled": true }
+```
+
+`due` — сколько вопросов просрочено прямо сейчас. Ошибки:
+`401 unauthorized`, `400 bad-json`, `400 bad-body`, `400 bad-mode`,
+`400 bad-enabled`, `413 too-large`, `405 method-not-allowed`.
+
+## Напоминания
+
+Раз в час Cron Trigger проверяет пользователей с включёнными напоминаниями.
+Если в `srs` есть просроченные вопросы (`due <= Date.now()`) и с прошлого
+напоминания прошло больше 20 часов, бот присылает одно сообщение со ссылкой
+на тренажёр.
+
+### Start у бота
+
+Telegram не даёт боту написать первым: сообщение можно отправить только в чат,
+который пользователь открыл сам. Поэтому перед включением напоминаний нужно
+нажать **Start** (или отправить `/start`) у бота.
+
+`chat_id` личного чата равен `user_id` из `initData`, отдельной колонки в базе
+не нужно. Если пользователь не начинал диалог, Bot API ответит `ok: false`,
+Worker не обновит `last_reminded` и попробует снова через час.
+
+### Схема
+
+Применить обновлённую схему (добавлена таблица `users`):
+
+```bash
+npx wrangler d1 execute java-quiz --file=worker/schema.sql --remote
+```
+
+В дашборде то же самое: D1 → база `java-quiz` → **Console** → вставить
+`schema.sql` → **Execute**.
+
+### Cron Trigger
+
+Если деплоите через `wrangler` и у вас есть `wrangler.toml`, добавьте в него
+блок:
+
+```toml
+[triggers]
+crons = ["0 * * * *"]
+```
+
+Или в дашборде: Worker → **Settings** → **Triggers** → **Cron Triggers** →
+**Add Cron Trigger** → `0 * * * *`.
+
+### Деплой
+
+```bash
+npx wrangler deploy
+```
+
+### Проверка
+
+`POST /api/remind` требует настоящий `initData` из `Telegram.WebApp`:
+
+```bash
+curl -X POST https://java-quiz-sync.<ваш-поддомен>.workers.dev/api/remind \
+  -H 'content-type: application/json' \
+  -d '{"initData":"<initData>","mode":"get"}'
+```
+
+Ответ: `{"ok":true,"enabled":false,"due":0}`. Сам `set` сообщение не отправляет —
+после включения напоминаний и появления просроченных вопросов ближайший запуск
+Cron отправит его. Факт доставки виден в чате Telegram, а запросы и ошибки
+Worker — в логе:
+
+```bash
+npx wrangler tail
+```
+
+Проверить расписание локально, не ожидая часа:
+
+```bash
+npx wrangler dev --test-scheduled
+curl "http://localhost:8787/__scheduled?cron=0+*+*+*+*"
+```
 
 ## Ограничения
 

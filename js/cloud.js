@@ -1,12 +1,13 @@
 /* Синхронизация прогресса через Cloudflare Worker + D1.
    Работает только внутри Telegram: Worker проверяет подпись initData. */
 
-import { TOPICS } from "./data.js?v=0.74";
-import { isTelegram } from "./telegram.js?v=0.74";
+import { TOPICS } from "./data.js?v=0.75";
+import { isTelegram } from "./telegram.js?v=0.75";
 
 export { isTelegram };
 
 const API_URL = "https://java-quiz-sync.u-vouba.workers.dev/api/progress";
+const REMIND_URL = "https://java-quiz-sync.u-vouba.workers.dev/api/remind";
 const PENDING_KEY = "java-quiz.pending.v1";
 const SAVE_DELAY = 2000;
 const REQUEST_TIMEOUT = 10000;
@@ -42,6 +43,40 @@ const request = async (payload) => {
   }
 };
 
+const remindRequest = async (payload) => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT);
+
+  try {
+    const response = await fetch(REMIND_URL, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ ...payload, initData: initData() }),
+      signal: controller.signal,
+    });
+
+    if (!response.ok) throw new Error(`http-${response.status}`);
+    return await response.json();
+  } catch (error) {
+    if (error.name === "AbortError") throw new Error("timeout");
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+export const getReminders = async () => {
+  if (!isTelegram()) throw new Error("not-telegram");
+  const data = await remindRequest({ mode: "get" });
+  return { enabled: Boolean(data.enabled), due: Number(data.due) || 0 };
+};
+
+export const setReminders = async (enabled) => {
+  if (!isTelegram()) throw new Error("not-telegram");
+  const data = await remindRequest({ mode: "set", enabled: Boolean(enabled) });
+  return { enabled: Boolean(data.enabled) };
+};
+
 /* ---------- Слияние ---------- */
 
 const mergeTopic = (a, b) => {
@@ -68,6 +103,23 @@ const mergeSrsRecord = (a, b) => {
   };
 };
 
+const dailyCount = (value) => {
+  const count = Number(value);
+  return Number.isFinite(count) && count > 0 ? count : 0;
+};
+
+/* Суммировать нельзя: один и тот же ответ приходит и локально, и из облака. */
+const mergeDaily = (local, remote) => {
+  const daily = {};
+  for (const [day, count] of Object.entries(remote || {})) {
+    daily[day] = dailyCount(count);
+  }
+  for (const [day, count] of Object.entries(local || {})) {
+    daily[day] = Math.max(daily[day] || 0, dailyCount(count));
+  }
+  return daily;
+};
+
 export const mergeSnapshots = (local, remote) => {
   if (!remote) return local;
   if (!local) return remote;
@@ -92,6 +144,8 @@ export const mergeSnapshots = (local, remote) => {
     };
   }
 
+  const daily = mergeDaily(local.daily, remote.daily);
+
   return {
     progress: {
       topics,
@@ -100,6 +154,7 @@ export const mergeSnapshots = (local, remote) => {
     },
     srs,
     practice,
+    daily,
   };
 };
 

@@ -60,28 +60,67 @@ const signInitData = async ({ token = BOT_TOKEN, userId = USER_ID, authDate } = 
 
 const createDb = () => {
   const rows = new Map();
+  const users = new Map();
+
+  const statement = (sql, args) => ({
+    async first() {
+      if (sql.includes("FROM users")) {
+        const row = users.get(args[0]);
+        return row ? { enabled: row.enabled, last_reminded: row.last_reminded } : null;
+      }
+      if (sql.includes("SELECT data")) {
+        const row = rows.get(args[0]);
+        return row ? { data: row.data, updated_at: row.updated_at } : null;
+      }
+      return null;
+    },
+    async run() {
+      if (sql.includes("INSERT INTO progress")) {
+        const [id, data, updatedAt] = args;
+        rows.set(id, { data, updated_at: updatedAt });
+      }
+      if (sql.includes("INSERT INTO users")) {
+        const [id, enabled, updatedAt] = args;
+        const previous = users.get(id);
+        users.set(id, {
+          enabled: Number(enabled),
+          last_reminded: previous ? previous.last_reminded : 0,
+          updated_at: updatedAt,
+        });
+      }
+      if (sql.includes("UPDATE users")) {
+        const [lastReminded, updatedAt, id] = args;
+        const previous = users.get(id);
+        if (previous) {
+          users.set(id, { ...previous, last_reminded: lastReminded, updated_at: updatedAt });
+        }
+      }
+      return { success: true };
+    },
+    async all() {
+      if (sql.includes("FROM users") && sql.includes("JOIN progress")) {
+        const results = [];
+        for (const [id, user] of users) {
+          if (!user.enabled) continue;
+          const progress = rows.get(id);
+          if (!progress) continue;
+          results.push({ user_id: id, last_reminded: user.last_reminded, data: progress.data });
+        }
+        return { results, success: true };
+      }
+      return { results: [], success: true };
+    },
+  });
 
   return {
     rows,
+    users,
     prepare(sql) {
+      const build = (args) => statement(sql, args);
       return {
+        ...build([]),
         bind(...args) {
-          return {
-            async first() {
-              if (sql.includes("SELECT data")) {
-                const row = rows.get(args[0]);
-                return row ? { data: row.data, updated_at: row.updated_at } : null;
-              }
-              return null;
-            },
-            async run() {
-              if (sql.includes("INSERT INTO progress")) {
-                const [id, data, updatedAt] = args;
-                rows.set(id, { data, updated_at: updatedAt });
-              }
-              return { success: true };
-            },
-          };
+          return build(args);
         },
       };
     },
@@ -102,6 +141,56 @@ const call = (envValue, path, { method = "POST", body, origin } = {}) =>
 
 const post = async (envValue, payload, options = {}) =>
   call(envValue, "/api/progress", { body: JSON.stringify(payload), ...options });
+
+const postRemind = async (envValue, payload, options = {}) =>
+  call(envValue, "/api/remind", { body: JSON.stringify(payload), ...options });
+
+/* ---------- Мок Bot API ---------- */
+
+const withTelegramFetch = async (calls, fn, { ok = true, failFor = null } = {}) => {
+  const original = globalThis.fetch;
+
+  globalThis.fetch = async (url, options = {}) => {
+    const body = options.body ? JSON.parse(options.body) : null;
+    calls.push({ url: String(url), body, options });
+    if (failFor && failFor(body)) throw new Error("telegram-unreachable");
+    return new Response(JSON.stringify({ ok }), { status: ok ? 200 : 400 });
+  };
+
+  try {
+    await fn();
+  } finally {
+    globalThis.fetch = original;
+  }
+};
+
+const seedProgress = async (envValue, { userId = USER_ID, due = 0 } = {}) => {
+  const initData = await signInitData({ userId });
+  const now = Date.now();
+  const srs = {};
+
+  for (let index = 0; index < due; index += 1) {
+    srs[`computer:${index}`] = { streak: 1, due: now - 1000 * (index + 1), seen: 1 };
+  }
+  srs["computer:future"] = { streak: 1, due: now + 60 * 60 * 1000, seen: 1 };
+
+  await post(envValue, {
+    initData,
+    mode: "save",
+    progress: {
+      progress: { topics: {}, attempts: 1, correct: 1 },
+      srs,
+      practice: {},
+    },
+  });
+
+  return initData;
+};
+
+const enableReminders = async (envValue, initData) => {
+  const response = await postRemind(envValue, { initData, mode: "set", enabled: true });
+  assert(response.status === 200, `set: статус ${response.status}`);
+};
 
 /* ---------- Тесты ---------- */
 
@@ -227,6 +316,208 @@ await test("разные пользователи не видят чужой п�
   const response = await post(envValue, { initData: second, mode: "load" });
   const data = await response.json();
   assert(data.progress === null, "второй пользователь увидел чужой прогресс");
+});
+
+/* ---------- /api/remind ---------- */
+
+await test("remind без initData — 401", async () => {
+  const response = await postRemind(env(), { mode: "get" });
+  assert(response.status === 401, `статус ${response.status}`);
+});
+
+await test("remind get нового пользователя — enabled false, due 0", async () => {
+  const response = await postRemind(env(), { initData: await signInitData(), mode: "get" });
+  const data = await response.json();
+  assert(response.status === 200, `статус ${response.status}`);
+  assert(data.ok === true, JSON.stringify(data));
+  assert(data.enabled === false, `enabled: ${data.enabled}`);
+  assert(data.due === 0, `due: ${data.due}`);
+});
+
+await test("remind get считает просроченные вопросы", async () => {
+  const envValue = env();
+  const initData = await seedProgress(envValue, { due: 2 });
+  const response = await postRemind(envValue, { initData, mode: "get" });
+  const data = await response.json();
+  assert(response.status === 200, `статус ${response.status}`);
+  assert(data.due === 2, `due: ${data.due}`);
+  assert(data.enabled === false, "напоминания не должны быть включены по умолчанию");
+});
+
+await test("remind set true сохраняет enabled", async () => {
+  const envValue = env();
+  const initData = await signInitData();
+
+  const set = await postRemind(envValue, { initData, mode: "set", enabled: true });
+  const setData = await set.json();
+  assert(set.status === 200, `статус ${set.status}`);
+  assert(setData.ok === true && setData.enabled === true, JSON.stringify(setData));
+  assert(envValue.DB.users.get(USER_ID).enabled === 1, "в D1 не сохранилось enabled=1");
+
+  const get = await postRemind(envValue, { initData, mode: "get" });
+  const data = await get.json();
+  assert(data.enabled === true, `повторный get: ${JSON.stringify(data)}`);
+});
+
+await test("remind set false выключает напоминания", async () => {
+  const envValue = env();
+  const initData = await signInitData();
+
+  await postRemind(envValue, { initData, mode: "set", enabled: true });
+  const set = await postRemind(envValue, { initData, mode: "set", enabled: false });
+  const setData = await set.json();
+  assert(setData.enabled === false, JSON.stringify(setData));
+
+  const get = await postRemind(envValue, { initData, mode: "get" });
+  assert((await get.json()).enabled === false, "get после выключения вернул true");
+});
+
+await test("remind неизвестный mode — 400", async () => {
+  const response = await postRemind(env(), { initData: await signInitData(), mode: "sync" });
+  assert(response.status === 400, `статус ${response.status}`);
+});
+
+await test("remind set без enabled — 400", async () => {
+  const response = await postRemind(env(), { initData: await signInitData(), mode: "set" });
+  assert(response.status === 400, `статус ${response.status}`);
+});
+
+await test("remind слишком большое тело — 413", async () => {
+  const big = JSON.stringify({ mode: "get", initData: "x".repeat(70 * 1024) });
+  const response = await call(env(), "/api/remind", { body: big });
+  assert(response.status === 413, `статус ${response.status}`);
+});
+
+await test("GET на /api/remind — 405", async () => {
+  const response = await call(env(), "/api/remind", { method: "GET" });
+  assert(response.status === 405, `статус ${response.status}`);
+});
+
+await test("remind отдаёт CORS-заголовок", async () => {
+  const response = await postRemind(
+    env(),
+    { initData: await signInitData(), mode: "get" },
+    { origin: "https://ward93-ux.github.io" }
+  );
+  assert(
+    response.headers.get("Access-Control-Allow-Origin") === "https://ward93-ux.github.io",
+    "нет заголовка CORS"
+  );
+});
+
+/* ---------- scheduled ---------- */
+
+await test("scheduled шлёт сообщение и обновляет last_reminded", async () => {
+  const envValue = env();
+  const initData = await seedProgress(envValue, { due: 2 });
+  await enableReminders(envValue, initData);
+
+  const calls = [];
+  await withTelegramFetch(calls, () => worker.scheduled({}, envValue, {}));
+
+  assert(calls.length === 1, `вызовов Bot API: ${calls.length}`);
+  const [sent] = calls;
+  assert(sent.url === `https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, sent.url);
+  assert(sent.body.chat_id === USER_ID, `chat_id: ${sent.body.chat_id}`);
+  assert(
+    sent.body.text === "Пора повторить: 2 вопроса по Java.\nhttps://ward93-ux.github.io/java-quiz/",
+    sent.body.text
+  );
+  assert(sent.body.disable_web_page_preview === true, "нет disable_web_page_preview");
+  assert(envValue.DB.users.get(USER_ID).last_reminded > 0, "last_reminded не обновился");
+});
+
+await test("scheduled склоняет число вопросов", async () => {
+  const cases = [
+    [1, "вопрос"],
+    [3, "вопроса"],
+    [5, "вопросов"],
+  ];
+
+  for (const [due, word] of cases) {
+    const envValue = env();
+    const initData = await seedProgress(envValue, { due });
+    await enableReminders(envValue, initData);
+
+    const calls = [];
+    await withTelegramFetch(calls, () => worker.scheduled({}, envValue, {}));
+    assert(calls.length === 1, `due=${due}: вызовов ${calls.length}`);
+    assert(
+      calls[0].body.text.startsWith(`Пора повторить: ${due} ${word} по Java.`),
+      `due=${due}: ${calls[0].body.text}`
+    );
+  }
+});
+
+await test("scheduled не повторяет напоминание в течение 20 часов", async () => {
+  const envValue = env();
+  const initData = await seedProgress(envValue, { due: 1 });
+  await enableReminders(envValue, initData);
+
+  const calls = [];
+  await withTelegramFetch(calls, async () => {
+    await worker.scheduled({}, envValue, {});
+    await worker.scheduled({}, envValue, {});
+  });
+
+  assert(calls.length === 1, `вызовов Bot API: ${calls.length}`);
+});
+
+await test("scheduled молчит, когда нет просроченных вопросов", async () => {
+  const envValue = env();
+  const initData = await seedProgress(envValue, { due: 0 });
+  await enableReminders(envValue, initData);
+
+  const calls = [];
+  await withTelegramFetch(calls, () => worker.scheduled({}, envValue, {}));
+  assert(calls.length === 0, `вызовов Bot API: ${calls.length}`);
+});
+
+await test("scheduled не шлёт выключившим напоминания", async () => {
+  const envValue = env();
+  const initData = await seedProgress(envValue, { due: 2 });
+  await postRemind(envValue, { initData, mode: "set", enabled: false });
+
+  const calls = [];
+  await withTelegramFetch(calls, () => worker.scheduled({}, envValue, {}));
+  assert(calls.length === 0, `вызовов Bot API: ${calls.length}`);
+});
+
+await test("scheduled не обновляет last_reminded при отказе Telegram", async () => {
+  const envValue = env();
+  const initData = await seedProgress(envValue, { due: 2 });
+  await enableReminders(envValue, initData);
+
+  const calls = [];
+  await withTelegramFetch(calls, () => worker.scheduled({}, envValue, {}), { ok: false });
+
+  assert(calls.length === 1, `вызовов Bot API: ${calls.length}`);
+  assert(envValue.DB.users.get(USER_ID).last_reminded === 0, "last_reminded обновился при ok:false");
+});
+
+await test("сбой одного пользователя не мешает остальным", async () => {
+  const envValue = env();
+  const first = await seedProgress(envValue, { userId: 111, due: 1 });
+  const second = await seedProgress(envValue, { userId: 222, due: 1 });
+  await enableReminders(envValue, first);
+  await enableReminders(envValue, second);
+
+  const calls = [];
+  await withTelegramFetch(calls, () => worker.scheduled({}, envValue, {}), {
+    failFor: (body) => body.chat_id === 111,
+  });
+
+  assert(calls.length === 2, `вызовов Bot API: ${calls.length}`);
+  assert(envValue.DB.users.get(111).last_reminded === 0, "сбойному обновили last_reminded");
+  assert(envValue.DB.users.get(222).last_reminded > 0, "второй пользователь не получил напоминание");
+});
+
+await test("scheduled без BOT_TOKEN или DB не падает", async () => {
+  await worker.scheduled({}, {}, {});
+  await worker.scheduled({}, { DB: createDb() }, {});
+  await worker.scheduled({}, { BOT_TOKEN }, {});
+  await worker.scheduled({}, { DB: createDb(), BOT_TOKEN: "" }, {});
+  await worker.scheduled({}, undefined, {});
 });
 
 console.log(`\n${passed} / ${passed + failed} проверок прошло`);

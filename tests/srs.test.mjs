@@ -9,10 +9,11 @@ globalThis.localStorage = {
 };
 globalThis.window = { Telegram: undefined };
 
-const { recordSrs, loadSrs, dueEntries } = await import("../js/storage.js");
+const { recordSrs, loadSrs, dueEntries, recordActivity, loadDaily, snapshot, clearAll, dayKey } = await import("../js/storage.js");
 const { mergeSnapshots } = await import("../js/cloud.js");
 
 const SRS_KEY = "java-quiz.srs.v1";
+const DAILY_KEY = "java-quiz.daily.v1";
 const DAY = 24 * 60 * 60 * 1000;
 const QUESTION = { topicId: "computer", index: 0 };
 const ID = "computer:0";
@@ -102,6 +103,57 @@ test("слияние при равной серии берёт поздний с
   const merged = mergeSnapshots(snapshot(Date.now() + DAY), snapshot(Date.now() + 10 * DAY));
   assert(merged.srs[ID].due >= Date.now() + 9 * DAY, "взят не поздний срок");
   reset();
+});
+
+test("recordActivity увеличивает сегодняшний счётчик на 1", () => {
+  reset();
+  recordActivity();
+  assert(loadDaily()[dayKey()] === 1, "счётчик сегодняшнего дня не равен 1");
+});
+
+test("recordActivity(3) прибавляет 3", () => {
+  reset();
+  recordActivity(3);
+  assert(loadDaily()[dayKey()] === 3, "счётчик сегодняшнего дня не равен 3");
+});
+
+test("snapshot содержит дневную активность", () => {
+  reset();
+  recordActivity();
+  const snap = snapshot();
+  assert(snap.daily && snap.daily[dayKey()] === 1, "в снимке нет сегодняшнего дня");
+});
+
+test("слияние daily для одного дня берёт максимум, а не сумму", () => {
+  const withDaily = (daily) => ({
+    progress: { topics: {}, attempts: 0, correct: 0 },
+    srs: {},
+    practice: {},
+    daily,
+  });
+  const merged = mergeSnapshots(
+    withDaily({ "2026-12-01": 3, "2026-12-02": 1 }),
+    withDaily({ "2026-12-01": 2, "2026-12-02": 4, "2026-11-30": 7 })
+  );
+  assert(merged.daily["2026-12-01"] === 3, "для дня взят не максимум");
+  assert(merged.daily["2026-12-02"] === 4, "неверный максимум второго дня");
+  assert(merged.daily["2026-11-30"] === 7, "потерян день, который есть только в облаке");
+  reset();
+});
+
+test("слияние старых снимков без daily не падает", () => {
+  const legacy = () => ({ progress: { topics: {}, attempts: 0, correct: 0 }, srs: {}, practice: {} });
+  const merged = mergeSnapshots(legacy(), legacy());
+  assert(merged.daily && typeof merged.daily === "object", "daily не добавлен в результат");
+  assert(Object.keys(merged.daily).length === 0, "daily должен быть пустым");
+});
+
+test("clearAll очищает дневную активность", () => {
+  reset();
+  recordActivity(2);
+  clearAll();
+  assert(localStorage.getItem(DAILY_KEY) === null, "ключ дневной активности остался");
+  assert(Object.keys(loadDaily()).length === 0, "дневная активность не очистилась");
 });
 
 console.log(`\n${passed} / ${passed + failed} проверок прошло`);

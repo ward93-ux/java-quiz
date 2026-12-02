@@ -3,3 +3,10 @@ CREATE TABLE IF NOT EXISTS progress (
   data TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS users (
+  user_id INTEGER PRIMARY KEY,
+  enabled INTEGER NOT NULL DEFAULT 0,
+  last_reminded INTEGER NOT NULL DEFAULT 0,
+  updated_at TEXT NOT NULL
+);

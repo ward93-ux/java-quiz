@@ -1,6 +1,6 @@
-import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=0.74";
-import { topicIcon, checkIcon } from "./icons.js?v=0.74";
-import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=0.74";
+import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=0.75";
+import { topicIcon, checkIcon } from "./icons.js?v=0.75";
+import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=0.75";
 import {
   loadProgress,
   saveProgress,
@@ -23,14 +23,25 @@ import {
   markTaskSolved,
   markTasksSolved,
   loadSrs,
-} from "./storage.js?v=0.74";
-import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=0.74";
-import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=0.74";
-import { runJava, checkOutput, RunnerError } from "./runner.js?v=0.74";
-import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=0.74";
-import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=0.74";
-import { loadCloud, mergeSnapshots, scheduleSave, flushCloud, hasPending } from "./cloud.js?v=0.74";
-import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.74";
+  loadDaily,
+  recordActivity,
+  dayKey,
+} from "./storage.js?v=0.75";
+import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=0.75";
+import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=0.75";
+import { runJava, checkOutput, RunnerError } from "./runner.js?v=0.75";
+import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=0.75";
+import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=0.75";
+import {
+  loadCloud,
+  mergeSnapshots,
+  scheduleSave,
+  flushCloud,
+  hasPending,
+  getReminders,
+  setReminders,
+} from "./cloud.js?v=0.75";
+import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.75";
 
 (() => {
   "use strict";
@@ -99,9 +110,9 @@ import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.74";
     };
   };
 
-  const buildQueue = (topicId, limit) => {
+  const buildQueue = (topicId, limit, lectureId = null) => {
     const pool = [];
-    TOPICS.forEach((topic) => {
+    TOPICS.filter((topic) => lectureId === null || topic.lesson === lectureId).forEach((topic) => {
       topic.questions.forEach((question, index) => {
         pool.push({ topicId: topic.id, index });
       });
@@ -133,6 +144,42 @@ import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.74";
     }
 
     return rows.join("<br />");
+  };
+
+  const updateReminders = async () => {
+    const button = app.querySelector('[data-action="toggle-reminders"]');
+    if (!button || !isTelegram()) return;
+
+    try {
+      const settings = await getReminders();
+      button.dataset.enabled = settings.enabled ? "1" : "0";
+      button.setAttribute("aria-pressed", String(settings.enabled));
+      button.textContent = settings.enabled ? "Напоминания включены — выключить" : "Включить напоминания";
+      button.disabled = false;
+    } catch (error) {
+      button.disabled = true;
+      button.textContent = "Напоминания недоступны";
+    }
+  };
+
+  const toggleReminders = async () => {
+    const button = app.querySelector('[data-action="toggle-reminders"]');
+    if (!button) return;
+
+    const next = button.dataset.enabled !== "1";
+    button.disabled = true;
+
+    try {
+      const settings = await setReminders(next);
+      button.dataset.enabled = settings.enabled ? "1" : "0";
+      button.setAttribute("aria-pressed", String(settings.enabled));
+      button.textContent = settings.enabled ? "Напоминания включены — выключить" : "Включить напоминания";
+      toast(settings.enabled ? "Напоминания включены" : "Напоминания выключены");
+    } catch (error) {
+      toast("Не удалось сохранить настройку");
+    } finally {
+      button.disabled = false;
+    }
   };
 
   const shareLink = () => {
@@ -319,16 +366,21 @@ import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.74";
         <span class="topic-card__bar"><span style="--w:${allBest || 0}%"></span></span>
       </button>`;
 
+    const scope = examScope();
     const examCard = `
       <button class="topic-card topic-card--exam${examBest === 100 ? " is-done" : ""}" data-action="exam">
         <span class="topic-card__head">
           <span class="topic-card__icon">${checkIcon("exam")}</span>
-          <span class="topic-card__title">Экзамен</span>
+          <span class="topic-card__title">${scope.title}</span>
           <span class="topic-card__percent">${examBest === null ? "—" : `${examBest}%`}</span>
         </span>
-        <span class="topic-card__desc">${EXAM_SIZE} случайных вопросов · ${EXAM_MINUTES} минут · без подсказок и пояснений.</span>
+        <span class="topic-card__desc">${scope.size} ${
+          plural(scope.size, "вопрос", "вопроса", "вопросов")
+        } · ${scope.minutes} минут · без подсказок и пояснений.${
+          scope.lectureId === null ? "" : " Только по выбранной лекции."
+        }</span>
         <span class="topic-card__foot">
-          <span class="topic-card__meta">${EXAM_SIZE} вопросов · ${EXAM_MINUTES} мин</span>
+          <span class="topic-card__meta">${scope.size} ${plural(scope.size, "вопрос", "вопроса", "вопросов")} · ${scope.minutes} мин</span>
           <span class="topic-card__action">${examBest ? "ещё раз" : "начать"} →</span>
         </span>
         <span class="topic-card__bar"><span style="--w:${examBest || 0}%"></span></span>
@@ -379,7 +431,7 @@ import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.74";
 
       ${sections}
 
-      <h2 class="section-title"><span>Проверка</span><span>${activeLecture === "all" ? "" : "по всем лекциям"}</span></h2>
+      <h2 class="section-title"><span>Проверка</span><span>${activeLecture === "all" ? "" : "по выбранной лекции"}</span></h2>
       <div class="topics">${dueCount ? "" : reviewCard}${allCard}${examCard}</div>
     `;
 
@@ -567,7 +619,9 @@ import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.74";
       : "";
 
     const examMeta = isExam
-      ? `<p class="result__meta">Экзамен · ${total} ${pluralQuestions} · время ${formatTime(state.examElapsed || 0)}</p>`
+      ? `<p class="result__meta">${escapeHtml(state.title)} · ${total} ${pluralQuestions} · время ${formatTime(
+          state.examElapsed || 0
+        )}</p>`
       : "";
 
     app.innerHTML = `
@@ -699,6 +753,41 @@ import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.74";
          </div>`
       : `<p class="progress-done">Все темы на 80% и выше — отличная работа.</p>`;
 
+    const daily = loadDaily();
+    const activityDays = Array.from({ length: 14 }, (_, offset) => {
+      const date = new Date();
+      date.setHours(12, 0, 0, 0);
+      date.setDate(date.getDate() - (13 - offset));
+      return { date, count: daily[dayKey(date)] || 0 };
+    });
+    const activityMax = Math.max(1, ...activityDays.map((day) => day.count));
+    const activityWeek = activityDays.slice(7).reduce((sum, day) => sum + day.count, 0);
+    const activityTotal = activityDays.reduce((sum, day) => sum + day.count, 0);
+    const dayLabel = (date) => date.toLocaleDateString("ru-RU", { day: "numeric", month: "short" });
+
+    const activityHtml = activityTotal
+      ? `<h2 class="section-title section-title--solo"><span>Активность</span></h2>
+         <div class="activity" role="img" aria-label="Активность за 14 дней: ${activityTotal} ответов, за неделю ${activityWeek}">
+           <div class="activity__bars">
+             ${activityDays
+               .map(
+                 (day) => `<span class="activity__bar${day.count ? "" : " is-empty"}" title="${dayLabel(day.date)} · ${day.count} ${
+                   plural(day.count, "ответ", "ответа", "ответов")
+                 }"><span style="--h:${Math.round((day.count / activityMax) * 100)}%"></span></span>`
+               )
+               .join("")}
+           </div>
+           <div class="activity__labels"><span>${dayLabel(activityDays[0].date)}</span><span>${activityWeek} за 7 дней</span></div>
+         </div>`
+      : `<h2 class="section-title section-title--solo"><span>Активность</span></h2>
+         <p class="progress-done">Пока нет отметок — ответь на пару вопросов, и здесь появится график.</p>`;
+
+    const remindersHtml = isTelegram()
+      ? `<h2 class="section-title section-title--solo"><span>Напоминания</span></h2>
+         <button class="btn remind-toggle" data-action="toggle-reminders" aria-pressed="false" disabled>Проверяю…</button>
+         <p class="remind-note">Бот пришлёт сообщение, когда накопятся просроченные вопросы. Нужно нажать Start у бота <b>@java_ur_bot</b>.</p>`
+      : "";
+
     app.innerHTML = `
       <div class="quiz-head">
         <span class="quiz-head__topic">Мой прогресс</span>
@@ -712,6 +801,10 @@ import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.74";
         <div class="stat"><div class="stat__value">${dueTotal}</div><div class="stat__label">на повторение</div></div>
       </div>
 
+      ${activityHtml}
+
+      ${remindersHtml}
+
       <div class="share-row">
         <button class="btn btn--share" data-action="share">🔗 Поделиться прогрессом</button>
         ${isTelegram() && lastCloudError ? `<p class="cloud-error">Облако: ${lastCloudError}</p>` : ""}
@@ -721,6 +814,8 @@ import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.74";
       ${rows}
       ${weakHtml}
     `;
+
+    requestAnimationFrame(updateReminders);
   };
 
   const openProgress = () => {
@@ -936,6 +1031,7 @@ import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.74";
 
       if (checkOutput(result.output, task.check) && missingCode.length === 0) {
         markTaskSolved(task.id);
+        recordActivity(1);
         announce("Задача решена");
         hapticSuccess();
         const head = app.querySelector(".quiz-head__count");
@@ -1099,7 +1195,7 @@ import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.74";
     }, 1000);
   };
 
-  const startQuiz = (topicId, questions, title, mode = "practice") => {
+  const startQuiz = (topicId, questions, title, mode = "practice", examMinutes = EXAM_MINUTES) => {
     const topic = TOPICS.find((item) => item.id === topicId);
     stopTimer();
 
@@ -1116,7 +1212,7 @@ import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.74";
 
     if (mode === "exam") {
       state.examStartedAt = Date.now();
-      state.examDeadline = state.examStartedAt + EXAM_MINUTES * 60 * 1000;
+      state.examDeadline = state.examStartedAt + examMinutes * 60 * 1000;
       startTimer();
     } else {
       state.examStartedAt = null;
@@ -1131,9 +1227,24 @@ import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.74";
     render();
   };
 
+  const examScope = () => {
+    const lectureId = state.lecture === "all" ? null : Number(state.lecture);
+    const topics = lectureId === null ? TOPICS : TOPICS.filter((topic) => topic.lesson === lectureId);
+    const poolSize = topics.reduce((sum, topic) => sum + topic.questions.length, 0);
+    const size = Math.min(EXAM_SIZE, poolSize);
+
+    return {
+      lectureId,
+      size,
+      minutes: Math.max(5, Math.min(EXAM_MINUTES, size)),
+      title: lectureId === null ? "Экзамен" : `Экзамен · Лекция ${lectureId + 1}`,
+    };
+  };
+
   const startExam = () => {
     clearDraft();
-    startQuiz("exam", buildQueue("all", EXAM_SIZE), "Экзамен", "exam");
+    const scope = examScope();
+    startQuiz("exam", buildQueue("exam", scope.size, scope.lectureId), scope.title, "exam", scope.minutes);
   };
 
   const startReview = () => {
@@ -1244,6 +1355,7 @@ import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.74";
     if (ok) progress.correct += 1;
     saveProgress(progress);
     recordSrs(question.src, ok);
+    recordActivity(1);
     saveDraft(state);
     announce(ok ? "Верно" : "Неверно");
     if (ok) hapticSuccess();
@@ -1305,6 +1417,7 @@ import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.74";
       state.queue.forEach((question, index) => {
         recordSrs(question.src, state.answers[index].ok);
       });
+      recordActivity(total);
     }
 
     if (state.topicId !== "review") recordAttempt(state.topicId, percent);
@@ -1461,6 +1574,9 @@ import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.74";
         break;
       case "share":
         shareLink();
+        break;
+      case "toggle-reminders":
+        toggleReminders();
         break;
       case "exit":
         requestExit();

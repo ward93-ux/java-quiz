@@ -10,11 +10,21 @@
        user_id INTEGER PRIMARY KEY,
        data TEXT NOT NULL,
        updated_at TEXT NOT NULL
-     ); */
+     );
+     CREATE TABLE IF NOT EXISTS users (
+       user_id INTEGER PRIMARY KEY,
+       enabled INTEGER NOT NULL DEFAULT 0,
+       last_reminded INTEGER NOT NULL DEFAULT 0,
+       updated_at TEXT NOT NULL
+     );
+
+   Напоминания о просроченных повторениях шлёт Cron Trigger раз в час. */
 
 const ALLOWED_ORIGIN = "https://ward93-ux.github.io";
+const APP_URL = "https://ward93-ux.github.io/java-quiz/";
 const MAX_BODY = 64 * 1024;
 const AUTH_TTL = 7 * 24 * 60 * 60;
+const REMIND_INTERVAL = 20 * 60 * 60 * 1000;
 
 const cors = (response) => {
   response.headers.set("Access-Control-Allow-Origin", ALLOWED_ORIGIN);
@@ -74,6 +84,153 @@ const verifyInitData = async (initData, botToken) => {
   }
 };
 
+/* ---------- Напоминания ---------- */
+
+const parseProgressData = (raw) => {
+  try {
+    const data = JSON.parse(raw);
+    return data && typeof data === "object" ? data : null;
+  } catch (error) {
+    return null;
+  }
+};
+
+const countDue = (data, now = Date.now()) => {
+  const srs = data && data.srs;
+  if (!srs || typeof srs !== "object") return 0;
+
+  let due = 0;
+  for (const record of Object.values(srs)) {
+    if (record && typeof record.due === "number" && record.due <= now) due += 1;
+  }
+  return due;
+};
+
+const questionsWord = (count) => {
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+  if (mod10 === 1 && mod100 !== 11) return "вопрос";
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return "вопроса";
+  return "вопросов";
+};
+
+const reminderText = (due) => `Пора повторить: ${due} ${questionsWord(due)} по Java.\n${APP_URL}`;
+
+const sendReminder = async (botToken, userId, due) => {
+  const response = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      chat_id: userId,
+      text: reminderText(due),
+      disable_web_page_preview: true,
+    }),
+  });
+
+  const result = await response.json().catch(() => null);
+  return Boolean(result && result.ok);
+};
+
+const handleRemind = async (request, env) => {
+  if (request.method !== "POST") {
+    return json({ error: "method-not-allowed" }, 405);
+  }
+
+  const raw = await request.text();
+  if (raw.length > MAX_BODY) {
+    return json({ error: "too-large" }, 413);
+  }
+
+  let body;
+  try {
+    body = JSON.parse(raw);
+  } catch (error) {
+    return json({ error: "bad-json" }, 400);
+  }
+  if (!body || typeof body !== "object") {
+    return json({ error: "bad-body" }, 400);
+  }
+
+  const user = await verifyInitData(body.initData, env.BOT_TOKEN);
+  if (!user) {
+    return json({ error: "unauthorized" }, 401);
+  }
+
+  if (!env.DB) {
+    return json({ error: "no-db" }, 500);
+  }
+
+  if (body.mode === "get") {
+    const settings = await env.DB.prepare("SELECT enabled, last_reminded FROM users WHERE user_id = ?")
+      .bind(user.id)
+      .first();
+    const row = await env.DB.prepare("SELECT data FROM progress WHERE user_id = ?")
+      .bind(user.id)
+      .first();
+
+    return json({
+      ok: true,
+      enabled: Boolean(settings && settings.enabled),
+      due: row ? countDue(parseProgressData(row.data)) : 0,
+    });
+  }
+
+  if (body.mode === "set") {
+    if (typeof body.enabled !== "boolean") {
+      return json({ error: "bad-enabled" }, 400);
+    }
+
+    await env.DB.prepare(
+      `INSERT INTO users (user_id, enabled, last_reminded, updated_at)
+       VALUES (?, ?, 0, ?)
+       ON CONFLICT(user_id) DO UPDATE SET enabled = excluded.enabled, updated_at = excluded.updated_at`
+    )
+      .bind(user.id, body.enabled ? 1 : 0, new Date().toISOString())
+      .run();
+
+    return json({ ok: true, enabled: body.enabled });
+  }
+
+  return json({ error: "bad-mode" }, 400);
+};
+
+const scheduled = async (event, env, ctx) => {
+  if (!env || !env.DB || !env.BOT_TOKEN) return;
+
+  let rows;
+  try {
+    const result = await env.DB.prepare(
+      `SELECT u.user_id AS user_id, u.last_reminded AS last_reminded, p.data AS data
+       FROM users u
+       JOIN progress p ON p.user_id = u.user_id
+       WHERE u.enabled = 1`
+    ).all();
+    rows = (result && result.results) || [];
+  } catch (error) {
+    return;
+  }
+
+  for (const row of rows) {
+    try {
+      const due = countDue(parseProgressData(row.data));
+      if (due <= 0) continue;
+
+      const lastReminded = Number(row.last_reminded) || 0;
+      if (Date.now() - lastReminded <= REMIND_INTERVAL) continue;
+
+      const sent = await sendReminder(env.BOT_TOKEN, row.user_id, due);
+      if (!sent) continue;
+
+      const now = Date.now();
+      await env.DB.prepare("UPDATE users SET last_reminded = ?, updated_at = ? WHERE user_id = ?")
+        .bind(now, new Date(now).toISOString(), row.user_id)
+        .run();
+    } catch (error) {
+      /* сбой одного пользователя не мешает остальным */
+    }
+  }
+};
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -90,6 +247,10 @@ export default {
           auth: Boolean(env.BOT_TOKEN),
         })
       );
+    }
+
+    if (url.pathname === "/api/remind") {
+      return cors(await handleRemind(request, env));
     }
 
     if (url.pathname !== "/api/progress") {
@@ -157,4 +318,5 @@ export default {
 
     return cors(json({ error: "bad-mode" }, 400));
   },
+  scheduled,
 };
