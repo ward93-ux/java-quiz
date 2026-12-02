@@ -6,7 +6,12 @@ export const PRACTICE_LEVELS = [
   {
     id: 0,
     title: "Первые шаги",
-    requires: "синтаксис, System.out.println, переменные, примитивы",
+    requires: "синтаксис, println, переменные, примитивы",
+  },
+  {
+    id: 1,
+    title: "Ветвления и циклы",
+    requires: "if/else, for, while, операторы",
   },
 ];
 
@@ -164,6 +169,213 @@ export const PRACTICE_TASKS = [
     solution: frame(`        // моя первая программа
         System.out.println("Done");`),
     check: { type: "exact", value: "Done", codeIncludes: ["//"] },
+  },
+
+  {
+    id: "l1-t1",
+    level: 1,
+    title: "Чётное или нечётное",
+    description:
+      "Программа проверяет число `n`. Сейчас ветки перепутаны: для чётного числа печатается «нечётное».\n\nПоменяй тексты местами, чтобы вывод был верным.",
+    hints: [
+      "`n % 2 == 0` истинно, когда число чётное.",
+      "В ветке `if` должен быть текст для чётного, в `else` — для нечётного.",
+    ],
+    starter: frame(`        int n = 42;
+
+        if (n % 2 == 0) {
+            System.out.println("нечётное"); // ← исправь
+        } else {
+            System.out.println("чётное");   // ← исправь
+        }`),
+    solution: frame(`        int n = 42;
+
+        if (n % 2 == 0) {
+            System.out.println("чётное");
+        } else {
+            System.out.println("нечётное");
+        }`),
+    check: { type: "exact", value: "чётное" },
+  },
+  {
+    id: "l1-t2",
+    level: 1,
+    title: "Максимум из двух",
+    description:
+      "Есть два числа, `a = 7` и `b = 12`. Программа печатает `a` в обеих ветках.\n\nИсправь ветку `else`, чтобы печаталось большее число.",
+    hints: [
+      "Если `a > b`, большее — `a`, иначе большее — `b`.",
+      "Во второй ветке замени `a` на `b`.",
+    ],
+    starter: frame(`        int a = 7;
+        int b = 12;
+
+        if (a > b) {
+            System.out.println(a);
+        } else {
+            System.out.println(a); // ← исправь
+        }`),
+    solution: frame(`        int a = 7;
+        int b = 12;
+
+        if (a > b) {
+            System.out.println(a);
+        } else {
+            System.out.println(b);
+        }`),
+    check: { type: "exact", value: "12" },
+  },
+  {
+    id: "l1-t3",
+    level: 1,
+    title: "Знак числа",
+    description:
+      "Число `n = -5`. Программа должна печатать `положительное`, `отрицательное` или `ноль`.\n\nСейчас она всегда печатает одно и то же — добавь проверки через `else if`.",
+    hints: [
+      "Первый случай: `n > 0`.",
+      "Второй: `n < 0`, третий (иначе): ноль.",
+    ],
+    starter: frame(`        int n = -5;
+
+        if (n > 0) {
+            System.out.println("положительное");
+        } else {
+            System.out.println("положительное"); // ← добавь проверки
+        }`),
+    solution: frame(`        int n = -5;
+
+        if (n > 0) {
+            System.out.println("положительное");
+        } else if (n < 0) {
+            System.out.println("отрицательное");
+        } else {
+            System.out.println("ноль");
+        }`),
+    check: { type: "exact", value: "отрицательное" },
+  },
+  {
+    id: "l1-t4",
+    level: 1,
+    title: "Сумма от 1 до 10",
+    description:
+      "Цикл считает сумму, но останавливается на 9 — поэтому получается 45 вместо 55.\n\nИсправь условие цикла, чтобы число 10 тоже попало в сумму.",
+    hints: [
+      "Условие `i < 10` не включает 10.",
+      "Нужно `i <= 10`.",
+    ],
+    starter: frame(`        int sum = 0;
+
+        for (int i = 1; i < 10; i++) { // ← исправь условие
+            sum = sum + i;
+        }
+
+        System.out.println(sum);`),
+    solution: frame(`        int sum = 0;
+
+        for (int i = 1; i <= 10; i++) {
+            sum = sum + i;
+        }
+
+        System.out.println(sum);`),
+    check: { type: "exact", value: "55" },
+  },
+  {
+    id: "l1-t5",
+    level: 1,
+    title: "Таблица умножения на 3",
+    description:
+      "Цикл выводит числа от 1 до 5. Нужно печатать строки вида `3 x 1 = 3`.\n\nСобери строку из текста, `i` и произведения `3 * i`.",
+    hints: [
+      "Склеивание строк в Java — через `+`: `\"3 x \" + i`.",
+      "Произведение нужно взять в скобки: `+ (3 * i)`.",
+    ],
+    starter: frame(`        for (int i = 1; i <= 5; i++) {
+            System.out.println(i); // ← собери строку
+        }`),
+    solution: frame(`        for (int i = 1; i <= 5; i++) {
+            System.out.println("3 x " + i + " = " + (3 * i));
+        }`),
+    check: { type: "exact", value: "3 x 1 = 3\n3 x 2 = 6\n3 x 3 = 9\n3 x 4 = 12\n3 x 5 = 15" },
+  },
+  {
+    id: "l1-t6",
+    level: 1,
+    title: "Факториал 5",
+    description:
+      "Факториал — произведение чисел от 1 до 5. Сейчас программа складывает их и получает 15.\n\nИсправь накопление, чтобы получилось 120.",
+    hints: [
+      "Начинать нужно с 1, а не с 0 — иначе произведение всегда 0.",
+      "Вместо `+` используй `*`.",
+    ],
+    starter: frame(`        int result = 0; // ← с чего начинать произведение?
+
+        for (int i = 1; i <= 5; i++) {
+            result = result + i; // ← исправь
+        }
+
+        System.out.println(result);`),
+    solution: frame(`        int result = 1;
+
+        for (int i = 1; i <= 5; i++) {
+            result = result * i;
+        }
+
+        System.out.println(result);`),
+    check: { type: "exact", value: "120" },
+  },
+  {
+    id: "l1-t7",
+    level: 1,
+    title: "Обратный отсчёт",
+    description:
+      "`while` печатает числа от 5 до 2 и останавливается. Нужно, чтобы выводилось и 1.\n\nИсправь условие цикла.",
+    hints: [
+      "Условие `i > 1` не пропускает 1.",
+      "Нужно `i >= 1` или `i > 0`.",
+    ],
+    starter: frame(`        int i = 5;
+
+        while (i > 1) { // ← исправь
+            System.out.println(i);
+            i--;
+        }`),
+    solution: frame(`        int i = 5;
+
+        while (i >= 1) {
+            System.out.println(i);
+            i--;
+        }`),
+    check: { type: "exact", value: "5\n4\n3\n2\n1" },
+  },
+  {
+    id: "l1-t8",
+    level: 1,
+    title: "Сумма цифр числа",
+    description:
+      "Программа должна сложить цифры числа 1234 и получить 10.\n\nСейчас она прибавляет само число. Последняя цифра — это остаток от деления на 10: `n % 10`.",
+    hints: [
+      "`n % 10` даёт последнюю цифру.",
+      "`n / 10` отбрасывает последнюю цифру.",
+    ],
+    starter: frame(`        int n = 1234;
+        int sum = 0;
+
+        while (n > 0) {
+            sum = sum + n; // ← прибавь последнюю цифру
+            n = n / 10;
+        }
+
+        System.out.println(sum);`),
+    solution: frame(`        int n = 1234;
+        int sum = 0;
+
+        while (n > 0) {
+            sum = sum + n % 10;
+            n = n / 10;
+        }
+
+        System.out.println(sum);`),
+    check: { type: "exact", value: "10" },
   },
 ];
 

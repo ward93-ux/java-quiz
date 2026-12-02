@@ -1,5 +1,5 @@
-import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=35";
-import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=35";
+import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=36";
+import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=36";
 import {
   loadProgress,
   saveProgress,
@@ -19,13 +19,13 @@ import {
   markTaskSolved,
   markTasksSolved,
   loadSrs,
-} from "./storage.js?v=35";
-import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=35";
-import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=35";
-import { runJava, checkOutput, RunnerError } from "./runner.js?v=35";
-import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=35";
-import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=35";
-import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=35";
+} from "./storage.js?v=36";
+import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=36";
+import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=36";
+import { runJava, checkOutput, RunnerError } from "./runner.js?v=36";
+import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=36";
+import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=36";
+import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=36";
 
 (() => {
   "use strict";
@@ -707,9 +707,14 @@ import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=35";
     const data = loadPractice();
     const { solved, total } = practiceStats();
 
-    const items = PRACTICE_TASKS.map((task, index) => {
-      const record = data[task.id] || {};
-      return `
+    const levels = PRACTICE_LEVELS.map((level) => {
+      const tasks = PRACTICE_TASKS.filter((task) => task.level === level.id);
+      if (!tasks.length) return "";
+
+      const items = tasks
+        .map((task, index) => {
+          const record = data[task.id] || {};
+          return `
         <button class="task-item${record.solved ? " task-item--solved" : ""}" data-action="open-task" data-task="${task.id}">
           <span class="task-item__num">${index + 1}</span>
           <span class="task-item__body">
@@ -718,6 +723,13 @@ import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=35";
           </span>
           <span class="task-item__arrow">→</span>
         </button>`;
+        })
+        .join("");
+
+      return `
+      <h2 class="section-title"><span>Уровень ${level.id} · ${escapeHtml(level.title)}</span></h2>
+      <p class="task-list__note">${escapeHtml(level.requires)}</p>
+      <section class="task-list">${items}</section>`;
     }).join("");
 
     app.innerHTML = `
@@ -726,10 +738,8 @@ import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=35";
         <span class="quiz-head__count">${solved} / ${total}</span>
       </div>
 
-      <section class="task-list">
-        <p class="task-list__note">Пиши код прямо здесь и запускай — проверим по выводу программы. Задачи только из пройденного материала, подсказки рядом.</p>
-        ${items}
-      </section>`;
+      <p class="task-list__note">Пиши код прямо здесь и запускай — проверим по выводу программы. Заготовка почти готова: нужно поправить пару строк.</p>
+      ${levels}`;
   };
 
   const renderTask = () => {
@@ -757,7 +767,7 @@ import { loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js?v=35";
     app.innerHTML = `
       <div class="quiz-head">
         <button class="back-btn" data-action="exit-task">← К задачам</button>
-        <span class="quiz-head__topic">Задача ${PRACTICE_TASKS.indexOf(task) + 1}</span>
+        <span class="quiz-head__topic">Уровень ${level ? level.id : task.level} · задача ${PRACTICE_TASKS.indexOf(task) + 1}</span>
         <span class="quiz-head__count">${record.solved ? "решено ✓" : ""}</span>
       </div>
 
