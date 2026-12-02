@@ -1435,6 +1435,16 @@ body.is-telegram .update-bar {
 
 .task-row__desc { color: var(--muted); font-size: 13px; line-height: 1.45; max-width: 62ch; }
 
+.task-row__desc code,
+.task-desc code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--tint-strong);
+  color: var(--text);
+}
+
 .task-row__meta {
   display: flex;
   align-items: center;
