@@ -24,7 +24,7 @@ import { encodeProgress, decodeProgress, mergeProgress } from "./share.js";
 import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js";
 import { runJava, checkOutput, RunnerError } from "./runner.js";
 import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js";
-import { isTelegram, loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js";
+import { isTelegram, loadCloud, mergeSnapshots, scheduleSave, setupTelegramUi } from "./cloud.js";
 
 (() => {
   "use strict";
@@ -1367,6 +1367,7 @@ import { isTelegram, loadCloud, mergeSnapshots, scheduleSave } from "./cloud.js"
   const setupCloud = () => {
     if (!isTelegram()) return;
 
+    setupTelegramUi();
     setCloudBadge("syncing", "☁️", "Загрузка прогресса из Telegram");
 
     loadCloud()

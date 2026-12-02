@@ -18,6 +18,37 @@ export const isTelegram = () => {
   return Boolean(app && app.initData);
 };
 
+/* ---------- Интерфейс внутри Telegram ---------- */
+
+const safely = (fn) => {
+  try {
+    fn();
+  } catch (error) {
+    /* метод может отсутствовать в старых клиентах */
+  }
+};
+
+export const setupTelegramUi = () => {
+  const app = webApp();
+  if (!app) return;
+
+  if (typeof document !== "undefined") document.body.classList.add("is-telegram");
+
+  safely(() => app.ready && app.ready());
+  safely(() => app.expand && app.expand());
+  safely(() => app.disableVerticalSwipes && app.disableVerticalSwipes());
+  safely(() => app.setHeaderColor && app.setHeaderColor("#0b0f14"));
+  safely(() => app.setBackgroundColor && app.setBackgroundColor("#0b0f14"));
+  safely(() => app.setBottomBarColor && app.setBottomBarColor("#0b0f14"));
+
+  /* полноэкранный режим — там, где поддерживается (Bot API 8.0+) */
+  safely(() => {
+    if (app.isVersionAtLeast && app.isVersionAtLeast("8.0") && app.requestFullscreen) {
+      app.requestFullscreen();
+    }
+  });
+};
+
 /* ---------- Чексумма и нарезка ---------- */
 
 export const checksum = (text) => {

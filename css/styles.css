@@ -841,6 +841,16 @@ body.is-locked { overflow: hidden; }
 .cloud-badge[data-state="saving"] { border-color: rgba(248, 152, 32, 0.45); }
 .cloud-badge[data-state="error"] { border-color: rgba(248, 81, 73, 0.5); }
 
+/* ---------- Telegram Mini App ---------- */
+
+body.is-telegram .app {
+  padding-top: calc(16px + env(safe-area-inset-top));
+}
+
+body.is-telegram .update-bar {
+  top: calc(8px + env(safe-area-inset-top));
+}
+
 /* ---------- Верхняя навигация ---------- */
 
 .app-nav {
