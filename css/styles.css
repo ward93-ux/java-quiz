@@ -844,20 +844,11 @@ body.is-locked { overflow: hidden; }
 /* ---------- Telegram Mini App ---------- */
 
 body.is-telegram .app {
-  padding-top: calc(
-    12px + var(--tg-content-safe-area-inset-top, var(--tg-safe-area-inset-top, env(safe-area-inset-top, 0px)))
-  );
-}
-
-/* полноэкранный режим: сверху висят кнопки Telegram (закрыть, меню) */
-body.is-telegram.is-tg-fullscreen .app {
-  padding-top: calc(
-    56px + var(--tg-content-safe-area-inset-top, var(--tg-safe-area-inset-top, env(safe-area-inset-top, 0px)))
-  );
+  padding-top: calc(12px + var(--jq-tg-top, 0px) + env(safe-area-inset-top, 0px));
 }
 
 body.is-telegram .app-nav {
-  bottom: calc(10px + var(--tg-content-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
+  bottom: calc(10px + var(--jq-tg-bottom, 0px) + env(safe-area-inset-bottom, 0px));
 }
 
 body.is-telegram .update-bar {
