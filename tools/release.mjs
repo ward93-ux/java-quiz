@@ -68,6 +68,18 @@ const main = async () => {
   run("git add -A");
   const text = message || `release v${to}`;
   run(`git commit -q -m ${JSON.stringify(text)}`);
+
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      run("git pull --rebase");
+      run("git push");
+      break;
+    } catch (error) {
+      if (attempt === 2) throw error;
+      console.log("Пуш не прошёл, пробую ещё раз…");
+      await sleep(2000);
+    }
+  }
   const sha = execSync("git rev-parse --short HEAD", { cwd: ROOT }).toString().trim();
   run("git push");
 

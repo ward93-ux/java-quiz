@@ -1,7 +1,7 @@
 /* Снимок бэклога для админки: issues + labels → backlog.json.
    Запускается GitHub Action при изменениях issues и по расписанию. */
 
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -45,10 +45,21 @@ const normalize = (issue) => {
 };
 
 const snapshot = {
-  generatedAt: new Date().toISOString(),
   issues: (issues || []).filter((issue) => !issue.pull_request).map(normalize),
   labels: (labels || []).map((label) => ({ name: label.name, color: label.color })),
 };
 
-writeFileSync(join(ROOT, "backlog.json"), `${JSON.stringify(snapshot, null, 2)}\n`);
+const file = join(ROOT, "backlog.json");
+const next = `${JSON.stringify(snapshot, null, 2)}\n`;
+
+try {
+  if (readFileSync(file, "utf8") === next) {
+    console.log("backlog.json без изменений");
+    process.exit(0);
+  }
+} catch (error) {
+  /* файла ещё нет */
+}
+
+writeFileSync(file, next);
 console.log(`backlog.json: ${snapshot.issues.length} задач, ${snapshot.labels.length} меток`);
