@@ -186,13 +186,41 @@ try {
 
   await check("страница отрисована", () => evaluate("!!document.querySelector('.home-head')"));
   await check("карточки лекций", async () => {
-    const cards = await evaluate("document.querySelectorAll('.lecture-card').length");
+    const cards = await evaluate("document.querySelectorAll('.lecture-card[data-lecture]').length");
     const expected = await evaluate("import('/js/data.js').then(m => m.LESSONS.length)");
-    return { ok: cards === expected, value: `${cards} = ${expected}` };
+    const blocks = await evaluate("document.querySelectorAll('.lecture-card--block').length");
+    return { ok: cards === expected && blocks === 1, value: `лекции ${cards} = ${expected}, блоков ${blocks}` };
   });
   await check("вторая лекция закрыта", () =>
     evaluate("document.querySelector(\".lecture-card[data-lecture='1']\")?.classList.contains('is-locked') === true")
   );
+
+  await check("практика: карточка после лекции 4", async () => {
+    const after = await evaluate(
+      "document.querySelector(\".lecture-card[data-lecture='3']\").nextElementSibling?.classList.contains('lecture-card--block') === true"
+    );
+    const state = await evaluate("document.querySelector('.lecture-card--block')?.dataset.state");
+    const text = await evaluate("document.querySelector('.lecture-card--block')?.textContent || ''");
+    const noLectureFive = !/Лекция\s*5/.test(text) && !/\b05\b/.test(text);
+    const bodyNoLectureFive = await evaluate("!/Лекция\\s*5/.test(document.body.textContent)");
+    return { ok: after && state === "locked" && noLectureFive && bodyNoLectureFive && text.includes("порог 75%"), value: `${after}, ${state}, ${noLectureFive}` };
+  });
+  await check("практика: locked-карточка не приглушена", () =>
+    evaluate("getComputedStyle(document.querySelector('.lecture-card--block')).opacity === '1'")
+  );
+
+  await evaluate("document.querySelector('.lecture-card--block').click()");
+  await sleep(500);
+  await check("практика: locked-экран блока", async () => {
+    const locked = await evaluate("!!document.querySelector('.block-screen .lecture-locked')");
+    const rows = await evaluate("document.querySelectorAll('.task-row').length");
+    const editor = await evaluate("!!document.querySelector('.code-editor')");
+    const cta = await evaluate("!!document.querySelector(\"[data-action='open-lecture'][data-lecture='3']\")");
+    return { ok: locked && rows === 0 && !editor && cta, value: `locked=${locked}, rows=${rows}, editor=${editor}, cta=${cta}` };
+  });
+  await evaluate("document.getElementById('topbar-back').click()");
+  await sleep(400);
+  await check("практика: locked-экран возвращает на главную", () => evaluate("!!document.querySelector('.home-head')"));
 
   await evaluate("document.querySelector(\".lecture-card[data-lecture='0']\").click()");
   await sleep(300);
@@ -295,6 +323,14 @@ try {
     evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth === false")
   );
 
+  await send("Emulation.setDeviceMetricsOverride", { width: 320, height: 700, deviceScaleFactor: 2, mobile: true });
+  await sleep(400);
+  await check("мобильный 320: без прокрутки", () =>
+    evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth === false")
+  );
+  await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+  await sleep(300);
+
   await check("прогресс: экран", async () => {
     await evaluate("document.querySelector('[data-action=nav-progress]').click()");
     await sleep(500);
@@ -309,11 +345,14 @@ try {
   await check("навигация: практика", () => evaluate("!!document.querySelector('[data-action=nav-practice]')"));
   await evaluate("document.querySelector('[data-action=nav-practice]').click()");
   await sleep(400);
-  await check("практика: 9 задач", async () => {
+  await check("практика: 26 задач", async () => {
     const count = await evaluate("document.querySelectorAll('.task-row').length");
     const expected = await evaluate("import('/js/practice.js').then(m => m.PRACTICE_TASKS.length)");
     return { ok: count === expected, value: `${count} = ${expected}` };
   });
+  await check("практика: задачи блока не дублируются", () =>
+    evaluate("document.querySelectorAll('.task-row[data-task^=\"fp-\"]').length === 0")
+  );
   await evaluate("document.querySelectorAll('.task-row')[0].click()");
   await sleep(400);
   await check("практика: задача и редактор", () =>
@@ -363,6 +402,92 @@ try {
   await sleep(400);
   await check("практика лекции: возврат в лекцию", () => evaluate("!!document.querySelector('.lecture-screen')"));
 
+  await evaluate(`(async () => {
+    const exams = JSON.parse(localStorage.getItem('java-quiz.exams.v1') || '{}');
+    exams["3"] = 75;
+    localStorage.setItem('java-quiz.exams.v1', JSON.stringify(exams));
+    location.reload();
+  })()`);
+  await sleep(1500);
+  await check("практика: открыта после экзамена 75", async () => {
+    const state = await evaluate("document.querySelector('.lecture-card--block')?.dataset.state");
+    const text = await evaluate("document.querySelector('.lecture-card--block')?.textContent || ''");
+    return { ok: state === "available" && text.includes("начать"), value: `${state}` };
+  });
+
+  await evaluate("document.querySelector('.lecture-card--block').click()");
+  await sleep(500);
+  await check("практика: экран блока", async () => {
+    const kicker = await evaluate("document.querySelector('.block-screen .lecture-kicker')?.textContent || ''");
+    const title = await evaluate("document.querySelector('.block-screen .lecture-title')?.textContent || ''");
+    const required = await evaluate("document.querySelectorAll('.block-group .task-row').length");
+    const optional = await evaluate("document.querySelectorAll('.task-row--optional').length");
+    const progress = await evaluate("document.querySelector('.block-progress')?.textContent || ''");
+    return {
+      ok: kicker === "Практика · после лекции 4" && title === "Первая практика" && required === 10 && optional === 4 && progress.includes("0 / 6"),
+      value: `${kicker} / ${title} / rows=${required} / optional=${optional}`,
+    };
+  });
+  await check("практика: конспект-освежение", () =>
+    evaluate("document.querySelectorAll('.block-refresh__item').length >= 5 && !!document.querySelector('.block-refresh__summary')")
+  );
+  await check("практика: группы и маркеры обязательности", async () => {
+    const groups = await evaluate("document.querySelectorAll('.block-group').length");
+    const req = await evaluate("document.querySelector('.task-row__req')?.textContent || ''");
+    const opt = await evaluate("document.querySelector('.task-row__req--optional')?.textContent || ''");
+    return { ok: groups === 2 && req.includes("обязательная") && opt.includes("по желанию"), value: `groups=${groups}` };
+  });
+
+  await evaluate("document.querySelector(\"[data-task='fp-t1']\").click()");
+  await sleep(400);
+  await check("практика: задача блока", async () => {
+    const kicker = await evaluate("document.querySelector('.task-kicker')?.textContent || ''");
+    const chip = await evaluate("document.querySelector('.task-chip--req')?.textContent || ''");
+    const editor = await evaluate("document.querySelector('.code-editor')?.value.includes('MathOperations') === true");
+    return { ok: kicker === "Первая практика · Задача 1 из 10" && chip.includes("обязательная") && editor, value: kicker };
+  });
+  await check("практика: задача блока без «Лекции»", () =>
+    evaluate("!document.querySelector('.task-kicker').textContent.includes('Лекция')")
+  );
+  await check("практика: назад в блок", async () => {
+    const label = await evaluate("document.querySelector('.topbar__back-label').textContent");
+    await evaluate("document.getElementById('topbar-back').click()");
+    await sleep(400);
+    const block = await evaluate("!!document.querySelector('.block-screen')");
+    return { ok: label.includes("Задача · Первая практика") && block, value: `${label.trim()} / ${block}` };
+  });
+  await evaluate("document.getElementById('topbar-back').click()");
+  await sleep(400);
+
+  await evaluate(`(() => {
+    const data = JSON.parse(localStorage.getItem('java-quiz.practice.v1') || '{}');
+    ["fp-t1", "fp-t2", "fp-t3", "fp-t4", "fp-t5", "fp-t6"].forEach((id) => {
+      data[id] = { solved: true, solvedAt: 1 };
+    });
+    localStorage.setItem('java-quiz.practice.v1', JSON.stringify(data));
+    location.reload();
+  })()`);
+  await sleep(1500);
+  await check("практика: засчитана при 6/6 обязательных", async () => {
+    const state = await evaluate("document.querySelector('.lecture-card--block')?.dataset.state");
+    const line = await evaluate("document.querySelector('.lecture-card__optional')?.textContent || ''");
+    const visible = await evaluate("(() => { const el = document.querySelector('.lecture-card__optional'); return !!el && getComputedStyle(el).display !== 'none' && el.offsetParent !== null; })()");
+    const opacity = await evaluate("getComputedStyle(document.querySelector('.lecture-card--block')).opacity");
+    return { ok: state === "accepted" && line.includes("осталось 4 необязательных") && visible && opacity === "1", value: `${state} / ${line.trim()}` };
+  });
+
+  await evaluate("document.querySelector('.lecture-card--block').click()");
+  await sleep(500);
+  await check("практика: блок засчитан, необязательные подсвечены", async () => {
+    const note = await evaluate("document.querySelector('.block-note--accepted')?.textContent || ''");
+    const attention = await evaluate("document.querySelector('.block-group.is-attention') !== null");
+    const optional = await evaluate("document.querySelectorAll('.task-row--optional').length");
+    const progress = await evaluate("document.querySelector('.block-progress')?.textContent || ''");
+    return { ok: note.includes("блок засчитан") && attention && optional === 4 && progress.includes("6 / 6"), value: `${note.slice(0, 40)}…` };
+  });
+  await evaluate("document.getElementById('topbar-back').click()");
+  await sleep(400);
+
   await check("service worker зарегистрирован", () =>
     evaluate("navigator.serviceWorker.getRegistration().then(r => !!r)")
   );
@@ -371,7 +496,7 @@ try {
   );
   await check("офлайн-кэш: модули экранов и спрайт", async () => {
     const found = await evaluate(`(async () => {
-      const paths = ["js/screens/home.js", "js/screens/practice.js", "js/events.js", "icons/sprite.svg"];
+      const paths = ["js/screens/home.js", "js/screens/practice.js", "js/screens/block.js", "js/practice-blocks.js", "js/practice-state.js", "js/events.js", "icons/sprite.svg"];
       const version = new URL(document.querySelector('script[type=module]').src).search;
       const urls = paths.map((path) => new URL(path + (path.endsWith(".js") ? version : ""), location.href).href);
       return Promise.all(urls.map((url) => caches.match(url).then(Boolean)));

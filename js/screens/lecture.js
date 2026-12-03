@@ -1,9 +1,11 @@
 /* Экран лекции: конспект, темы, экзамен, практика, завершение. */
 
-import { LECTURES } from "../lectures.js?v=0.140";
-import { escapeHtml, plural } from "../util.js?v=0.140";
-import { lectureState, PASS_PERCENT } from "../lecture-state.js?v=0.140";
-import { topicIcon, practiceIcon } from "../icons.js?v=0.140";
+import { LECTURES } from "../lectures.js?v=0.141";
+import { escapeHtml, plural } from "../util.js?v=0.141";
+import { lectureState, PASS_PERCENT } from "../lecture-state.js?v=0.141";
+import { blockForLecture } from "../practice-blocks.js?v=0.141";
+import { blockState } from "../practice-state.js?v=0.141";
+import { topicIcon, practiceIcon } from "../icons.js?v=0.141";
 
 const statusChip = (lecture) => {
   if (lecture.complete) return '<span class="lecture-status lecture-status--done">пройдена</span>';
@@ -18,6 +20,10 @@ export const renderLecture = ({ app, state }) => {
   const content = LECTURES.find((item) => item.id === lecture.id);
   const next = lecture.complete ? lectureState(lecture.id + 1) : null;
   const hasNext = next && next.id <= 3;
+  const block = blockForLecture(lecture.id);
+  const blockStat = block ? blockState(block.id) : null;
+  const blockNext = Boolean(blockStat && blockStat.unlocked);
+  const lastLectureText = blockNext ? "Экзамен сдан. Дальше — Первая практика." : "Это последняя лекция.";
   const summaryPreview = content && content.summary && content.summary[0] ? content.summary[0].text : "";
   const practiceTotal = lecture.practice.total;
   const practiceDone = lecture.practice.done;
@@ -59,7 +65,7 @@ export const renderLecture = ({ app, state }) => {
         </div>
       </header>
 
-      ${lecture.complete ? `<div class="lecture-done"><strong>Лекция пройдена.</strong> ${hasNext ? "Следующая уже открыта." : "Это последняя лекция."}</div>` : ""}
+      ${lecture.complete ? `<div class="lecture-done"><strong>Лекция пройдена.</strong> ${hasNext ? "Следующая уже открыта." : lastLectureText}</div>` : ""}
       ${!lecture.unlocked ? `<div class="lecture-locked">Конспект доступен. Темы, экзамен и практика откроются после прохождения предыдущей лекции.</div>` : ""}
 
       <button class="lecture-block lecture-block--summary" data-action="open-summary" data-lecture="${lecture.id}" type="button">
@@ -99,6 +105,7 @@ export const renderLecture = ({ app, state }) => {
       </section>
 
       ${hasNext ? `<button class="btn btn--primary lecture-next" data-action="open-lecture" data-lecture="${next.id}" type="button">Дальше: ${escapeHtml(next.title)} →</button>` : ""}
+      ${!hasNext && blockNext ? `<button class="btn btn--primary lecture-next" data-action="open-practice-block" data-block="${block.id}" type="button">Дальше: ${escapeHtml(block.title)} →</button>` : ""}
     </section>
   `;
 };

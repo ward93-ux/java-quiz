@@ -1,6 +1,6 @@
 /* События приложения: клики, клавиатура, input кода, история. */
 
-import { toast, closeModal, isModalOpen } from "./ui.js?v=0.140";
+import { toast, closeModal, isModalOpen } from "./ui.js?v=0.141";
 import {
   saveTaskCode,
   saveDraft,
@@ -10,9 +10,9 @@ import {
   markReset,
   markLectureRead,
   snapshot,
-} from "./storage.js?v=0.140";
-import { scheduleSave } from "./cloud.js?v=0.140";
-import { isTelegram } from "./telegram.js?v=0.140";
+} from "./storage.js?v=0.141";
+import { scheduleSave } from "./cloud.js?v=0.141";
+import { isTelegram } from "./telegram.js?v=0.141";
 
 export const setupEvents = (deps) => {
   const {
@@ -25,6 +25,7 @@ export const setupEvents = (deps) => {
     openSummary,
     openPractice,
     openLecturePractice,
+    openPracticeBlock,
     openTask,
     goHome,
     startQuiz,
@@ -106,14 +107,34 @@ document.addEventListener("click", (event) => {
     case "open-lecture-practice":
       openLecturePractice(target.dataset.lecture);
       break;
+    case "open-practice-block":
+      openPracticeBlock(target.dataset.block, target.dataset.focus || null);
+      break;
     case "open-task":
-      openTask(target.dataset.task, target.dataset.lecture);
+      openTask(
+        target.dataset.task,
+        target.dataset.lecture === undefined ? null : target.dataset.lecture,
+        target.dataset.block === undefined ? null : target.dataset.block
+      );
       break;
     case "exit-practice":
       if (history.state && history.state.screen === "practice") history.back();
       else goHome();
       break;
     case "exit-task":
+      if (state.returnBlock) {
+        if (history.state && history.state.screen === "task") {
+          history.back();
+        } else {
+          state.screen = "block";
+          state.practiceBlock = state.returnBlock;
+          state.returnBlock = null;
+          state.practiceId = null;
+          state.returnLecture = null;
+          render();
+        }
+        break;
+      }
       if (state.returnLecture !== null && state.returnLecture !== undefined) {
         if (history.state && history.state.screen === "task") {
           history.back();
@@ -305,12 +326,37 @@ window.addEventListener("popstate", () => {
   if (target === "practice") {
     state.screen = "practice";
     state.practiceId = null;
+    state.practiceLecture = history.state.lecture ?? null;
+    state.practiceBlock = null;
+    state.returnBlock = null;
     render();
     return;
   }
-  if (target === "task" && state.practiceId) {
+  if (target === "block") {
+    state.screen = "block";
+    state.practiceBlock = history.state.block ?? null;
+    state.practiceId = null;
+    state.returnLecture = null;
+    state.returnBlock = null;
+    state.practiceLecture = null;
+    state.blockFocus = history.state.focus ?? null;
+    render();
+    return;
+  }
+  if (target === "task") {
+    const taskId = history.state.task ?? state.practiceId;
+    if (!taskId) {
+      state.screen = "home";
+      render();
+      return;
+    }
     state.screen = "task";
+    state.practiceId = taskId;
     state.returnLecture = history.state.returnLecture ?? null;
+    state.returnBlock = history.state.returnBlock ?? null;
+    state.practiceBlock = state.returnBlock;
+    state.practiceLecture = history.state.practiceLecture ?? null;
+    state.blockFocus = null;
     render();
     return;
   }

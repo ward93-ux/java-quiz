@@ -1,14 +1,17 @@
 /* Практика кода: список задач, экран задачи и проверка решения. */
 
-import { LESSONS } from "../data.js?v=0.140";
-import { PRACTICE_TASKS, PRACTICE_LEVELS } from "../practice.js?v=0.140";
-import { escapeHtml } from "../util.js?v=0.140";
-import { loadPractice, saveTaskCode, markTaskSolved, recordActivity } from "../storage.js?v=0.140";
-import { runJava, checkOutput, RunnerError } from "../runner.js?v=0.140";
-import { chevronIcon } from "../icons.js?v=0.140";
-import { hapticError, hapticSuccess } from "../telegram.js?v=0.140";
+import { LESSONS } from "../data.js?v=0.141";
+import { PRACTICE_TASKS, PRACTICE_LEVELS } from "../practice.js?v=0.141";
+import { ALL_PRACTICE_TASKS, blockForTask } from "../practice-blocks.js?v=0.141";
+import { blockState } from "../practice-state.js?v=0.141";
+import { escapeHtml, plural } from "../util.js?v=0.141";
+import { loadPractice, saveTaskCode, markTaskSolved, recordActivity } from "../storage.js?v=0.141";
+import { runJava, checkOutput, RunnerError } from "../runner.js?v=0.141";
+import { chevronIcon } from "../icons.js?v=0.141";
+import { hapticError, hapticSuccess } from "../telegram.js?v=0.141";
+import { renderBlock } from "./block.js?v=0.141";
 
-export const taskById = (id) => PRACTICE_TASKS.find((task) => task.id === id);
+export const taskById = (id) => ALL_PRACTICE_TASKS.find((task) => task.id === id);
 
 const formatTaskText = (text) =>
   escapeHtml(text)
@@ -31,7 +34,14 @@ const practiceStats = (tasks = PRACTICE_TASKS) => {
   };
 };
 
-const taskLecture = (task) => task.lecture || (task.level === 2 ? 9 : task.level === 1 ? 4 : 3);
+/* У задач блока нет номера лекции: blockForTask — единственный источник
+   принадлежности, фолбэк по уровню к ним не применяется. */
+const taskLecture = (task) => {
+  if (!task) return null;
+  if (task.lecture) return task.lecture;
+  if (blockForTask(task.id)) return null;
+  return task.level === 2 ? 9 : task.level === 1 ? 4 : 3;
+};
 
 const taskDifficulty = (task) => Math.min(3, Math.max(1, Number(task.difficulty) || 1));
 
@@ -126,12 +136,26 @@ export const renderTask = ({ app, state, announce }) => {
     return;
   }
 
+  const block = blockForTask(task.id);
+  if (block && !blockState(block.id).unlocked) {
+    /* guard: заблокированный блок нельзя открыть через историю или сохранённое
+       состояние — вместо задачи показываем locked-экран блока */
+    state.screen = "block";
+    state.practiceBlock = block.id;
+    state.practiceId = null;
+    state.returnBlock = null;
+    renderBlock({ app, state, announce });
+    return;
+  }
+
   const data = loadPractice();
   const record = data[task.id] || {};
   const level = PRACTICE_LEVELS.find((item) => item.id === task.level);
   const hints = task.hints || [];
   const showAllHints = task.level === 0;
   const shown = showAllHints ? hints.length : Math.min(state.hintsShown, hints.length);
+  const stat = block ? blockState(block.id) : null;
+  const required = task.required !== false;
 
   const hintsHtml = hints.length
     ? `<details class="hints">
@@ -146,24 +170,40 @@ export const renderTask = ({ app, state, announce }) => {
        </details>`
     : "";
 
-  const taskNumber =
-    PRACTICE_TASKS.filter((item) => taskLecture(item) === taskLecture(task)).indexOf(task) + 1;
+  const taskNumber = block
+    ? block.tasks.findIndex((item) => item.id === task.id) + 1
+    : PRACTICE_TASKS.filter((item) => taskLecture(item) === taskLecture(task)).indexOf(task) + 1;
   const difficulty = ["просто", "средне", "сложно"][taskDifficulty(task) - 1];
+  const kicker = block
+    ? `${block.title} · Задача ${taskNumber} из ${block.tasks.length}`
+    : `Лекция ${taskLecture(task)} · Задача ${taskNumber}`;
+  const reqChip = block
+    ? `<span class="task-chip task-chip--req${required ? "" : " task-chip--optional"}">${required ? "обязательная" : "по желанию"}</span>`
+    : "";
+  const blockLine = block
+    ? `<p class="task-block-line">Блок: обязательные ${stat.requiredSolved} / ${stat.requiredTotal} · необязательные ${stat.optionalSolved} / ${stat.optionalTotal}${
+        stat.complete ? " · блок засчитан" : ""
+      }</p>`
+    : "";
 
   app.innerHTML = `
     <section class="task-view">
       <header class="task-head">
-        <p class="task-kicker">Лекция ${taskLecture(task)} · Задача ${taskNumber}</p>
+        <p class="task-kicker">${escapeHtml(kicker)}</p>
         <div class="task-head__row">
           <h1 class="task-title">${escapeHtml(task.title)}</h1>
-          ${record.solved ? '<span class="task-chip task-chip--done">решено</span>' : ""}
+          <div class="task-head__chips">
+            ${reqChip}
+            ${record.solved ? '<span class="task-chip task-chip--done">решено</span>' : ""}
+          </div>
         </div>
-        <div class="task-desc">${formatTaskText((task.description || "").replace(/^Лекция\s+\d+\.\s*/i, ""))}</div>
+        <div class="task-desc">${formatTaskText((task.description || "").replace(/^(Лекция\s+\d+\.|Первая практика\.)\s*/i, ""))}</div>
         <div class="task-meta">
           <span class="task-chip">${difficulty}</span>
           <span class="task-chip">~${task.minutes || 8} мин</span>
           ${level ? `<span class="task-chip">${escapeHtml(level.requires)}</span>` : ""}
         </div>
+        ${blockLine}
       </header>
 
       ${hintsHtml}
@@ -207,10 +247,60 @@ const firstDifference = (expected, actual) => {
   return "Проверь код и условие задачи.";
 };
 
+const blockFeedback = (block, task, stat) => {
+  const required = task.required !== false;
+  const requiredLeft = stat.requiredTotal - stat.requiredSolved;
+  let text;
+  if (stat.complete) {
+    text = required
+      ? `Блок закрыт: ${stat.requiredSolved} из ${stat.requiredTotal} обязательных.`
+      : `Блок уже засчитан · необязательных ${stat.optionalSolved} из ${stat.optionalTotal}.`;
+    if (required && stat.optionalRemaining > 0) {
+      text += ` Необязательных осталось ${stat.optionalRemaining} — они не влияют на закрытие, можно вернуться в любой момент.`;
+    }
+  } else if (required) {
+    text = `Обязательные: ${stat.requiredSolved} из ${stat.requiredTotal}. До закрытия блока — ещё ${requiredLeft} ${plural(
+      requiredLeft,
+      "задача",
+      "задачи",
+      "задач"
+    )}.`;
+  } else {
+    text = `Необязательные: ${stat.optionalSolved} из ${stat.optionalTotal}. До закрытия блока нужно ещё ${requiredLeft} обязательных.`;
+  }
+
+  return {
+    text,
+    button: `<button class="btn" data-action="open-practice-block" data-block="${block.id}"${
+      stat.complete && stat.optionalRemaining > 0 ? ' data-focus="optional"' : ""
+    } type="button">К практике →</button>`,
+  };
+};
+
+const updateBlockLine = (block) => {
+  const line = document.querySelector(".task-block-line");
+  if (!line) return;
+  const stat = blockState(block.id);
+  line.textContent = `Блок: обязательные ${stat.requiredSolved} / ${stat.requiredTotal} · необязательные ${stat.optionalSolved} / ${stat.optionalTotal}${
+    stat.complete ? " · блок засчитан" : ""
+  }`;
+};
+
 export const runTaskCheck = async ({ app, state, announce }) => {
   const task = taskById(state.practiceId);
   const editor = app.querySelector(".code-editor");
   if (!task || !editor) return;
+
+  const block = blockForTask(task.id);
+  if (block && !blockState(block.id).unlocked) {
+    announce("Практика ещё закрыта");
+    renderTaskResult(`
+      <div class="feedback is-bad">
+        <div class="feedback__head"><span class="feedback__status">Практика закрыта</span></div>
+        <p class="feedback__text">Сначала сдай экзамен лекции 4 на 75 % — тогда блок откроется.</p>
+      </div>`);
+    return;
+  }
 
   saveTaskCode(task.id, editor.value);
   setTaskBusy(true);
@@ -244,14 +334,22 @@ export const runTaskCheck = async ({ app, state, announce }) => {
       hapticSuccess();
       const head = app.querySelector(".quiz-head__count");
       if (head) head.textContent = "решено ✓";
+      const feedback = block
+        ? blockFeedback(block, task, blockState(block.id))
+        : { text: "Задача решена и сохранена — можно идти дальше.", button: "" };
+      if (block) updateBlockLine(block);
       renderTaskResult(`
         <div class="feedback is-ok">
-          <div class="feedback__head"><span class="feedback__status">Верно</span></div>
+          <div class="feedback__head">
+            <span class="feedback__status">Верно</span>
+            ${block ? `<span class="task-chip task-chip--req${task.required === false ? " task-chip--optional" : ""}">${task.required === false ? "по желанию" : "обязательная"}</span>` : ""}
+          </div>
           <div class="feedback__answer">
             <span class="feedback__label">Вывод программы</span>
             <pre class="feedback__pre">${escapeHtml(result.output.slice(0, 800))}</pre>
           </div>
-          <p class="feedback__text">Задача решена и сохранена — можно идти дальше.</p>
+          <p class="feedback__text">${escapeHtml(feedback.text)}</p>
+          ${feedback.button}
         </div>`);
       return;
     }

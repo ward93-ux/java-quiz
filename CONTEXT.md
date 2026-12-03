@@ -1,6 +1,6 @@
 # Контекст проекта
 
-Обновлено 2026-12-03, версия **0.140**.
+Обновлено 2026-12-04, версия **0.141**.
 
 ## Что это
 
@@ -18,8 +18,8 @@
 
 ## База (не удалять)
 
-4 лекции, 14 тем, **132 вопроса**, **26 задач**. В UI лекции 1–4, в
-`js/data.js` id 0–3.
+4 лекции, 14 тем, **132 вопроса**, **26 задач практики** и **10 задач
+«Первой практики»**. В UI лекции 1–4, в `js/data.js` id 0–3.
 
 | Курс | Темы (вопросов) |
 |---|---|
@@ -31,25 +31,39 @@
 Вопросы строятся по конспектам `лекции/лекция-0…3.txt` (номера файлов не
 совпадают с курсами). `source` — номер лекции, дополнения — в `explain`.
 
-Практика: 12 (синтаксис), 6 (классы, `cls-t1…t6`), 8 (циклы, `l1-t1…t8`).
-Схема: `id, level, lecture, difficulty, minutes, title, description, starter,
-solution, hints[], check {type, value, notContains?, codeIncludes?}`.
-Проверка — Judge0 (JDK 17), резерв Wandbox. Программа — [docs/COURSE-MAP.md](docs/COURSE-MAP.md).
+Практика лекций: 12 (синтаксис), 6 (классы, `cls-t1…t6`), 8 (циклы,
+`l1-t1…t8`). Схема: `id, level, lecture, difficulty, minutes, title,
+description, starter, solution, hints[], check {type, value, notContains?,
+codeIncludes?}`. Проверка — Judge0 (JDK 17), резерв Wandbox.
+
+«Первая практика» (`js/practice-blocks.js`) — отдельный блок после лекции 4,
+не лекция 5: 10 задач `fp-t1…fp-t10` из домашнего задания «Первая Java
+программа», 6 обязательных и 4 необязательных. Задачи лежат в `BLOCK_TASKS` и
+`ALL_PRACTICE_TASKS`, а лекционный `PRACTICE_TASKS` остаётся 26. У задачи есть
+`required`; для старых задач поля нет и действует `required !== false`.
+Открытие — только `exams['3'] >= 75` (best, без учёта конспекта, тем и практики
+лекции 4). Завершение — все обязательные; необязательные влияют только на
+счётчик и остаются видимыми. Состояние вычисляется из `practice.v1` и
+`exams.v1`, новых ключей и миграций нет; `SCHEMA_VERSION` остаётся 3.
+Программа — [docs/COURSE-MAP.md](docs/COURSE-MAP.md).
 
 ## Структура
 
-`index.html`, `css/styles.css`; `js/app.js` + `screens/`, `quiz-flow.js`,
-`events.js`, `cloud-setup.js`, `app-shell.js`; `data.js`, `practice.js`,
-`storage.js` (`SCHEMA_VERSION = 3`), `cloud.js`, `telegram.js`, `runner.js`,
-`share.js`, `icons.js` + `icons/sprite.svg`; `sw.js`, `manifest.webmanifest`;
+`index.html`, `css/styles.css`; `js/app.js` + `screens/` (включая `block.js`),
+`quiz-flow.js`, `events.js`, `cloud-setup.js`, `app-shell.js`; `data.js`,
+`practice.js`, `practice-blocks.js`, `practice-state.js`, `storage.js`
+(`SCHEMA_VERSION = 3`), `cloud.js`, `telegram.js`, `runner.js`, `share.js`,
+`icons.js` + `icons/sprite.svg`; `sw.js`, `manifest.webmanifest`;
 `admin/` — доска; `worker/` — Worker + D1; `tests/`, `tools/`, `docs/`.
 `DESIGN.md` — дизайн, `AGENTS.md` — правила вёрстки.
 
 ## Хранение
 
 `java-quiz.v1` (темы), `.srs.v1` (SRS), `.daily.v1` (90 дней), `.quizdaily.v1`,
-`.practice.v1` (код и solved), `.draft.v1`, `.lecture.v1`, `.theme.v1`,
-`.pending.v1`, `.reset.v1` (tombstone), `.updated.v1`.
+`.practice.v1` (код и solved, включая `fp-*`), `.draft.v1`, `.lecture.v1`,
+`.theme.v1`, `.pending.v1`, `.reset.v1` (tombstone), `.updated.v1`. Сброс теперь
+удаляет и `.practice.v1` — после сброса блок снова закрыт и не засчитывается
+без повторного решения.
 
 ## Telegram и синхронизация
 
@@ -82,6 +96,17 @@ Worker + D1: `POST /api/progress` (HMAC `initData`, токены только в
 ошибка → +10 мин); прогресс: точность, активность 14 дней, цель 75%; терминальный результат; офлайн,
 темы, доступность.
 
+- «Первая практика» — отдельный этап после лекции 4, не лекция 5 и не часть
+  практики лекции 4. Лекция 5 остаётся в плане и блоком не гейтится; при её
+  добавлении порядок будет: лекция 4 → карточка блока → лекция 5.
+- Карточка блока на десктопе — полноширинная строка после карточки лекции 4
+  (одиночная ячейка читалась бы как дырка под лекцией 3). На телефоне остаётся
+  последней строкой списка; строка остатка необязательных не скрывается.
+- Ссылка `#p=` переносит solved блока: это перенос прогресса, а не обход
+  порядка — блок всё равно locked до экзамена лекции 4.
+- «Мой прогресс» сознательно считает 26 лекционных задач, чтобы не менять
+  привычный показатель; прогресс блока виден на его карточке и экране,
+  активность при решении блока учитывается.
 - Java в лекции 1 названа «низкоуровневой» — в вопросах уточняется.
 - CloudStorage в iOS не работает (#273) → Worker + D1.
 - Логотип — чашка на плитке, центрирование transform; аватар бота —
@@ -90,9 +115,10 @@ Worker + D1: `POST /api/progress` (HMAC `initData`, токены только в
 
 ## Тесты и релиз
 
-`npm test` — **157 проверок** (data 20, content 8, check 7, srs 18, share 9,
-cloud 15, storage 8, lecture 5, navigation 8, worker 59). `npm run smoke` — **36**. CI: `tests.yml` (юнит, аудит,
-smoke), `deploy-worker.yml`, `sync-backlog.yml`. Релиз: `npm run release` —
+`npm test` — **191 проверок** (data 20, content 8, check 7, srs 18, share 9,
+cloud 15, storage 8, lecture 5, navigation 10, practice-block 32, worker 59).
+`npm run smoke` — **51**. CI: `tests.yml` (юнит, аудит, smoke),
+`deploy-worker.yml`, `sync-backlog.yml`. Релиз: `npm run release` —
 bump → тесты → коммит → rebase → push → ждёт Pages. Если Action закоммитил
 `backlog.json` и конфликт — брать сгенерированный файл.
 
@@ -100,9 +126,12 @@ bump → тесты → коммит → rebase → push → ждёт Pages. Е�
 
 01.12 — v1, прогресс, экзамен, PWA. 02–03.12 — тесты, офлайн, практика,
 лекции 1–4, Mini App, Worker+D1, дизайн, напоминания. 03.12 — админка/архив, Telegram-вход и бот, обучение по лекциям, редизайн
-задачи и результата, релизы 0.111–0.140.
+задачи и результата, релизы 0.111–0.140. 04.12 — «Первая практика» после
+лекции 4: отдельный блок, 10 задач, обязательные/необязательные. 0.141.
 
 1. Лекции 5–9 (#39–#43) по [docs/COURSE-MAP.md](docs/COURSE-MAP.md), затем уровень 2.
+   «Первая практика» закрывает домашнее задание модуля 5, но не заменяет лекцию 5
+   и не блокирует её.
 2. Фундамент: валидация контента (#44), дизайн-система (#45), QA-типы (#46).
 3. Дальше — дневной план (#47), экзамен-симулятор (#48), QA-трек (#49).
 4. Бэклог — [ROADMAP.md](ROADMAP.md), дизайн — [DESIGN.md](DESIGN.md).

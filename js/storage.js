@@ -1,5 +1,5 @@
 /* Хранилище: прогресс, расписание SRS, черновики, фильтр лекций. */
-import { TOPICS, LESSONS } from "./data.js?v=0.140";
+import { TOPICS, LESSONS } from "./data.js?v=0.141";
 
 const UPDATED_KEY = "java-quiz.updated.v1";
 const SCHEMA_KEY = "java-quiz.schema.v1";
@@ -369,7 +369,6 @@ const loadDraft = () => {
     const queue = restoreQueue(data.queue);
     if (!queue) {
       localStorage.removeItem(DRAFT_KEY);
-    localStorage.removeItem(PRACTICE_KEY);
       return null;
     }
 
@@ -636,6 +635,7 @@ const clearAll = () => {
     localStorage.removeItem(QUIZ_DAILY_KEY);
     localStorage.removeItem(LECTURE_READ_KEY);
     localStorage.removeItem(EXAM_BEST_KEY);
+    localStorage.removeItem(PRACTICE_KEY);
     localStorage.removeItem(UPDATED_KEY);
   } catch (error) {
     /* ignore */

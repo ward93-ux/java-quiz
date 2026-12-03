@@ -1,14 +1,15 @@
 /* Правила обучения: порог темы, шаги лекции, блокировки.
    Данные читаются один раз в снимок, дальше расчёт чистый. */
 
-import { TOPICS, LESSONS } from "./data.js?v=0.140";
-import { PRACTICE_TASKS } from "./practice.js?v=0.140";
+import { TOPICS, LESSONS } from "./data.js?v=0.141";
+import { PRACTICE_TASKS } from "./practice.js?v=0.141";
+import { practiceProgress } from "./practice-state.js?v=0.141";
 import {
   loadProgress,
   loadLectureRead,
   loadExamBest,
   loadPractice,
-} from "./storage.js?v=0.140";
+} from "./storage.js?v=0.141";
 
 export const PASS_PERCENT = 75;
 export const GOAL_PERCENT = 75;
@@ -34,14 +35,8 @@ const bestOf = (progress, topicId) => {
 export const topicPassed = (progress, topicId) =>
   (bestOf(progress, topicId) || 0) >= PASS_PERCENT;
 
-const practiceStat = (snapshot, lectureId) => {
-  const tasks = practiceForLecture(lectureId).map((task) => ({
-    ...task,
-    solved: Boolean(snapshot.practice[task.id] && snapshot.practice[task.id].solved),
-  }));
-  const solved = tasks.filter((task) => task.solved).length;
-  return { tasks, solved, total: tasks.length, done: solved === tasks.length };
-};
+const practiceStat = (snapshot, lectureId) =>
+  practiceProgress(practiceForLecture(lectureId), snapshot.practice);
 
 const hasProgress = (snapshot, lectureId, topics, practice, exam) =>
   topics.some((topic) => Boolean(snapshot.progress.topics[topic.id])) ||

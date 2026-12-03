@@ -1,8 +1,10 @@
 /* Экраны вопроса и результата: вынесены из app.js. */
 
-import { escapeHtml, plural, formatTime } from "../util.js?v=0.140";
-import { TOPICS } from "../data.js?v=0.140";
-import { PASS_PERCENT } from "../lecture-state.js?v=0.140";
+import { escapeHtml, plural, formatTime } from "../util.js?v=0.141";
+import { TOPICS } from "../data.js?v=0.141";
+import { PASS_PERCENT } from "../lecture-state.js?v=0.141";
+import { blockForLecture } from "../practice-blocks.js?v=0.141";
+import { blockState } from "../practice-state.js?v=0.141";
 
 const LETTERS = ["A", "B", "C", "D", "E"];
 
@@ -123,6 +125,13 @@ export const renderResult = ({ app, state }) => {
   const percent = Math.round((correct / total) * 100);
   const isExam = state.mode === "exam";
   const passed = percent >= PASS_PERCENT;
+  /* Точка входа в практику — по лучшему результату экзамена (best), а не по
+     текущей попытке: неудачная пересдача не прячет уже открытый блок. */
+  const block = isExam && state.examLecture !== null && state.examLecture !== undefined
+    ? blockForLecture(state.examLecture)
+    : null;
+  const blockStat = block ? blockState(block.id) : null;
+  const blockNext = Boolean(block && blockStat && blockStat.unlocked);
   const color = passed ? "var(--ok)" : percent >= 50 ? "var(--accent)" : "var(--bad)";
   const pluralQuestions = plural(total, "вопрос", "вопроса", "вопросов");
 
@@ -201,6 +210,7 @@ export const renderResult = ({ app, state }) => {
 
       <div class="result-actions">
         ${mistakes.length ? `<button class="btn btn--primary" data-action="retry-mistakes">Повторить ошибки (${mistakes.length})</button>` : ""}
+        ${blockNext ? `<button class="btn${mistakes.length ? "" : " btn--primary"}" data-action="open-practice-block" data-block="${block.id}">Дальше: ${escapeHtml(block.title)} →</button>` : ""}
         <div class="result-actions__row">
           <button class="btn" data-action="retry">${isExam ? "Новый экзамен" : "Пройти заново"}</button>
           <button class="btn" data-action="exit">К темам</button>

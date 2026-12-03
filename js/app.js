@@ -1,6 +1,6 @@
-import { TOPICS } from "./data.js?v=0.140";
-import { LECTURES } from "./lectures.js?v=0.140";
-import { escapeHtml, shuffle } from "./util.js?v=0.140";
+import { TOPICS } from "./data.js?v=0.141";
+import { LECTURES } from "./lectures.js?v=0.141";
+import { escapeHtml, shuffle } from "./util.js?v=0.141";
 import {
   loadProgress,
   saveProgress,
@@ -9,42 +9,45 @@ import {
   loadPractice,
   markTasksSolved,
   migrateStorage,
-} from "./storage.js?v=0.140";
+} from "./storage.js?v=0.141";
 import {
   encodeProgress,
   decodeProgress,
   mergeProgress,
-} from "./share.js?v=0.140";
-import { PRACTICE_TASKS } from "./practice.js?v=0.140";
+} from "./share.js?v=0.141";
+import { PRACTICE_TASKS } from "./practice.js?v=0.141";
+import { ALL_PRACTICE_TASKS, BLOCK_TASKS, blockById } from "./practice-blocks.js?v=0.141";
+import { blockState } from "./practice-state.js?v=0.141";
 import {
   showModal,
   toast,
   copyText,
   clearHash,
-} from "./ui.js?v=0.140";
+} from "./ui.js?v=0.141";
 import {
   isTelegram,
   setBackButton,
   setClosingConfirmation,
-} from "./telegram.js?v=0.140";
-import { getReminders, setReminders } from "./cloud.js?v=0.140";
-import { renderProgress as renderProgressScreen } from "./screens/progress.js?v=0.140";
-import { renderHome as renderHomeScreen } from "./screens/home.js?v=0.140";
-import { renderLecture as renderLectureScreen } from "./screens/lecture.js?v=0.140";
-import { renderSummary as renderSummaryScreen } from "./screens/summary.js?v=0.140";
-import { renderQuiz as renderQuizScreen, renderResult as renderResultScreen } from "./screens/quiz.js?v=0.140";
-import { createQuizFlow } from "./screens/quiz-flow.js?v=0.140";
-import { setupShell } from "./app-shell.js?v=0.140";
-import { createCloudSetup } from "./cloud-setup.js?v=0.140";
-import { setupEvents } from "./events.js?v=0.140";
-import { createTopbar } from "./topbar.js?v=0.140";
-import { navigationContext } from "./navigation.js?v=0.140";
+} from "./telegram.js?v=0.141";
+import { getReminders, setReminders } from "./cloud.js?v=0.141";
+import { renderProgress as renderProgressScreen } from "./screens/progress.js?v=0.141";
+import { renderHome as renderHomeScreen } from "./screens/home.js?v=0.141";
+import { renderBlock as renderBlockScreen } from "./screens/block.js?v=0.141";
+import { renderLecture as renderLectureScreen } from "./screens/lecture.js?v=0.141";
+import { renderSummary as renderSummaryScreen } from "./screens/summary.js?v=0.141";
+import { renderQuiz as renderQuizScreen, renderResult as renderResultScreen } from "./screens/quiz.js?v=0.141";
+import { createQuizFlow } from "./screens/quiz-flow.js?v=0.141";
+import { setupShell } from "./app-shell.js?v=0.141";
+import { createCloudSetup } from "./cloud-setup.js?v=0.141";
+import { setupEvents } from "./events.js?v=0.141";
+import { createTopbar } from "./topbar.js?v=0.141";
+import { navigationContext } from "./navigation.js?v=0.141";
 import {
   taskById,
   renderPractice as renderPracticeScreen,
   renderTask as renderTaskScreen,
   runTaskCheck as runTaskCheckScreen,
-} from "./screens/practice.js?v=0.140";
+} from "./screens/practice.js?v=0.141";
 
 (() => {
   "use strict";
@@ -96,7 +99,13 @@ import {
     practiceLecture: null,
     practiceId: null,
     hintsShown: 0,
+    practiceBlock: null,
+    returnBlock: null,
+    blockFocus: null,
   };
+
+  const LECTURE_PRACTICE_IDS = new Set(PRACTICE_TASKS.map((task) => task.id));
+  const BLOCK_PRACTICE_IDS = new Set(BLOCK_TASKS.map((task) => task.id));
 
   /* ---------- Сборка очереди ---------- */
 
@@ -151,7 +160,11 @@ import {
     });
 
     if (Array.isArray(payload.practice) && payload.practice.length > 0) {
-      rows.push(`Практика — решено задач: ${payload.practice.length}`);
+      const ids = payload.practice.map((entry) => (typeof entry === "string" ? entry : entry && entry.id));
+      const lectureCount = ids.filter((id) => LECTURE_PRACTICE_IDS.has(id)).length;
+      const blockCount = ids.filter((id) => BLOCK_PRACTICE_IDS.has(id)).length;
+      if (lectureCount) rows.push(`Лекционная практика — решено задач: ${lectureCount}`);
+      if (blockCount) rows.push(`Домашняя практика — решено задач: ${blockCount}`);
     }
 
     return rows.join("<br />");
@@ -197,7 +210,7 @@ import {
     const returnFocus = document.activeElement;
     const progress = loadProgress();
     const practice = loadPractice();
-    const solvedTasks = PRACTICE_TASKS.filter((task) => practice[task.id]?.solved).length;
+    const solvedTasks = ALL_PRACTICE_TASKS.filter((task) => practice[task.id]?.solved).length;
     const hasProgress =
       progress.attempts > 0 || Object.keys(progress.topics).length > 0 || solvedTasks > 0;
     if (!hasProgress) {
@@ -309,9 +322,17 @@ import {
 
   const renderTask = () => renderTaskScreen({ app, state, announce });
 
+  const renderBlock = () => renderBlockScreen({ app, state, announce });
+
   const runTaskCheck = () => runTaskCheckScreen({ app, state, announce });
 
   const NAV_SCREENS = ["home", "practice", "progress"];
+
+  const resetBlockState = () => {
+    state.practiceBlock = null;
+    state.returnBlock = null;
+    state.blockFocus = null;
+  };
 
   const navigateTo = (screen) => {
     if (state.screen === screen) return;
@@ -323,6 +344,7 @@ import {
     state.practiceId = null;
     state.returnLecture = null;
     state.practiceLecture = null;
+    resetBlockState();
     if (screen === "home") state.hintsShown = 0;
     history[method]({ screen }, "");
     render();
@@ -332,6 +354,7 @@ import {
     state.screen = "practice";
     state.practiceLecture = null;
     state.returnLecture = null;
+    resetBlockState();
     history.pushState({ screen: "practice" }, "");
     render();
   };
@@ -340,6 +363,7 @@ import {
     state.screen = "practice";
     state.practiceLecture = Number(lectureId);
     state.returnLecture = null;
+    resetBlockState();
     history.pushState({ screen: "practice", lecture: Number(lectureId) }, "");
     render();
   };
@@ -348,6 +372,7 @@ import {
     state.screen = "lecture";
     state.practiceLecture = null;
     state.returnLecture = null;
+    resetBlockState();
     state.lectureId = Number(id);
     history.pushState({ screen: "lecture", lecture: Number(id) }, "");
     render();
@@ -356,17 +381,52 @@ import {
   const openSummary = (id) => {
     state.screen = "summary";
     state.returnLecture = null;
+    resetBlockState();
     state.lectureId = Number(id);
     history.pushState({ screen: "summary", lecture: Number(id) }, "");
     render();
   };
 
-  const openTask = (id, lectureId = null) => {
+  const openPracticeBlock = (id, focus = null) => {
+    const block = blockById(id) || blockById("first-practice");
+    if (!block) return;
+    state.screen = "block";
+    state.practiceBlock = block.id;
+    state.practiceId = null;
+    state.returnLecture = null;
+    state.returnBlock = null;
+    state.practiceLecture = null;
+    state.blockFocus = focus || null;
+    state.hintsShown = 0;
+    history.pushState({ screen: "block", block: block.id, focus: focus || null }, "");
+    render();
+  };
+
+  /* blockId передаётся только из строк блока: у лекционных задач его нет,
+     поэтому returnBlock не появляется и шапка/back остаются прежними. */
+  const openTask = (id, lectureId = null, blockId = null) => {
+    const block = blockId ? blockById(blockId) : null;
+    if (block && !blockState(block.id).unlocked) {
+      openPracticeBlock(block.id);
+      return;
+    }
     state.screen = "task";
     state.practiceId = id;
     state.hintsShown = 0;
     state.returnLecture = lectureId === null || lectureId === undefined ? null : Number(lectureId);
-    history.pushState({ screen: "task", returnLecture: state.returnLecture }, "");
+    state.practiceBlock = block ? block.id : null;
+    state.returnBlock = block ? block.id : null;
+    state.blockFocus = null;
+    history.pushState(
+      {
+        screen: "task",
+        task: id,
+        returnLecture: state.returnLecture,
+        returnBlock: state.returnBlock,
+        practiceLecture: state.practiceLecture,
+      },
+      ""
+    );
     render();
   };
 
@@ -377,9 +437,18 @@ import {
       history.back();
       return;
     }
-    if (target === "practice" || target === "task" || target === "progress" || target === "lecture") {
+    if (
+      target === "practice" ||
+      target === "task" ||
+      target === "progress" ||
+      target === "lecture" ||
+      target === "block"
+    ) {
       state.screen = "home";
       state.practiceId = null;
+      state.returnLecture = null;
+      state.practiceLecture = null;
+      resetBlockState();
       history.replaceState({ screen: "home" }, "");
       render();
       return;
@@ -387,6 +456,7 @@ import {
 
     state.screen = "home";
     state.practiceId = null;
+    resetBlockState();
     render();
   };
 
@@ -444,6 +514,19 @@ import {
       else {
         state.screen = "practice";
         state.returnLecture = null;
+        resetBlockState();
+        render();
+      }
+    },
+    block: () => goHome(),
+    "task-block": () => {
+      if (history.state && history.state.screen === "task") history.back();
+      else {
+        state.screen = "block";
+        state.practiceBlock = state.returnBlock;
+        state.returnBlock = null;
+        state.practiceId = null;
+        state.returnLecture = null;
         render();
       }
     },
@@ -472,7 +555,22 @@ import {
     else if (state.screen === "quiz") renderQuiz();
     else if (state.screen === "progress") renderProgress();
     else if (state.screen === "practice") renderPractice();
-    else if (state.screen === "task") renderTask();
+    else if (state.screen === "block") renderBlock();
+    else if (state.screen === "task") {
+      /* guard: задача закрытого блока не открывается через историю/состояние */
+      const block = state.practiceBlock ? blockById(state.practiceBlock) : null;
+      if (block && !blockState(block.id).unlocked) {
+        state.screen = "block";
+        state.practiceBlock = block.id;
+        state.practiceId = null;
+        state.returnBlock = null;
+        state.returnLecture = null;
+        history.replaceState({ screen: "block", block: block.id }, "");
+        renderBlock();
+      } else {
+        renderTask();
+      }
+    }
     else renderResult();
 
     syncTelegramChrome();
@@ -534,6 +632,7 @@ import {
     openSummary,
     openPractice,
     openLecturePractice,
+    openPracticeBlock,
     openTask,
     goHome,
     startQuiz,

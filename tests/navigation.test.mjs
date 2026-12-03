@@ -66,5 +66,19 @@ test("задача из практики ведёт к практике", () => 
   assert(context.text === "Практика", context.text);
 });
 
+test("практический блок ведёт на главную", () => {
+  const context = navigationContext({ screen: "block", practiceBlock: "first-practice" });
+  assert(context.kind === "block", context.kind);
+  assert(context.text === "Практика · Первая практика", context.text);
+  assert(context.aria === "Вернуться на главную", context.aria);
+});
+
+test("задача блока ведёт к практике, а не к лекции", () => {
+  const context = navigationContext({ screen: "task", returnBlock: "first-practice", returnLecture: null });
+  assert(context.kind === "task-block", context.kind);
+  assert(context.text === "Задача · Первая практика", context.text);
+  assert(context.aria === "Вернуться к «Первой практике»", context.aria);
+});
+
 console.log(`\n${passed} / ${passed + failed} проверок прошло`);
 if (failed) process.exit(1);

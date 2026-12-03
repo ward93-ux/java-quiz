@@ -1,7 +1,7 @@
 /* Логика квиза: запуск, таймер, ответы, завершение, выход. */
 
-import { TOPICS } from "../data.js?v=0.140";
-import { shuffle, formatTime } from "../util.js?v=0.140";
+import { TOPICS } from "../data.js?v=0.141";
+import { shuffle, formatTime } from "../util.js?v=0.141";
 import {
   loadProgress,
   saveProgress,
@@ -11,10 +11,10 @@ import {
   saveExamBest,
   saveDraft,
   clearDraft,
-} from "../storage.js?v=0.140";
-import { lectureState } from "../lecture-state.js?v=0.140";
-import { toast, showModal, closeModal, isModalOpen } from "../ui.js?v=0.140";
-import { hapticSuccess, hapticError } from "../telegram.js?v=0.140";
+} from "../storage.js?v=0.141";
+import { lectureState } from "../lecture-state.js?v=0.141";
+import { toast, showModal, closeModal, isModalOpen } from "../ui.js?v=0.141";
+import { hapticSuccess, hapticError } from "../telegram.js?v=0.141";
 
 export const createQuizFlow = ({
   state,
@@ -175,10 +175,20 @@ const handleTelegramBack = () => {
   }
   if (state.screen === "task") {
     if (history.state && history.state.screen === "task") history.back();
-    else {
+    else if (state.returnBlock) {
+      state.screen = "block";
+      state.practiceBlock = state.returnBlock;
+      state.returnBlock = null;
+      state.practiceId = null;
+      render();
+    } else {
       state.screen = "practice";
       render();
     }
+    return;
+  }
+  if (state.screen === "block") {
+    goHome();
     return;
   }
   goHome();

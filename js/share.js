@@ -1,6 +1,6 @@
 /* Кодирование прогресса в ссылку и обратно. */
-import { TOPICS } from "./data.js?v=0.140";
-import { PRACTICE_TASKS } from "./practice.js?v=0.140";
+import { TOPICS } from "./data.js?v=0.141";
+import { ALL_PRACTICE_TASKS } from "./practice-blocks.js?v=0.141";
 
 /* ---------- Перенос прогресса ссылкой ---------- */
 
@@ -8,7 +8,7 @@ const MAX_CODE_CHARS = 400;
 const MAX_TOTAL_CODE = 2000;
 
 const solvedTaskEntries = (practice) => {
-  const solved = PRACTICE_TASKS.filter(
+  const solved = ALL_PRACTICE_TASKS.filter(
     (task) => practice && practice[task.id] && practice[task.id].solved
   );
 
@@ -55,7 +55,7 @@ const decodeProgress = (code) => {
       };
     }
 
-    const knownTasks = new Set(PRACTICE_TASKS.map((task) => task.id));
+    const knownTasks = new Set(ALL_PRACTICE_TASKS.map((task) => task.id));
     const practice = Array.isArray(data.practice)
       ? data.practice
           .map((entry) =>

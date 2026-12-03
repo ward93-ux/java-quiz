@@ -7,7 +7,7 @@ on:
 
 jobs:
   unit:
-    name: Юнит-тесты (data, check, srs, share, cloud, worker)
+    name: Юнит-тесты (data, content, lecture, practice-block, worker)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -16,6 +16,8 @@ jobs:
           node-version: 22
       - name: data.test.mjs
         run: node tests/data.test.mjs
+      - name: content.test.mjs
+        run: node tests/content.test.mjs
       - name: check.test.mjs
         run: node tests/check.test.mjs
       - name: srs.test.mjs
@@ -26,6 +28,12 @@ jobs:
         run: node tests/cloud.test.mjs
       - name: storage.test.mjs
         run: node tests/storage.test.mjs
+      - name: lecture.test.mjs
+        run: node tests/lecture.test.mjs
+      - name: navigation.test.mjs
+        run: node tests/navigation.test.mjs
+      - name: practice-block.test.mjs
+        run: node tests/practice-block.test.mjs
       - name: worker.test.mjs
         run: node tests/worker.test.mjs
 
