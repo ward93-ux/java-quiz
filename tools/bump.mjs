@@ -16,14 +16,22 @@ if (!version || !/^\d+\.\d+$/.test(version)) {
 const suffix = `?v=${version}`;
 const jsDir = join(ROOT, "js");
 
-for (const file of readdirSync(jsDir)) {
-  if (!file.endsWith(".js") || file === "vendor") continue;
-  const path = join(jsDir, file);
+const walkJs = (dir) =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) return entry.name === "vendor" ? [] : walkJs(path);
+    return entry.name.endsWith(".js") ? [path] : [];
+  });
+
+for (const path of walkJs(jsDir)) {
   const source = readFileSync(path, "utf8");
-  const updated = source.replace(/from "(\.\/[^"?]+\.js)(\?v=[\d.]+)?"/g, (_match, target) => `from "${target}${suffix}"`);
+  const updated = source.replace(
+    /from "(\.{1,2}\/[^"?]+\.js)(\?v=[\d.]+)?"/g,
+    (_match, target) => `from "${target}${suffix}"`
+  );
   if (updated !== source) {
     writeFileSync(path, updated);
-    console.log("js:", file);
+    console.log("js:", path.slice(ROOT.length + 1));
   }
 }
 
