@@ -1,7 +1,8 @@
 /* Экраны вопроса и результата: вынесены из app.js. */
 
-import { escapeHtml, plural, formatTime } from "../util.js?v=0.139";
-import { PASS_PERCENT } from "../lecture-state.js?v=0.139";
+import { escapeHtml, plural, formatTime } from "../util.js?v=0.140";
+import { TOPICS } from "../data.js?v=0.140";
+import { PASS_PERCENT } from "../lecture-state.js?v=0.140";
 
 const LETTERS = ["A", "B", "C", "D", "E"];
 
@@ -121,13 +122,43 @@ export const renderResult = ({ app, state }) => {
   const correct = state.answers.filter((answer) => answer.ok).length;
   const percent = Math.round((correct / total) * 100);
   const isExam = state.mode === "exam";
-  const [title, subtitle] = scoreMessage(percent);
-  const color = percent >= PASS_PERCENT ? "var(--ok)" : percent >= 50 ? "var(--accent)" : "var(--bad)";
+  const passed = percent >= PASS_PERCENT;
+  const color = passed ? "var(--ok)" : percent >= 50 ? "var(--accent)" : "var(--bad)";
   const pluralQuestions = plural(total, "вопрос", "вопроса", "вопросов");
 
   const mistakes = state.queue
     .map((question, index) => ({ question, answer: state.answers[index] }))
     .filter((item) => !item.answer.ok);
+
+  const topicTitle = (topicId) => {
+    const topic = TOPICS.find((item) => item.id === topicId);
+    return topic ? topic.title : "Тема";
+  };
+
+  const byTopic = new Map();
+  for (const item of mistakes) {
+    const id = item.question.src && item.question.src.topicId;
+    if (!id) continue;
+    const current = byTopic.get(id) || { id, count: 0, hint: "" };
+    current.count += 1;
+    if (!current.hint) current.hint = item.question.explain || "";
+    byTopic.set(id, current);
+  }
+  const errorTopics = [...byTopic.values()].slice(0, 4);
+
+  const errorLines = errorTopics.length
+    ? errorTopics
+        .map((topic) => {
+          const topicData = TOPICS.find((item) => item.id === topic.id);
+          const topicTotal = topicData ? topicData.questions.length : null;
+          const hint = topic.hint.replace(/\s+/g, " ").trim().slice(0, 90);
+          return `<div class="result-term__error">
+            <b>!</b>
+            <span>${escapeHtml(topicTitle(topic.id))} <span class="result-term__muted">${topic.count}${topicTotal ? `/${topicTotal}` : ""}</span><span class="result-term__hint">→ ${escapeHtml(hint)}${hint.length >= 90 ? "…" : ""}</span></span>
+          </div>`;
+        })
+        .join("")
+    : `<div class="result-term__line"><span class="result-term__ok">✓</span> ошибок нет</div>`;
 
   const mistakesHtml = mistakes.length
     ? `<h2 class="section-title"><span>Разбор ошибок</span><span>${mistakes.length}</span></h2>
@@ -148,26 +179,29 @@ export const renderResult = ({ app, state }) => {
          .join("")}</div>`
     : "";
 
-  const examMeta = isExam
-    ? `<p class="result__meta">${escapeHtml(state.title)} · ${total} ${pluralQuestions} · время ${formatTime(
-        state.examElapsed || 0
-      )}</p>`
-    : "";
-
   app.innerHTML = `
-    <section class="result">
-      <div class="ring" style="--p:${percent}; --c:${color}">
-        <div>
-          <div class="ring__value">${percent}%</div>
-          <div class="ring__caption">${correct} из ${total}</div>
+    <h1 class="sr-only">Результат: ${percent}%, ${correct} из ${total}</h1>
+    <section class="result result--terminal">
+      <div class="result-score">
+        <b style="color:${color}">${percent}<small>%</small></b>
+        <span>${correct} из ${total} ${pluralQuestions}</span>
+      </div>
+
+      <div class="result-term">
+        <div class="result-term__bar"><span class="result-term__dots"><i></i><i></i><i></i></span> java-time — результат</div>
+        <div class="result-term__body">
+          <div><span class="result-term__muted">$</span> java-time result${isExam ? " --exam" : ""}</div>
+          <div><span class="result-term__ok">score:</span> <b>${percent}%</b> <span class="result-term__muted">(${correct}/${total})</span></div>
+          <div><span class="result-term__ok">status:</span> <b style="color:${color}">${passed ? "PASS" : "FAIL"}</b> <span class="result-term__muted">threshold ${PASS_PERCENT}%</span></div>
+          <div><span class="result-term__ok">${isExam ? "time:" : "questions:"}</span> ${isExam ? formatTime(state.examElapsed || 0) : total}</div>
+          <div class="result-term__divider"></div>
+          ${errorLines}
         </div>
       </div>
-      <h1 class="result__title">${title}</h1>
-      <p class="result__text">${subtitle}</p>
-      ${examMeta}
-      <div class="result__actions">
-        ${mistakes.length ? `<button class="btn btn--primary result__main" data-action="retry-mistakes">Повторить ошибки (${mistakes.length})</button>` : ""}
-        <div class="result__secondary">
+
+      <div class="result-actions">
+        ${mistakes.length ? `<button class="btn btn--primary" data-action="retry-mistakes">Повторить ошибки (${mistakes.length})</button>` : ""}
+        <div class="result-actions__row">
           <button class="btn" data-action="retry">${isExam ? "Новый экзамен" : "Пройти заново"}</button>
           <button class="btn" data-action="exit">К темам</button>
         </div>
