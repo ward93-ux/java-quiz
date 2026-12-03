@@ -327,7 +327,9 @@ const sheet = () => {
              <span>Вопрос по задаче</span>
              <textarea name="question" data-question rows="3" maxlength="2000" required placeholder="Что уточнить?">${escapeHtml(state.questionDraft)}</textarea>
            </label>
-           <button class="btn btn--primary" type="submit" ${state.busy ? "disabled" : ""}>Отправить вопрос</button>
+           <button class="btn ${status === "backlog" ? "btn--primary" : ""}" type="submit" ${state.busy ? "disabled" : ""}>${
+             status === "backlog" ? "Отправить вопрос и в анализ" : "Отправить вопрос"
+           }</button>
          </form>`;
 
   return `
@@ -343,7 +345,7 @@ const sheet = () => {
         <div class="backlog-sheet__actions">
           ${
             status === "backlog"
-              ? `<button class="btn btn--primary" data-action="status" data-status="analysis" data-number="${issue.number}" type="button" ${state.busy ? "disabled" : ""}>В анализ</button>`
+              ? `<button class="btn" data-action="status" data-status="analysis" data-number="${issue.number}" type="button" ${state.busy ? "disabled" : ""}>В анализ без вопроса</button>`
               : ""
           }
           ${
@@ -492,7 +494,7 @@ const patchIssue = async (payload, action) => {
     const data = await request("/api/backlog", { action, ...payload });
     if (data.issue) {
       const index = state.issues.findIndex((issue) => issue.number === data.issue.number);
-      if (index >= 0) state.issues[index] = data.issue;
+      if (index >= 0) state.issues[index] = { ...state.issues[index], ...data.issue };
     }
     saveCache();
     toast("Обновлено");
@@ -728,9 +730,25 @@ const sendComment = async (number, text) => {
     if (issue && data.comment) {
       issue.comments = [...(issue.comments || []), data.comment];
     }
+
+    let moved = false;
+    if (issue && statusOf(issue) === "backlog") {
+      const labels = [...labelsWithoutStatus(issue), STATUS_LABEL.analysis];
+      const updated = await request(
+        "/api/backlog",
+        { action: "update", number, labels },
+        { timeout: 2500, attempts: 3 }
+      );
+      if (updated.issue) {
+        const index = state.issues.findIndex((item) => item.number === number);
+        if (index >= 0) state.issues[index] = { ...state.issues[index], ...updated.issue };
+        moved = true;
+      }
+    }
+
     state.questionDraft = "";
     saveCache();
-    toast("Вопрос отправлен");
+    toast(moved ? "Вопрос отправлен, задача в анализе" : "Вопрос отправлен");
   } catch (error) {
     toast(errorText(error));
   } finally {

@@ -1,6 +1,6 @@
 /* Синхронизация с облаком: загрузка, сохранение, индикатор, разрешение сброса. */
 
-import { snapshot, applySnapshot, hasReset, resetTimestamp } from "./storage.js?v=0.113";
+import { snapshot, applySnapshot, hasReset, resetTimestamp } from "./storage.js?v=0.114";
 import {
   loadCloud,
   mergeSnapshots,
@@ -8,9 +8,9 @@ import {
   scheduleSave,
   flushCloud,
   hasPending,
-} from "./cloud.js?v=0.113";
-import { setupTelegram } from "./telegram.js?v=0.113";
-import { syncIcon } from "./icons.js?v=0.113";
+} from "./cloud.js?v=0.114";
+import { setupTelegram } from "./telegram.js?v=0.114";
+import { syncIcon } from "./icons.js?v=0.114";
 
 export const createCloudSetup = ({ cloudBadge, isTelegram, onBack, render }) => {
   let lastCloudError = "";
