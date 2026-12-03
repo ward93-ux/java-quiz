@@ -6,13 +6,30 @@ const CACHE_KEY = "java-time.admin.cache.v1";
 const REQUEST_TIMEOUT = 4000;
 const SNAPSHOT_URL = new URL("../backlog.json", location.href).href;
 const WORK_LABEL = "in-progress";
+const STATUS_LABEL = {
+  analysis: "status:analysis",
+  development: "status:development",
+  archive: "archive",
+};
 
 const REQUIRED_LABELS = [
   { name: "tech-debt", color: "d4c5f9", description: "Технический долг" },
   { name: "content", color: "0e8a16", description: "Лекции, вопросы, задачи" },
   { name: "design", color: "f89820", description: "Дизайн и UX" },
-  { name: WORK_LABEL, color: "fbca04", description: "В работе" },
+  { name: STATUS_LABEL.analysis, color: "1d76db", description: "Аналитика" },
+  { name: STATUS_LABEL.development, color: "d93f0b", description: "Разработка" },
+  { name: STATUS_LABEL.archive, color: "6b7280", description: "Архив отменённых" },
 ];
+
+const statusOf = (issue) => {
+  if (issue.labels.includes(STATUS_LABEL.archive)) return "archive";
+  if (issue.state === "closed") return "closed";
+  if (issue.labels.includes(STATUS_LABEL.development) || issue.labels.includes(WORK_LABEL)) {
+    return "development";
+  }
+  if (issue.labels.includes(STATUS_LABEL.analysis)) return "analysis";
+  return "backlog";
+};
 
 const root = document.getElementById("admin-root");
 const toastRoot = document.getElementById("admin-toast");
@@ -24,6 +41,7 @@ const state = {
   loading: false,
   error: "",
   openIssue: null,
+  view: "board",
   formOpen: false,
   formLabels: new Set(),
   busy: false,
@@ -167,8 +185,13 @@ const saveCache = () => {
   }
 };
 
+const visibleLabels = (names) =>
+  names.filter(
+    (name) => !name.startsWith("status:") && name !== STATUS_LABEL.archive && name !== WORK_LABEL
+  );
+
 const labelChips = (names) =>
-  names
+  visibleLabels(names)
     .map((name) => {
       const label = labelByName(name);
       return `<span class="backlog-chip" style="--chip:${label ? `#${label.color}` : "#4a5568"}">${escapeHtml(name)}</span>`;
@@ -196,17 +219,33 @@ const column = (title, issues, hint) => `
 const missingLabels = () => REQUIRED_LABELS.filter((required) => !labelByName(required.name));
 
 const board = () => {
-  const open = state.issues.filter((issue) => issue.state === "open" && !issue.labels.includes(WORK_LABEL));
-  const work = state.issues.filter((issue) => issue.state === "open" && issue.labels.includes(WORK_LABEL));
-  const closed = state.issues.filter((issue) => issue.state === "closed").slice(0, 20);
+  const groups = { backlog: [], analysis: [], development: [], closed: [] };
+  for (const issue of state.issues) {
+    const status = statusOf(issue);
+    if (status === "archive") continue;
+    groups[status].push(issue);
+  }
+  groups.closed = groups.closed.slice(0, 20);
 
   return `
     <div class="backlog-board">
-      ${column("Открытые", open, "Пусто.")}
-      ${column("В работе", work, "Возьми задачу из «Открытых».")}
-      ${column("Закрытые", closed, "Пока ничего не закрыто.")}
+      ${column("Бэклог", groups.backlog, "Пусто.")}
+      ${column("Анализ", groups.analysis, "Открой карточку и задай вопрос.")}
+      ${column("Разработка", groups.development, "Задачи в работе.")}
+      ${column("Закрыто", groups.closed, "Пока ничего не закрыто.")}
     </div>`;
 };
+
+const archiveItems = () =>
+  state.issues
+    .filter((issue) => statusOf(issue) === "archive")
+    .sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
+
+const archiveView = () => `
+  <div class="backlog-board backlog-board--single">
+    ${column("Архив", archiveItems(), "Архив пуст.")}
+  </div>`;
+
 
 const createForm = () => `
   <form class="backlog-form" data-form="create">
@@ -220,6 +259,12 @@ const createForm = () => `
     </label>
     <div class="backlog-form__labels">
       ${state.labels
+        .filter(
+          (label) =>
+            !label.name.startsWith("status:") &&
+            label.name !== STATUS_LABEL.archive &&
+            label.name !== WORK_LABEL
+        )
         .map(
           (label) => `<label class="backlog-form__label">
             <input type="checkbox" name="labels" value="${escapeHtml(label.name)}" ${
@@ -239,8 +284,14 @@ const createForm = () => `
 const sheet = () => {
   const issue = state.issues.find((item) => item.number === state.openIssue);
   if (!issue) return "";
-  const inWork = issue.labels.includes(WORK_LABEL);
-  const isOpen = issue.state === "open";
+  const status = statusOf(issue);
+  const statusText = {
+    backlog: "бэклог",
+    analysis: "анализ",
+    development: "разработка",
+    closed: "закрыто",
+    archive: "архив",
+  }[status];
   const description = issue.body
     ? `<pre class="backlog-sheet__body">${escapeHtml(issue.body.slice(0, 4000))}</pre>`
     : issue.preview
@@ -255,17 +306,41 @@ const sheet = () => {
     <div class="backlog-sheet" data-action="sheet-backdrop">
       <div class="backlog-sheet__card" role="dialog" aria-modal="true" aria-labelledby="admin-sheet-title">
         <button class="backlog-sheet__close" data-action="close-sheet" type="button" aria-label="Закрыть">✕</button>
-        <p class="backlog-sheet__num">#${issue.number} · ${isOpen ? "открыт" : "закрыт"}</p>
+        <p class="backlog-sheet__num">#${issue.number} · ${statusText}</p>
         <h2 class="backlog-sheet__title" id="admin-sheet-title">${escapeHtml(issue.title)}</h2>
         <p class="backlog-sheet__labels">${labelChips(issue.labels) || '<span class="backlog-chip backlog-chip--empty">без меток</span>'}</p>
         ${description}
         <div class="backlog-sheet__actions">
-          <button class="btn btn--primary" data-action="toggle-work" data-number="${issue.number}" type="button" ${state.busy ? "disabled" : ""}>
-            ${inWork ? "Убрать из работы" : "Взять в работу"}
-          </button>
-          <button class="btn" data-action="toggle-state" data-number="${issue.number}" type="button" ${state.busy ? "disabled" : ""}>
-            ${isOpen ? "Закрыть задачу" : "Открыть снова"}
-          </button>
+          ${
+            status === "backlog"
+              ? `<button class="btn btn--primary" data-action="status" data-status="analysis" data-number="${issue.number}" type="button" ${state.busy ? "disabled" : ""}>В анализ</button>`
+              : ""
+          }
+          ${
+            status === "analysis"
+              ? `<button class="btn btn--primary" data-action="status" data-status="development" data-number="${issue.number}" type="button" ${state.busy ? "disabled" : ""}>В разработку</button>`
+              : ""
+          }
+          ${
+            status === "development"
+              ? `<button class="btn btn--primary" data-action="close-issue" data-number="${issue.number}" type="button" ${state.busy ? "disabled" : ""}>Закрыть задачу</button>`
+              : ""
+          }
+          ${
+            status === "closed"
+              ? `<button class="btn" data-action="status" data-status="backlog" data-number="${issue.number}" type="button" ${state.busy ? "disabled" : ""}>Вернуть в бэклог</button>`
+              : ""
+          }
+          ${
+            status === "archive"
+              ? `<button class="btn btn--primary" data-action="restore-issue" data-number="${issue.number}" type="button" ${state.busy ? "disabled" : ""}>Вернуть из архива</button>`
+              : ""
+          }
+          ${
+            status !== "closed" && status !== "archive"
+              ? `<button class="btn btn--cancel" data-action="cancel-issue" data-number="${issue.number}" type="button" ${state.busy ? "disabled" : ""}>Отменить</button>`
+              : ""
+          }
           <a class="btn" href="${escapeHtml(issue.url)}" target="_blank" rel="noreferrer noopener">Открыть на GitHub</a>
         </div>
       </div>
@@ -293,20 +368,33 @@ const loginView = (error = "") => `
     <p class="admin-note">Забыл пароль — смени секреты ADMIN_PASSWORD_HASH и ADMIN_SESSION_SECRET в Cloudflare Worker.</p>
   </form>`;
 
-const boardView = () => `
+const boardView = () => {
+  const archived = archiveItems().length;
+  const body = state.loading
+    ? '<div class="backlog-loading">Загружаю задачи…</div>'
+    : state.view === "archive"
+      ? archiveView()
+      : board();
+
+  return `
   <div class="admin-topbar">
     <span class="admin-brand">
       <span class="admin-badge" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../icons/sprite.svg#cup-outline"/></svg>
       </span>
-      Java Time · Бэклог
+      Java Time · ${state.view === "archive" ? "Архив" : "Бэклог"}
     </span>
     <span class="admin-topbar__right">
+      <button class="btn" data-action="toggle-archive" type="button">${
+        state.view === "archive" ? "К доске" : `Архив (${archived})`
+      }</button>
       <button class="btn" data-action="refresh" type="button" ${state.loading ? "disabled" : ""}>Обновить</button>
       <button class="btn" data-action="logout" type="button">Выйти</button>
     </span>
   </div>
-  <div class="backlog-tools">
+  ${
+    state.view === "board"
+      ? `<div class="backlog-tools">
     <button class="btn btn--primary" data-action="new-issue" type="button" ${state.loading ? "disabled" : ""}>+ Задача</button>
     ${
       missingLabels().length
@@ -314,10 +402,13 @@ const boardView = () => `
         : ""
     }
   </div>
-  ${state.formOpen ? createForm() : ""}
+  ${state.formOpen ? createForm() : ""}`
+      : ""
+  }
   ${state.error ? `<div class="backlog-error"><p>${escapeHtml(state.error)}</p><button class="btn" data-action="refresh" type="button">Повторить</button></div>` : ""}
-  ${state.loading ? '<div class="backlog-loading">Загружаю задачи…</div>' : board()}
+  ${body}
   ${sheet()}`;
+};
 
 const render = (loginError = "") => {
   root.innerHTML = state.token ? boardView() : loginView(loginError);
@@ -383,13 +474,36 @@ const patchIssue = async (payload, action) => {
   }
 };
 
-const toggleWork = (number) => {
+
+
+const labelsWithoutStatus = (issue) =>
+  issue.labels.filter(
+    (label) =>
+      !label.startsWith("status:") && label !== WORK_LABEL && label !== STATUS_LABEL.archive
+  );
+
+const setStatus = (number, status) => {
   const issue = state.issues.find((item) => item.number === number);
   if (!issue) return;
-  const labels = issue.labels.includes(WORK_LABEL)
-    ? issue.labels.filter((label) => label !== WORK_LABEL)
-    : [...issue.labels, WORK_LABEL];
-  patchIssue({ number, labels }, "labels");
+  const labels = labelsWithoutStatus(issue);
+  if (status === "analysis") labels.push(STATUS_LABEL.analysis);
+  if (status === "development") labels.push(STATUS_LABEL.development);
+  patchIssue({ number, labels }, "update");
+};
+
+const closeIssue = (number) => patchIssue({ number, state: "closed" }, "update");
+
+const cancelIssue = (number) => {
+  const issue = state.issues.find((item) => item.number === number);
+  if (!issue) return;
+  const labels = [...labelsWithoutStatus(issue), STATUS_LABEL.archive];
+  patchIssue({ number, labels, state: "closed" }, "update");
+};
+
+const restoreIssue = (number) => {
+  const issue = state.issues.find((item) => item.number === number);
+  if (!issue) return;
+  patchIssue({ number, labels: labelsWithoutStatus(issue), state: "open" }, "update");
 };
 
 const detailLoading = new Set();
@@ -540,13 +654,27 @@ const onClick = (event) => {
     }
     return;
   }
-  if (action === "toggle-work") {
-    toggleWork(number);
+  if (action === "toggle-archive") {
+    state.view = state.view === "archive" ? "board" : "archive";
+    state.openIssue = null;
+    render();
     return;
   }
-  if (action === "toggle-state") {
-    const issue = state.issues.find((item) => item.number === number);
-    if (issue) patchIssue({ number, state: issue.state === "open" ? "closed" : "open" }, "state");
+  if (action === "status") {
+    setStatus(number, target.dataset.status);
+    return;
+  }
+  if (action === "close-issue") {
+    closeIssue(number);
+    return;
+  }
+  if (action === "cancel-issue") {
+    cancelIssue(number);
+    return;
+  }
+  if (action === "restore-issue") {
+    restoreIssue(number);
+    return;
   }
 };
 

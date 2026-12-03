@@ -127,8 +127,10 @@ body.admin-body {
 }
 
 @media (min-width: 52.5em) {
-  .backlog-board { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
+  .backlog-board { grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: start; }
 }
+
+.backlog-board--single { grid-template-columns: minmax(0, 1fr); }
 
 .backlog-column { min-width: 0; }
 
@@ -339,4 +341,9 @@ body.admin-body {
   font-size: 13px;
   line-height: 1.55;
   color: var(--text);
+}
+
+.btn--cancel {
+  color: var(--bad);
+  border-color: rgba(var(--bad-rgb), 0.45);
 }

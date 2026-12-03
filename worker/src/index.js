@@ -565,6 +565,33 @@ const handleBacklog = async (request, env, ctx) => {
       return json({ ok: true, issue: normalizeIssue(issue) });
     }
 
+    if (body.action === "update") {
+      const number = Number(body.number);
+      if (!number) return json({ error: "bad-number" }, 400);
+
+      const payload = {};
+      if (Array.isArray(body.labels)) payload.labels = body.labels.slice(0, 10);
+      if (body.state === "closed") {
+        payload.state = "closed";
+        payload.state_reason = "completed";
+      } else if (body.state === "open") {
+        payload.state = "open";
+      }
+      if (!Object.keys(payload).length) return json({ error: "bad-update" }, 400);
+
+      const issue = await github(env, `/repos/${repo}/issues/${number}`, {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      });
+
+      const full = normalizeIssue(issue, true);
+      await updateBacklogCache(env, repo, (cache) => ({
+        ...cache,
+        issues: cache.issues.map((item) => (item.number === full.number ? full : item)),
+      }));
+      return json({ ok: true, issue: normalizeIssue(issue) });
+    }
+
     if (body.action === "create-label") {
       const name = String(body.name || "").trim();
       if (!name) return json({ error: "bad-name" }, 400);

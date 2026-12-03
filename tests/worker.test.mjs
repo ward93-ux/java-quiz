@@ -792,6 +792,24 @@ await test("backlog: второй list без GitHub (D1-кэш)", async () => {
   assert(envValue.DB.backlog.size === 1, "кэш не записан");
 });
 
+await test("backlog: update меняет метки и состояние", async () => {
+  const envValue = await adminEnv();
+  const { data } = await loginAdmin(envValue);
+  await withGithubFetch(async ({ calls }) => {
+    const response = await postAdmin(
+      envValue,
+      "/api/backlog",
+      { action: "update", number: 1, labels: ["status:analysis"], state: "closed" },
+      data.token
+    );
+    assert(response.status === 200, `статус ${response.status}`);
+    const patched = calls.find((item) => item.method === "PATCH" && item.url.includes("/issues/1"));
+    assert(patched, "PATCH не отправлен");
+    assert(patched.body.state === "closed", "состояние не передано");
+    assert(patched.body.labels[0] === "status:analysis", "метки не переданы");
+  });
+});
+
 await test("backlog: issue отдаёт полное описание", async () => {
   const envValue = await adminEnv();
   const { data } = await loginAdmin(envValue);
