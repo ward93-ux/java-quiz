@@ -10,3 +10,9 @@ CREATE TABLE IF NOT EXISTS users (
   last_reminded INTEGER NOT NULL DEFAULT 0,
   updated_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS backlog_cache (
+  repo TEXT PRIMARY KEY,
+  data TEXT NOT NULL,
+  synced_at INTEGER NOT NULL
+);

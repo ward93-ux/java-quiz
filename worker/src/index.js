@@ -208,6 +208,11 @@ const handleRemind = async (request, env) => {
 const scheduled = async (event, env, ctx) => {
   if (!env || !env.DB || !env.BOT_TOKEN) return;
 
+  if (env.GITHUB_TOKEN) {
+    const repo = env.GITHUB_REPO || DEFAULT_REPO;
+    if (ctx && ctx.waitUntil) ctx.waitUntil(syncBacklog(env, repo).catch(() => {}));
+  }
+
   let rows;
   try {
     const result = await env.DB.prepare(
@@ -383,41 +388,79 @@ const normalizeIssue = (issue, withBody = false) => ({
     : { preview: (issue.body || "").replace(/\s+/g, " ").trim().slice(0, 140) }),
 });
 
-const issuesCacheKey = (repo) => new Request(`https://java-quiz.internal/issues/${repo}`);
-const issuesCache = typeof caches !== "undefined" && caches.default ? caches.default : null;
+const BACKLOG_TTL = 5 * 60 * 1000;
+let backlogTableReady = false;
 
-const readIssuesCache = async (repo) => {
-  if (!issuesCache) return null;
+const ensureBacklogTable = async (env) => {
+  if (backlogTableReady || !env.DB) return;
   try {
-    const hit = await issuesCache.match(issuesCacheKey(repo));
-    return hit ? await hit.json() : null;
+    await env.DB.prepare(
+      "CREATE TABLE IF NOT EXISTS backlog_cache (repo TEXT PRIMARY KEY, data TEXT NOT NULL, synced_at INTEGER NOT NULL)"
+    ).run();
+    backlogTableReady = true;
+  } catch (error) {
+    /* таблицу создадим позже или она уже есть */
+  }
+};
+
+const loadBacklogCache = async (env, repo) => {
+  await ensureBacklogTable(env);
+  try {
+    const row = await env.DB.prepare("SELECT data, synced_at FROM backlog_cache WHERE repo = ?")
+      .bind(repo)
+      .first();
+    if (!row) return null;
+    const data = JSON.parse(row.data);
+    return { issues: data.issues || [], labels: data.labels || [], syncedAt: Number(row.synced_at) || 0 };
   } catch (error) {
     return null;
   }
 };
 
-const writeIssuesCache = async (repo, issues) => {
-  if (!issuesCache) return;
+const saveBacklogCache = async (env, repo, issues, labels) => {
+  await ensureBacklogTable(env);
   try {
-    await issuesCache.put(
-      issuesCacheKey(repo),
-      new Response(JSON.stringify(issues), { headers: { "Cache-Control": "max-age=300" } })
-    );
+    await env.DB.prepare(
+      `INSERT INTO backlog_cache (repo, data, synced_at) VALUES (?, ?, ?)
+       ON CONFLICT(repo) DO UPDATE SET data = excluded.data, synced_at = excluded.synced_at`
+    )
+      .bind(repo, JSON.stringify({ issues, labels }), Date.now())
+      .run();
   } catch (error) {
-    /* кэш не критичен */
+    /* без кэша работаем как раньше */
   }
 };
 
-const clearIssuesCache = async (repo) => {
-  if (!issuesCache) return;
+const syncBacklog = async (env, repo) => {
+  const issues = await github(env, `/repos/${repo}/issues?state=all&per_page=100&sort=updated`);
+  const labels = await github(env, `/repos/${repo}/labels?per_page=100`);
+
+  const full = (issues || [])
+    .filter((issue) => !issue.pull_request)
+    .map((issue) => normalizeIssue(issue, true));
+  const slim = (labels || []).map((label) => ({ name: label.name, color: label.color }));
+
+  await saveBacklogCache(env, repo, full, slim);
+  return { issues: full, labels: slim, syncedAt: Date.now() };
+};
+
+const previewIssue = (issue) => {
+  const { body, ...rest } = issue;
+  return { ...rest, preview: (body || "").replace(/\s+/g, " ").trim().slice(0, 140) };
+};
+
+const updateBacklogCache = async (env, repo, updater) => {
+  const cached = await loadBacklogCache(env, repo);
+  if (!cached) return;
   try {
-    await issuesCache.delete(issuesCacheKey(repo));
+    const next = updater({ issues: [...cached.issues], labels: [...cached.labels] });
+    if (next) await saveBacklogCache(env, repo, next.issues, next.labels);
   } catch (error) {
     /* ignore */
   }
 };
 
-const handleBacklog = async (request, env) => {
+const handleBacklog = async (request, env, ctx) => {
   const { body, error } = await readBody(request);
   if (error) return error;
 
@@ -431,22 +474,27 @@ const handleBacklog = async (request, env) => {
 
   try {
     if (body.action === "list") {
-      const issues = await github(env, `/repos/${repo}/issues?state=all&per_page=100&sort=updated`);
-      const labels = await github(env, `/repos/${repo}/labels?per_page=100`);
-      const relevant = (issues || []).filter((issue) => !issue.pull_request);
+      let cached = await loadBacklogCache(env, repo);
 
-      await writeIssuesCache(
-        repo,
-        relevant.map((issue) => normalizeIssue(issue, true))
-      );
+      if (!cached) {
+        try {
+          cached = await syncBacklog(env, repo);
+        } catch (error) {
+          const status = Number(error.status) || 0;
+          if (status === 401 || status === 403) return json({ error: "github-forbidden" }, 403);
+          if (status === 404) return json({ error: "github-not-found" }, 404);
+          if (status === 0) return json({ error: "github-not-configured" }, 503);
+          return json({ error: "github-error" }, 502);
+        }
+      } else if (ctx && Date.now() - cached.syncedAt > BACKLOG_TTL) {
+        ctx.waitUntil(syncBacklog(env, repo).catch(() => {}));
+      }
 
       return json({
         ok: true,
-        issues: relevant.map((issue) => normalizeIssue(issue)),
-        labels: (labels || []).map((label) => ({
-          name: label.name,
-          color: label.color,
-        })),
+        issues: cached.issues.map(previewIssue),
+        labels: cached.labels,
+        syncedAt: cached.syncedAt,
       });
     }
 
@@ -454,8 +502,9 @@ const handleBacklog = async (request, env) => {
       const number = Number(body.number);
       if (!number) return json({ error: "bad-number" }, 400);
 
-      const cachedList = await readIssuesCache(repo);
-      const cachedIssue = cachedList && cachedList.find((item) => item.number === number);
+      let cached = await loadBacklogCache(env, repo);
+      if (!cached) cached = await syncBacklog(env, repo).catch(() => null);
+      const cachedIssue = cached && cached.issues.find((item) => item.number === number);
       if (cachedIssue) return json({ ok: true, issue: cachedIssue });
 
       const issue = await github(env, `/repos/${repo}/issues/${number}`);
@@ -475,7 +524,8 @@ const handleBacklog = async (request, env) => {
         }),
       });
 
-      await clearIssuesCache(repo);
+      const full = normalizeIssue(issue, true);
+      await updateBacklogCache(env, repo, (cache) => ({ ...cache, issues: [...cache.issues, full] }));
       return json({ ok: true, issue: normalizeIssue(issue) });
     }
 
@@ -490,7 +540,11 @@ const handleBacklog = async (request, env) => {
         body: JSON.stringify(payload),
       });
 
-      await clearIssuesCache(repo);
+      const full = normalizeIssue(issue, true);
+      await updateBacklogCache(env, repo, (cache) => ({
+        ...cache,
+        issues: cache.issues.map((item) => (item.number === full.number ? full : item)),
+      }));
       return json({ ok: true, issue: normalizeIssue(issue) });
     }
 
@@ -503,7 +557,11 @@ const handleBacklog = async (request, env) => {
         body: JSON.stringify({ labels: Array.isArray(body.labels) ? body.labels.slice(0, 10) : [] }),
       });
 
-      await clearIssuesCache(repo);
+      const full = normalizeIssue(issue, true);
+      await updateBacklogCache(env, repo, (cache) => ({
+        ...cache,
+        issues: cache.issues.map((item) => (item.number === full.number ? full : item)),
+      }));
       return json({ ok: true, issue: normalizeIssue(issue) });
     }
 
@@ -520,6 +578,10 @@ const handleBacklog = async (request, env) => {
         }),
       });
 
+      await updateBacklogCache(env, repo, (cache) => ({
+        ...cache,
+        labels: [...cache.labels, { name: label.name, color: label.color }],
+      }));
       return json({ ok: true, label: { name: label.name, color: label.color } });
     }
 
@@ -534,7 +596,7 @@ const handleBacklog = async (request, env) => {
 };
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const withCors = (response) => cors(response, env, request);
 
@@ -563,7 +625,7 @@ export default {
     }
 
     if (url.pathname === "/api/backlog") {
-      return withCors(await handleBacklog(request, env));
+      return withCors(await handleBacklog(request, env, ctx));
     }
 
     if (url.pathname !== "/api/progress") {

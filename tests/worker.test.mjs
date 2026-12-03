@@ -61,12 +61,17 @@ const signInitData = async ({ token = BOT_TOKEN, userId = USER_ID, authDate } = 
 const createDb = () => {
   const rows = new Map();
   const users = new Map();
+  const backlog = new Map();
 
   const statement = (sql, args) => ({
     async first() {
       if (sql.includes("FROM users")) {
         const row = users.get(args[0]);
         return row ? { enabled: row.enabled, last_reminded: row.last_reminded } : null;
+      }
+      if (sql.includes("FROM backlog_cache")) {
+        const row = backlog.get(args[0]);
+        return row ? { data: row.data, synced_at: row.synced_at } : null;
       }
       if (sql.includes("SELECT data")) {
         const row = rows.get(args[0]);
@@ -78,6 +83,10 @@ const createDb = () => {
       if (sql.includes("INSERT INTO progress")) {
         const [id, data, updatedAt] = args;
         rows.set(id, { data, updated_at: updatedAt });
+      }
+      if (sql.includes("INSERT INTO backlog_cache")) {
+        const [repo, data, syncedAt] = args;
+        backlog.set(repo, { data, synced_at: syncedAt });
       }
       if (sql.includes("INSERT INTO users")) {
         const [id, enabled, updatedAt] = args;
@@ -115,6 +124,7 @@ const createDb = () => {
   return {
     rows,
     users,
+    backlog,
     prepare(sql) {
       const build = (args) => statement(sql, args);
       return {
@@ -764,6 +774,22 @@ await test("backlog: с токеном отдаёт issues и labels", async () 
     assert(payload.issues.every((issue) => issue.body === undefined), "тело задачи попало в список");
     assert(payload.issues.every((issue) => typeof issue.preview === "string"), "нет превью");
   });
+});
+
+await test("backlog: второй list без GitHub (D1-кэш)", async () => {
+  const envValue = await adminEnv();
+  const { data } = await loginAdmin(envValue);
+
+  await withGithubFetch(async () => {
+    const first = await postAdmin(envValue, "/api/backlog", { action: "list" }, data.token);
+    assert(first.status === 200, `первый статус ${first.status}`);
+  });
+
+  const second = await postAdmin(envValue, "/api/backlog", { action: "list" }, data.token);
+  const payload = await second.json();
+  assert(second.status === 200, `второй статус ${second.status}`);
+  assert(payload.issues.length === 2, `issues: ${payload.issues.length}`);
+  assert(envValue.DB.backlog.size === 1, "кэш не записан");
 });
 
 await test("backlog: issue отдаёт полное описание", async () => {
