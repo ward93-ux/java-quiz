@@ -1,5 +1,5 @@
-import { TOPICS } from "./data.js?v=0.102";
-import { escapeHtml, shuffle } from "./util.js?v=0.102";
+import { TOPICS } from "./data.js?v=0.103";
+import { escapeHtml, shuffle } from "./util.js?v=0.103";
 import {
   loadProgress,
   saveProgress,
@@ -7,38 +7,38 @@ import {
   dueEntries,
   loadPractice,
   markTasksSolved,
-} from "./storage.js?v=0.102";
+} from "./storage.js?v=0.103";
 import {
   encodeProgress,
   decodeProgress,
   mergeProgress,
-} from "./share.js?v=0.102";
-import { PRACTICE_TASKS } from "./practice.js?v=0.102";
+} from "./share.js?v=0.103";
+import { PRACTICE_TASKS } from "./practice.js?v=0.103";
 import {
   showModal,
   toast,
   copyText,
   clearHash,
-} from "./ui.js?v=0.102";
+} from "./ui.js?v=0.103";
 import {
   isTelegram,
   setBackButton,
   setClosingConfirmation,
-} from "./telegram.js?v=0.102";
-import { getReminders, setReminders } from "./cloud.js?v=0.102";
-import { renderProgress as renderProgressScreen } from "./screens/progress.js?v=0.102";
-import { renderHome as renderHomeScreen } from "./screens/home.js?v=0.102";
-import { renderQuiz as renderQuizScreen, renderResult as renderResultScreen } from "./screens/quiz.js?v=0.102";
-import { createQuizFlow } from "./screens/quiz-flow.js?v=0.102";
-import { setupShell } from "./app-shell.js?v=0.102";
-import { createCloudSetup } from "./cloud-setup.js?v=0.102";
-import { setupEvents } from "./events.js?v=0.102";
+} from "./telegram.js?v=0.103";
+import { getReminders, setReminders } from "./cloud.js?v=0.103";
+import { renderProgress as renderProgressScreen } from "./screens/progress.js?v=0.103";
+import { renderHome as renderHomeScreen } from "./screens/home.js?v=0.103";
+import { renderQuiz as renderQuizScreen, renderResult as renderResultScreen } from "./screens/quiz.js?v=0.103";
+import { createQuizFlow } from "./screens/quiz-flow.js?v=0.103";
+import { setupShell } from "./app-shell.js?v=0.103";
+import { createCloudSetup } from "./cloud-setup.js?v=0.103";
+import { setupEvents } from "./events.js?v=0.103";
 import {
   taskById,
   renderPractice as renderPracticeScreen,
   renderTask as renderTaskScreen,
   runTaskCheck as runTaskCheckScreen,
-} from "./screens/practice.js?v=0.102";
+} from "./screens/practice.js?v=0.103";
 
 (() => {
   "use strict";

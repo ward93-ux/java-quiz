@@ -378,8 +378,37 @@ const normalizeIssue = (issue, withBody = false) => ({
   labels: (issue.labels || []).map((label) => (typeof label === "string" ? label : label.name)),
   updatedAt: issue.updated_at,
   url: issue.html_url,
-  ...(withBody ? { body: (issue.body || "").slice(0, 4000) } : {}),
+  ...(withBody
+    ? { body: (issue.body || "").slice(0, 4000) }
+    : { preview: (issue.body || "").replace(/\s+/g, " ").trim().slice(0, 140) }),
 });
+
+const issueCacheKey = (repo, number) =>
+  new Request(`https://java-quiz.internal/issues/${repo}/${number}`);
+
+const issueCache = typeof caches !== "undefined" && caches.default ? caches.default : null;
+
+const readIssueCache = async (repo, number) => {
+  if (!issueCache) return null;
+  try {
+    const hit = await issueCache.match(issueCacheKey(repo, number));
+    return hit ? await hit.json() : null;
+  } catch (error) {
+    return null;
+  }
+};
+
+const writeIssueCache = async (repo, number, data) => {
+  if (!issueCache) return;
+  try {
+    await issueCache.put(
+      issueCacheKey(repo, number),
+      new Response(JSON.stringify(data), { headers: { "Cache-Control": "max-age=60" } })
+    );
+  } catch (error) {
+    /* кэш не критичен */
+  }
+};
 
 const handleBacklog = async (request, env) => {
   const { body, error } = await readBody(request);
@@ -412,8 +441,13 @@ const handleBacklog = async (request, env) => {
       const number = Number(body.number);
       if (!number) return json({ error: "bad-number" }, 400);
 
+      const cached = await readIssueCache(repo, number);
+      if (cached) return json(cached);
+
       const issue = await github(env, `/repos/${repo}/issues/${number}`);
-      return json({ ok: true, issue: normalizeIssue(issue, true) });
+      const payload = { ok: true, issue: normalizeIssue(issue, true) };
+      await writeIssueCache(repo, number, payload);
+      return json(payload);
     }
 
     if (body.action === "create") {

@@ -176,6 +176,15 @@ const sheet = () => {
   if (!issue) return "";
   const inWork = issue.labels.includes(WORK_LABEL);
   const isOpen = issue.state === "open";
+  const description = issue.body
+    ? `<pre class="backlog-sheet__body">${escapeHtml(issue.body.slice(0, 4000))}</pre>`
+    : issue.preview
+      ? `<p class="backlog-sheet__preview">${escapeHtml(issue.preview)}…</p>${
+          issue.body === undefined ? '<p class="backlog-sheet__loading">Догружаю полное описание…</p>' : ""
+        }`
+      : issue.body === undefined
+        ? '<p class="backlog-sheet__loading">Загружаю описание…</p>'
+        : "";
 
   return `
     <div class="backlog-sheet" data-action="sheet-backdrop">
@@ -184,13 +193,7 @@ const sheet = () => {
         <p class="backlog-sheet__num">#${issue.number} · ${isOpen ? "открыт" : "закрыт"}</p>
         <h2 class="backlog-sheet__title" id="admin-sheet-title">${escapeHtml(issue.title)}</h2>
         <p class="backlog-sheet__labels">${labelChips(issue.labels) || '<span class="backlog-chip backlog-chip--empty">без меток</span>'}</p>
-        ${
-          issue.body
-            ? `<pre class="backlog-sheet__body">${escapeHtml(issue.body.slice(0, 4000))}</pre>`
-            : issue.body === undefined
-              ? '<p class="backlog-sheet__loading">Загружаю описание…</p>'
-              : ""
-        }
+        ${description}
         <div class="backlog-sheet__actions">
           <button class="btn btn--primary" data-action="toggle-work" data-number="${issue.number}" type="button" ${state.busy ? "disabled" : ""}>
             ${inWork ? "Убрать из работы" : "Взять в работу"}
@@ -474,6 +477,14 @@ const onSubmit = (event) => {
 
 root.addEventListener("click", onClick);
 root.addEventListener("submit", onSubmit);
+
+root.addEventListener("pointerover", (event) => {
+  if (!window.matchMedia || !window.matchMedia("(hover: hover)").matches) return;
+  const card = event.target.closest('[data-action="open-issue"]');
+  if (!card || card.dataset.prefetched) return;
+  card.dataset.prefetched = "1";
+  loadIssueDetail(Number(card.dataset.number));
+});
 
 state.token = token();
 render();

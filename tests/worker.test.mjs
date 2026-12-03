@@ -283,6 +283,21 @@ const withGithubFetch = async (fn) => {
           { status: 200 }
         );
       }
+      const single = target.match(/\/issues\/(\d+)(?:\?|$)/);
+      if (single) {
+        return new Response(
+          JSON.stringify({
+            number: Number(single[1]),
+            title: "Баг",
+            state: "open",
+            labels: [{ name: "bug" }],
+            updated_at: "2026-12-03T00:00:00Z",
+            html_url: "https://github.com/ward93-ux/java-quiz/issues/1",
+            body: "текст",
+          }),
+          { status: 200 }
+        );
+      }
       return new Response(
         JSON.stringify([
           {
@@ -746,6 +761,19 @@ await test("backlog: с токеном отдаёт issues и labels", async () 
     assert(response.status === 200, `статус ${response.status}`);
     assert(payload.issues.length === 2, `issues: ${payload.issues.length}`);
     assert(payload.labels.some((label) => label.name === "in-progress"), "нет labels");
+    assert(payload.issues.every((issue) => issue.body === undefined), "тело задачи попало в список");
+    assert(payload.issues.every((issue) => typeof issue.preview === "string"), "нет превью");
+  });
+});
+
+await test("backlog: issue отдаёт полное описание", async () => {
+  const envValue = await adminEnv();
+  const { data } = await loginAdmin(envValue);
+  await withGithubFetch(async () => {
+    const response = await postAdmin(envValue, "/api/backlog", { action: "issue", number: 1 }, data.token);
+    const payload = await response.json();
+    assert(response.status === 200, `статус ${response.status}`);
+    assert(payload.issue.body === "текст", `body: ${payload.issue.body}`);
   });
 });
 
