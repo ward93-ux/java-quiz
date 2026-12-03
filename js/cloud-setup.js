@@ -1,6 +1,6 @@
 /* Синхронизация с облаком: загрузка, сохранение, индикатор, разрешение сброса. */
 
-import { snapshot, applySnapshot, hasReset, resetTimestamp } from "./storage.js?v=0.108";
+import { snapshot, applySnapshot, hasReset, resetTimestamp } from "./storage.js?v=0.109";
 import {
   loadCloud,
   mergeSnapshots,
@@ -8,25 +8,12 @@ import {
   scheduleSave,
   flushCloud,
   hasPending,
-} from "./cloud.js?v=0.108";
-import { setupTelegram } from "./telegram.js?v=0.108";
+} from "./cloud.js?v=0.109";
+import { setupTelegram } from "./telegram.js?v=0.109";
+import { syncIcon } from "./icons.js?v=0.109";
 
 export const createCloudSetup = ({ cloudBadge, isTelegram, onBack, render }) => {
   let lastCloudError = "";
-
-const CLOUD_PATHS = {
-  synced:
-    '<path d="M7 17.5h9.2a3.8 3.8 0 0 0 .6-7.56A5.4 5.4 0 0 0 6.4 9.4 3.7 3.7 0 0 0 7 17.5Z"/><path d="m9.6 13.2 1.9 1.9 3.3-3.3"/>',
-  saving:
-    '<path d="M7 17.5h9.2a3.8 3.8 0 0 0 .6-7.56A5.4 5.4 0 0 0 6.4 9.4 3.7 3.7 0 0 0 7 17.5Z"/><path d="M9.2 13.4h.01M12 13.4h.01M14.8 13.4h.01"/>',
-  error:
-    '<path d="M7 17.5h9.2a3.8 3.8 0 0 0 .6-7.56A5.4 5.4 0 0 0 6.4 9.4 3.7 3.7 0 0 0 7 17.5Z"/><path d="m9.8 11.8 4.4 4.4M14.2 11.8l-4.4 4.4"/>',
-};
-
-const cloudIcon = (state) =>
-  `<svg class="cloud-badge__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${
-    CLOUD_PATHS[state] || CLOUD_PATHS.synced
-  }</svg>`;
 
 const setCloudBadge = (state, title) => {
   if (!cloudBadge) return;
@@ -35,7 +22,7 @@ const setCloudBadge = (state, title) => {
     return;
   }
   cloudBadge.hidden = false;
-  cloudBadge.innerHTML = cloudIcon(state);
+  cloudBadge.innerHTML = syncIcon(state || "synced");
   cloudBadge.title = title;
   cloudBadge.setAttribute("aria-label", title || "Статус синхронизации");
   cloudBadge.dataset.state = state;

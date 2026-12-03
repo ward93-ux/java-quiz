@@ -1,11 +1,12 @@
 /* Практика кода: список задач, экран задачи и проверка решения. */
 
-import { LESSONS } from "../data.js?v=0.108";
-import { PRACTICE_TASKS, PRACTICE_LEVELS } from "../practice.js?v=0.108";
-import { escapeHtml } from "../util.js?v=0.108";
-import { loadPractice, saveTaskCode, markTaskSolved, recordActivity } from "../storage.js?v=0.108";
-import { runJava, checkOutput, RunnerError } from "../runner.js?v=0.108";
-import { hapticError, hapticSuccess } from "../telegram.js?v=0.108";
+import { LESSONS } from "../data.js?v=0.109";
+import { PRACTICE_TASKS, PRACTICE_LEVELS } from "../practice.js?v=0.109";
+import { escapeHtml } from "../util.js?v=0.109";
+import { loadPractice, saveTaskCode, markTaskSolved, recordActivity } from "../storage.js?v=0.109";
+import { runJava, checkOutput, RunnerError } from "../runner.js?v=0.109";
+import { chevronIcon } from "../icons.js?v=0.109";
+import { hapticError, hapticSuccess } from "../telegram.js?v=0.109";
 
 export const taskById = (id) => PRACTICE_TASKS.find((task) => task.id === id);
 
@@ -122,9 +123,7 @@ export const renderTask = ({ app, state, announce }) => {
     ? `<details class="hints">
          <summary class="hints__summary">
            <span>Подсказки${showAllHints ? ` (${hints.length})` : ` (${shown}/${hints.length})`}</span>
-           <svg class="hints__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-             <path d="m6 9 6 6 6-6" />
-           </svg>
+           ${chevronIcon()}
          </summary>
          <div class="hints__body">
            ${hints.slice(0, shown).map((hint) => `<div class="hint">${formatTaskText(hint)}</div>`).join("")}

@@ -1,8 +1,8 @@
 /* Экран «Мой прогресс»: вынесен из app.js, чтобы не раздувать точку входа. */
 
-import { LESSONS, TOPICS } from "../data.js?v=0.108";
-import { topicIcon } from "../icons.js?v=0.108";
-import { escapeHtml, plural } from "../util.js?v=0.108";
+import { LESSONS, TOPICS } from "../data.js?v=0.109";
+import { topicIcon, shareIcon } from "../icons.js?v=0.109";
+import { escapeHtml, plural } from "../util.js?v=0.109";
 import {
   dueEntries,
   loadDaily,
@@ -11,8 +11,8 @@ import {
   loadQuizDaily,
   loadSrs,
   dayKey,
-} from "../storage.js?v=0.108";
-import { PRACTICE_TASKS } from "../practice.js?v=0.108";
+} from "../storage.js?v=0.109";
+import { PRACTICE_TASKS } from "../practice.js?v=0.109";
 
 const topicSrsStats = (srs, topic) => {
   let scheduled = 0;
@@ -197,8 +197,6 @@ export const renderProgress = ({ app, telegram, lastCloudError, onRendered }) =>
       <div class="progress-list">${items}</div>`;
   }).join("");
 
-  const shareIcon = `<svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>`;
-
   app.innerHTML = `
     <div class="quiz-head">
       <span class="quiz-head__topic">Мой прогресс</span>
@@ -225,7 +223,7 @@ export const renderProgress = ({ app, telegram, lastCloudError, onRendered }) =>
       <button class="btn" data-action="exam">Экзамен${
         progress.topics.exam ? ` · лучший ${progress.topics.exam.best}%` : ""
       }</button>
-      <button class="btn btn--share" data-action="share">${shareIcon} Поделиться прогрессом</button>
+      <button class="btn btn--share" data-action="share">${shareIcon(16)} Поделиться прогрессом</button>
       ${
         telegram
           ? `<button class="btn remind-toggle" data-action="toggle-reminders" aria-pressed="false" disabled>Проверяю…</button>

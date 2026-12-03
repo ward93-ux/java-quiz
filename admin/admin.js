@@ -276,7 +276,7 @@ const loginView = (error = "") => `
   <div class="admin-topbar">
     <span class="admin-brand">
       <span class="admin-badge" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9h10v6.2a3.8 3.8 0 0 1-3.8 3.8H8.8A3.8 3.8 0 0 1 5 15.2V9Z"/><path d="M15 10.2h1.3a2.4 2.4 0 0 1 0 4.8H15"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../icons/sprite.svg#cup-outline"/></svg>
       </span>
       Java Time · Админка
     </span>
@@ -297,7 +297,7 @@ const boardView = () => `
   <div class="admin-topbar">
     <span class="admin-brand">
       <span class="admin-badge" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9h10v6.2a3.8 3.8 0 0 1-3.8 3.8H8.8A3.8 3.8 0 0 1 5 15.2V9Z"/><path d="M15 10.2h1.3a2.4 2.4 0 0 1 0 4.8H15"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="../icons/sprite.svg#cup-outline"/></svg>
       </span>
       Java Time · Бэклог
     </span>
