@@ -395,8 +395,11 @@ const handleBacklog = async (request, env) => {
 
   try {
     if (body.action === "list") {
+      const started = Date.now();
       const issues = await github(env, `/repos/${repo}/issues?state=all&per_page=100&sort=updated`);
+      const issuesDone = Date.now();
       const labels = await github(env, `/repos/${repo}/labels?per_page=100`);
+      const labelsDone = Date.now();
 
       return json({
         ok: true,
@@ -406,6 +409,7 @@ const handleBacklog = async (request, env) => {
           color: label.color,
           description: label.description || "",
         })),
+        timings: { issues: issuesDone - started, labels: labelsDone - issuesDone },
       });
     }
 
