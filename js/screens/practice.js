@@ -1,12 +1,12 @@
 /* Практика кода: список задач, экран задачи и проверка решения. */
 
-import { LESSONS } from "../data.js?v=0.133";
-import { PRACTICE_TASKS, PRACTICE_LEVELS } from "../practice.js?v=0.133";
-import { escapeHtml } from "../util.js?v=0.133";
-import { loadPractice, saveTaskCode, markTaskSolved, recordActivity } from "../storage.js?v=0.133";
-import { runJava, checkOutput, RunnerError } from "../runner.js?v=0.133";
-import { chevronIcon } from "../icons.js?v=0.133";
-import { hapticError, hapticSuccess } from "../telegram.js?v=0.133";
+import { LESSONS } from "../data.js?v=0.134";
+import { PRACTICE_TASKS, PRACTICE_LEVELS } from "../practice.js?v=0.134";
+import { escapeHtml } from "../util.js?v=0.134";
+import { loadPractice, saveTaskCode, markTaskSolved, recordActivity } from "../storage.js?v=0.134";
+import { runJava, checkOutput, RunnerError } from "../runner.js?v=0.134";
+import { chevronIcon } from "../icons.js?v=0.134";
+import { hapticError, hapticSuccess } from "../telegram.js?v=0.134";
 
 export const taskById = (id) => PRACTICE_TASKS.find((task) => task.id === id);
 
@@ -132,25 +132,40 @@ export const renderTask = ({ app, state, announce }) => {
        </details>`
     : "";
 
-  app.innerHTML = `
-    <div class="quiz-head">
-      <span class="quiz-head__topic">Лекция ${taskLecture(task)} · Задача ${
-        PRACTICE_TASKS.filter((item) => taskLecture(item) === taskLecture(task)).indexOf(task) + 1
-      }</span>
-      <span class="quiz-head__count">${record.solved ? "решено ✓" : ""}</span>
-    </div>
+  const taskNumber =
+    PRACTICE_TASKS.filter((item) => taskLecture(item) === taskLecture(task)).indexOf(task) + 1;
+  const difficulty = ["просто", "средне", "сложно"][taskDifficulty(task) - 1];
 
+  app.innerHTML = `
     <section class="task-view">
-      <h1 class="task-title">${escapeHtml(task.title)}</h1>
-      <div class="task-desc">${formatTaskText((task.description || "").replace(/^Лекция\s+\d+\.\s*/i, ""))}</div>
+      <header class="task-head">
+        <p class="task-kicker">Лекция ${taskLecture(task)} · Задача ${taskNumber}</p>
+        <div class="task-head__row">
+          <h1 class="task-title">${escapeHtml(task.title)}</h1>
+          ${record.solved ? '<span class="task-chip task-chip--done">решено</span>' : ""}
+        </div>
+        <div class="task-desc">${formatTaskText((task.description || "").replace(/^Лекция\s+\d+\.\s*/i, ""))}</div>
+        <div class="task-meta">
+          <span class="task-chip">${difficulty}</span>
+          <span class="task-chip">~${task.minutes || 8} мин</span>
+          ${level ? `<span class="task-chip">${escapeHtml(level.requires)}</span>` : ""}
+        </div>
+      </header>
+
       ${hintsHtml}
-      <textarea class="code-editor" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off">${escapeHtml(record.code || task.starter)}</textarea>
+
+      <section class="task-editor">
+        <div class="task-editor__head">
+          <span>Код</span>
+          <button class="task-link" data-action="reset-task" type="button">Сбросить код</button>
+        </div>
+        <textarea class="code-editor" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off">${escapeHtml(record.code || task.starter)}</textarea>
+      </section>
+
       <div class="task-actions">
         <button class="btn btn--primary" data-action="check-task">Проверить</button>
-        <button class="btn" data-action="reset-task">Сбросить код</button>
       </div>
       <div id="task-result" class="task-result" aria-live="polite"></div>
-      <p class="task-level">Сложность: ${["просто", "средне", "сложно"][taskDifficulty(task) - 1]} · ~${task.minutes || 8} мин${level ? ` · ${escapeHtml(level.requires)}` : ""}</p>
     </section>`;
 };
 

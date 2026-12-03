@@ -2064,3 +2064,79 @@ button.lecture-block:hover { background: var(--card-hover); border-color: var(--
 .topbar__back-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .topbar.is-context .brand { display: none; }
 .topbar.is-context .topbar__back { display: inline-flex; }
+
+/* Экран задачи: заголовок, мета и действия */
+.task-head { display: flex; flex-direction: column; gap: 9px; margin-bottom: 16px; }
+.task-head__row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.task-kicker { margin: 0; color: var(--muted); font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: 0.08em; text-transform: uppercase; }
+.task-head .task-title { margin: 0; font-size: clamp(24px, 5vw, 32px); letter-spacing: -0.03em; line-height: 1.15; }
+.task-head .task-desc { font-size: var(--fs-sm); line-height: 1.6; color: var(--text-soft); max-width: 66ch; }
+.task-meta { display: flex; flex-wrap: wrap; gap: 6px; }
+.task-chip {
+  border: 1px solid var(--border);
+  background: var(--tint-soft);
+  border-radius: 999px;
+  padding: 5px 9px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.task-chip--done { color: var(--ok); border-color: rgba(var(--ok-rgb), 0.4); background: var(--ok-soft); }
+
+.task-editor {
+  margin-top: 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--card);
+  overflow: hidden;
+}
+.task-editor__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.task-link {
+  border: 0;
+  background: none;
+  padding: 3px 0;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--fs-xs);
+  letter-spacing: 0;
+  text-transform: none;
+  cursor: pointer;
+}
+.task-link:hover { color: var(--bad); }
+.task-editor .code-editor { border: 0; border-radius: 0; margin: 0; }
+
+.task-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+.task-actions .btn--primary { flex: 1 1 180px; min-height: 46px; }
+
+@media (max-width: 45em) {
+  .task-actions {
+    position: sticky;
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    z-index: 5;
+    margin: 12px -4px 0;
+    padding: 8px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--bg);
+    box-shadow: 0 -10px 24px var(--bg);
+  }
+  .task-actions .btn--primary { width: 100%; }
+  .task-head__row { flex-direction: column; gap: 6px; }
+}
+
+@media (min-width: 45em) {
+  .task-actions .btn--primary { flex: 0 0 auto; min-width: 240px; max-width: 320px; }
+}
