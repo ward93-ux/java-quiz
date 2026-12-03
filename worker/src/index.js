@@ -178,7 +178,7 @@ const telegramSecret = async (env) => {
   return sha256Hex(`telegram:${env.ADMIN_SESSION_SECRET}`);
 };
 
-const WELCOME_IMAGE = `${APP_URL}docs/welcome.png`;
+const WELCOME_IMAGE = `${APP_URL}docs/welcome.png?v=2`;
 
 const WELCOME_TEXT = `Привет. Сколько времени?
 

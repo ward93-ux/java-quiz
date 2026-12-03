@@ -1,9 +1,9 @@
 /* Главный экран: вынесен из app.js, чтобы не раздувать точку входа. */
 
-import { LESSONS, TOPICS, ALL_QUESTIONS } from "../data.js?v=0.119";
-import { topicIcon, checkIcon } from "../icons.js?v=0.119";
-import { escapeHtml, plural } from "../util.js?v=0.119";
-import { loadProgress, loadDraft, dueEntries } from "../storage.js?v=0.119";
+import { LESSONS, TOPICS, ALL_QUESTIONS } from "../data.js?v=0.120";
+import { topicIcon, checkIcon } from "../icons.js?v=0.120";
+import { escapeHtml, plural } from "../util.js?v=0.120";
+import { loadProgress, loadDraft, dueEntries } from "../storage.js?v=0.120";
 
 const topicStats = (progress, topicId) => {
   const record = progress.topics[topicId];
