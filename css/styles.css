@@ -1996,3 +1996,72 @@ button.lecture-block:hover { background: var(--card-hover); border-color: var(--
   .summary-actions { align-items: stretch; }
   .summary-actions .btn { flex: 1 1 auto; }
 }
+
+/* Номера лекций в стиле контурных иконок */
+.lecture-card__num {
+  align-items: center;
+  gap: 9px;
+  letter-spacing: 0.06em;
+}
+
+.lecture-card__num b {
+  width: 36px;
+  height: 36px;
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--tint-soft);
+  color: var(--text-soft);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.lecture-card.is-current .lecture-card__num b {
+  color: var(--accent-on-soft);
+  border-color: rgba(var(--accent-rgb), 0.5);
+  background: var(--accent-soft);
+}
+
+.lecture-card.is-done .lecture-card__num b {
+  color: var(--ok);
+  border-color: rgba(var(--ok-rgb), 0.4);
+  background: var(--ok-soft);
+}
+
+.lecture-card.is-locked .lecture-card__num b { color: var(--muted); }
+
+.lecture-card__num span {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+}
+
+@media (max-width: 52em) {
+  .lecture-card__num b { width: 36px; height: 36px; font-size: 12px; }
+}
+
+/* Закреплённый возврат: фон на всю ширину, не перекрывает текст */
+.lecture-nav {
+  position: sticky;
+  top: calc(var(--topbar-h, 64px) + 8px);
+  z-index: 6;
+  padding: 4px 0;
+  background: var(--bg);
+  box-shadow: 0 10px 16px var(--bg);
+}
+.lecture-back {
+  position: static;
+  box-shadow: none;
+}
+
+/* Выключенная кнопка в светлой теме */
+.btn--primary:disabled {
+  background: var(--tint-strong);
+  border-color: var(--border);
+  color: var(--muted);
+  opacity: 1;
+}
