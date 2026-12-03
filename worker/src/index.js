@@ -371,14 +371,14 @@ const github = async (env, path, options = {}) => {
   }
 };
 
-const normalizeIssue = (issue) => ({
+const normalizeIssue = (issue, withBody = false) => ({
   number: issue.number,
   title: issue.title,
   state: issue.state,
   labels: (issue.labels || []).map((label) => (typeof label === "string" ? label : label.name)),
   updatedAt: issue.updated_at,
   url: issue.html_url,
-  body: issue.body || "",
+  ...(withBody ? { body: (issue.body || "").slice(0, 4000) } : {}),
 });
 
 const handleBacklog = async (request, env) => {
@@ -394,28 +394,26 @@ const handleBacklog = async (request, env) => {
   const repo = env.GITHUB_REPO || DEFAULT_REPO;
 
   try {
-    if (body.action === "debug-size") {
-      const size = Math.min(200000, Math.max(1, Number(body.size) || 1000));
-      return json({ ok: true, size, data: "x".repeat(size) });
-    }
-
     if (body.action === "list") {
-      const started = Date.now();
       const issues = await github(env, `/repos/${repo}/issues?state=all&per_page=100&sort=updated`);
-      const issuesDone = Date.now();
       const labels = await github(env, `/repos/${repo}/labels?per_page=100`);
-      const labelsDone = Date.now();
 
       return json({
         ok: true,
-        issues: (issues || []).filter((issue) => !issue.pull_request).map(normalizeIssue),
+        issues: (issues || []).filter((issue) => !issue.pull_request).map((issue) => normalizeIssue(issue)),
         labels: (labels || []).map((label) => ({
           name: label.name,
           color: label.color,
-          description: label.description || "",
         })),
-        timings: { issues: issuesDone - started, labels: labelsDone - issuesDone },
       });
+    }
+
+    if (body.action === "issue") {
+      const number = Number(body.number);
+      if (!number) return json({ error: "bad-number" }, 400);
+
+      const issue = await github(env, `/repos/${repo}/issues/${number}`);
+      return json({ ok: true, issue: normalizeIssue(issue, true) });
     }
 
     if (body.action === "create") {
