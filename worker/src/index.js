@@ -178,6 +178,8 @@ const telegramSecret = async (env) => {
   return sha256Hex(`telegram:${env.ADMIN_SESSION_SECRET}`);
 };
 
+const WELCOME_IMAGE = `${APP_URL}docs/welcome.png`;
+
 const WELCOME_TEXT = `Привет! Это Java Time — тренажёр по Java.
 
 Внутри:
@@ -224,12 +226,21 @@ const handleTelegramUpdate = async (env, update) => {
   const command = text.split(/\s+/)[0];
 
   if (command === "/start") {
-    await telegramApi(env, "sendMessage", {
-      chat_id: chatId,
-      text: WELCOME_TEXT,
-      disable_web_page_preview: true,
-      reply_markup: welcomeKeyboard,
-    }).catch(() => {});
+    try {
+      await telegramApi(env, "sendPhoto", {
+        chat_id: chatId,
+        photo: WELCOME_IMAGE,
+        caption: WELCOME_TEXT,
+        reply_markup: welcomeKeyboard,
+      });
+    } catch (error) {
+      await telegramApi(env, "sendMessage", {
+        chat_id: chatId,
+        text: WELCOME_TEXT,
+        disable_web_page_preview: true,
+        reply_markup: welcomeKeyboard,
+      }).catch(() => {});
+    }
     return;
   }
 

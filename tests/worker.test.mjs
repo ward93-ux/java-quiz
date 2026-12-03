@@ -970,8 +970,9 @@ await test("telegram: /start присылает приветствие с кно
     assert(response.status === 200, `статус ${response.status}`);
   });
 
-  const sent = calls.find((call) => call.url.endsWith("/sendMessage"));
-  assert(sent, "sendMessage не вызван");
+  const sent = calls.find((call) => call.url.endsWith("/sendPhoto"));
+  assert(sent, "sendPhoto не вызван");
+  assert(sent.body.photo.includes("/docs/welcome.png"), `фото: ${sent.body.photo}`);
   const button = sent.body.reply_markup.inline_keyboard[0][0];
   assert(button.web_app, "нет web_app-кнопки");
   assert(button.web_app.url.includes("/java-quiz/"), `url: ${button.web_app.url}`);
