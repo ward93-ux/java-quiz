@@ -1,6 +1,6 @@
 # Контекст проекта
 
-Обновлено 2026-12-04, версия **0.141**.
+Обновлено 2026-12-04, версия **0.142**.
 
 ## Что это
 
@@ -115,7 +115,7 @@ Worker + D1: `POST /api/progress` (HMAC `initData`, токены только в
 
 ## Тесты и релиз
 
-`npm test` — **191 проверок** (data 20, content 8, check 7, srs 18, share 9,
+`npm test` — **192 проверок** (data 20, content 8, check 7, srs 18, share 9,
 cloud 15, storage 8, lecture 5, navigation 10, practice-block 32, worker 59).
 `npm run smoke` — **51**. CI: `tests.yml` (юнит, аудит, smoke),
 `deploy-worker.yml`, `sync-backlog.yml`. Релиз: `npm run release` —

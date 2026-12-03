@@ -2,12 +2,12 @@
    Блок — отдельная сущность после лекции: без номера лекции, со своим
    прогрессом по обязательным и необязательным задачам. */
 
-import { PRACTICE_BLOCKS, blockById } from "../practice-blocks.js?v=0.141";
-import { blockState } from "../practice-state.js?v=0.141";
-import { PASS_PERCENT } from "../lecture-state.js?v=0.141";
-import { loadExamBest } from "../storage.js?v=0.141";
-import { escapeHtml, plural } from "../util.js?v=0.141";
-import { chevronIcon } from "../icons.js?v=0.141";
+import { PRACTICE_BLOCKS, blockById } from "../practice-blocks.js?v=0.142";
+import { blockState } from "../practice-state.js?v=0.142";
+import { PASS_PERCENT } from "../lecture-state.js?v=0.142";
+import { loadExamBest } from "../storage.js?v=0.142";
+import { escapeHtml, plural } from "../util.js?v=0.142";
+import { chevronIcon } from "../icons.js?v=0.142";
 
 const formatTaskText = (text) =>
   escapeHtml(text)
@@ -30,6 +30,7 @@ const difficultyHtml = (task) => {
 };
 
 const statusChip = (stat) => {
+  if (stat.preview) return '<span class="lecture-status lecture-status--preview">просмотр</span>';
   if (stat.status === "locked") return '<span class="lecture-status lecture-status--locked">закрыта</span>';
   if (stat.status === "done" || stat.status === "accepted") {
     return `<span class="lecture-status lecture-status--done">${stat.status === "done" ? "пройдена" : "засчитана"}</span>`;
@@ -117,7 +118,7 @@ const refreshHtml = (stat) => {
     )
     .join("");
   return `
-    <details class="block-refresh"${stat.solved === 0 ? " open" : ""}>
+    <details class="block-refresh">
       <summary class="block-refresh__summary">
         <span>Освежить память · ${stat.refresh.length} ${plural(stat.refresh.length, "правило", "правила", "правил")}</span>
         ${chevronIcon("block-refresh__chevron")}
@@ -150,7 +151,8 @@ export const renderBlock = ({ app, state, announce }) => {
     return;
   }
 
-  const stat = blockState(block.id) || blockState(PRACTICE_BLOCKS[0].id);
+  const preview = state.previewBlock === block.id;
+  const stat = blockState(block.id, undefined, preview) || blockState(PRACTICE_BLOCKS[0].id);
   const note = noteFor(stat);
   const requiredTasks = stat.tasks.filter((task) => task.required !== false);
   const optionalTasks = stat.tasks.filter((task) => task.required === false);
@@ -172,6 +174,12 @@ export const renderBlock = ({ app, state, announce }) => {
           <span>${blockMeta(stat)}</span>
         </div>
       </header>
+
+      ${
+        preview
+          ? '<p class="preview-note" role="note">Режим просмотра: прогресс не сохраняется. Задачи можно открыть и проверить, но результат не попадёт в статистику и облако.</p>'
+          : ""
+      }
 
       ${
         stat.unlocked
@@ -213,5 +221,5 @@ export const renderBlock = ({ app, state, announce }) => {
     }
   }
 
-  if (announce) announce(stat.unlocked ? "Практика открыта" : "Практика закрыта");
+  if (announce) announce(preview ? "Режим просмотра" : stat.unlocked ? "Практика открыта" : "Практика закрыта");
 };

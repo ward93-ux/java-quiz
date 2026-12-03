@@ -3,8 +3,8 @@
    ключа storage: java-quiz.practice.v1 и java-quiz.exams.v1. Новых ключей,
    флагов прохождения и миграций нет: всё вычисляется из записей по id. */
 
-import { PRACTICE_BLOCKS, blockById } from "./practice-blocks.js?v=0.141";
-import { loadExamBest, loadPractice } from "./storage.js?v=0.141";
+import { PRACTICE_BLOCKS, blockById } from "./practice-blocks.js?v=0.142";
+import { loadExamBest, loadPractice } from "./storage.js?v=0.142";
 
 export const BLOCK_PASS_PERCENT = 75;
 
@@ -66,9 +66,9 @@ const unlockedWith = (block, snapshot, chain) => {
   return false;
 };
 
-const statFrom = (block, snapshot, chain = []) => {
+const statFrom = (block, snapshot, chain = [], preview = false) => {
   const progress = practiceProgress(block.tasks, snapshot.practice);
-  const unlocked = unlockedWith(block, snapshot, chain);
+  const unlocked = preview || unlockedWith(block, snapshot, chain);
   /* у блока без задач нет «засчитан»: complete только при реально решённых */
   const complete = block.tasks.length > 0 && progress.done;
   const status = !unlocked
@@ -89,6 +89,7 @@ const statFrom = (block, snapshot, chain = []) => {
     unlock: block.unlock,
     refresh: block.refresh || [],
     unlocked,
+    preview,
     status,
     ...progress,
     complete,
@@ -100,12 +101,13 @@ const statFrom = (block, snapshot, chain = []) => {
   };
 };
 
-export const blockStat = (block, snapshot = readSnapshot()) => {
+export const blockStat = (block, snapshot = readSnapshot(), preview = false) => {
   if (!block) return null;
-  return statFrom(block, snapshot);
+  return statFrom(block, snapshot, [], preview);
 };
 
-export const blockState = (id, snapshot = readSnapshot()) => blockStat(blockById(id), snapshot);
+export const blockState = (id, snapshot = readSnapshot(), preview = false) =>
+  blockStat(blockById(id), snapshot, preview);
 
 export const blockStates = (snapshot = readSnapshot()) =>
   PRACTICE_BLOCKS.map((block) => statFrom(block, snapshot));

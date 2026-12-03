@@ -236,6 +236,17 @@ test("unlock: без экзамена лекции 4 блок закрыт", () 
   assert(blockState("first-practice").status === "locked", "неверный статус");
 });
 
+test("preview: открывает заблокированный блок без изменения прогресса", () => {
+  local.clear();
+  const locked = blockState("first-practice");
+  assert(locked.unlocked === false && locked.status === "locked", "блок не закрыт");
+  const preview = blockState("first-practice", undefined, true);
+  assert(preview.unlocked === true, "preview не открыл блок");
+  assert(preview.preview === true, "нет флага preview");
+  assert(preview.status !== "locked", "preview остался locked");
+  assert(blockState("first-practice").unlocked === false, "preview записал разблокировку");
+});
+
 test("unlock: порог 75, 74 — закрыт, 75 и 100 — открыт", () => {
   reset();
   saveExamBest(3, 74);

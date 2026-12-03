@@ -1,15 +1,15 @@
 /* Практика кода: список задач, экран задачи и проверка решения. */
 
-import { LESSONS } from "../data.js?v=0.141";
-import { PRACTICE_TASKS, PRACTICE_LEVELS } from "../practice.js?v=0.141";
-import { ALL_PRACTICE_TASKS, blockForTask } from "../practice-blocks.js?v=0.141";
-import { blockState } from "../practice-state.js?v=0.141";
-import { escapeHtml, plural } from "../util.js?v=0.141";
-import { loadPractice, saveTaskCode, markTaskSolved, recordActivity } from "../storage.js?v=0.141";
-import { runJava, checkOutput, RunnerError } from "../runner.js?v=0.141";
-import { chevronIcon } from "../icons.js?v=0.141";
-import { hapticError, hapticSuccess } from "../telegram.js?v=0.141";
-import { renderBlock } from "./block.js?v=0.141";
+import { LESSONS } from "../data.js?v=0.142";
+import { PRACTICE_TASKS, PRACTICE_LEVELS } from "../practice.js?v=0.142";
+import { ALL_PRACTICE_TASKS, blockForTask } from "../practice-blocks.js?v=0.142";
+import { blockState } from "../practice-state.js?v=0.142";
+import { escapeHtml, plural } from "../util.js?v=0.142";
+import { loadPractice, saveTaskCode, markTaskSolved, recordActivity } from "../storage.js?v=0.142";
+import { runJava, checkOutput, RunnerError } from "../runner.js?v=0.142";
+import { chevronIcon } from "../icons.js?v=0.142";
+import { hapticError, hapticSuccess } from "../telegram.js?v=0.142";
+import { renderBlock } from "./block.js?v=0.142";
 
 export const taskById = (id) => ALL_PRACTICE_TASKS.find((task) => task.id === id);
 
@@ -137,7 +137,8 @@ export const renderTask = ({ app, state, announce }) => {
   }
 
   const block = blockForTask(task.id);
-  if (block && !blockState(block.id).unlocked) {
+  const preview = Boolean(block && state.previewBlock === block.id);
+  if (block && !preview && !blockState(block.id).unlocked) {
     /* guard: заблокированный блок нельзя открыть через историю или сохранённое
        состояние — вместо задачи показываем locked-экран блока */
     state.screen = "block";
@@ -154,7 +155,7 @@ export const renderTask = ({ app, state, announce }) => {
   const hints = task.hints || [];
   const showAllHints = task.level === 0;
   const shown = showAllHints ? hints.length : Math.min(state.hintsShown, hints.length);
-  const stat = block ? blockState(block.id) : null;
+  const stat = block ? blockState(block.id, undefined, preview) : null;
   const required = task.required !== false;
 
   const hintsHtml = hints.length
@@ -204,6 +205,7 @@ export const renderTask = ({ app, state, announce }) => {
           ${level ? `<span class="task-chip">${escapeHtml(level.requires)}</span>` : ""}
         </div>
         ${blockLine}
+        ${preview ? '<p class="preview-note" role="note">Режим просмотра: решение и прогресс не сохраняются.</p>' : ""}
       </header>
 
       ${hintsHtml}
@@ -292,7 +294,8 @@ export const runTaskCheck = async ({ app, state, announce }) => {
   if (!task || !editor) return;
 
   const block = blockForTask(task.id);
-  if (block && !blockState(block.id).unlocked) {
+  const preview = Boolean(block && state.previewBlock === block.id);
+  if (block && !preview && !blockState(block.id).unlocked) {
     announce("Практика ещё закрыта");
     renderTaskResult(`
       <div class="feedback is-bad">
@@ -302,7 +305,7 @@ export const runTaskCheck = async ({ app, state, announce }) => {
     return;
   }
 
-  saveTaskCode(task.id, editor.value);
+  if (!preview) saveTaskCode(task.id, editor.value);
   setTaskBusy(true);
   renderTaskResult(`<p class="task-result__pending">Компилирую и запускаю…</p>`);
 
@@ -328,16 +331,23 @@ export const runTaskCheck = async ({ app, state, announce }) => {
     const missingCode = (task.check.codeIncludes || []).filter((part) => !editor.value.includes(part));
 
     if (checkOutput(result.output, task.check) && missingCode.length === 0) {
-      markTaskSolved(task.id);
-      recordActivity(1);
-      announce("Задача решена");
+      if (!preview) {
+        markTaskSolved(task.id);
+        recordActivity(1);
+      }
+      announce(preview ? "Просмотр: результат не сохранён" : "Задача решена");
       hapticSuccess();
       const head = app.querySelector(".quiz-head__count");
       if (head) head.textContent = "решено ✓";
       const feedback = block
-        ? blockFeedback(block, task, blockState(block.id))
+        ? preview
+          ? {
+              text: "Режим просмотра: задача решена, но прогресс не сохранён. Закрой preview и пройди практику после экзамена.",
+              button: `<button class="btn" data-action="open-practice-block" data-block="${block.id}" type="button">К практике →</button>`,
+            }
+          : blockFeedback(block, task, blockState(block.id))
         : { text: "Задача решена и сохранена — можно идти дальше.", button: "" };
-      if (block) updateBlockLine(block);
+      if (block && !preview) updateBlockLine(block);
       renderTaskResult(`
         <div class="feedback is-ok">
           <div class="feedback__head">

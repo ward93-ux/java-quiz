@@ -111,7 +111,7 @@ docs/                       программа курса, скриншоты, �
 ## Тесты и CI
 
 ```bash
-npm test          # 191 проверок
+npm test          # 192 проверок
 npm run smoke     # 51 сценарий в headless Chrome
 ```
 

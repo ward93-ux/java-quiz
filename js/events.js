@@ -1,6 +1,6 @@
 /* События приложения: клики, клавиатура, input кода, история. */
 
-import { toast, closeModal, isModalOpen } from "./ui.js?v=0.141";
+import { toast, closeModal, isModalOpen } from "./ui.js?v=0.142";
 import {
   saveTaskCode,
   saveDraft,
@@ -10,9 +10,9 @@ import {
   markReset,
   markLectureRead,
   snapshot,
-} from "./storage.js?v=0.141";
-import { scheduleSave } from "./cloud.js?v=0.141";
-import { isTelegram } from "./telegram.js?v=0.141";
+} from "./storage.js?v=0.142";
+import { scheduleSave } from "./cloud.js?v=0.142";
+import { isTelegram } from "./telegram.js?v=0.142";
 
 export const setupEvents = (deps) => {
   const {
@@ -160,7 +160,7 @@ document.addEventListener("click", (event) => {
       const editor = app.querySelector(".code-editor");
       if (task && editor && task.solution) {
         editor.value = task.solution;
-        saveTaskCode(task.id, task.solution);
+        if (!state.previewBlock) saveTaskCode(task.id, task.solution);
         renderTaskResult("");
         toast("Решение вставлено — разберись, как оно работает");
       }
@@ -197,7 +197,7 @@ document.addEventListener("click", (event) => {
       const editor = app.querySelector(".code-editor");
       if (task && editor) {
         editor.value = task.starter;
-        saveTaskCode(task.id, task.starter);
+        if (!state.previewBlock) saveTaskCode(task.id, task.starter);
         renderTaskResult("");
       }
       break;

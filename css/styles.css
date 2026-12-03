@@ -2448,3 +2448,21 @@ button.lecture-block:hover { background: var(--card-hover); border-color: var(--
   .task-head__chips { justify-content: flex-start; }
   .block-screen { gap: 20px; }
 }
+
+/* Preview-режим практики: только просмотр, без записи прогресса */
+.preview-note {
+  margin: 0 0 14px;
+  padding: 9px 11px;
+  border: 1px solid rgba(var(--accent-rgb), 0.35);
+  border-left: 2px solid var(--accent);
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--accent-on-soft);
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+}
+.lecture-status--preview {
+  color: var(--accent-on-soft);
+  border-color: rgba(var(--accent-rgb), 0.35);
+  background: var(--accent-soft);
+}

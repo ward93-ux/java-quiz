@@ -1,6 +1,6 @@
-import { TOPICS } from "./data.js?v=0.141";
-import { LECTURES } from "./lectures.js?v=0.141";
-import { escapeHtml, shuffle } from "./util.js?v=0.141";
+import { TOPICS } from "./data.js?v=0.142";
+import { LECTURES } from "./lectures.js?v=0.142";
+import { escapeHtml, shuffle } from "./util.js?v=0.142";
 import {
   loadProgress,
   saveProgress,
@@ -9,45 +9,45 @@ import {
   loadPractice,
   markTasksSolved,
   migrateStorage,
-} from "./storage.js?v=0.141";
+} from "./storage.js?v=0.142";
 import {
   encodeProgress,
   decodeProgress,
   mergeProgress,
-} from "./share.js?v=0.141";
-import { PRACTICE_TASKS } from "./practice.js?v=0.141";
-import { ALL_PRACTICE_TASKS, BLOCK_TASKS, blockById } from "./practice-blocks.js?v=0.141";
-import { blockState } from "./practice-state.js?v=0.141";
+} from "./share.js?v=0.142";
+import { PRACTICE_TASKS } from "./practice.js?v=0.142";
+import { ALL_PRACTICE_TASKS, BLOCK_TASKS, blockById } from "./practice-blocks.js?v=0.142";
+import { blockState } from "./practice-state.js?v=0.142";
 import {
   showModal,
   toast,
   copyText,
   clearHash,
-} from "./ui.js?v=0.141";
+} from "./ui.js?v=0.142";
 import {
   isTelegram,
   setBackButton,
   setClosingConfirmation,
-} from "./telegram.js?v=0.141";
-import { getReminders, setReminders } from "./cloud.js?v=0.141";
-import { renderProgress as renderProgressScreen } from "./screens/progress.js?v=0.141";
-import { renderHome as renderHomeScreen } from "./screens/home.js?v=0.141";
-import { renderBlock as renderBlockScreen } from "./screens/block.js?v=0.141";
-import { renderLecture as renderLectureScreen } from "./screens/lecture.js?v=0.141";
-import { renderSummary as renderSummaryScreen } from "./screens/summary.js?v=0.141";
-import { renderQuiz as renderQuizScreen, renderResult as renderResultScreen } from "./screens/quiz.js?v=0.141";
-import { createQuizFlow } from "./screens/quiz-flow.js?v=0.141";
-import { setupShell } from "./app-shell.js?v=0.141";
-import { createCloudSetup } from "./cloud-setup.js?v=0.141";
-import { setupEvents } from "./events.js?v=0.141";
-import { createTopbar } from "./topbar.js?v=0.141";
-import { navigationContext } from "./navigation.js?v=0.141";
+} from "./telegram.js?v=0.142";
+import { getReminders, setReminders } from "./cloud.js?v=0.142";
+import { renderProgress as renderProgressScreen } from "./screens/progress.js?v=0.142";
+import { renderHome as renderHomeScreen } from "./screens/home.js?v=0.142";
+import { renderBlock as renderBlockScreen } from "./screens/block.js?v=0.142";
+import { renderLecture as renderLectureScreen } from "./screens/lecture.js?v=0.142";
+import { renderSummary as renderSummaryScreen } from "./screens/summary.js?v=0.142";
+import { renderQuiz as renderQuizScreen, renderResult as renderResultScreen } from "./screens/quiz.js?v=0.142";
+import { createQuizFlow } from "./screens/quiz-flow.js?v=0.142";
+import { setupShell } from "./app-shell.js?v=0.142";
+import { createCloudSetup } from "./cloud-setup.js?v=0.142";
+import { setupEvents } from "./events.js?v=0.142";
+import { createTopbar } from "./topbar.js?v=0.142";
+import { navigationContext } from "./navigation.js?v=0.142";
 import {
   taskById,
   renderPractice as renderPracticeScreen,
   renderTask as renderTaskScreen,
   runTaskCheck as runTaskCheckScreen,
-} from "./screens/practice.js?v=0.141";
+} from "./screens/practice.js?v=0.142";
 
 (() => {
   "use strict";
@@ -102,6 +102,7 @@ import {
     practiceBlock: null,
     returnBlock: null,
     blockFocus: null,
+    previewBlock: null,
   };
 
   const LECTURE_PRACTICE_IDS = new Set(PRACTICE_TASKS.map((task) => task.id));
@@ -406,7 +407,7 @@ import {
      поэтому returnBlock не появляется и шапка/back остаются прежними. */
   const openTask = (id, lectureId = null, blockId = null) => {
     const block = blockId ? blockById(blockId) : null;
-    if (block && !blockState(block.id).unlocked) {
+    if (block && state.previewBlock !== block.id && !blockState(block.id).unlocked) {
       openPracticeBlock(block.id);
       return;
     }
@@ -559,7 +560,7 @@ import {
     else if (state.screen === "task") {
       /* guard: задача закрытого блока не открывается через историю/состояние */
       const block = state.practiceBlock ? blockById(state.practiceBlock) : null;
-      if (block && !blockState(block.id).unlocked) {
+      if (block && state.previewBlock !== block.id && !blockState(block.id).unlocked) {
         state.screen = "block";
         state.practiceBlock = block.id;
         state.practiceId = null;
@@ -652,6 +653,18 @@ import {
     toggleReminders,
     setCloudBadge,
   });
+
+  try {
+    const preview = new URLSearchParams(location.search).get("preview");
+    if (preview && blockById(preview)) {
+      state.previewBlock = preview;
+      state.screen = "block";
+      state.practiceBlock = preview;
+      history.replaceState({ screen: "block", block: preview }, "");
+    }
+  } catch (error) {
+    /* некорректный query — обычный запуск */
+  }
 
   migrateStorage();
   setupShell({ state, render });
