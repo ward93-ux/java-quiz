@@ -4,3 +4,5 @@ Thumbs.db
 .chrome-tmp/
 node_modules/
 worker/wrangler.toml
+
+docs/mockups/
