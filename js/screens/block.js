@@ -2,17 +2,25 @@
    Блок — отдельная сущность после лекции: без номера лекции, со своим
    прогрессом по обязательным и необязательным задачам. */
 
-import { PRACTICE_BLOCKS, blockById } from "../practice-blocks.js?v=0.142";
-import { blockState } from "../practice-state.js?v=0.142";
-import { PASS_PERCENT } from "../lecture-state.js?v=0.142";
-import { loadExamBest } from "../storage.js?v=0.142";
-import { escapeHtml, plural } from "../util.js?v=0.142";
-import { chevronIcon } from "../icons.js?v=0.142";
+import { PRACTICE_BLOCKS, blockById } from "../practice-blocks.js?v=0.143";
+import { blockState } from "../practice-state.js?v=0.143";
+import { PASS_PERCENT } from "../lecture-state.js?v=0.143";
+import { loadExamBest } from "../storage.js?v=0.143";
+import { escapeHtml, plural } from "../util.js?v=0.143";
+import { chevronIcon } from "../icons.js?v=0.143";
+
+const KEYWORD_TERMS = new Set(["static", "return", "int", "double", "void", "class", "main", "public", "new", "Math"]);
+
+const formatInline = (text) =>
+  escapeHtml(text).replace(/`([^`]+)`/g, (match, token) => {
+    const keyword = KEYWORD_TERMS.has(token);
+    return `<code${keyword ? ' class="is-keyword"' : ""}>${token}</code>`;
+  });
 
 const formatTaskText = (text) =>
-  escapeHtml(text)
+  formatInline(text)
     .split("\n\n")
-    .map((paragraph) => `<p>${paragraph.replace(/`([^`]+)`/g, "<code>$1</code>")}</p>`)
+    .map((paragraph) => `<p>${paragraph}</p>`)
     .join("");
 
 const stripTaskPrefix = (text) =>
@@ -112,7 +120,7 @@ const refreshHtml = (stat) => {
     .map(
       (item) => `
         <div class="block-refresh__item">
-          <div class="block-refresh__term">${escapeHtml(item.heading)}</div>
+          <div class="block-refresh__term">${formatInline(item.heading)}</div>
           <p class="block-refresh__text">${formatTaskText(item.text)}</p>
         </div>`
     )

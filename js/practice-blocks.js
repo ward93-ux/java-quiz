@@ -12,7 +12,7 @@
 
    afterLectureId и unlock.lectureId — id лекции из data.js (3 = лекция 4 в UI). */
 
-import { PRACTICE_TASKS } from "./practice.js?v=0.142";
+import { PRACTICE_TASKS } from "./practice.js?v=0.143";
 
 export const PRACTICE_BLOCKS = [
   {
@@ -23,7 +23,7 @@ export const PRACTICE_BLOCKS = [
     unlock: { kind: "exam", lectureId: 3, percent: 75 },
     refresh: [
       {
-        heading: "Метод и return",
+        heading: "Метод и `return`",
         text: "Метод — именованный блок кода. `static`-метод вызывается через класс, `return` отдаёт результат и сразу завершает метод. Тип возврата должен совпадать со значением.",
       },
       {
@@ -31,11 +31,11 @@ export const PRACTICE_BLOCKS = [
         text: "Результат метода можно сразу передать в `System.out.println(...)`. Сначала выполняется вызов, затем печатается значение — отдельная переменная не обязательна.",
       },
       {
-        heading: "int и double",
+        heading: "`int` и `double`",
         text: "`int` хранит целые числа: `7 / 2` даёт `3`. `double` хранит дробные: `7.0 / 2` даёт `3.5`. Для проверки вывода точка важна: `2.0` и `2` — разные строки.",
       },
       {
-        heading: "Math",
+        heading: "`Math`",
         text: "`Math.sqrt(x)` — квадратный корень, `Math.PI` — число π, `Math.max(a, b)` — большее из двух. Класс `Math` доступен без импорта.",
       },
       {
