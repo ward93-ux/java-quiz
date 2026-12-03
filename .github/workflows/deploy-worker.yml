@@ -1,0 +1,61 @@
+name: deploy-worker
+
+# Деплой только при изменениях кода Worker.
+# Первый запуск — вручную: Actions → deploy-worker → Run workflow.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "worker/src/**"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-worker
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: Деплой в Cloudflare
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Проверить секреты
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::Нет секрета CLOUDFLARE_API_TOKEN"; exit 1; }
+          test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::Нет секрета CLOUDFLARE_ACCOUNT_ID"; exit 1; }
+          test -n "$D1_DATABASE_ID" || { echo "::error::Нет секрета D1_DATABASE_ID"; exit 1; }
+
+      - name: Собрать wrangler.toml
+        working-directory: worker
+        env:
+          D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
+        run: |
+          cat > wrangler.toml <<TOML
+          name = "java-quiz-sync"
+          main = "src/index.js"
+          compatibility_date = "2025-01-01"
+
+          [triggers]
+          crons = ["0 * * * *"]
+
+          [[d1_databases]]
+          binding = "DB"
+          database_name = "java-quiz"
+          database_id = "$D1_DATABASE_ID"
+          TOML
+
+      - name: Deploy
+        working-directory: worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes wrangler@4 deploy

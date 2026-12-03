@@ -1,0 +1,13 @@
+# Локальный конфиг для ручного деплоя: скопировать в wrangler.toml и подставить ID.
+# Сам wrangler.toml в git не хранится — CI собирает его из секретов.
+name = "java-quiz-sync"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+
+[triggers]
+crons = ["0 * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "java-quiz"
+database_id = "ПОДСТАВЬ_DATABASE_ID"

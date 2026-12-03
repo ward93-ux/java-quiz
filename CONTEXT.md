@@ -101,7 +101,8 @@ Telegram: `POST /api/progress` → Worker → D1; подпись `initData` пр
 
 - `npm test` — 20 data + 7 check + 15 srs + 9 share + 11 cloud + 34 worker.
 - `node tests/smoke.mjs` — 20 сценариев в headless Chrome.
-- CI: GitHub Actions — юнит-тесты (data, check, srs, share, cloud, worker)
+- CI: GitHub Actions — юнит-тесты (data, check, srs, share, cloud, worker),
+  `deploy-worker.yml` деплоит Worker при изменениях `worker/src/**`
   и smoke в headless Chrome (Playwright).
 - Локально: `python3 -m http.server 8123`.
 - Релиз: `npm run release "сообщение"` — bump → тесты → коммит → пуш → ждёт версию.

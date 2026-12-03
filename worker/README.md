@@ -176,9 +176,32 @@ crons = ["0 * * * *"]
 
 ### Деплой
 
+Основной путь — GitHub Actions: `.github/workflows/deploy-worker.yml`.
+
+Один раз добавь в GitHub → Settings → Secrets and variables → Actions три секрета:
+
+| Секрет | Где взять |
+|---|---|
+| `CLOUDFLARE_API_TOKEN` | Cloudflare → My Profile → API Tokens → шаблон **Edit Cloudflare Workers** (или свой: Account → Workers Scripts: Edit) |
+| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare → Workers & Pages → справа Account ID |
+| `D1_DATABASE_ID` | Cloudflare → Storage & Databases → D1 → база `java-quiz` → Database ID |
+
+После этого: Actions → **deploy-worker** → **Run workflow**. Дальше любой пуш
+в `worker/src/**` деплоит автоматически.
+
+Важно: деплой кода не удаляет секреты Worker (`BOT_TOKEN`, `OWNER_ID`,
+`GITHUB_TOKEN`, `ADMIN_PASSWORD_HASH`, `ADMIN_SESSION_SECRET`) и сохраняет
+Cron Trigger `0 * * * *` — они описаны в CI-конфиге.
+
+Ручной деплой (если нужно локально):
+
 ```bash
+cp worker/wrangler.toml.example worker/wrangler.toml
+# подставить database_id
 npx wrangler deploy
 ```
+
+`worker/wrangler.toml` в git не коммитится — CI собирает его из секретов.
 
 ### Проверка
 
