@@ -113,7 +113,7 @@ printf '%s' "$P" | shasum -a 256 | cut -d' ' -f1   # → ADMIN_PASSWORD_HASH
 openssl rand -hex 32                                # → ADMIN_SESSION_SECRET
 ```
 
-`POST /api/backlog` — требует `Authorization: Bearer` от логина.
+`POST /api/backlog` — требует `Authorization: Bearer` от логина (или `token` в теле). Действия: `list` (без тел задач, чтобы ответ был < 16 КБ), `issue` (полное описание одной задачи), `create`, `state`, `labels`, `create-label`.
 
 `POST /api/remind`
 

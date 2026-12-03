@@ -327,3 +327,9 @@ body.admin-body {
 
 .backlog-sheet__actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .backlog-sheet__actions .btn { width: auto; }
+
+.backlog-sheet__loading {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}

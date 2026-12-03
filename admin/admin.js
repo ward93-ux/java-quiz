@@ -184,7 +184,13 @@ const sheet = () => {
         <p class="backlog-sheet__num">#${issue.number} · ${isOpen ? "открыт" : "закрыт"}</p>
         <h2 class="backlog-sheet__title" id="admin-sheet-title">${escapeHtml(issue.title)}</h2>
         <p class="backlog-sheet__labels">${labelChips(issue.labels) || '<span class="backlog-chip backlog-chip--empty">без меток</span>'}</p>
-        ${issue.body ? `<pre class="backlog-sheet__body">${escapeHtml(issue.body.slice(0, 4000))}</pre>` : ""}
+        ${
+          issue.body
+            ? `<pre class="backlog-sheet__body">${escapeHtml(issue.body.slice(0, 4000))}</pre>`
+            : issue.body === undefined
+              ? '<p class="backlog-sheet__loading">Загружаю описание…</p>'
+              : ""
+        }
         <div class="backlog-sheet__actions">
           <button class="btn btn--primary" data-action="toggle-work" data-number="${issue.number}" type="button" ${state.busy ? "disabled" : ""}>
             ${inWork ? "Убрать из работы" : "Взять в работу"}
@@ -300,6 +306,22 @@ const toggleWork = (number) => {
   patchIssue({ number, labels }, "labels");
 };
 
+const loadIssueDetail = async (number) => {
+  const issue = state.issues.find((item) => item.number === number);
+  if (!issue || issue.body !== undefined) return;
+
+  try {
+    const data = await request("/api/backlog", { action: "issue", number });
+    if (!data.issue) return;
+    const index = state.issues.findIndex((item) => item.number === number);
+    if (index < 0) return;
+    state.issues[index] = { ...state.issues[index], ...data.issue };
+    if (state.openIssue === number) render();
+  } catch (error) {
+    toast(errorText(error));
+  }
+};
+
 const setupLabels = async () => {
   state.busy = true;
   render();
@@ -394,6 +416,7 @@ const onClick = (event) => {
   if (action === "open-issue") {
     state.openIssue = number;
     render();
+    loadIssueDetail(number);
     return;
   }
   if (action === "close-sheet") {
