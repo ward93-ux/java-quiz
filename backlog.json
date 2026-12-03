@@ -1,6 +1,19 @@
 {
   "issues": [
     {
+      "number": 31,
+      "title": "[test] удаление из архива",
+      "state": "closed",
+      "labels": [
+        "archive"
+      ],
+      "updatedAt": "2026-12-03T13:48:59Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/31",
+      "body": "Служебная задача для проверки удаления из архива.",
+      "preview": "Служебная задача для проверки удаления из архива.",
+      "comments": []
+    },
+    {
       "number": 25,
       "title": "Обновить скриншоты в docs",
       "state": "open",
