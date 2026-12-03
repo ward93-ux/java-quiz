@@ -1,6 +1,6 @@
-import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=0.98";
-import { topicIcon, checkIcon } from "./icons.js?v=0.98";
-import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=0.98";
+import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=0.99";
+import { topicIcon, checkIcon } from "./icons.js?v=0.99";
+import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=0.99";
 import {
   loadProgress,
   saveProgress,
@@ -27,12 +27,12 @@ import {
   loadQuizDaily,
   recordActivity,
   dayKey,
-} from "./storage.js?v=0.98";
-import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=0.98";
-import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=0.98";
-import { runJava, checkOutput, RunnerError } from "./runner.js?v=0.98";
-import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=0.98";
-import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=0.98";
+} from "./storage.js?v=0.99";
+import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=0.99";
+import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=0.99";
+import { runJava, checkOutput, RunnerError } from "./runner.js?v=0.99";
+import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=0.99";
+import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=0.99";
 import {
   loadCloud,
   mergeSnapshots,
@@ -42,19 +42,21 @@ import {
   getReminders,
   setReminders,
   shouldTakeRemoteReset,
-} from "./cloud.js?v=0.98";
-import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.98";
-import { renderProgress as renderProgressScreen } from "./screens/progress.js?v=0.98";
-import { renderHome as renderHomeScreen } from "./screens/home.js?v=0.98";
-import { renderQuiz as renderQuizScreen, renderResult as renderResultScreen } from "./screens/quiz.js?v=0.98";
-import { createQuizFlow } from "./screens/quiz-flow.js?v=0.98";
-import { setupShell } from "./app-shell.js?v=0.98";
+} from "./cloud.js?v=0.99";
+import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.99";
+import { renderProgress as renderProgressScreen } from "./screens/progress.js?v=0.99";
+import { renderHome as renderHomeScreen } from "./screens/home.js?v=0.99";
+import { renderQuiz as renderQuizScreen, renderResult as renderResultScreen } from "./screens/quiz.js?v=0.99";
+import { createQuizFlow } from "./screens/quiz-flow.js?v=0.99";
+import { setupShell } from "./app-shell.js?v=0.99";
+import { createCloudSetup } from "./cloud-setup.js?v=0.99";
+import { setupEvents } from "./events.js?v=0.99";
 import {
   taskById,
   renderPractice as renderPracticeScreen,
   renderTask as renderTaskScreen,
   runTaskCheck as runTaskCheckScreen,
-} from "./screens/practice.js?v=0.98";
+} from "./screens/practice.js?v=0.99";
 
 (() => {
   "use strict";
@@ -67,7 +69,6 @@ import {
   const resetBtn = document.getElementById("reset-btn");
   const appNav = document.getElementById("app-nav");
   const cloudBadge = document.getElementById("cloud-badge");
-  let lastCloudError = "";
 
 
 
@@ -302,7 +303,7 @@ import {
     renderProgressScreen({
       app,
       telegram: isTelegram(),
-      lastCloudError,
+      lastCloudError: cloudSetup.getLastCloudError(),
       onRendered: updateReminders,
     });
 
@@ -426,377 +427,41 @@ import {
 
   /* ---------- События ---------- */
 
-  document.addEventListener("click", (event) => {
-    const target = event.target.closest("[data-action]");
-    if (!target) return;
-
-    switch (target.dataset.action) {
-      case "start":
-        startQuiz(target.dataset.topic);
-        break;
-      case "lecture": {
-        const value = target.dataset.lecture === "all" ? "all" : Number(target.dataset.lecture);
-        state.lecture = value;
-        saveLectureFilter(value);
-        renderHome();
-        break;
-      }
-      case "exam":
-        startExam();
-        break;
-      case "nav-home":
-        navigateTo("home");
-        break;
-      case "nav-practice":
-        navigateTo("practice");
-        break;
-      case "nav-progress":
-        navigateTo("progress");
-        break;
-      case "open-progress":
-        openProgress();
-        break;
-      case "exit-progress":
-        if (history.state && history.state.screen === "progress") history.back();
-        else goHome();
-        break;
-      case "open-practice":
-        openPractice();
-        break;
-      case "open-task":
-        openTask(target.dataset.task);
-        break;
-      case "exit-practice":
-        if (history.state && history.state.screen === "practice") history.back();
-        else goHome();
-        break;
-      case "exit-task":
-        if (history.state && history.state.screen === "task") history.back();
-        else {
-          state.screen = "practice";
-          render();
-        }
-        break;
-      case "check-task":
-        runTaskCheck();
-        break;
-      case "show-solution": {
-        const task = taskById(state.practiceId);
-        const editor = app.querySelector(".code-editor");
-        if (task && editor && task.solution) {
-          editor.value = task.solution;
-          saveTaskCode(task.id, task.solution);
-          renderTaskResult("");
-          toast("Решение вставлено — разберись, как оно работает");
-        }
-        break;
-      }
-      case "reset-progress": {
-        const confirmed = window.confirm("Сбросить весь прогресс и статистику? Это действие необратимо.");
-        if (confirmed) {
-          clearAll();
-          markReset();
-          state.screen = "home";
-          render();
-
-          /* сразу затираем облако, иначе при следующем запуске merge вернёт старый прогресс */
-          if (isTelegram()) {
-            setCloudBadge("saving", "Сброс… синхронизация");
-            scheduleSave(
-              () => snapshot(),
-              (error) => {
-                if (error) {
-                  setCloudBadge("error", "Сброс сохранён локально — облако обновится позже");
-                  return;
-                }
-                setCloudBadge("synced", "Прогресс сброшен и синхронизирован");
-              },
-              { saveDelay: 0, retryDelays: [2000, 10000] }
-            );
-          }
-        }
-        break;
-      }
-      case "reset-task": {
-        const task = taskById(state.practiceId);
-        const editor = app.querySelector(".code-editor");
-        if (task && editor) {
-          editor.value = task.starter;
-          saveTaskCode(task.id, task.starter);
-          renderTaskResult("");
-        }
-        break;
-      }
-      case "show-hint": {
-        const task = taskById(state.practiceId);
-        const editor = app.querySelector(".code-editor");
-        if (task && editor) saveTaskCode(task.id, editor.value);
-        state.hintsShown += 1;
-        renderTask();
-        break;
-      }
-      case "review":
-        startReview();
-        break;
-      case "resume": {
-        const draft = loadDraft();
-        if (draft && draft.topicId === target.dataset.topic) resumeDraft(draft);
-        else startQuiz(target.dataset.topic);
-        break;
-      }
-      case "select":
-        selectOption(Number(target.dataset.index));
-        break;
-      case "check":
-        checkAnswer();
-        break;
-      case "next":
-        nextQuestion();
-        break;
-      case "retry":
-        if (state.topicId === "exam") startExam();
-        else startQuiz(state.topicId);
-        break;
-      case "retry-mistakes":
-        retryMistakes();
-        break;
-      case "share":
-        shareLink();
-        break;
-      case "toggle-reminders":
-        toggleReminders();
-        break;
-      case "exit":
-        requestExit();
-        break;
-      case "home":
-        goHome();
-        break;
-      default:
-        break;
-    }
+  const cloudSetup = createCloudSetup({
+    cloudBadge,
+    isTelegram,
+    onBack: handleTelegramBack,
+    render,
   });
 
-  let codeSaveTimer = null;
-  app.addEventListener("input", (event) => {
-    if (!event.target.classList || !event.target.classList.contains("code-editor")) return;
-    const task = taskById(state.practiceId);
-    if (!task) return;
-    const value = event.target.value;
-    window.clearTimeout(codeSaveTimer);
-    codeSaveTimer = window.setTimeout(() => saveTaskCode(task.id, value), 300);
+  const { setupCloud, setCloudBadge } = cloudSetup;
+
+  setupEvents({
+    state,
+    app,
+    render,
+    renderHome,
+    navigateTo,
+    openPractice,
+    openTask,
+    goHome,
+    startQuiz,
+    startExam,
+    startReview,
+    resumeDraft,
+    requestExit,
+    selectOption,
+    checkAnswer,
+    nextQuestion,
+    retryMistakes,
+    runTaskCheck,
+    taskById,
+    stopTimer,
+    resetBtn,
+    shareLink,
+    toggleReminders,
+    setCloudBadge,
   });
-
-  document.addEventListener("keydown", (event) => {
-    if (isModalOpen()) {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        closeModal();
-      }
-      return;
-    }
-
-    if (state.screen !== "quiz") return;
-
-    const number = Number(event.key);
-    if (number >= 1 && number <= state.queue[state.index].options.length) {
-      event.preventDefault();
-      selectOption(number - 1);
-      return;
-    }
-
-    if (event.key === "Enter") {
-      event.preventDefault();
-      if (state.mode === "exam") {
-        if (state.selected !== null) nextQuestion();
-      } else if (state.checked) {
-        nextQuestion();
-      } else {
-        checkAnswer();
-      }
-    }
-
-    if (event.key === "Escape") {
-      event.preventDefault();
-      requestExit();
-    }
-  });
-
-  window.addEventListener("popstate", () => {
-    saveDraft(state);
-    stopTimer();
-    closeModal();
-    document.body.classList.remove("is-locked");
-
-    const target = history.state && history.state.screen;
-
-    if (target === "progress") {
-      state.screen = "progress";
-      render();
-      return;
-    }
-    if (target === "practice") {
-      state.screen = "practice";
-      state.practiceId = null;
-      render();
-      return;
-    }
-    if (target === "task" && state.practiceId) {
-      state.screen = "task";
-      render();
-      return;
-    }
-
-    state.screen = "home";
-    state.mode = "practice";
-    state.topicId = null;
-    state.queue = [];
-    state.answers = [];
-    render();
-  });
-
-  resetBtn.addEventListener("click", () => {
-    const confirmed = window.confirm("Сбросить весь прогресс и статистику? Это действие необратимо.");
-    if (!confirmed) return;
-    try {
-      clearAll();
-    } catch (error) {
-      /* ignore */
-    }
-    state.screen = "home";
-    render();
-  });
-
-  document.querySelector('[data-action="home"]').addEventListener("click", (event) => {
-    event.preventDefault();
-    goHome();
-  });
-
-
-
-  const CLOUD_PATHS = {
-    synced:
-      '<path d="M7 17.5h9.2a3.8 3.8 0 0 0 .6-7.56A5.4 5.4 0 0 0 6.4 9.4 3.7 3.7 0 0 0 7 17.5Z"/><path d="m9.6 13.2 1.9 1.9 3.3-3.3"/>',
-    saving:
-      '<path d="M7 17.5h9.2a3.8 3.8 0 0 0 .6-7.56A5.4 5.4 0 0 0 6.4 9.4 3.7 3.7 0 0 0 7 17.5Z"/><path d="M9.2 13.4h.01M12 13.4h.01M14.8 13.4h.01"/>',
-    error:
-      '<path d="M7 17.5h9.2a3.8 3.8 0 0 0 .6-7.56A5.4 5.4 0 0 0 6.4 9.4 3.7 3.7 0 0 0 7 17.5Z"/><path d="m9.8 11.8 4.4 4.4M14.2 11.8l-4.4 4.4"/>',
-  };
-
-  const cloudIcon = (state) =>
-    `<svg class="cloud-badge__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${
-      CLOUD_PATHS[state] || CLOUD_PATHS.synced
-    }</svg>`;
-
-  const setCloudBadge = (state, title) => {
-    if (!cloudBadge) return;
-    if (!state) {
-      cloudBadge.hidden = true;
-      return;
-    }
-    cloudBadge.hidden = false;
-    cloudBadge.innerHTML = cloudIcon(state);
-    cloudBadge.title = title;
-    cloudBadge.setAttribute("aria-label", title || "Статус синхронизации");
-    cloudBadge.dataset.state = state;
-  };
-
-  const setupCloud = () => {
-    if (!isTelegram()) return;
-
-    setupTelegram({ onBack: handleTelegramBack });
-    setCloudBadge("syncing", "Загрузка прогресса из Telegram");
-
-    loadCloud()
-      .then((remote) => {
-        /* сброс сделали на другом устройстве — оно важнее старых локальных данных */
-        if (remote && shouldTakeRemoteReset(snapshot(), remote)) {
-          applySnapshot(remote);
-          render();
-          setCloudBadge("synced", "Прогресс сброшен на другом устройстве");
-          return;
-        }
-
-        /* свой сброс ещё не улетел в облако — не подтягиваем старое обратно */
-        if (hasReset() && !(remote && Number(remote.resetAt) >= resetTimestamp())) {
-          scheduleSave(
-            () => snapshot(),
-            (error) => {
-              if (error) {
-                setCloudBadge("error", "Сброс сохранён локально — облако обновится позже");
-                return;
-              }
-              setCloudBadge("synced", "Прогресс сброшен и синхронизирован");
-            },
-            { saveDelay: 0, retryDelays: [2000, 10000] }
-          );
-          return;
-        }
-
-        if (remote) {
-          applySnapshot(mergeSnapshots(snapshot(), remote));
-          render();
-        }
-        setCloudBadge("synced", "Прогресс синхронизирован с Telegram");
-      })
-      .catch((error) => {
-        lastCloudError = error.message || String(error);
-        setCloudBadge("error", `Загрузка не удалась: ${lastCloudError}`);
-      });
-
-    const onCloudResult = (error) => {
-      if (error && error.status === 409) {
-        lastCloudError = "";
-        setCloudBadge("saving", "Облако сброшено на другом устройстве — применяю");
-        loadCloud()
-          .then((remote) => {
-            if (remote) {
-              applySnapshot(remote);
-              render();
-            }
-            setCloudBadge("synced", "Прогресс сброшен на другом устройстве");
-          })
-          .catch((loadError) => {
-            lastCloudError = loadError.message || String(loadError);
-            setCloudBadge("error", `Не удалось применить сброс: ${lastCloudError}`);
-          });
-        return;
-      }
-
-      if (error) {
-        lastCloudError = error.message || String(error);
-        setCloudBadge("error", `Сохранение не удалось: ${lastCloudError}`);
-      } else {
-        lastCloudError = "";
-        setCloudBadge("synced", "Прогресс синхронизирован с Telegram");
-      }
-    };
-
-    const push = () => {
-      if (!hasPending()) return;
-      setCloudBadge("saving", "Сохранение в Telegram…");
-      scheduleSave(() => snapshot(), onCloudResult);
-    };
-
-    document.addEventListener("javaquiz:changed", () => {
-      setCloudBadge("saving", "Сохранение в Telegram…");
-      scheduleSave(() => snapshot(), onCloudResult);
-    });
-
-    window.addEventListener("online", () => {
-      flushCloud(() => snapshot(), onCloudResult);
-    });
-
-    document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "hidden") {
-        flushCloud(() => snapshot(), onCloudResult);
-      } else {
-        push();
-      }
-    });
-
-    if (hasPending()) push();
-  };
 
   setupShell({ state, render });
 

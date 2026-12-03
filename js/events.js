@@ -1,0 +1,286 @@
+/* События приложения: клики, клавиатура, input кода, история. */
+
+import { toast, closeModal, isModalOpen } from "./ui.js?v=0.99";
+import {
+  saveTaskCode,
+  saveDraft,
+  loadDraft,
+  clearAll,
+  saveLectureFilter,
+  markReset,
+  snapshot,
+} from "./storage.js?v=0.99";
+import { scheduleSave } from "./cloud.js?v=0.99";
+import { isTelegram } from "./telegram.js?v=0.99";
+
+export const setupEvents = (deps) => {
+  const {
+    state,
+    app,
+    render,
+    renderHome,
+    navigateTo,
+    openPractice,
+    openTask,
+    goHome,
+    startQuiz,
+    startExam,
+    startReview,
+    resumeDraft,
+    requestExit,
+    selectOption,
+    checkAnswer,
+    nextQuestion,
+    retryMistakes,
+    runTaskCheck,
+    taskById,
+    stopTimer,
+    resetBtn,
+    shareLink,
+    toggleReminders,
+    setCloudBadge,
+  } = deps;
+
+document.addEventListener("click", (event) => {
+  const target = event.target.closest("[data-action]");
+  if (!target) return;
+
+  switch (target.dataset.action) {
+    case "start":
+      startQuiz(target.dataset.topic);
+      break;
+    case "lecture": {
+      const value = target.dataset.lecture === "all" ? "all" : Number(target.dataset.lecture);
+      state.lecture = value;
+      saveLectureFilter(value);
+      renderHome();
+      break;
+    }
+    case "exam":
+      startExam();
+      break;
+    case "nav-home":
+      navigateTo("home");
+      break;
+    case "nav-practice":
+      navigateTo("practice");
+      break;
+    case "nav-progress":
+      navigateTo("progress");
+      break;
+    case "exit-progress":
+      if (history.state && history.state.screen === "progress") history.back();
+      else goHome();
+      break;
+    case "open-practice":
+      openPractice();
+      break;
+    case "open-task":
+      openTask(target.dataset.task);
+      break;
+    case "exit-practice":
+      if (history.state && history.state.screen === "practice") history.back();
+      else goHome();
+      break;
+    case "exit-task":
+      if (history.state && history.state.screen === "task") history.back();
+      else {
+        state.screen = "practice";
+        render();
+      }
+      break;
+    case "check-task":
+      runTaskCheck();
+      break;
+    case "show-solution": {
+      const task = taskById(state.practiceId);
+      const editor = app.querySelector(".code-editor");
+      if (task && editor && task.solution) {
+        editor.value = task.solution;
+        saveTaskCode(task.id, task.solution);
+        renderTaskResult("");
+        toast("Решение вставлено — разберись, как оно работает");
+      }
+      break;
+    }
+    case "reset-progress": {
+      const confirmed = window.confirm("Сбросить весь прогресс и статистику? Это действие необратимо.");
+      if (confirmed) {
+        clearAll();
+        markReset();
+        state.screen = "home";
+        render();
+
+        /* сразу затираем облако, иначе при следующем запуске merge вернёт старый прогресс */
+        if (isTelegram()) {
+          setCloudBadge("saving", "Сброс… синхронизация");
+          scheduleSave(
+            () => snapshot(),
+            (error) => {
+              if (error) {
+                setCloudBadge("error", "Сброс сохранён локально — облако обновится позже");
+                return;
+              }
+              setCloudBadge("synced", "Прогресс сброшен и синхронизирован");
+            },
+            { saveDelay: 0, retryDelays: [2000, 10000] }
+          );
+        }
+      }
+      break;
+    }
+    case "reset-task": {
+      const task = taskById(state.practiceId);
+      const editor = app.querySelector(".code-editor");
+      if (task && editor) {
+        editor.value = task.starter;
+        saveTaskCode(task.id, task.starter);
+        renderTaskResult("");
+      }
+      break;
+    }
+    case "show-hint": {
+      const task = taskById(state.practiceId);
+      const editor = app.querySelector(".code-editor");
+      if (task && editor) saveTaskCode(task.id, editor.value);
+      state.hintsShown += 1;
+      renderTask();
+      break;
+    }
+    case "review":
+      startReview();
+      break;
+    case "resume": {
+      const draft = loadDraft();
+      if (draft && draft.topicId === target.dataset.topic) resumeDraft(draft);
+      else startQuiz(target.dataset.topic);
+      break;
+    }
+    case "select":
+      selectOption(Number(target.dataset.index));
+      break;
+    case "check":
+      checkAnswer();
+      break;
+    case "next":
+      nextQuestion();
+      break;
+    case "retry":
+      if (state.topicId === "exam") startExam();
+      else startQuiz(state.topicId);
+      break;
+    case "retry-mistakes":
+      retryMistakes();
+      break;
+    case "share":
+      shareLink();
+      break;
+    case "toggle-reminders":
+      toggleReminders();
+      break;
+    case "exit":
+      requestExit();
+      break;
+    case "home":
+      goHome();
+      break;
+    default:
+      break;
+  }
+});
+
+let codeSaveTimer = null;
+app.addEventListener("input", (event) => {
+  if (!event.target.classList || !event.target.classList.contains("code-editor")) return;
+  const task = taskById(state.practiceId);
+  if (!task) return;
+  const value = event.target.value;
+  window.clearTimeout(codeSaveTimer);
+  codeSaveTimer = window.setTimeout(() => saveTaskCode(task.id, value), 300);
+});
+
+document.addEventListener("keydown", (event) => {
+  if (isModalOpen()) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeModal();
+    }
+    return;
+  }
+
+  if (state.screen !== "quiz") return;
+
+  const number = Number(event.key);
+  if (number >= 1 && number <= state.queue[state.index].options.length) {
+    event.preventDefault();
+    selectOption(number - 1);
+    return;
+  }
+
+  if (event.key === "Enter") {
+    event.preventDefault();
+    if (state.mode === "exam") {
+      if (state.selected !== null) nextQuestion();
+    } else if (state.checked) {
+      nextQuestion();
+    } else {
+      checkAnswer();
+    }
+  }
+
+  if (event.key === "Escape") {
+    event.preventDefault();
+    requestExit();
+  }
+});
+
+window.addEventListener("popstate", () => {
+  saveDraft(state);
+  stopTimer();
+  closeModal();
+  document.body.classList.remove("is-locked");
+
+  const target = history.state && history.state.screen;
+
+  if (target === "progress") {
+    state.screen = "progress";
+    render();
+    return;
+  }
+  if (target === "practice") {
+    state.screen = "practice";
+    state.practiceId = null;
+    render();
+    return;
+  }
+  if (target === "task" && state.practiceId) {
+    state.screen = "task";
+    render();
+    return;
+  }
+
+  state.screen = "home";
+  state.mode = "practice";
+  state.topicId = null;
+  state.queue = [];
+  state.answers = [];
+  render();
+});
+
+resetBtn.addEventListener("click", () => {
+  const confirmed = window.confirm("Сбросить весь прогресс и статистику? Это действие необратимо.");
+  if (!confirmed) return;
+  try {
+    clearAll();
+  } catch (error) {
+    /* ignore */
+  }
+  state.screen = "home";
+  render();
+});
+
+document.querySelector('[data-action="home"]').addEventListener("click", (event) => {
+  event.preventDefault();
+  goHome();
+});
+};

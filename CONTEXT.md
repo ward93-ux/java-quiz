@@ -1,6 +1,6 @@
 # Контекст проекта
 
-Обновлено 2026-12-03, версия **0.98**.
+Обновлено 2026-12-03, версия **0.99**.
 
 ## Что это
 
@@ -48,7 +48,7 @@ solution, hints[], check {type, value, notContains?, codeIncludes?}`.
 
 ## Структура
 
-Статика без сборки: `js/app.js (~815 строк — состояние, события, навигация, cloud)` (экраны), `js/data.js` (вопросы), `js/practice.js`
+Статика без сборки: `js/app.js (~480 строк — состояние, навигация, шаринг)` (экраны), `js/data.js` (вопросы), `js/practice.js`
 (задачи), `js/storage.js` (прогресс, SRS, активность), `js/cloud.js` (sync и
 напоминания), `js/telegram.js`, `js/theme.js`, `js/runner.js` (Judge0 → Wandbox),
 `js/ui.js`, `js/share.js`, `js/icons.js`, `js/util.js`, `css/styles.css`,

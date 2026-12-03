@@ -1,6 +1,6 @@
 # ROADMAP / бэклог
 
-Обновлено 2026-12-03, версия **0.98**. Контекст — `CONTEXT.md`, курс —
+Обновлено 2026-12-03, версия **0.99**. Контекст — `CONTEXT.md`, курс —
 `docs/COURSE-MAP.md`, дизайн — `DESIGN.md`.
 
 ## Сделано
@@ -41,9 +41,9 @@
 - [x] CI: srs-тест и smoke в GitHub Actions; CORS Worker через `ALLOWED_ORIGINS`;
   тема без вспышки; tombstone сброса (`resetAt`/`updatedAt`).
 - [x] Серверный guard сброса: `409 stale-after-reset` в Worker + обработка на клиенте.
-- [~] Разбить `js/app.js` на модули: экраны в `js/screens/`, логика квиза
-      в `quiz-flow.js`, оболочка в `app-shell.js`; `app.js` — ~815 строк.
-      Осталось: состояние/навигация/события и cloud.
+- [x] Разбить `js/app.js` на модули: экраны (`js/screens/`), логика квиза
+      (`quiz-flow.js`), события (`events.js`), облако (`cloud-setup.js`),
+      оболочка (`app-shell.js`); `app.js` — ~480 строк вместо 1999.
 - [ ] Версия storage + миграции; CSP-мета; иконки из библиотеки.
 - [ ] Отозвать токен бота (действие пользователя).
 
