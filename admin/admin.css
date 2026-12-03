@@ -15,6 +15,7 @@ body.admin-body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 12px;
   margin-bottom: 22px;
 }
@@ -33,7 +34,7 @@ body.admin-body {
 
 .admin-badge svg { width: 20px; height: 20px; color: var(--accent); }
 
-.admin-topbar__right { display: flex; align-items: center; gap: 10px; }
+.admin-topbar__right { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
 
 .admin-login {
   max-width: 380px;
@@ -285,6 +286,7 @@ body.admin-body {
 .backlog-sheet__card {
   position: relative;
   width: min(620px, 100%);
+  min-width: 0;
   max-height: 88vh;
   overflow: auto;
   padding: 18px 18px calc(18px + env(safe-area-inset-bottom));
@@ -327,8 +329,30 @@ body.admin-body {
   overflow: auto;
 }
 
-.backlog-sheet__actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.backlog-sheet__actions .btn { width: auto; }
+.backlog-sheet__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.backlog-sheet__actions .btn {
+  flex: 1 1 150px;
+  min-width: 0;
+  width: auto;
+  white-space: normal;
+}
+
+.backlog-question button {
+  width: 100%;
+}
+
+@media (min-width: 45em) {
+  .backlog-question button {
+    width: auto;
+    align-self: flex-start;
+  }
+}
 
 .backlog-sheet__loading {
   margin: 12px 0 0;

@@ -371,7 +371,7 @@ const sheet = () => {
           }
           ${
             status !== "closed" && status !== "archive"
-              ? `<button class="btn btn--cancel" data-action="cancel-issue" data-number="${issue.number}" type="button" ${state.busy ? "disabled" : ""}>Отменить</button>`
+              ? `<button class="btn btn--cancel" data-action="cancel-issue" data-number="${issue.number}" type="button" ${state.busy ? "disabled" : ""}>В архив</button>`
               : ""
           }
           <a class="btn" href="${escapeHtml(issue.url)}" target="_blank" rel="noreferrer noopener">Открыть на GitHub</a>
@@ -488,7 +488,7 @@ const load = async () => {
 };
 
 const patchIssue = async (payload, action) => {
-  if (state.busy) return;
+  if (state.busy) return false;
   state.busy = true;
   render();
   try {
@@ -499,8 +499,10 @@ const patchIssue = async (payload, action) => {
     }
     saveCache();
     toast("Обновлено");
+    return true;
   } catch (error) {
     toast(errorText(error));
+    return false;
   } finally {
     state.busy = false;
     render();
@@ -526,11 +528,16 @@ const setStatus = (number, status) => {
 
 const closeIssue = (number) => patchIssue({ number, state: "closed" }, "update");
 
-const cancelIssue = (number) => {
+const cancelIssue = async (number) => {
   const issue = state.issues.find((item) => item.number === number);
   if (!issue) return;
+
+  state.openIssue = null;
+  render();
+
   const labels = [...labelsWithoutStatus(issue), STATUS_LABEL.archive];
-  patchIssue({ number, labels, state: "closed" }, "update");
+  const ok = await patchIssue({ number, labels, state: "closed" }, "update");
+  if (!ok) await load();
 };
 
 const deleteIssue = async (number) => {
@@ -560,10 +567,15 @@ const deleteIssue = async (number) => {
   }
 };
 
-const restoreIssue = (number) => {
+const restoreIssue = async (number) => {
   const issue = state.issues.find((item) => item.number === number);
   if (!issue) return;
-  patchIssue({ number, labels: labelsWithoutStatus(issue), state: "open" }, "update");
+
+  state.openIssue = null;
+  render();
+
+  const ok = await patchIssue({ number, labels: labelsWithoutStatus(issue), state: "open" }, "update");
+  if (!ok) await load();
 };
 
 const detailLoading = new Set();
