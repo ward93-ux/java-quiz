@@ -2,7 +2,7 @@
    Оболочка кэшируется при установке; HTML — network-first (чтобы обновления
    приезжали сразу), ассеты — stale-while-revalidate. */
 
-const CACHE = "java-quiz-v0.109";
+const CACHE = "java-quiz-v0.110";
 
 const BASE_ASSETS = [
   "./",
@@ -19,18 +19,46 @@ const BASE_ASSETS = [
 ];
 
 const collectAssets = async () => {
-  const urls = new Set(BASE_ASSETS);
+  const base = self.location.href;
+  const urls = new Set(BASE_ASSETS.map((entry) => new URL(entry, base).href));
+
+  const add = (value) => urls.add(new URL(value, base).href);
 
   try {
     const html = await (await fetch("./index.html", { cache: "no-store" })).text();
     const entries = [...html.matchAll(/(?:src|href)="((?:js|css)\/[^"]+)"/g)].map((match) => match[1]);
-    entries.forEach((entry) => urls.add(`./${entry}`));
+    entries.forEach(add);
 
-    const appEntry = entries.find((entry) => entry.startsWith("js/app.js"));
-    if (appEntry) {
-      const appJs = await (await fetch(`./${appEntry}`, { cache: "no-store" })).text();
-      const imports = [...appJs.matchAll(/from "\.\/([^"]+\.js)\?[^"]*"/g)].map((match) => `./js/${match[1]}`);
-      imports.forEach((entry) => urls.add(entry));
+    const queue = entries.filter((entry) => entry.startsWith("js/")).map((entry) => new URL(entry, base).href);
+    const visited = new Set();
+
+    while (queue.length) {
+      const moduleUrl = queue.shift();
+      if (visited.has(moduleUrl)) continue;
+      visited.add(moduleUrl);
+
+      let source = "";
+      try {
+        const response = await fetch(moduleUrl, { cache: "no-store" });
+        if (!response.ok) continue;
+        source = await response.text();
+      } catch (error) {
+        continue;
+      }
+
+      const specs = [
+        ...source.matchAll(/from\s*["']([^"']+)["']/g),
+        ...source.matchAll(/import\s*["']([^"']+)["']/g),
+      ].map((match) => match[1]);
+
+      for (const spec of specs) {
+        if (!spec.startsWith("./") && !spec.startsWith("../")) continue;
+        const resolved = new URL(spec, moduleUrl);
+        if (resolved.origin !== self.location.origin) continue;
+        if (!resolved.pathname.endsWith(".js")) continue;
+        add(resolved.href);
+        if (!visited.has(resolved.href)) queue.push(resolved.href);
+      }
     }
   } catch (error) {
     /* не удалось собрать список — кэшируем хотя бы оболочку */

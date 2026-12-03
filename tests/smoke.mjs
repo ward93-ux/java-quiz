@@ -305,6 +305,15 @@ try {
   await check("страница под контролем service worker", () =>
     evaluate("navigator.serviceWorker.ready.then(() => !!navigator.serviceWorker.controller)")
   );
+  await check("офлайн-кэш: модули экранов и спрайт", async () => {
+    const found = await evaluate(`(async () => {
+      const paths = ["js/screens/home.js", "js/screens/practice.js", "js/events.js", "icons/sprite.svg"];
+      const version = new URL(document.querySelector('script[type=module]').src).search;
+      const urls = paths.map((path) => new URL(path + (path.endsWith(".js") ? version : ""), location.href).href);
+      return Promise.all(urls.map((url) => caches.match(url).then(Boolean)));
+    })()`);
+    return { ok: found.every(Boolean), value: found.join(", ") };
+  });
 
   await send("Network.emulateNetworkConditions", { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
   await send("Page.reload", { ignoreCache: false });
