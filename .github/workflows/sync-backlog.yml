@@ -2,7 +2,7 @@ name: sync-backlog
 
 on:
   issues:
-    types: [opened, edited, closed, reopened, labeled, unlabeled]
+    types: [opened, edited, closed, reopened, labeled, unlabeled, deleted]
   issue_comment:
     types: [created, edited, deleted]
   schedule:

@@ -365,7 +365,8 @@ const sheet = () => {
           }
           ${
             status === "archive"
-              ? `<button class="btn btn--primary" data-action="restore-issue" data-number="${issue.number}" type="button" ${state.busy ? "disabled" : ""}>Вернуть из архива</button>`
+              ? `<button class="btn btn--primary" data-action="restore-issue" data-number="${issue.number}" type="button" ${state.busy ? "disabled" : ""}>Вернуть из архива</button>
+                 <button class="btn btn--cancel" data-action="delete-issue" data-number="${issue.number}" type="button" ${state.busy ? "disabled" : ""}>Удалить навсегда</button>`
               : ""
           }
           ${
@@ -530,6 +531,33 @@ const cancelIssue = (number) => {
   if (!issue) return;
   const labels = [...labelsWithoutStatus(issue), STATUS_LABEL.archive];
   patchIssue({ number, labels, state: "closed" }, "update");
+};
+
+const deleteIssue = async (number) => {
+  const confirmed = window.confirm(
+    `Удалить задачу #${number} навсегда? Восстановить её будет нельзя.`
+  );
+  if (!confirmed) return;
+
+  state.busy = true;
+  render();
+
+  try {
+    await request(
+      "/api/backlog",
+      { action: "delete", number },
+      { timeout: 4000, attempts: 2 }
+    );
+    state.issues = state.issues.filter((issue) => issue.number !== number);
+    state.openIssue = null;
+    saveCache();
+    toast("Задача удалена навсегда");
+  } catch (error) {
+    toast(errorText(error));
+  } finally {
+    state.busy = false;
+    render();
+  }
 };
 
 const restoreIssue = (number) => {
@@ -708,6 +736,10 @@ const onClick = (event) => {
   }
   if (action === "restore-issue") {
     restoreIssue(number);
+    return;
+  }
+  if (action === "delete-issue") {
+    deleteIssue(number);
     return;
   }
 };

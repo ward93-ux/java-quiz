@@ -249,6 +249,13 @@ const withGithubFetch = async (fn) => {
     const body = options.body ? JSON.parse(options.body) : null;
     calls.push({ url: target, method, body });
 
+    if (target.includes("api.github.com/graphql")) {
+      return new Response(
+        JSON.stringify({ data: { deleteIssue: { clientMutationId: null } } }),
+        { status: 200 }
+      );
+    }
+
     if (target.includes("/labels")) {
       if (method === "POST") {
         return new Response(JSON.stringify({ name: body.name, color: body.color }), { status: 201 });
@@ -312,7 +319,7 @@ const withGithubFetch = async (fn) => {
             number: Number(single[1]),
             title: "Баг",
             state: "open",
-            labels: [{ name: "bug" }],
+            labels: [{ name: "archive" }],
             updated_at: "2026-12-03T00:00:00Z",
             html_url: "https://github.com/ward93-ux/java-quiz/issues/1",
             body: "текст",
@@ -802,6 +809,16 @@ await test("backlog: второй list без GitHub (D1-кэш)", async () => {
   assert(second.status === 200, `второй статус ${second.status}`);
   assert(payload.issues.length === 2, `issues: ${payload.issues.length}`);
   assert(envValue.DB.backlog.size === 1, "кэш не записан");
+});
+
+await test("backlog: delete удаляет только из архива", async () => {
+  const envValue = await adminEnv();
+  const { data } = await loginAdmin(envValue);
+  await withGithubFetch(async ({ calls }) => {
+    const response = await postAdmin(envValue, "/api/backlog", { action: "delete", number: 1 }, data.token);
+    assert(response.status === 200, `статус ${response.status}`);
+    assert(calls.some((item) => item.url.includes("graphql")), "GraphQL не вызван");
+  });
 });
 
 await test("backlog: comment создаёт комментарий", async () => {

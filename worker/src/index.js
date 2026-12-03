@@ -376,6 +376,34 @@ const github = async (env, path, options = {}) => {
   }
 };
 
+const graphql = async (env, query, variables = {}) => {
+  const token = env.GITHUB_TOKEN;
+  if (!token) {
+    const error = new Error("no-github-token");
+    error.status = 0;
+    throw error;
+  }
+
+  const response = await fetch("https://api.github.com/graphql", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+      "User-Agent": "java-quiz-backlog",
+    },
+    body: JSON.stringify({ query, variables }),
+  });
+
+  const data = await response.json().catch(() => null);
+  if (!response.ok || (data && Array.isArray(data.errors) && data.errors.length)) {
+    const error = new Error("graphql-failed");
+    error.status = response.status || 0;
+    error.data = data;
+    throw error;
+  }
+  return data ? data.data : null;
+};
+
 const normalizeComment = (comment) => ({
   author: (comment.user && comment.user.login) || "",
   body: (comment.body || "").slice(0, 2000),
@@ -611,6 +639,32 @@ const handleBacklog = async (request, env, ctx) => {
         issues: cache.issues.map((item) => (item.number === full.number ? full : item)),
       }));
       return json({ ok: true, issue: normalizeIssue(issue) });
+    }
+
+    if (body.action === "delete") {
+      const number = Number(body.number);
+      if (!number) return json({ error: "bad-number" }, 400);
+
+      const issue = await github(env, `/repos/${repo}/issues/${number}`);
+      const labels = (issue.labels || []).map((label) =>
+        typeof label === "string" ? label : label.name
+      );
+      if (!labels.includes("archive")) {
+        return json({ error: "not-archived" }, 403);
+      }
+
+      await graphql(
+        env,
+        `mutation($id: ID!) { deleteIssue(input: { issueId: $id }) { clientMutationId } }`,
+        { id: issue.node_id }
+      );
+
+      await updateBacklogCache(env, repo, (cache) => ({
+        ...cache,
+        issues: cache.issues.filter((item) => item.number !== number),
+      }));
+
+      return json({ ok: true });
     }
 
     if (body.action === "create-label") {

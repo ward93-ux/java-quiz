@@ -1,12 +1,12 @@
 /* Практика кода: список задач, экран задачи и проверка решения. */
 
-import { LESSONS } from "../data.js?v=0.114";
-import { PRACTICE_TASKS, PRACTICE_LEVELS } from "../practice.js?v=0.114";
-import { escapeHtml } from "../util.js?v=0.114";
-import { loadPractice, saveTaskCode, markTaskSolved, recordActivity } from "../storage.js?v=0.114";
-import { runJava, checkOutput, RunnerError } from "../runner.js?v=0.114";
-import { chevronIcon } from "../icons.js?v=0.114";
-import { hapticError, hapticSuccess } from "../telegram.js?v=0.114";
+import { LESSONS } from "../data.js?v=0.115";
+import { PRACTICE_TASKS, PRACTICE_LEVELS } from "../practice.js?v=0.115";
+import { escapeHtml } from "../util.js?v=0.115";
+import { loadPractice, saveTaskCode, markTaskSolved, recordActivity } from "../storage.js?v=0.115";
+import { runJava, checkOutput, RunnerError } from "../runner.js?v=0.115";
+import { chevronIcon } from "../icons.js?v=0.115";
+import { hapticError, hapticSuccess } from "../telegram.js?v=0.115";
 
 export const taskById = (id) => PRACTICE_TASKS.find((task) => task.id === id);
 

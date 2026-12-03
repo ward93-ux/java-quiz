@@ -1,6 +1,6 @@
 /* Экраны вопроса и результата: вынесены из app.js. */
 
-import { escapeHtml, plural, formatTime } from "../util.js?v=0.114";
+import { escapeHtml, plural, formatTime } from "../util.js?v=0.115";
 
 const LETTERS = ["A", "B", "C", "D", "E"];
 
