@@ -62,9 +62,11 @@ const setToken = (value) => {
   }
 };
 
-const request = async (path, payload, attempt = 0) => {
+const request = async (path, payload, options = {}) => {
+  const { timeout = REQUEST_TIMEOUT, attempts = 2 } = options;
+  const attempt = Number(options.attempt) || 0;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT);
+  const timer = setTimeout(() => controller.abort(), timeout);
 
   try {
     const response = await fetch(`${API_BASE}${path}`, {
@@ -83,8 +85,8 @@ const request = async (path, payload, attempt = 0) => {
     }
     return data;
   } catch (error) {
-    if (error.name === "AbortError" && attempt < 1) {
-      return request(path, payload, attempt + 1);
+    if (error.name === "AbortError" && attempt + 1 < attempts) {
+      return request(path, payload, { ...options, attempt: attempt + 1 });
     }
     if (error.name === "AbortError") {
       const timeout = new Error("timeout");
@@ -371,7 +373,11 @@ const loadIssueDetail = async (number) => {
   detailLoading.add(number);
 
   try {
-    const data = await request("/api/backlog", { action: "issue", number });
+    const data = await request(
+      "/api/backlog",
+      { action: "issue", number },
+      { timeout: 1500, attempts: 3 }
+    );
     if (!data.issue) return;
     const index = state.issues.findIndex((item) => item.number === number);
     if (index < 0) return;
