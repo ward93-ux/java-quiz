@@ -218,6 +218,20 @@ await test("flush: отправляет только при пометке", asy
 
 removeTelegram();
 
+
+await test("сохранение: 409 от сервера прокидывается со статусом", async () => {
+  installTelegram();
+  nextStatus = 409;
+  try {
+    await saveCloud(snapshot());
+    throw new Error("409 не обработан");
+  } catch (error) {
+    assert(error.status === 409, `статус ошибки: ${error.status}`);
+  } finally {
+    removeTelegram();
+  }
+});
+
 console.log(`\n${passed} / ${passed + failed} проверок прошло`);
 if (failed > 0) {
   console.error(`\n${failed} проверок упало`);

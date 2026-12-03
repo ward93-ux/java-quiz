@@ -1,8 +1,8 @@
 /* Синхронизация прогресса через Cloudflare Worker + D1.
    Работает только внутри Telegram: Worker проверяет подпись initData. */
 
-import { TOPICS } from "./data.js?v=0.89";
-import { isTelegram } from "./telegram.js?v=0.89";
+import { TOPICS } from "./data.js?v=0.90";
+import { isTelegram } from "./telegram.js?v=0.90";
 
 export { isTelegram };
 
@@ -33,7 +33,11 @@ const request = async (payload) => {
       signal: controller.signal,
     });
 
-    if (!response.ok) throw new Error(`http-${response.status}`);
+    if (!response.ok) {
+      const error = new Error(`http-${response.status}`);
+      error.status = response.status;
+      throw error;
+    }
     return await response.json();
   } catch (error) {
     if (error.name === "AbortError") throw new Error("timeout");
@@ -231,6 +235,14 @@ const attemptSave = async (getSnapshot, onDone, timings) => {
     retryIndex = 0;
     if (onDone) onDone(null);
   } catch (error) {
+    if (error && error.status === 409) {
+      /* облако сброшено с другого устройства — не перезаписываем и не повторяем */
+      setPending(false);
+      retryIndex = 0;
+      if (onDone) onDone(error);
+      return;
+    }
+
     setPending(true);
     if (onDone) onDone(error);
 

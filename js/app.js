@@ -1,6 +1,6 @@
-import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=0.89";
-import { topicIcon, checkIcon } from "./icons.js?v=0.89";
-import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=0.89";
+import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=0.90";
+import { topicIcon, checkIcon } from "./icons.js?v=0.90";
+import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=0.90";
 import {
   loadProgress,
   saveProgress,
@@ -27,12 +27,12 @@ import {
   loadQuizDaily,
   recordActivity,
   dayKey,
-} from "./storage.js?v=0.89";
-import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=0.89";
-import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=0.89";
-import { runJava, checkOutput, RunnerError } from "./runner.js?v=0.89";
-import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=0.89";
-import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=0.89";
+} from "./storage.js?v=0.90";
+import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=0.90";
+import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=0.90";
+import { runJava, checkOutput, RunnerError } from "./runner.js?v=0.90";
+import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=0.90";
+import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=0.90";
 import {
   loadCloud,
   mergeSnapshots,
@@ -42,8 +42,8 @@ import {
   getReminders,
   setReminders,
   shouldTakeRemoteReset,
-} from "./cloud.js?v=0.89";
-import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.89";
+} from "./cloud.js?v=0.90";
+import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.90";
 
 (() => {
   "use strict";
@@ -1811,6 +1811,24 @@ import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.89";
       });
 
     const onCloudResult = (error) => {
+      if (error && error.status === 409) {
+        lastCloudError = "";
+        setCloudBadge("saving", "Облако сброшено на другом устройстве — применяю");
+        loadCloud()
+          .then((remote) => {
+            if (remote) {
+              applySnapshot(remote);
+              render();
+            }
+            setCloudBadge("synced", "Прогресс сброшен на другом устройстве");
+          })
+          .catch((loadError) => {
+            lastCloudError = loadError.message || String(loadError);
+            setCloudBadge("error", `Не удалось применить сброс: ${lastCloudError}`);
+          });
+        return;
+      }
+
       if (error) {
         lastCloudError = error.message || String(error);
         setCloudBadge("error", `Сохранение не удалось: ${lastCloudError}`);

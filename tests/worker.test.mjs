@@ -758,6 +758,68 @@ await test("backlog: с токеном создаёт issue", async () => {
   });
 });
 
+
+await test("save: старый снимок после сброса — 409 и без записи", async () => {
+  const envValue = await adminEnv();
+  const initData = await signInitData();
+  const fresh = {
+    progress: { topics: {}, attempts: 0, correct: 0 },
+    srs: {},
+    practice: {},
+    resetAt: 5000,
+    updatedAt: 6000,
+  };
+  await post(envValue, { initData, mode: "save", progress: fresh });
+
+  const stale = { ...fresh, resetAt: 0, updatedAt: 4000 };
+  const response = await post(envValue, { initData, mode: "save", progress: stale });
+  assert(response.status === 409, `статус ${response.status}`);
+
+  const loaded = await post(envValue, { initData, mode: "load" });
+  const payload = await loaded.json();
+  assert(payload.progress.resetAt === 5000, "сброс перезаписан старым снимком");
+});
+
+await test("save: изменения после сброса принимаются", async () => {
+  const envValue = await adminEnv();
+  const initData = await signInitData();
+  const fresh = {
+    progress: { topics: {}, attempts: 0, correct: 0 },
+    srs: {},
+    practice: {},
+    resetAt: 5000,
+    updatedAt: 6000,
+  };
+  await post(envValue, { initData, mode: "save", progress: fresh });
+
+  const newer = {
+    progress: { topics: {}, attempts: 1, correct: 1 },
+    srs: {},
+    practice: {},
+    resetAt: 0,
+    updatedAt: 7000,
+  };
+  const response = await post(envValue, { initData, mode: "save", progress: newer });
+  assert(response.status === 200, `статус ${response.status}`);
+});
+
+await test("save: новый сброс важнее старого", async () => {
+  const envValue = await adminEnv();
+  const initData = await signInitData();
+  const fresh = {
+    progress: { topics: {}, attempts: 0, correct: 0 },
+    srs: {},
+    practice: {},
+    resetAt: 5000,
+    updatedAt: 6000,
+  };
+  await post(envValue, { initData, mode: "save", progress: fresh });
+
+  const newerReset = { ...fresh, resetAt: 9000, updatedAt: 9000 };
+  const response = await post(envValue, { initData, mode: "save", progress: newerReset });
+  assert(response.status === 200, `статус ${response.status}`);
+});
+
 console.log(`\n${passed} / ${passed + failed} проверок прошло`);
 if (failed > 0) {
   console.error(`\n${failed} проверок упало`);

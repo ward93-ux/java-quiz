@@ -560,6 +560,27 @@ export default {
         return withCors(json({ error: "too-large" }, 413));
       }
 
+      const existing = await env.DB.prepare("SELECT data FROM progress WHERE user_id = ?")
+        .bind(user.id)
+        .first();
+
+      if (existing) {
+        let stored = null;
+        try {
+          stored = JSON.parse(existing.data);
+        } catch (error) {
+          stored = null;
+        }
+
+        const storedReset = Number(stored && stored.resetAt) || 0;
+        const incomingReset = Number(progress.resetAt) || 0;
+        const incomingUpdated = Number(progress.updatedAt) || 0;
+
+        if (storedReset > incomingReset && incomingUpdated < storedReset) {
+          return withCors(json({ error: "stale-after-reset", resetAt: storedReset }, 409));
+        }
+      }
+
       const now = new Date().toISOString();
       await env.DB.prepare(
         `INSERT INTO progress (user_id, data, updated_at)

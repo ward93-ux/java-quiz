@@ -85,6 +85,11 @@ https://java-quiz-sync.<ваш-поддомен>.workers.dev/api/health
 
 Ошибки: `401 unauthorized`, `400 bad-json`, `413 too-large`, `405 method-not-allowed`.
 
+Сохранение (`mode: save`) возвращает **409 `stale-after-reset`**, если в облаке уже
+лежит сброс новее присланного снимка (`stored.resetAt > progress.resetAt` и
+`progress.updatedAt < stored.resetAt`). Клиент в этом случае принимает облачный
+сброс вместо перезаписи.
+
 `POST /api/admin/login`
 
 ```json
