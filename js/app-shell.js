@@ -1,8 +1,8 @@
 /* Оболочка приложения: тема, шапка, service worker, обновление «пора повторить». */
 
-import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.138";
-import { dueEntries } from "./storage.js?v=0.138";
-import { showUpdateBar, isModalOpen } from "./ui.js?v=0.138";
+import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.139";
+import { dueEntries } from "./storage.js?v=0.139";
+import { showUpdateBar, isModalOpen } from "./ui.js?v=0.139";
 
 export const setupShell = ({ state, render }) => {
 const setupTheme = () => {
