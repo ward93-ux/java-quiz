@@ -27,15 +27,24 @@ for (const file of readdirSync(jsDir)) {
   }
 }
 
-const htmlPath = join(ROOT, "index.html");
-const html = readFileSync(htmlPath, "utf8");
-const updatedHtml = html.replace(
-  /(href|src)="((?:css|js)\/[^"?]+\.(?:css|js))(\?v=[\d.]+)?"/g,
-  (_match, attr, target) => `${attr}="${target}${suffix}"`
-);
-if (updatedHtml !== html) {
-  writeFileSync(htmlPath, updatedHtml);
-  console.log("html: index.html");
+const htmlFiles = ["index.html", "admin/index.html"];
+
+for (const file of htmlFiles) {
+  const htmlPath = join(ROOT, file);
+  let html = "";
+  try {
+    html = readFileSync(htmlPath, "utf8");
+  } catch (error) {
+    continue;
+  }
+  const updatedHtml = html.replace(
+    /(href|src)="((?:\.\.\/)?(?:css|js)\/[^"?]+\.(?:css|js)|admin\.(?:css|js))(\?v=[\d.]+)?"/g,
+    (_match, attr, target) => `${attr}="${target}${suffix}"`
+  );
+  if (updatedHtml !== html) {
+    writeFileSync(htmlPath, updatedHtml);
+    console.log("html:", file);
+  }
 }
 
 /* версия кэша service worker */
@@ -48,10 +57,11 @@ if (updatedSw !== sw) {
 }
 
 /* номер версии в подвале */
-const footer = readFileSync(htmlPath, "utf8");
+const footerPath = join(ROOT, "index.html");
+const footer = readFileSync(footerPath, "utf8");
 const updatedFooter = footer.replace(/(class="footer__version"[^>]*>)[^<]+(<)/, `$1${version}$2`);
 if (updatedFooter !== footer) {
-  writeFileSync(htmlPath, updatedFooter);
+  writeFileSync(footerPath, updatedFooter);
   console.log("html: версия в подвале");
 }
 

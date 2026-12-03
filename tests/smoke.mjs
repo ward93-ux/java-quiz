@@ -300,6 +300,15 @@ try {
   await sleep(300);
 
   await sleep(300);
+
+  await send("Page.navigate", { url: `${BASE}/admin/` });
+  await sleep(1200);
+  await check("админка: форма входа", () =>
+    evaluate("!!document.querySelector('[data-form=login]') && !!document.querySelector('input[name=password]')")
+  );
+  await send("Page.navigate", { url: `${BASE}/?smoke=2` });
+  await sleep(600);
+
   await check("консоль без ошибок", () => ({ ok: consoleErrors.length === 0, value: consoleErrors.slice(0, 2).join("; ") || "чисто" }));
 
   process.stdout.write("\n");

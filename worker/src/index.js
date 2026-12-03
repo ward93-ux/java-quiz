@@ -242,6 +242,235 @@ const scheduled = async (event, env, ctx) => {
   }
 };
 
+
+/* ---------- Админка: вход по паролю и бэклог GitHub для владельца ---------- */
+
+const GITHUB_API = "https://api.github.com";
+const DEFAULT_REPO = "ward93-ux/java-quiz";
+const ADMIN_SESSION_TTL = 12 * 60 * 60 * 1000;
+
+const sha256Hex = async (value) =>
+  toHex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(value))));
+
+const constantTimeEqual = (a, b) => {
+  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
+  let diff = 0;
+  for (let index = 0; index < a.length; index += 1) {
+    diff |= a.charCodeAt(index) ^ b.charCodeAt(index);
+  }
+  return diff === 0;
+};
+
+const adminSession = async (env) => {
+  const payload = btoa(JSON.stringify({ exp: Date.now() + ADMIN_SESSION_TTL }));
+  const signature = toHex(await hmac(new TextEncoder().encode(env.ADMIN_SESSION_SECRET), payload));
+  return `${payload}.${signature}`;
+};
+
+const verifyAdminSession = async (request, env) => {
+  if (!env.ADMIN_SESSION_SECRET) return false;
+
+  const header = request.headers.get("Authorization") || "";
+  const token = header.replace(/^Bearer\s+/i, "").trim();
+  const [payload, signature] = token.split(".");
+  if (!payload || !signature) return false;
+
+  const expected = toHex(await hmac(new TextEncoder().encode(env.ADMIN_SESSION_SECRET), payload));
+  if (!constantTimeEqual(expected, signature)) return false;
+
+  try {
+    const data = JSON.parse(atob(payload));
+    return Number(data.exp) > Date.now();
+  } catch (error) {
+    return false;
+  }
+};
+
+const readBody = async (request) => {
+  if (request.method !== "POST") return { error: json({ error: "method-not-allowed" }, 405) };
+
+  const raw = await request.text();
+  if (raw.length > MAX_BODY) return { error: json({ error: "too-large" }, 413) };
+
+  try {
+    const body = JSON.parse(raw);
+    if (!body || typeof body !== "object") return { error: json({ error: "bad-body" }, 400) };
+    return { body };
+  } catch (error) {
+    return { error: json({ error: "bad-json" }, 400) };
+  }
+};
+
+const handleAdminLogin = async (request, env) => {
+  if (!env.ADMIN_PASSWORD_HASH || !env.ADMIN_SESSION_SECRET) {
+    return json({ error: "not-configured" }, 503);
+  }
+
+  const { body, error } = await readBody(request);
+  if (error) return error;
+
+  const password = String(body.password || "");
+  if (!password || password.length > 200) {
+    return json({ error: "bad-credentials" }, 401);
+  }
+
+  const hash = await sha256Hex(password);
+  if (!constantTimeEqual(hash, String(env.ADMIN_PASSWORD_HASH).toLowerCase())) {
+    return json({ error: "bad-credentials" }, 401);
+  }
+
+  return json({ ok: true, token: await adminSession(env), expiresIn: ADMIN_SESSION_TTL });
+};
+
+const github = async (env, path, options = {}) => {
+  const token = env.GITHUB_TOKEN;
+  if (!token) {
+    const error = new Error("no-github-token");
+    error.status = 0;
+    throw error;
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10000);
+
+  try {
+    const response = await fetch(`${GITHUB_API}${path}`, {
+      ...options,
+      headers: {
+        Accept: "application/vnd.github+json",
+        Authorization: `Bearer ${token}`,
+        "User-Agent": "java-quiz-backlog",
+        "X-GitHub-Api-Version": "2022-11-28",
+        ...(options.body ? { "Content-Type": "application/json" } : {}),
+      },
+      signal: controller.signal,
+    });
+
+    const text = await response.text();
+    let data = null;
+    try {
+      data = text ? JSON.parse(text) : null;
+    } catch (error) {
+      data = null;
+    }
+
+    if (!response.ok) {
+      const error = new Error(`github-${response.status}`);
+      error.status = response.status;
+      error.data = data;
+      throw error;
+    }
+
+    return data;
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+const normalizeIssue = (issue) => ({
+  number: issue.number,
+  title: issue.title,
+  state: issue.state,
+  labels: (issue.labels || []).map((label) => (typeof label === "string" ? label : label.name)),
+  updatedAt: issue.updated_at,
+  url: issue.html_url,
+  body: issue.body || "",
+});
+
+const handleBacklog = async (request, env) => {
+  if (!(await verifyAdminSession(request, env))) {
+    return json({ error: "unauthorized" }, 401);
+  }
+
+  const { body, error } = await readBody(request);
+  if (error) return error;
+
+  const repo = env.GITHUB_REPO || DEFAULT_REPO;
+
+  try {
+    if (body.action === "list") {
+      const issues = await github(env, `/repos/${repo}/issues?state=all&per_page=100&sort=updated`);
+      const labels = await github(env, `/repos/${repo}/labels?per_page=100`);
+
+      return json({
+        ok: true,
+        issues: (issues || []).filter((issue) => !issue.pull_request).map(normalizeIssue),
+        labels: (labels || []).map((label) => ({
+          name: label.name,
+          color: label.color,
+          description: label.description || "",
+        })),
+      });
+    }
+
+    if (body.action === "create") {
+      const title = String(body.title || "").trim();
+      if (title.length < 3) return json({ error: "bad-title" }, 400);
+
+      const issue = await github(env, `/repos/${repo}/issues`, {
+        method: "POST",
+        body: JSON.stringify({
+          title,
+          body: String(body.body || "").slice(0, 20000),
+          labels: Array.isArray(body.labels) ? body.labels.slice(0, 10) : [],
+        }),
+      });
+
+      return json({ ok: true, issue: normalizeIssue(issue) });
+    }
+
+    if (body.action === "state") {
+      const number = Number(body.number);
+      if (!number) return json({ error: "bad-number" }, 400);
+
+      const state = body.state === "closed" ? "closed" : "open";
+      const payload = state === "closed" ? { state, state_reason: "completed" } : { state };
+      const issue = await github(env, `/repos/${repo}/issues/${number}`, {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      });
+
+      return json({ ok: true, issue: normalizeIssue(issue) });
+    }
+
+    if (body.action === "labels") {
+      const number = Number(body.number);
+      if (!number) return json({ error: "bad-number" }, 400);
+
+      const issue = await github(env, `/repos/${repo}/issues/${number}`, {
+        method: "PATCH",
+        body: JSON.stringify({ labels: Array.isArray(body.labels) ? body.labels.slice(0, 10) : [] }),
+      });
+
+      return json({ ok: true, issue: normalizeIssue(issue) });
+    }
+
+    if (body.action === "create-label") {
+      const name = String(body.name || "").trim();
+      if (!name) return json({ error: "bad-name" }, 400);
+
+      const label = await github(env, `/repos/${repo}/labels`, {
+        method: "POST",
+        body: JSON.stringify({
+          name,
+          color: String(body.color || "ededed").replace("#", "").slice(0, 6),
+          description: String(body.description || "").slice(0, 100),
+        }),
+      });
+
+      return json({ ok: true, label: { name: label.name, color: label.color } });
+    }
+
+    return json({ error: "bad-action" }, 400);
+  } catch (error) {
+    const status = Number(error.status) || 0;
+    if (status === 401 || status === 403) return json({ error: "github-forbidden" }, 403);
+    if (status === 404) return json({ error: "github-not-found" }, 404);
+    if (status === 0) return json({ error: "github-not-configured" }, 503);
+    return json({ error: "github-error" }, 502);
+  }
+};
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -257,12 +486,21 @@ export default {
           ok: true,
           db: Boolean(env.DB),
           auth: Boolean(env.BOT_TOKEN),
+          admin: Boolean(env.ADMIN_PASSWORD_HASH && env.ADMIN_SESSION_SECRET),
         })
       );
     }
 
     if (url.pathname === "/api/remind") {
       return withCors(await handleRemind(request, env));
+    }
+
+    if (url.pathname === "/api/admin/login") {
+      return withCors(await handleAdminLogin(request, env));
+    }
+
+    if (url.pathname === "/api/backlog") {
+      return withCors(await handleBacklog(request, env));
     }
 
     if (url.pathname !== "/api/progress") {

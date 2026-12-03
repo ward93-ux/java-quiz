@@ -85,6 +85,31 @@ https://java-quiz-sync.<ваш-поддомен>.workers.dev/api/health
 
 Ошибки: `401 unauthorized`, `400 bad-json`, `413 too-large`, `405 method-not-allowed`.
 
+`POST /api/admin/login`
+
+```json
+{ "password": "..." }
+```
+
+Ответ: `{ ok: true, token: "...", expiresIn: 43200000 }`. Токен — HMAC-подписанная
+сессия на 12 часов, передаётся как `Authorization: Bearer <token>`.
+
+Требуемые секреты Worker:
+
+- `ADMIN_PASSWORD_HASH` — SHA-256 от пароля (hex, нижний регистр);
+- `ADMIN_SESSION_SECRET` — случайная строка 32+ символа для подписи сессий;
+- `GITHUB_TOKEN` — fine-grained PAT с правом **Issues: read/write** на `java-quiz`.
+
+Хэш пароля:
+
+```sh
+read -rs -p "пароль: " P
+printf '%s' "$P" | shasum -a 256 | cut -d' ' -f1   # → ADMIN_PASSWORD_HASH
+openssl rand -hex 32                                # → ADMIN_SESSION_SECRET
+```
+
+`POST /api/backlog` — требует `Authorization: Bearer` от логина.
+
 `POST /api/remind`
 
 ```json

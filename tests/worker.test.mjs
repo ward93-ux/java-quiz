@@ -192,6 +192,142 @@ const enableReminders = async (envValue, initData) => {
   assert(response.status === 200, `set: статус ${response.status}`);
 };
 
+
+/* ---------- Админка: вход по паролю и бэклог ---------- */
+
+const sha256Hex = async (value) =>
+  [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)))]
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+
+const ADMIN_PASSWORD = "test-admin-password";
+const adminEnv = async (extra = {}) => ({
+  DB: createDb(),
+  BOT_TOKEN,
+  GITHUB_TOKEN: "test-github-token",
+  ADMIN_PASSWORD_HASH: await sha256Hex(ADMIN_PASSWORD),
+  ADMIN_SESSION_SECRET: "test-session-secret",
+  ...extra,
+});
+
+const postAdmin = (envValue, path, payload, token) =>
+  worker.fetch(
+    new Request(`https://java-quiz-sync.test${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify(payload),
+    }),
+    envValue
+  );
+
+const loginAdmin = async (envValue, password = ADMIN_PASSWORD) => {
+  const response = await postAdmin(envValue, "/api/admin/login", { password });
+  const data = await response.json();
+  return { response, data };
+};
+
+
+/* ---------- Мок GitHub API ---------- */
+
+const withGithubFetch = async (fn) => {
+  const original = globalThis.fetch;
+  const calls = [];
+
+  globalThis.fetch = async (url, options = {}) => {
+    const target = String(url);
+    const method = options.method || "GET";
+    const body = options.body ? JSON.parse(options.body) : null;
+    calls.push({ url: target, method, body });
+
+    if (target.includes("/labels")) {
+      if (method === "POST") {
+        return new Response(JSON.stringify({ name: body.name, color: body.color }), { status: 201 });
+      }
+      return new Response(
+        JSON.stringify([
+          { name: "bug", color: "d73a4a", description: "Something isn't working" },
+          { name: "in-progress", color: "fbca04", description: "В работе" },
+        ]),
+        { status: 200 }
+      );
+    }
+
+    if (target.includes("/issues")) {
+      if (method === "POST") {
+        return new Response(
+          JSON.stringify({
+            number: 4,
+            title: body.title,
+            state: "open",
+            labels: (body.labels || []).map((name) => ({ name })),
+            updated_at: "2026-12-03T00:00:00Z",
+            html_url: "https://github.com/ward93-ux/java-quiz/issues/4",
+            body: body.body || "",
+          }),
+          { status: 201 }
+        );
+      }
+      if (method === "PATCH") {
+        return new Response(
+          JSON.stringify({
+            number: 1,
+            title: "Issue",
+            state: body.state || "open",
+            labels: (body.labels || [{ name: "bug" }]).map((item) =>
+              typeof item === "string" ? { name: item } : item
+            ),
+            updated_at: "2026-12-03T01:00:00Z",
+            html_url: "https://github.com/ward93-ux/java-quiz/issues/1",
+            body: "",
+          }),
+          { status: 200 }
+        );
+      }
+      return new Response(
+        JSON.stringify([
+          {
+            number: 1,
+            title: "Баг",
+            state: "open",
+            labels: [{ name: "bug" }],
+            updated_at: "2026-12-03T00:00:00Z",
+            html_url: "https://github.com/ward93-ux/java-quiz/issues/1",
+            body: "текст",
+          },
+          {
+            number: 2,
+            title: "PR",
+            state: "open",
+            labels: [],
+            pull_request: { url: "https://api.github.com/repos/x/y/pulls/2" },
+            updated_at: "2026-12-03T00:00:00Z",
+            html_url: "https://github.com/ward93-ux/java-quiz/pull/2",
+            body: "",
+          },
+          {
+            number: 3,
+            title: "Закрытая",
+            state: "closed",
+            labels: [],
+            updated_at: "2026-12-02T00:00:00Z",
+            html_url: "https://github.com/ward93-ux/java-quiz/issues/3",
+            body: "",
+          },
+        ]),
+        { status: 200 }
+      );
+    }
+
+    throw new Error(`unexpected ${target}`);
+  };
+
+  try {
+    await fn({ calls });
+  } finally {
+    globalThis.fetch = original;
+  }
+};
+
 /* ---------- Тесты ---------- */
 
 await test("health отвечает ok/db/auth", async () => {
@@ -560,6 +696,66 @@ await test("CORS: разрешённый origin из env возвращаетс�
     response.headers.get("Access-Control-Allow-Origin") === "https://b.test",
     "origin не вернулся"
   );
+});
+
+
+await test("admin: без секретов конфигурации — 503", async () => {
+  const envValue = { ...(await adminEnv()), ADMIN_PASSWORD_HASH: "" };
+  const { response } = await loginAdmin(envValue);
+  assert(response.status === 503, `статус ${response.status}`);
+});
+
+await test("admin: неверный пароль — 401", async () => {
+  const envValue = await adminEnv();
+  const { response } = await loginAdmin(envValue, "wrong-password");
+  assert(response.status === 401, `статус ${response.status}`);
+});
+
+await test("admin: верный пароль выдаёт токен", async () => {
+  const envValue = await adminEnv();
+  const { response, data } = await loginAdmin(envValue);
+  assert(response.status === 200, `статус ${response.status}`);
+  assert(typeof data.token === "string" && data.token.includes("."), "токен не выдан");
+});
+
+await test("backlog: без токена — 401", async () => {
+  const envValue = await adminEnv();
+  const response = await postAdmin(envValue, "/api/backlog", { action: "list" });
+  assert(response.status === 401, `статус ${response.status}`);
+});
+
+await test("backlog: подделанный токен — 401", async () => {
+  const envValue = await adminEnv();
+  const response = await postAdmin(envValue, "/api/backlog", { action: "list" }, "bad.token");
+  assert(response.status === 401, `статус ${response.status}`);
+});
+
+await test("backlog: с токеном отдаёт issues и labels", async () => {
+  const envValue = await adminEnv();
+  const { data } = await loginAdmin(envValue);
+  await withGithubFetch(async () => {
+    const response = await postAdmin(envValue, "/api/backlog", { action: "list" }, data.token);
+    const payload = await response.json();
+    assert(response.status === 200, `статус ${response.status}`);
+    assert(payload.issues.length === 2, `issues: ${payload.issues.length}`);
+    assert(payload.labels.some((label) => label.name === "in-progress"), "нет labels");
+  });
+});
+
+await test("backlog: с токеном создаёт issue", async () => {
+  const envValue = await adminEnv();
+  const { data } = await loginAdmin(envValue);
+  await withGithubFetch(async ({ calls }) => {
+    const response = await postAdmin(
+      envValue,
+      "/api/backlog",
+      { action: "create", title: "Админская задача", body: "текст", labels: ["tech-debt"] },
+      data.token
+    );
+    assert(response.status === 200, `статус ${response.status}`);
+    const posted = calls.find((item) => item.method === "POST" && item.url.endsWith("/issues"));
+    assert(posted && posted.body.title === "Админская задача", "неверный body");
+  });
 });
 
 console.log(`\n${passed} / ${passed + failed} проверок прошло`);
