@@ -1,0 +1,99 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8">
+<style>
+ :root{--bg:#0b0f14;--card:#141b23;--card2:#18212b;--border:#222d3a;--text:#e8eef5;--muted:#8b9aab;--accent:#f89820;--ok:#3fb950;--mono:"SF Mono",ui-monospace,Menlo,monospace}
+ *{box-sizing:border-box;margin:0;padding:0}
+ body{width:1290px;height:900px;background:#070a0e;color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;display:flex;gap:30px;padding:28px;align-items:flex-start}
+ .phone{width:390px;height:844px;background:var(--bg);border:1px solid #2a3442;border-radius:26px;overflow:hidden;position:relative;flex:0 0 auto}
+ .phone__head{padding:16px 16px 8px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.05);background:rgba(11,15,20,.9)}
+ .brand{display:flex;align-items:center;gap:9px}
+ .logo{width:30px;height:30px;border-radius:9px;background:linear-gradient(145deg,#241a0d,#17110a);border:1px solid rgba(248,152,32,.35);display:grid;place-items:center;color:var(--accent);font-size:15px}
+ .brand b{display:block;font-size:15px;letter-spacing:-.02em}.brand span{display:block;font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+ .round{width:30px;height:30px;border:1px solid var(--border);border-radius:8px;display:grid;place-items:center;color:var(--muted);font-size:12px}
+ .content{padding:12px 14px}
+ .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+ .chip{border:1px solid var(--border);background:rgba(255,255,255,.03);border-radius:999px;padding:6px 9px;color:var(--muted);font-size:10px;font-variant-numeric:tabular-nums}
+ .chip b{color:var(--text)}
+ .section{display:flex;justify-content:space-between;align-items:baseline;margin:0 2px 8px;color:var(--muted);font-size:10px;letter-spacing:.1em;text-transform:uppercase}
+ .section span:last-child{font-family:var(--mono);letter-spacing:0;text-transform:none;font-size:9px}
+ .cards{display:flex;flex-direction:column;gap:9px}
+ .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:13px 14px;display:flex;flex-direction:column;gap:6px}
+ .card.locked{opacity:.58}.card.done{border-color:rgba(63,185,80,.3)}.card.current{border-color:rgba(248,152,32,.55)}
+ .card__top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+ .num{display:flex;align-items:baseline;gap:5px;color:var(--muted);font-size:8px;letter-spacing:.1em;text-transform:uppercase}
+ .num b{font-family:var(--mono);color:var(--accent);font-size:28px;letter-spacing:-.04em;line-height:.9}
+ .card.done .num b{color:var(--ok)}
+ .status{color:var(--muted);font-size:9px}.card.current .status{color:#ffc570}.card.done .status{color:var(--ok)}
+ .card h3{font-size:16px;line-height:1.2;letter-spacing:-.02em;font-weight:650}
+ .card p{font-size:11px;line-height:1.45;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ .meta{font-size:9.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+ .steps{display:flex;gap:7px;flex-wrap:wrap;margin-top:1px}
+ .step{display:inline-flex;align-items:center;gap:4px;color:var(--muted);font-size:8.5px}
+ .step i{width:5px;height:5px;border-radius:50%;border:1px solid #3a4a5c;display:block}
+ .step.on{color:#c3ced9}.step.on i{background:var(--ok);border-color:var(--ok)}
+ .bar{height:3px;border-radius:9px;background:rgba(255,255,255,.07);overflow:hidden;margin-top:2px}
+ .bar span{display:block;height:100%;width:var(--w,0%);background:var(--accent);border-radius:9px}
+ .cta{font-size:10px;color:#ffc570;margin-top:1px}.card.done .cta{color:var(--ok)}
+ .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ .grid2 .card{padding:11px 10px;border-radius:12px;gap:5px}
+ .grid2 .num b{font-size:22px}.grid2 h3{font-size:12.5px}.grid2 p{font-size:9.5px;-webkit-line-clamp:1}.grid2 .meta{font-size:8.5px}.grid2 .steps{gap:5px}.grid2 .step{font-size:8px}.grid2 .cta{font-size:9px}
+ .rowcard{display:flex;align-items:center;gap:11px;background:var(--card);border:1px solid var(--border);border-radius:13px;padding:11px 12px}
+ .rowcard .num b{font-size:26px}
+ .rowcard__body{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+ .rowcard h3{font-size:14px}.rowcard .meta{font-size:9px}
+ .rowcard .arrow{color:#ffc570;font-size:14px}
+ .caption{position:absolute;left:0;right:0;bottom:10px;text-align:center;color:var(--muted);font-size:9px;letter-spacing:.06em;text-transform:uppercase}
+ .phone__inner{height:100%;display:flex;flex-direction:column}
+ .phone__content{flex:1;overflow:hidden}
+</style></head><body>
+
+ <!-- 1. two columns -->
+ <div class="phone">
+  <div class="phone__inner">
+   <div class="phone__head"><div class="brand"><span class="logo">☕</span><div><b>Java Time</b><span>тренажёр по java</span></div></div><span class="round">◐</span></div>
+   <div class="phone__content"><div class="content">
+    <div class="chips"><span class="chip"><b>0 / 4</b> лекций</span><span class="chip"><b>132</b> вопроса</span></div>
+    <div class="section"><span>Обучение</span><span>порог 75%</span></div>
+    <div class="grid2">
+     <div class="card current"><div class="card__top"><span class="num"><b>01</b>лекция</span><span class="status">начать</span></div><h3>Как выбрать язык</h3><p>Зачем программисту понимать память и уровни языков.</p><div class="meta">3 темы · 27 вопросов</div><div class="steps"><span class="step"><i></i>конспект</span><span class="step"><i></i>темы</span><span class="step"><i></i>экзамен</span></div><div class="bar"><span style="--w:0%"></span></div><div class="cta">открыть →</div></div>
+     <div class="card locked"><div class="card__top"><span class="num"><b>02</b>лекция</span><span class="status">закрыта</span></div><h3>Java и её характеристики</h3><p>Как код доходит до процессора и что важно на практике.</p><div class="meta">6 тем · 51 вопрос</div><div class="steps"><span class="step"><i></i>конспект</span><span class="step"><i></i>темы</span><span class="step"><i></i>экзамен</span></div><div class="bar"><span style="--w:0%"></span></div><div class="cta">читать →</div></div>
+     <div class="card locked"><div class="card__top"><span class="num"><b>03</b>лекция</span><span class="status">закрыта</span></div><h3>Переменные и примитивы</h3><p>Как Java хранит данные и зачем инициализация.</p><div class="meta">3 темы · 33 вопроса</div><div class="steps"><span class="step"><i></i>темы</span><span class="step"><i></i>экзамен</span><span class="step"><i></i>практика</span></div><div class="bar"><span style="--w:0%"></span></div><div class="cta">читать →</div></div>
+     <div class="card locked"><div class="card__top"><span class="num"><b>04</b>лекция</span><span class="status">закрыта</span></div><h3>Классы и методы</h3><p>Поля, методы, main и почему программа начинается с main.</p><div class="meta">2 темы · 21 вопрос</div><div class="steps"><span class="step"><i></i>темы</span><span class="step"><i></i>экзамен</span><span class="step"><i></i>практика</span></div><div class="bar"><span style="--w:0%"></span></div><div class="cta">читать →</div></div>
+    </div>
+   </div></div>
+  </div><div class="caption">2 колонки — тесно</div>
+ </div>
+
+ <!-- 2. one column cards -->
+ <div class="phone">
+  <div class="phone__inner">
+   <div class="phone__head"><div class="brand"><span class="logo">☕</span><div><b>Java Time</b><span>тренажёр по java</span></div></div><span class="round">◐</span></div>
+   <div class="phone__content"><div class="content">
+    <div class="chips"><span class="chip"><b>0 / 4</b> лекций</span><span class="chip"><b>132</b> вопроса</span><span class="chip"><b>—</b> точность</span></div>
+    <div class="section"><span>Обучение</span><span>порог 75%</span></div>
+    <div class="cards">
+     <div class="card current"><div class="card__top"><span class="num"><b>01</b>лекция</span><span class="status">начать</span></div><h3>Как выбрать язык</h3><p>Зачем программисту понимать устройство памяти и как требования задачи определяют инструмент.</p><div class="meta">3 темы · 27 вопросов</div><div class="steps"><span class="step"><i></i>конспект</span><span class="step"><i></i>темы</span><span class="step"><i></i>экзамен</span></div><div class="bar"><span style="--w:0%"></span></div><div class="cta">открыть →</div></div>
+     <div class="card locked"><div class="card__top"><span class="num"><b>02</b>лекция</span><span class="status">закрыта</span></div><h3>Java и её характеристики</h3><p>Откуда взялась Java, как код доходит до процессора и какие свойства языка важны.</p><div class="meta">6 тем · 51 вопрос</div><div class="steps"><span class="step"><i></i>конспект</span><span class="step"><i></i>темы</span><span class="step"><i></i>экзамен</span></div><div class="bar"><span style="--w:0%"></span></div><div class="cta">читать →</div></div>
+     <div class="card locked"><div class="card__top"><span class="num"><b>03</b>лекция</span><span class="status">закрыта</span></div><h3>Переменные и примитивы</h3><p>Как Java хранит данные в памяти и чем объявление отличается от инициализации.</p><div class="meta">3 темы · 33 вопроса · 12 практики</div><div class="steps"><span class="step"><i></i>конспект</span><span class="step"><i></i>темы</span><span class="step"><i></i>экзамен</span><span class="step"><i></i>практика</span></div><div class="bar"><span style="--w:0%"></span></div><div class="cta">читать →</div></div>
+    </div>
+   </div></div>
+  </div><div class="caption">1 колонка — карточки</div>
+ </div>
+
+ <!-- 3. compact one column rows -->
+ <div class="phone">
+  <div class="phone__inner">
+   <div class="phone__head"><div class="brand"><span class="logo">☕</span><div><b>Java Time</b><span>тренажёр по java</span></div></div><span class="round">◐</span></div>
+   <div class="phone__content"><div class="content">
+    <div class="chips"><span class="chip"><b>0 / 4</b> лекций</span><span class="chip"><b>132</b> вопроса</span><span class="chip"><b>—</b> точность</span></div>
+    <div class="section"><span>Обучение</span><span>порог 75%</span></div>
+    <div class="cards">
+     <div class="rowcard"><span class="num"><b>01</b></span><div class="rowcard__body"><h3>Как выбрать язык</h3><span class="meta">3 темы · 27 вопросов · конспект</span><span class="steps"><span class="step on"><i></i>конспект</span><span class="step"><i></i>темы</span><span class="step"><i></i>экзамен</span></span></div><span class="arrow">→</span></div>
+     <div class="rowcard" style="opacity:.6"><span class="num"><b>02</b></span><div class="rowcard__body"><h3>Java и её характеристики</h3><span class="meta">6 тем · 51 вопрос · читать</span><span class="steps"><span class="step"><i></i>конспект</span><span class="step"><i></i>темы</span><span class="step"><i></i>экзамен</span></span></div><span class="arrow">→</span></div>
+     <div class="rowcard" style="opacity:.6"><span class="num"><b>03</b></span><div class="rowcard__body"><h3>Переменные и примитивы</h3><span class="meta">3 темы · 33 вопроса · 12 практики</span><span class="steps"><span class="step"><i></i>конспект</span><span class="step"><i></i>темы</span><span class="step"><i></i>экзамен</span><span class="step"><i></i>практика</span></span></div><span class="arrow">→</span></div>
+     <div class="rowcard" style="opacity:.6"><span class="num"><b>04</b></span><div class="rowcard__body"><h3>Классы и методы</h3><span class="meta">2 темы · 21 вопрос · 6 практики</span><span class="steps"><span class="step"><i></i>конспект</span><span class="step"><i></i>темы</span><span class="step"><i></i>экзамен</span><span class="step"><i></i>практика</span></span></div><span class="arrow">→</span></div>
+    </div>
+   </div></div>
+  </div><div class="caption">1 колонка — компактно</div>
+ </div>
+
+</body></html>

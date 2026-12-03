@@ -1696,10 +1696,20 @@ body.is-telegram .update-bar {
 
 .lecture-card {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas:
+    "num status"
+    "title title"
+    "desc desc"
+    "meta meta"
+    "steps steps"
+    "bar bar"
+    "cta cta";
+  align-content: start;
+  gap: 8px 12px;
   width: 100%;
+  min-height: 100%;
   padding: 18px 20px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -1878,3 +1888,59 @@ button.lecture-block:hover { background: var(--card-hover); border-color: var(--
   .summary-bar { position: static; }
   .lecture-block--exam .btn, .lecture-block--practice .btn { align-self: stretch; }
 }
+
+
+@media (max-width: 52em) {
+  .lecture-list { grid-template-columns: 1fr; }
+
+  .lecture-card {
+    grid-template-columns: 46px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "num title status"
+      "num meta cta"
+      "num steps cta";
+    align-items: center;
+    gap: 2px 12px;
+    padding: 11px 13px;
+    min-height: 0;
+    border-radius: 13px;
+  }
+
+  .lecture-card__num {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+    align-self: start;
+  }
+
+  .lecture-card__num b { font-size: 28px; }
+  .lecture-card__num span { display: none; }
+  .lecture-card__desc,
+  .lecture-card__bar { display: none; }
+  .lecture-card__status { font-size: 9px; align-self: start; }
+  .lecture-card__title { font-size: var(--fs-sm); line-height: 1.25; align-self: center; }
+  .lecture-card__meta { font-size: 9px; }
+  .lecture-card__steps { gap: 3px 9px; margin: 1px 0 0; }
+  .lecture-card__step, .lecture-card__steps .lecture-step { font-size: 8.5px; }
+  .lecture-card__cta {
+    justify-self: end;
+    align-self: end;
+    margin: 0;
+    padding: 0;
+    font-size: 0;
+  }
+  .lecture-card__cta::after {
+    content: "→";
+    font-size: 15px;
+  }
+}
+
+/* Явные области карточки лекции */
+.lecture-card__num { grid-area: num; }
+.lecture-card__status { grid-area: status; justify-self: end; }
+.lecture-card__title { grid-area: title; }
+.lecture-card__desc { grid-area: desc; }
+.lecture-card__meta { grid-area: meta; }
+.lecture-card__steps { grid-area: steps; }
+.lecture-card__bar { grid-area: bar; }
+.lecture-card__cta { grid-area: cta; }
