@@ -1,6 +1,6 @@
 /* События приложения: клики, клавиатура, input кода, история. */
 
-import { toast, closeModal, isModalOpen } from "./ui.js?v=0.103";
+import { toast, closeModal, isModalOpen } from "./ui.js?v=0.104";
 import {
   saveTaskCode,
   saveDraft,
@@ -9,9 +9,9 @@ import {
   saveLectureFilter,
   markReset,
   snapshot,
-} from "./storage.js?v=0.103";
-import { scheduleSave } from "./cloud.js?v=0.103";
-import { isTelegram } from "./telegram.js?v=0.103";
+} from "./storage.js?v=0.104";
+import { scheduleSave } from "./cloud.js?v=0.104";
+import { isTelegram } from "./telegram.js?v=0.104";
 
 export const setupEvents = (deps) => {
   const {

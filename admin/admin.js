@@ -2,6 +2,8 @@
 
 const API_BASE = "https://java-quiz-sync.u-vouba.workers.dev";
 const TOKEN_KEY = "java-time.admin.token";
+const CACHE_KEY = "java-time.admin.cache.v1";
+const REQUEST_TIMEOUT = 4000;
 const WORK_LABEL = "in-progress";
 
 const REQUIRED_LABELS = [
@@ -60,25 +62,44 @@ const setToken = (value) => {
   }
 };
 
-const request = async (path, payload) => {
-  const response = await fetch(`${API_BASE}${path}`, {
-    method: "POST",
-    // text/plain — простой запрос без preflight; токен едет в теле
-    headers: { "content-type": "text/plain;charset=UTF-8" },
-    body: JSON.stringify({ ...(payload || {}), ...(state.token ? { token: state.token } : {}) }),
-  });
+const request = async (path, payload, attempt = 0) => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT);
 
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const error = new Error(data.error || `http-${response.status}`);
-    error.code = data.error || `http-${response.status}`;
+  try {
+    const response = await fetch(`${API_BASE}${path}`, {
+      method: "POST",
+      // text/plain — простой запрос без preflight; токен едет в теле
+      headers: { "content-type": "text/plain;charset=UTF-8" },
+      body: JSON.stringify({ ...(payload || {}), ...(state.token ? { token: state.token } : {}) }),
+      signal: controller.signal,
+    });
+
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const error = new Error(data.error || `http-${response.status}`);
+      error.code = data.error || `http-${response.status}`;
+      throw error;
+    }
+    return data;
+  } catch (error) {
+    if (error.name === "AbortError" && attempt < 1) {
+      return request(path, payload, attempt + 1);
+    }
+    if (error.name === "AbortError") {
+      const timeout = new Error("timeout");
+      timeout.code = "timeout";
+      throw timeout;
+    }
     throw error;
+  } finally {
+    clearTimeout(timer);
   }
-  return data;
 };
 
 const errorText = (error) => {
   const code = error && error.code;
+  if (code === "timeout") return "Сервер не ответил — попробуй ещё раз.";
   if (code === "bad-credentials") return "Неверный пароль.";
   if (code === "not-configured") return "Админка не настроена: в Worker нет ADMIN_PASSWORD_HASH / ADMIN_SESSION_SECRET.";
   if (code === "unauthorized") return "Сессия истекла — войди заново.";
@@ -101,6 +122,28 @@ const relative = (iso) => {
 };
 
 const labelByName = (name) => state.labels.find((label) => label.name === name);
+
+const readCache = () => {
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    return data && Array.isArray(data.issues) ? data : null;
+  } catch (error) {
+    return null;
+  }
+};
+
+const saveCache = () => {
+  try {
+    localStorage.setItem(
+      CACHE_KEY,
+      JSON.stringify({ issues: state.issues, labels: state.labels, at: Date.now() })
+    );
+  } catch (error) {
+    /* приватный режим */
+  }
+};
 
 const labelChips = (names) =>
   names
@@ -260,7 +303,15 @@ const render = (loginError = "") => {
 
 const load = async () => {
   if (!state.token) return render();
-  state.loading = true;
+
+  const cached = readCache();
+  if (cached && !state.issues.length) {
+    state.issues = cached.issues;
+    state.labels = cached.labels || [];
+    saveCache();
+  }
+
+  state.loading = !state.issues.length;
   state.error = "";
   render();
 
@@ -268,6 +319,7 @@ const load = async () => {
     const data = await request("/api/backlog", { action: "list" });
     state.issues = data.issues || [];
     state.labels = data.labels || [];
+    saveCache();
   } catch (error) {
     if (error.code === "unauthorized") {
       setToken("");
@@ -291,6 +343,7 @@ const patchIssue = async (payload, action) => {
       const index = state.issues.findIndex((issue) => issue.number === data.issue.number);
       if (index >= 0) state.issues[index] = data.issue;
     }
+    saveCache();
     toast("Обновлено");
   } catch (error) {
     toast(errorText(error));
@@ -323,6 +376,7 @@ const loadIssueDetail = async (number) => {
     const index = state.issues.findIndex((item) => item.number === number);
     if (index < 0) return;
     state.issues[index] = { ...state.issues[index], ...data.issue };
+    saveCache();
     if (state.openIssue === number) render();
   } catch (error) {
     if (error.code === "unauthorized") {
