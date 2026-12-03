@@ -212,7 +212,7 @@ const loginView = (error = "") => `
     <p>Вход по паролю. Пароль проверяется на сервере, страница публичная, но данные без входа недоступны.</p>
     <label>
       <span>Пароль</span>
-      <input type="password" name="password" autocomplete="current-password" required minlength="8" />
+      <input type="password" name="password" autocomplete="current-password" required />
     </label>
     <button class="btn btn--primary" type="submit">Войти</button>
     ${error ? `<div class="admin-error">${escapeHtml(error)}</div>` : ""}
