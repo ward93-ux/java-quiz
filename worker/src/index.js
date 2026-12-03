@@ -394,6 +394,11 @@ const handleBacklog = async (request, env) => {
   const repo = env.GITHUB_REPO || DEFAULT_REPO;
 
   try {
+    if (body.action === "debug-size") {
+      const size = Math.min(200000, Math.max(1, Number(body.size) || 1000));
+      return json({ ok: true, size, data: "x".repeat(size) });
+    }
+
     if (body.action === "list") {
       const started = Date.now();
       const issues = await github(env, `/repos/${repo}/issues?state=all&per_page=100&sort=updated`);
