@@ -1,5 +1,5 @@
-import { TOPICS } from "./data.js?v=0.106";
-import { escapeHtml, shuffle } from "./util.js?v=0.106";
+import { TOPICS } from "./data.js?v=0.107";
+import { escapeHtml, shuffle } from "./util.js?v=0.107";
 import {
   loadProgress,
   saveProgress,
@@ -7,38 +7,39 @@ import {
   dueEntries,
   loadPractice,
   markTasksSolved,
-} from "./storage.js?v=0.106";
+  migrateStorage,
+} from "./storage.js?v=0.107";
 import {
   encodeProgress,
   decodeProgress,
   mergeProgress,
-} from "./share.js?v=0.106";
-import { PRACTICE_TASKS } from "./practice.js?v=0.106";
+} from "./share.js?v=0.107";
+import { PRACTICE_TASKS } from "./practice.js?v=0.107";
 import {
   showModal,
   toast,
   copyText,
   clearHash,
-} from "./ui.js?v=0.106";
+} from "./ui.js?v=0.107";
 import {
   isTelegram,
   setBackButton,
   setClosingConfirmation,
-} from "./telegram.js?v=0.106";
-import { getReminders, setReminders } from "./cloud.js?v=0.106";
-import { renderProgress as renderProgressScreen } from "./screens/progress.js?v=0.106";
-import { renderHome as renderHomeScreen } from "./screens/home.js?v=0.106";
-import { renderQuiz as renderQuizScreen, renderResult as renderResultScreen } from "./screens/quiz.js?v=0.106";
-import { createQuizFlow } from "./screens/quiz-flow.js?v=0.106";
-import { setupShell } from "./app-shell.js?v=0.106";
-import { createCloudSetup } from "./cloud-setup.js?v=0.106";
-import { setupEvents } from "./events.js?v=0.106";
+} from "./telegram.js?v=0.107";
+import { getReminders, setReminders } from "./cloud.js?v=0.107";
+import { renderProgress as renderProgressScreen } from "./screens/progress.js?v=0.107";
+import { renderHome as renderHomeScreen } from "./screens/home.js?v=0.107";
+import { renderQuiz as renderQuizScreen, renderResult as renderResultScreen } from "./screens/quiz.js?v=0.107";
+import { createQuizFlow } from "./screens/quiz-flow.js?v=0.107";
+import { setupShell } from "./app-shell.js?v=0.107";
+import { createCloudSetup } from "./cloud-setup.js?v=0.107";
+import { setupEvents } from "./events.js?v=0.107";
 import {
   taskById,
   renderPractice as renderPracticeScreen,
   renderTask as renderTaskScreen,
   runTaskCheck as runTaskCheckScreen,
-} from "./screens/practice.js?v=0.106";
+} from "./screens/practice.js?v=0.107";
 
 (() => {
   "use strict";
@@ -445,6 +446,7 @@ import {
     setCloudBadge,
   });
 
+  migrateStorage();
   setupShell({ state, render });
 
   state.lecture = loadLectureFilter();

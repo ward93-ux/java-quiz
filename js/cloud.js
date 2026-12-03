@@ -1,8 +1,8 @@
 /* Синхронизация прогресса через Cloudflare Worker + D1.
    Работает только внутри Telegram: Worker проверяет подпись initData. */
 
-import { TOPICS } from "./data.js?v=0.106";
-import { isTelegram } from "./telegram.js?v=0.106";
+import { TOPICS } from "./data.js?v=0.107";
+import { isTelegram } from "./telegram.js?v=0.107";
 
 export { isTelegram };
 
@@ -188,8 +188,18 @@ export const loadCloud = async () => {
   return data && data.progress ? data.progress : null;
 };
 
+const MAX_SNAPSHOT_BYTES = 60 * 1024;
+
 export const saveCloud = async (snapshot) => {
   if (!isTelegram()) throw new Error("not-telegram");
+
+  const bytes = new TextEncoder().encode(JSON.stringify(snapshot)).length;
+  if (bytes > MAX_SNAPSHOT_BYTES) {
+    const error = new Error("Слишком большой прогресс для облака");
+    error.code = "too-large";
+    error.bytes = bytes;
+    throw error;
+  }
 
   await request({ mode: "save", progress: snapshot });
   return true;
@@ -235,6 +245,13 @@ const attemptSave = async (getSnapshot, onDone, timings) => {
     retryIndex = 0;
     if (onDone) onDone(null);
   } catch (error) {
+    if (error && error.code === "too-large") {
+      setPending(false);
+      retryIndex = 0;
+      if (onDone) onDone(error);
+      return;
+    }
+
     if (error && error.status === 409) {
       /* облако сброшено с другого устройства — не перезаписываем и не повторяем */
       setPending(false);

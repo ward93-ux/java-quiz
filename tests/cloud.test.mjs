@@ -232,6 +232,45 @@ await test("сохранение: 409 от сервера прокидывает
   }
 });
 
+
+await test("слишком большой снапшот отклоняется до сети", async () => {
+  installTelegram();
+  const huge = snapshot({
+    progress: {
+      topics: { bloat: { best: 1, blob: "x".repeat(70 * 1024) } },
+      attempts: 1,
+      correct: 1,
+    },
+  });
+  const before = calls.length;
+  try {
+    await saveCloud(huge);
+    throw new Error("снапшот не отклонён");
+  } catch (error) {
+    assert(error.code === "too-large", `код: ${error.code}`);
+  }
+  assert(calls.length === before, "запрос всё-таки ушёл в сеть");
+  removeTelegram();
+});
+
+await test("большой снапшот не повторяется очередью", async () => {
+  installTelegram();
+  const huge = snapshot({
+    progress: {
+      topics: { bloat: { best: 1, blob: "x".repeat(70 * 1024) } },
+      attempts: 1,
+      correct: 1,
+    },
+  });
+  let result = null;
+  scheduleSave(() => huge, (error) => { result = error; }, { saveDelay: 0, retryDelays: [10] });
+  await new Promise((resolve) => setTimeout(resolve, 120));
+  assert(result && result.code === "too-large", "ошибка не пришла");
+  assert(calls.length === 0, `запросов: ${calls.length}`);
+  assert(hasPending() === false, "остался pending");
+  removeTelegram();
+});
+
 console.log(`\n${passed} / ${passed + failed} проверок прошло`);
 if (failed > 0) {
   console.error(`\n${failed} проверок упало`);

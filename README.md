@@ -84,18 +84,18 @@ js/ui.js              модалки (focus-trap), тосты
 js/runner.js          запуск Java: Judge0, резерв Wandbox
 js/icons.js           контурные SVG
 worker/               Cloudflare Worker + D1, Cron напоминаний
-tests/                data, check, srs, share, cloud, worker, smoke
+tests/                data, check, srs, share, cloud, storage, worker, smoke
 tools/                bump.mjs, release.mjs, make_icons.py
 ```
 
 ## Тесты и CI
 
 ```bash
-npm test          # data, check, srs, share, cloud, worker
+npm test          # data, check, srs, share, cloud, storage, worker
 npm run smoke     # 20 сценариев в headless Chrome
 ```
 
-- data 20, check 7, srs 15, share 9, cloud 11, worker 34, smoke 20.
+- data 20, check 7, srs 18, share 9, cloud 14, storage 4, worker 50, smoke 21.
 - CI: GitHub Actions на push/PR — юнит-тесты + smoke в Chromium (Playwright).
 - Локальный запуск: `python3 -m http.server 8123` (ES-модули не грузятся с `file://`).
 

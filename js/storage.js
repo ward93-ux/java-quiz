@@ -1,6 +1,9 @@
 /* Хранилище: прогресс, расписание SRS, черновики, фильтр лекций. */
-import { TOPICS, LESSONS } from "./data.js?v=0.106";
+import { TOPICS, LESSONS } from "./data.js?v=0.107";
 
+const UPDATED_KEY = "java-quiz.updated.v1";
+const SCHEMA_KEY = "java-quiz.schema.v1";
+const SCHEMA_VERSION = 2;
 const STORAGE_KEY = "java-quiz.v1";
 const LECTURE_KEY = "java-quiz.lecture.v1";
 const SRS_KEY = "java-quiz.srs.v1";
@@ -9,12 +12,59 @@ const SRS_INTERVALS = [1, 3, 7, 21, 60];
 const SRS_WRONG_DELAY = 10 * 60 * 1000;
 const PRACTICE_KEY = "java-quiz.practice.v1";
 const DAILY_KEY = "java-quiz.daily.v1";
+const QUIZ_DAILY_KEY = "java-quiz.quizdaily.v1";
+
+
+const LEGACY_KEYS = [
+  STORAGE_KEY,
+  LECTURE_KEY,
+  SRS_KEY,
+  DRAFT_KEY,
+  PRACTICE_KEY,
+  DAILY_KEY,
+  QUIZ_DAILY_KEY,
+  UPDATED_KEY,
+];
+
+const migrateStorage = () => {
+  let version = 0;
+  try {
+    version = Number(localStorage.getItem(SCHEMA_KEY)) || 0;
+  } catch (error) {
+    return { from: 0, to: SCHEMA_VERSION };
+  }
+
+  if (!version) {
+    const hasData = LEGACY_KEYS.some((key) => {
+      try {
+        return localStorage.getItem(key) !== null;
+      } catch (error) {
+        return false;
+      }
+    });
+    version = hasData ? 1 : SCHEMA_VERSION;
+  }
+
+  const from = version;
+
+  if (version < 2) {
+    /* v2: структура данных совместима, здесь будут будущие преобразования */
+    version = 2;
+  }
+
+  try {
+    localStorage.setItem(SCHEMA_KEY, String(version));
+  } catch (error) {
+    /* приватный режим */
+  }
+
+  return { from, to: version };
+};
 
 /* ---------- Прогресс ---------- */
 
 const emptyProgress = () => ({ topics: {}, attempts: 0, correct: 0 });
 
-const UPDATED_KEY = "java-quiz.updated.v1";
 
 const loadUpdated = () => {
   try {
@@ -217,7 +267,6 @@ const pruneDaily = (data) => {
   );
 };
 
-const QUIZ_DAILY_KEY = "java-quiz.quizdaily.v1";
 
 const loadQuizDaily = () => {
   try {
@@ -510,4 +559,6 @@ export {
   loadQuizDaily,
   resetTimestamp,
   recordActivity,
+  migrateStorage,
+  SCHEMA_VERSION,
 };
