@@ -287,6 +287,40 @@ const handleTelegramWebhook = async (request, env) => {
   return json({ ok: true });
 };
 
+const sendFileToOwner = async (request, env) => {
+  const { body, error } = await readBody(request);
+  if (error) return error;
+
+  const authorized =
+    (await verifyAdminSession(request, env)) || (await verifyAdminToken(body.token, env));
+  if (!authorized) return json({ error: "unauthorized" }, 401);
+  if (!env.BOT_TOKEN) return json({ error: "no-bot-token" }, 503);
+
+  const url = String(body.url || `${APP_URL}docs/bot-avatar.png`);
+  if (!url.startsWith(APP_URL)) return json({ error: "bad-url" }, 400);
+
+  let chatId = Number(body.chatId) || Number(env.OWNER_ID) || 0;
+  if (!chatId && env.DB) {
+    try {
+      const row = await env.DB.prepare(
+        "SELECT user_id FROM users ORDER BY updated_at DESC LIMIT 1"
+      ).first();
+      if (row) chatId = Number(row.user_id) || 0;
+    } catch (error) {
+      /* ignore */
+    }
+  }
+  if (!chatId) return json({ error: "no-chat" }, 409);
+
+  await telegramApi(env, "sendDocument", {
+    chat_id: chatId,
+    document: url,
+    caption: String(body.caption || ""),
+  });
+
+  return json({ ok: true, chatId });
+};
+
 const handleTelegramSetup = async (request, env) => {
   const { body, error } = await readBody(request);
   if (error) return error;
@@ -934,6 +968,10 @@ export default {
 
     if (url.pathname === "/api/telegram/setup") {
       return withCors(await handleTelegramSetup(request, env));
+    }
+
+    if (url.pathname === "/api/telegram/send-file") {
+      return withCors(await sendFileToOwner(request, env));
     }
 
     if (url.pathname === "/api/backlog") {

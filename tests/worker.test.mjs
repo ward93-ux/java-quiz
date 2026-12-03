@@ -999,6 +999,27 @@ await test("telegram: webhook без секрета — 401", async () => {
   assert(calls.length === 0, "не должно быть вызовов Telegram");
 });
 
+await test("telegram: send-file отправляет документ владельцу", async () => {
+  const envValue = await adminEnv({ OWNER_ID: "777" });
+  const { data } = await loginAdmin(envValue);
+  const calls = [];
+
+  await withTelegramFetch(calls, async () => {
+    const response = await postAdmin(
+      envValue,
+      "/api/telegram/send-file",
+      { url: "https://ward93-ux.github.io/java-quiz/docs/bot-avatar.png" },
+      data.token
+    );
+    assert(response.status === 200, `статус ${response.status}`);
+  });
+
+  const sent = calls.find((call) => call.url.endsWith("/sendDocument"));
+  assert(sent, "sendDocument не вызван");
+  assert(sent.body.chat_id === 777, `chat_id: ${sent.body.chat_id}`);
+  assert(sent.body.document.includes("bot-avatar.png"), sent.body.document);
+});
+
 await test("telegram: setup настраивает webhook и меню", async () => {
   const envValue = await adminEnv();
   const { data } = await loginAdmin(envValue);
