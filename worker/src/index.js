@@ -178,7 +178,7 @@ const telegramSecret = async (env) => {
   return sha256Hex(`telegram:${env.ADMIN_SESSION_SECRET}`);
 };
 
-const WELCOME_IMAGE = `${APP_URL}docs/welcome.png?v=2`;
+const WELCOME_IMAGE = `${APP_URL}docs/welcome.png?v=3`;
 
 const WELCOME_TEXT = `Привет. Сколько времени?
 
@@ -189,13 +189,7 @@ const WELCOME_TEXT = `Привет. Сколько времени?
 Открывай тренажёр кнопкой ниже.`;
 
 const welcomeKeyboard = {
-  inline_keyboard: [
-    [{ text: "Открыть тренажёр", web_app: { url: APP_URL } }],
-    [
-      { text: "Мой прогресс", web_app: { url: `${APP_URL}?start=progress` } },
-      { text: "Повторение", web_app: { url: `${APP_URL}?start=review` } },
-    ],
-  ],
+  inline_keyboard: [[{ text: "Открыть тренажёр", web_app: { url: APP_URL } }]],
 };
 
 const handleTelegramUpdate = async (env, update) => {
@@ -225,18 +219,23 @@ const handleTelegramUpdate = async (env, update) => {
   const command = text.split(/\s+/)[0];
 
   if (command === "/start") {
+    await telegramApi(env, "sendMessage", {
+      chat_id: chatId,
+      text: WELCOME_TEXT,
+      disable_web_page_preview: true,
+    }).catch(() => {});
+
     try {
       await telegramApi(env, "sendPhoto", {
         chat_id: chatId,
         photo: WELCOME_IMAGE,
-        caption: WELCOME_TEXT,
+        disable_notification: true,
         reply_markup: welcomeKeyboard,
       });
     } catch (error) {
       await telegramApi(env, "sendMessage", {
         chat_id: chatId,
-        text: WELCOME_TEXT,
-        disable_web_page_preview: true,
+        text: "Открывай тренажёр:",
         reply_markup: welcomeKeyboard,
       }).catch(() => {});
     }

@@ -970,12 +970,16 @@ await test("telegram: /start присылает приветствие с кно
     assert(response.status === 200, `статус ${response.status}`);
   });
 
-  const sent = calls.find((call) => call.url.endsWith("/sendPhoto"));
-  assert(sent, "sendPhoto не вызван");
-  assert(sent.body.photo.includes("/docs/welcome.png"), `фото: ${sent.body.photo}`);
-  const button = sent.body.reply_markup.inline_keyboard[0][0];
-  assert(button.web_app, "нет web_app-кнопки");
-  assert(button.web_app.url.includes("/java-quiz/"), `url: ${button.web_app.url}`);
+  assert(calls.length === 2, `вызовов: ${calls.length}`);
+  const [text, photo] = calls;
+  assert(text.url.endsWith("/sendMessage"), "сначала должен быть текст");
+  assert(text.body.text.includes("Время Java"), "нет приветствия");
+  assert(photo.url.endsWith("/sendPhoto"), "потом фото");
+  assert(photo.body.photo.includes("/docs/welcome.png"), `фото: ${photo.body.photo}`);
+  assert(photo.body.disable_notification === true, "фото не тихое");
+  const keyboard = photo.body.reply_markup.inline_keyboard;
+  assert(keyboard.length === 1 && keyboard[0].length === 1, "должна быть одна кнопка");
+  assert(keyboard[0][0].web_app.url.includes("/java-quiz/"), `url: ${keyboard[0][0].web_app.url}`);
 });
 
 await test("telegram: webhook без секрета — 401", async () => {
