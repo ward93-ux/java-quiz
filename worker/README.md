@@ -113,7 +113,7 @@ printf '%s' "$P" | shasum -a 256 | cut -d' ' -f1   # → ADMIN_PASSWORD_HASH
 openssl rand -hex 32                                # → ADMIN_SESSION_SECRET
 ```
 
-`POST /api/backlog` — требует `Authorization: Bearer` от логина (или `token` в теле). Действия: `list` (без тел задач, чтобы ответ был < 16 КБ), `issue` (полное описание одной задачи), `create`, `state`, `labels`, `create-label`.
+`POST /api/backlog` — требует `Authorization: Bearer` от логина (или `token` в теле). Действия: `list` (без тел задач, чтобы ответ был < 16 КБ), `issue` (полное описание одной задачи), `create`, `update` (метки и состояние атомарно), `comment`, `delete` (только `archive`, через GraphQL), `state`, `labels`, `create-label`.
 
 `POST /api/remind`
 
@@ -137,8 +137,7 @@ openssl rand -hex 32                                # → ADMIN_SESSION_SECRET
 
 Раз в час Cron Trigger проверяет пользователей с включёнными напоминаниями.
 Если в `srs` есть просроченные вопросы (`due <= Date.now()`) и с прошлого
-напоминания прошло больше 20 часов, бот присылает одно сообщение со ссылкой
-на тренажёр.
+напоминания прошло больше 20 часов, бот присылает одно сообщение с кнопкой Mini App.
 
 ### Точка входа из Telegram
 
@@ -155,8 +154,12 @@ curl -X POST https://java-quiz-sync.u-vouba.workers.dev/api/telegram/setup \
 `setMyDescription`, `setMyShortDescription`. Секрет webhook выводится из
 `ADMIN_SESSION_SECRET` — при его смене повтори настройку.
 
-`/start` присылает приветствие с кнопками «Открыть тренажёр», «Мой прогресс»,
-«Повторение». Напоминания приходят с кнопкой Mini App и «Выключить напоминания».
+Роуты бота: `POST /api/telegram/webhook` (секрет из `ADMIN_SESSION_SECRET`)
+и `POST /api/telegram/send-file` (отправить файл владельцу, только админ).
+
+`/start` присылает текст и фото с одной кнопкой «Открыть тренажёр»;
+`/app`, `/review`, `/progress` — быстрые команды. Напоминания приходят
+с кнопками «Повторить сейчас» и «Выключить напоминания».
 
 ### Start у бота
 
