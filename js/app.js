@@ -1,6 +1,6 @@
-import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=0.94";
-import { topicIcon, checkIcon } from "./icons.js?v=0.94";
-import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=0.94";
+import { LESSONS, TOPICS, ALL_QUESTIONS } from "./data.js?v=0.96";
+import { topicIcon, checkIcon } from "./icons.js?v=0.96";
+import { escapeHtml, shuffle, plural, formatTime } from "./util.js?v=0.96";
 import {
   loadProgress,
   saveProgress,
@@ -27,12 +27,12 @@ import {
   loadQuizDaily,
   recordActivity,
   dayKey,
-} from "./storage.js?v=0.94";
-import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=0.94";
-import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=0.94";
-import { runJava, checkOutput, RunnerError } from "./runner.js?v=0.94";
-import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=0.94";
-import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=0.94";
+} from "./storage.js?v=0.96";
+import { encodeProgress, decodeProgress, mergeProgress } from "./share.js?v=0.96";
+import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=0.96";
+import { runJava, checkOutput, RunnerError } from "./runner.js?v=0.96";
+import { showModal, closeModal, toast, copyText, clearHash, isModalOpen, showUpdateBar } from "./ui.js?v=0.96";
+import { isTelegram, setupTelegram, setBackButton, setClosingConfirmation, hapticSuccess, hapticError } from "./telegram.js?v=0.96";
 import {
   loadCloud,
   mergeSnapshots,
@@ -42,15 +42,21 @@ import {
   getReminders,
   setReminders,
   shouldTakeRemoteReset,
-} from "./cloud.js?v=0.94";
-import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.94";
-import { renderProgress as renderProgressScreen } from "./screens/progress.js?v=0.94";
-import { renderHome as renderHomeScreen } from "./screens/home.js?v=0.94";
+} from "./cloud.js?v=0.96";
+import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.96";
+import { renderProgress as renderProgressScreen } from "./screens/progress.js?v=0.96";
+import { renderHome as renderHomeScreen } from "./screens/home.js?v=0.96";
+import { renderQuiz as renderQuizScreen, renderResult as renderResultScreen } from "./screens/quiz.js?v=0.96";
+import {
+  taskById,
+  renderPractice as renderPracticeScreen,
+  renderTask as renderTaskScreen,
+  runTaskCheck as runTaskCheckScreen,
+} from "./screens/practice.js?v=0.96";
 
 (() => {
   "use strict";
 
-  const LETTERS = ["A", "B", "C", "D", "E"];
   const EXAM_SIZE = 20;
   const EXAM_MINUTES = 20;
   const REVIEW_LIMIT = 20;
@@ -282,178 +288,9 @@ import { renderHome as renderHomeScreen } from "./screens/home.js?v=0.94";
 
   /* ---------- Экран вопроса ---------- */
 
-  const optionClass = (option, index) => {
-    const classes = ["option"];
-    if (!state.checked) {
-      if (state.selected === index) classes.push("is-selected");
-      return classes.join(" ");
-    }
-    if (option.ok) classes.push("is-correct");
-    else if (state.selected === index) classes.push("is-wrong");
-    else classes.push("is-dimmed");
-    return classes.join(" ");
-  };
+  const renderQuiz = () => renderQuizScreen({ app, state });
 
-  const renderQuiz = () => {
-    const question = state.queue[state.index];
-    const total = state.queue.length;
-    const percent = Math.round(((state.index + 1) / total) * 100);
-    const last = state.index === total - 1;
-    const isExam = state.mode === "exam";
-    const locked = !isExam && state.checked;
-
-    const options = question.options
-      .map(
-        (option, index) => `
-        <button class="${optionClass(option, index)}${state.checked && state.selected === index ? " option--chosen" : ""}"
-                data-action="select"
-                data-index="${index}"
-                aria-pressed="${state.selected === index}"
-                ${locked ? "disabled" : ""}>
-          <span class="option__key"><span>${LETTERS[index]}</span></span>
-          <span class="option__text">${escapeHtml(option.text)}</span>
-          ${state.checked && state.selected === index ? '<span class="option__badge">твой выбор</span>' : ""}
-        </button>`
-      )
-      .join("");
-
-    let feedback = "";
-    if (!isExam && state.checked) {
-      const isOk = state.answers[state.index].ok;
-      const correctText = question.options.find((option) => option.ok).text;
-      const selectedWrong =
-        state.selected !== null &&
-        !question.options[state.selected].ok &&
-        question.options[state.selected].wrong;
-
-      const wrongList = selectedWrong
-        ? `<div class="wrong-list">
-             <div class="wrong-list__title">Почему твой вариант не подошёл</div>
-             <p class="wrong-list__text">${escapeHtml(question.options[state.selected].wrong)}</p>
-           </div>`
-        : "";
-
-      feedback = `
-        <div class="feedback ${isOk ? "is-ok" : "is-bad"}">
-          <div class="feedback__head">
-            <span class="feedback__status">${isOk ? "Верно" : "Неверно"}</span>
-          </div>
-          <div class="feedback__answer">
-            <span class="feedback__label">Правильный ответ</span>
-            <p>${escapeHtml(correctText)}</p>
-          </div>
-          <p class="feedback__text">${escapeHtml(question.explain)}</p>
-          ${wrongList}
-        </div>`;
-    }
-
-    let actionButton;
-    if (isExam) {
-      actionButton = `<button class="btn btn--primary" data-action="next" ${state.selected === null ? "disabled" : ""}>${
-        last ? "Завершить экзамен" : "Далее"
-      } →</button>`;
-    } else if (state.checked) {
-      actionButton = `<button class="btn btn--primary" data-action="next">${last ? "Показать результат" : "Дальше"} →</button>`;
-    } else {
-      actionButton = `<button class="btn btn--primary" data-action="check" ${state.selected === null ? "disabled" : ""}>Проверить</button>`;
-    }
-
-    const counter = isExam
-      ? `${state.index + 1} / ${total} · <span class="timer" data-timer>${formatTime(state.examDeadline - Date.now())}</span>`
-      : "";
-
-    app.innerHTML = `
-      <div class="quiz-head">
-        <button class="back-btn" data-action="exit">← К темам</button>
-        <span class="quiz-head__topic">${escapeHtml(state.title)}</span>
-        <span class="quiz-head__count">${counter}</span>
-      </div>
-      <div class="quiz-progress">
-        <div class="progress"><div class="progress__fill" style="--w:${percent}%"></div></div>
-        <span class="quiz-progress__label">${isExam ? "Экзамен" : "Вопрос"} ${state.index + 1} из ${total}</span>
-      </div>
-
-      <section class="question">
-        ${isExam ? '<div class="question__tag">Экзамен</div>' : ""}
-        <h2 class="question__text">${escapeHtml(question.q)}</h2>
-        ${question.code ? `<pre class="code-block"><code>${escapeHtml(question.code)}</code></pre>` : ""}
-        <div class="options">${options}</div>
-        ${feedback}
-      </section>
-
-      <div class="actions">${actionButton}</div>
-    `;
-  };
-
-  /* ---------- Экран результата ---------- */
-
-  const scoreMessage = (percent) => {
-    if (percent === 100) return ["Идеально 🎉", "Все вопросы закрыты. Можно переходить к следующему уроку."];
-    if (percent >= 80) return ["Хорошо 👍", "База есть. Пробегись по ошибкам ниже — и будет отлично."];
-    if (percent >= 50) return ["Половина пути", "Основное уловил, но часть тем стоит перечитать в конспекте."];
-    return ["Стоит повторить", "Ничего страшного: прочитай пояснения к ошибкам и пройди ещё раз."];
-  };
-
-  const renderResult = () => {
-    const total = state.queue.length;
-    const correct = state.answers.filter((answer) => answer.ok).length;
-    const percent = Math.round((correct / total) * 100);
-    const isExam = state.mode === "exam";
-    const [title, subtitle] = scoreMessage(percent);
-    const color = percent >= 80 ? "var(--ok)" : percent >= 50 ? "var(--accent)" : "var(--bad)";
-    const pluralQuestions = plural(total, "вопрос", "вопроса", "вопросов");
-
-    const mistakes = state.queue
-      .map((question, index) => ({ question, answer: state.answers[index] }))
-      .filter((item) => !item.answer.ok);
-
-    const mistakesHtml = mistakes.length
-      ? `<h2 class="section-title"><span>Разбор ошибок</span><span>${mistakes.length}</span></h2>
-         <div class="mistakes">${mistakes
-           .map(({ question, answer }) => {
-             const picked =
-               answer.selected === null
-                 ? `<span class="mistake__none">Без ответа</span>`
-                 : `<b>${escapeHtml(question.options[answer.selected].text)}</b>`;
-             return `
-           <div class="mistake">
-             <div class="mistake__q">${escapeHtml(question.q)}</div>
-             <div class="mistake__row mistake__row--bad">Твой ответ: ${picked}</div>
-             <div class="mistake__row mistake__row--ok">Правильно: <b>${escapeHtml(question.options[answer.correct].text)}</b></div>
-             <div class="mistake__row">${escapeHtml(question.explain)}</div>
-           </div>`;
-           })
-           .join("")}</div>`
-      : "";
-
-    const examMeta = isExam
-      ? `<p class="result__meta">${escapeHtml(state.title)} · ${total} ${pluralQuestions} · время ${formatTime(
-          state.examElapsed || 0
-        )}</p>`
-      : "";
-
-    app.innerHTML = `
-      <section class="result">
-        <div class="ring" style="--p:${percent}; --c:${color}">
-          <div>
-            <div class="ring__value">${percent}%</div>
-            <div class="ring__caption">${correct} из ${total}</div>
-          </div>
-        </div>
-        <h1 class="result__title">${title}</h1>
-        <p class="result__text">${subtitle}</p>
-        ${examMeta}
-        <div class="result__actions">
-          ${mistakes.length ? `<button class="btn btn--primary result__main" data-action="retry-mistakes">Повторить ошибки (${mistakes.length})</button>` : ""}
-          <div class="result__secondary">
-            <button class="btn" data-action="retry">${isExam ? "Новый экзамен" : "Пройти заново"}</button>
-            <button class="btn" data-action="exit">К темам</button>
-          </div>
-        </div>
-      </section>
-      ${mistakesHtml}
-    `;
-  };
+  const renderResult = () => renderResultScreen({ app, state });
 
 
 
@@ -469,270 +306,11 @@ import { renderHome as renderHomeScreen } from "./screens/home.js?v=0.94";
 
   /* ---------- Практика кода ---------- */
 
-  const taskById = (id) => PRACTICE_TASKS.find((task) => task.id === id);
+  const renderPractice = () => renderPracticeScreen({ app, state, announce });
 
-  const formatTaskText = (text) =>
-    escapeHtml(text)
-      .split("\n\n")
-      .map((paragraph) => `<p>${paragraph.replace(/`([^`]+)`/g, "<code>$1</code>")}</p>`)
-      .join("");
+  const renderTask = () => renderTaskScreen({ app, state, announce });
 
-  const describeCheck = (check) => {
-    if (check.type === "exact") return check.value;
-    const parts = (check.value || []).map((part) => `«${part}»`).join(", ");
-    const forbidden = (check.notContains || []).map((part) => `«${part}»`).join(", ");
-    return `${parts}${forbidden ? `, но без ${forbidden}` : ""}`;
-  };
-
-  const practiceStats = () => {
-    const data = loadPractice();
-    return {
-      solved: PRACTICE_TASKS.filter((task) => data[task.id]?.solved).length,
-      total: PRACTICE_TASKS.length,
-    };
-  };
-
-  const taskLecture = (task) => task.lecture || (task.level === 2 ? 9 : task.level === 1 ? 4 : 3);
-
-  const taskDifficulty = (task) => Math.min(3, Math.max(1, Number(task.difficulty) || 1));
-
-  const difficultyHtml = (task) => {
-    const level = taskDifficulty(task);
-    const names = { 1: "просто", 2: "средне", 3: "сложно" };
-    const dots = Array.from({ length: 3 }, (_, index) =>
-      `<span class="difficulty__dot${index < level ? " is-on" : ""}"></span>`
-    ).join("");
-    return `<span class="difficulty" aria-label="Сложность: ${names[level]}">${dots}<span class="difficulty__label">${names[level]}</span></span>`;
-  };
-
-  const lectureTitleFor = (lecture, tasks) => {
-    const lesson = LESSONS.find((item) => item.id + 1 === lecture);
-    if (lesson) return lesson.title;
-    const level = PRACTICE_LEVELS.find((item) => tasks.some((task) => task.level === item.id));
-    return level ? level.title : `Лекция ${lecture}`;
-  };
-
-  const renderPractice = () => {
-    const data = loadPractice();
-    const { solved, total } = practiceStats();
-
-    const lectures = [...new Set(PRACTICE_TASKS.map(taskLecture))].sort((a, b) => a - b);
-
-    const sections = lectures
-      .map((lecture) => {
-        const tasks = PRACTICE_TASKS.filter((task) => taskLecture(task) === lecture);
-        if (!tasks.length) return "";
-
-        const solvedHere = tasks.filter((task) => data[task.id]?.solved).length;
-        const level = PRACTICE_LEVELS.find((item) => item.id === tasks[0].level);
-        const note = level ? level.requires : "";
-
-        const items = tasks
-          .map((task, index) => {
-            const record = data[task.id] || {};
-            const description = (task.description || "")
-              .split("\n")[0]
-              .replace(/^Лекция\s+\d+\.\s*/i, "");
-            return `
-        <button class="task-row${record.solved ? " task-row--solved" : ""}" data-action="open-task" data-task="${task.id}">
-          <span class="task-row__num">${String(index + 1).padStart(2, "0")}</span>
-          <span class="task-row__body">
-            <span class="task-row__title">${escapeHtml(task.title)}${record.solved ? '<span class="task-row__done">решено</span>' : ""}</span>
-            <span class="task-row__desc">${formatTaskText(description)}</span>
-            <span class="task-row__meta">
-              ${difficultyHtml(task)}
-              <span>~${task.minutes || 8} мин</span>
-            </span>
-          </span>
-          <span class="task-row__arrow">→</span>
-        </button>`;
-          })
-          .join("");
-
-        return `
-        <h2 class="section-title"><span>Лекция ${lecture} · ${escapeHtml(lectureTitleFor(lecture, tasks))}</span><span>${solvedHere} / ${tasks.length}</span></h2>
-        <p class="task-list__note">${escapeHtml(note)}</p>
-        <section class="task-list">${items}</section>`;
-      })
-      .join("");
-
-    app.innerHTML = `
-      <div class="quiz-head">
-        <span class="quiz-head__topic">Практика</span>
-        <span class="quiz-head__count">${solved} / ${total}</span>
-      </div>
-
-      <p class="task-list__note">Задачи сгруппированы по лекциям курса. Пиши код прямо здесь, запускай — проверим по выводу программы.</p>
-      ${sections}`;
-  };
-
-  const renderTask = () => {
-    const task = taskById(state.practiceId);
-    if (!task) {
-      renderPractice();
-      return;
-    }
-
-    const data = loadPractice();
-    const record = data[task.id] || {};
-    const level = PRACTICE_LEVELS.find((item) => item.id === task.level);
-    const hints = task.hints || [];
-    const showAllHints = task.level === 0;
-    const shown = showAllHints ? hints.length : Math.min(state.hintsShown, hints.length);
-
-    const hintsHtml = hints.length
-      ? `<details class="hints">
-           <summary class="hints__summary">
-             <span>Подсказки${showAllHints ? ` (${hints.length})` : ` (${shown}/${hints.length})`}</span>
-             <svg class="hints__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-               <path d="m6 9 6 6 6-6" />
-             </svg>
-           </summary>
-           <div class="hints__body">
-             ${hints.slice(0, shown).map((hint) => `<div class="hint">${formatTaskText(hint)}</div>`).join("")}
-             ${shown < hints.length ? `<button class="btn hints__more" data-action="show-hint">Следующая подсказка</button>` : ""}
-           </div>
-         </details>`
-      : "";
-
-    app.innerHTML = `
-      <div class="quiz-head">
-        <button class="back-btn" data-action="exit-task">← К задачам</button>
-        <span class="quiz-head__topic">Лекция ${taskLecture(task)} · Задача ${
-          PRACTICE_TASKS.filter((item) => taskLecture(item) === taskLecture(task)).indexOf(task) + 1
-        }</span>
-        <span class="quiz-head__count">${record.solved ? "решено ✓" : ""}</span>
-      </div>
-
-      <section class="task-view">
-        <h1 class="task-title">${escapeHtml(task.title)}</h1>
-        <div class="task-desc">${formatTaskText((task.description || "").replace(/^Лекция\s+\d+\.\s*/i, ""))}</div>
-        ${hintsHtml}
-        <textarea class="code-editor" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off">${escapeHtml(record.code || task.starter)}</textarea>
-        <div class="task-actions">
-          <button class="btn btn--primary" data-action="check-task">Проверить</button>
-          <button class="btn" data-action="reset-task">Сбросить код</button>
-        </div>
-        <div id="task-result" class="task-result" aria-live="polite"></div>
-        <p class="task-level">Сложность: ${["просто", "средне", "сложно"][taskDifficulty(task) - 1]} · ~${task.minutes || 8} мин${level ? ` · ${escapeHtml(level.requires)}` : ""}</p>
-      </section>`;
-  };
-
-  const setTaskBusy = (busy) => {
-    const button = app.querySelector('[data-action="check-task"]');
-    if (!button) return;
-    button.disabled = busy;
-    button.textContent = busy ? "Запускаю…" : "Проверить";
-  };
-
-  const renderTaskResult = (html) => {
-    const box = document.getElementById("task-result");
-    if (box) box.innerHTML = html;
-  };
-
-  const firstDifference = (expected, actual) => {
-    const left = String(expected).split("\n");
-    const right = String(actual).split("\n");
-
-    for (let index = 0; index < Math.max(left.length, right.length); index += 1) {
-      if ((left[index] || "") === (right[index] || "")) continue;
-      return `Строка ${index + 1}: ожидалось «${(left[index] || "").slice(0, 60)}», получено «${(right[index] || "").slice(0, 60)}».`;
-    }
-
-    return "Проверь код и условие задачи.";
-  };
-
-  const runTaskCheck = async () => {
-    const task = taskById(state.practiceId);
-    const editor = app.querySelector(".code-editor");
-    if (!task || !editor) return;
-
-    saveTaskCode(task.id, editor.value);
-    setTaskBusy(true);
-    renderTaskResult(`<p class="task-result__pending">Компилирую и запускаю…</p>`);
-
-    try {
-      const result = await runJava(editor.value);
-
-      if (!result.ok) {
-        hapticError();
-        renderTaskResult(`
-          <div class="feedback is-bad">
-            <div class="feedback__head"><span class="feedback__status">${
-              result.kind === "compile" ? "Ошибка компиляции" : "Ошибка выполнения"
-            }</span></div>
-            <div class="feedback__answer">
-              <span class="feedback__label">Сообщение</span>
-              <pre class="feedback__pre">${escapeHtml(result.message.slice(0, 1200))}</pre>
-            </div>
-            <p class="feedback__text">Проверь точку с запятой, парность скобок и имя класса <code>Main</code>.</p>
-          </div>`);
-        return;
-      }
-
-      const missingCode = (task.check.codeIncludes || []).filter((part) => !editor.value.includes(part));
-
-      if (checkOutput(result.output, task.check) && missingCode.length === 0) {
-        markTaskSolved(task.id);
-        recordActivity(1);
-        announce("Задача решена");
-        hapticSuccess();
-        const head = app.querySelector(".quiz-head__count");
-        if (head) head.textContent = "решено ✓";
-        renderTaskResult(`
-          <div class="feedback is-ok">
-            <div class="feedback__head"><span class="feedback__status">Верно</span></div>
-            <div class="feedback__answer">
-              <span class="feedback__label">Вывод программы</span>
-              <pre class="feedback__pre">${escapeHtml(result.output.slice(0, 800))}</pre>
-            </div>
-            <p class="feedback__text">Задача решена и сохранена — можно идти дальше.</p>
-          </div>`);
-        return;
-      }
-
-      const expected = describeCheck(task.check);
-      const actual = result.output.slice(0, 800) || "(пусто)";
-
-      renderTaskResult(`
-        <div class="feedback is-bad">
-          <div class="feedback__head"><span class="feedback__status">${
-            missingCode.length && checkOutput(result.output, task.check) ? "Почти получилось" : "Вывод не совпал"
-          }</span></div>
-          ${
-            missingCode.length
-              ? `<p class="feedback__text">В коде не хватает: ${missingCode
-                  .map((part) => `<code>${escapeHtml(part)}</code>`)
-                  .join(", ")}</p>`
-              : ""
-          }
-          <div class="feedback__answer">
-            <span class="feedback__label">Ожидаемый вывод</span>
-            <pre class="feedback__pre">${escapeHtml(expected)}</pre>
-          </div>
-          <div class="feedback__answer">
-            <span class="feedback__label">Твой вывод</span>
-            <pre class="feedback__pre">${escapeHtml(actual)}</pre>
-          </div>
-          <p class="feedback__text">${escapeHtml(firstDifference(expected, actual))}</p>
-          ${
-            task.solution
-              ? `<button class="btn task-result__solution" data-action="show-solution">Показать решение</button>`
-              : ""
-          }
-        </div>`);
-    } catch (error) {
-      const message = error instanceof RunnerError ? error.message : "Что-то пошло не так. Попробуй ещё раз.";
-      renderTaskResult(`
-        <div class="task-result__box task-result__box--bad">
-          <div class="task-result__title">Не удалось запустить</div>
-          <p class="task-result__text">${escapeHtml(message)}</p>
-          <p class="task-result__text">Можно запустить локально: скопируй код в <code>Main.java</code> и выполни <code>javac Main.java &amp;&amp; java Main</code>.</p>
-        </div>`);
-    } finally {
-      setTaskBusy(false);
-    }
-  };
+  const runTaskCheck = () => runTaskCheckScreen({ app, state, announce });
 
   const NAV_SCREENS = ["home", "practice", "progress"];
 

@@ -1,6 +1,6 @@
 # ROADMAP / бэклог
 
-Обновлено 2026-12-03, версия **0.94**. Контекст — `CONTEXT.md`, курс —
+Обновлено 2026-12-03, версия **0.96**. Контекст — `CONTEXT.md`, курс —
 `docs/COURSE-MAP.md`, дизайн — `DESIGN.md`.
 
 ## Сделано
@@ -41,9 +41,9 @@
 - [x] CI: srs-тест и smoke в GitHub Actions; CORS Worker через `ALLOWED_ORIGINS`;
   тема без вспышки; tombstone сброса (`resetAt`/`updatedAt`).
 - [x] Серверный guard сброса: `409 stale-after-reset` в Worker + обработка на клиенте.
-- [~] Разбить `js/app.js` на модули: экраны `home` и `progress` вынесены
-      в `js/screens/`, `app.js` уменьшился до ~1590 строк; удалён мёртвый `badgeHtml`.
-      Дальше: quiz/result/practice/task, затем оркестрация.
+- [~] Разбить `js/app.js` на модули: все экраны (`home`, `quiz/result`,
+      `practice/task`, `progress`) вынесены в `js/screens/`, `app.js` — ~1165 строк.
+      Осталось: оркестрация (состояние, навигация, таймер, cloud, события).
 - [ ] Версия storage + миграции; CSP-мета; иконки из библиотеки.
 - [ ] Отозвать токен бота (действие пользователя).
 

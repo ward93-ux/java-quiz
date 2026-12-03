@@ -1,0 +1,178 @@
+/* Экраны вопроса и результата: вынесены из app.js. */
+
+import { escapeHtml, plural, formatTime } from "../util.js?v=0.96";
+
+const LETTERS = ["A", "B", "C", "D", "E"];
+
+const optionClass = (state, option, index) => {
+  const classes = ["option"];
+  if (!state.checked) {
+    if (state.selected === index) classes.push("is-selected");
+    return classes.join(" ");
+  }
+  if (option.ok) classes.push("is-correct");
+  else if (state.selected === index) classes.push("is-wrong");
+  else classes.push("is-dimmed");
+  return classes.join(" ");
+};
+
+export const renderQuiz = ({ app, state }) => {
+  const question = state.queue[state.index];
+  const total = state.queue.length;
+  const percent = Math.round(((state.index + 1) / total) * 100);
+  const last = state.index === total - 1;
+  const isExam = state.mode === "exam";
+  const locked = !isExam && state.checked;
+
+  const options = question.options
+    .map(
+      (option, index) => `
+      <button class="${optionClass(state, option, index)}${state.checked && state.selected === index ? " option--chosen" : ""}"
+              data-action="select"
+              data-index="${index}"
+              aria-pressed="${state.selected === index}"
+              ${locked ? "disabled" : ""}>
+        <span class="option__key"><span>${LETTERS[index]}</span></span>
+        <span class="option__text">${escapeHtml(option.text)}</span>
+        ${state.checked && state.selected === index ? '<span class="option__badge">твой выбор</span>' : ""}
+      </button>`
+    )
+    .join("");
+
+  let feedback = "";
+  if (!isExam && state.checked) {
+    const isOk = state.answers[state.index].ok;
+    const correctText = question.options.find((option) => option.ok).text;
+    const selectedWrong =
+      state.selected !== null &&
+      !question.options[state.selected].ok &&
+      question.options[state.selected].wrong;
+
+    const wrongList = selectedWrong
+      ? `<div class="wrong-list">
+           <div class="wrong-list__title">Почему твой вариант не подошёл</div>
+           <p class="wrong-list__text">${escapeHtml(question.options[state.selected].wrong)}</p>
+         </div>`
+      : "";
+
+    feedback = `
+      <div class="feedback ${isOk ? "is-ok" : "is-bad"}">
+        <div class="feedback__head">
+          <span class="feedback__status">${isOk ? "Верно" : "Неверно"}</span>
+        </div>
+        <div class="feedback__answer">
+          <span class="feedback__label">Правильный ответ</span>
+          <p>${escapeHtml(correctText)}</p>
+        </div>
+        <p class="feedback__text">${escapeHtml(question.explain)}</p>
+        ${wrongList}
+      </div>`;
+  }
+
+  let actionButton;
+  if (isExam) {
+    actionButton = `<button class="btn btn--primary" data-action="next" ${state.selected === null ? "disabled" : ""}>${
+      last ? "Завершить экзамен" : "Далее"
+    } →</button>`;
+  } else if (state.checked) {
+    actionButton = `<button class="btn btn--primary" data-action="next">${last ? "Показать результат" : "Дальше"} →</button>`;
+  } else {
+    actionButton = `<button class="btn btn--primary" data-action="check" ${state.selected === null ? "disabled" : ""}>Проверить</button>`;
+  }
+
+  const counter = isExam
+    ? `${state.index + 1} / ${total} · <span class="timer" data-timer>${formatTime(state.examDeadline - Date.now())}</span>`
+    : "";
+
+  app.innerHTML = `
+    <div class="quiz-head">
+      <button class="back-btn" data-action="exit">← К темам</button>
+      <span class="quiz-head__topic">${escapeHtml(state.title)}</span>
+      <span class="quiz-head__count">${counter}</span>
+    </div>
+    <div class="quiz-progress">
+      <div class="progress"><div class="progress__fill" style="--w:${percent}%"></div></div>
+      <span class="quiz-progress__label">${isExam ? "Экзамен" : "Вопрос"} ${state.index + 1} из ${total}</span>
+    </div>
+
+    <section class="question">
+      ${isExam ? '<div class="question__tag">Экзамен</div>' : ""}
+      <h2 class="question__text">${escapeHtml(question.q)}</h2>
+      ${question.code ? `<pre class="code-block"><code>${escapeHtml(question.code)}</code></pre>` : ""}
+      <div class="options">${options}</div>
+      ${feedback}
+    </section>
+
+    <div class="actions">${actionButton}</div>
+  `;
+};
+
+/* ---------- Экран результата ---------- */
+
+const scoreMessage = (percent) => {
+  if (percent === 100) return ["Идеально 🎉", "Все вопросы закрыты. Можно переходить к следующему уроку."];
+  if (percent >= 80) return ["Хорошо 👍", "База есть. Пробегись по ошибкам ниже — и будет отлично."];
+  if (percent >= 50) return ["Половина пути", "Основное уловил, но часть тем стоит перечитать в конспекте."];
+  return ["Стоит повторить", "Ничего страшного: прочитай пояснения к ошибкам и пройди ещё раз."];
+};
+
+export const renderResult = ({ app, state }) => {
+  const total = state.queue.length;
+  const correct = state.answers.filter((answer) => answer.ok).length;
+  const percent = Math.round((correct / total) * 100);
+  const isExam = state.mode === "exam";
+  const [title, subtitle] = scoreMessage(percent);
+  const color = percent >= 80 ? "var(--ok)" : percent >= 50 ? "var(--accent)" : "var(--bad)";
+  const pluralQuestions = plural(total, "вопрос", "вопроса", "вопросов");
+
+  const mistakes = state.queue
+    .map((question, index) => ({ question, answer: state.answers[index] }))
+    .filter((item) => !item.answer.ok);
+
+  const mistakesHtml = mistakes.length
+    ? `<h2 class="section-title"><span>Разбор ошибок</span><span>${mistakes.length}</span></h2>
+       <div class="mistakes">${mistakes
+         .map(({ question, answer }) => {
+           const picked =
+             answer.selected === null
+               ? `<span class="mistake__none">Без ответа</span>`
+               : `<b>${escapeHtml(question.options[answer.selected].text)}</b>`;
+           return `
+         <div class="mistake">
+           <div class="mistake__q">${escapeHtml(question.q)}</div>
+           <div class="mistake__row mistake__row--bad">Твой ответ: ${picked}</div>
+           <div class="mistake__row mistake__row--ok">Правильно: <b>${escapeHtml(question.options[answer.correct].text)}</b></div>
+           <div class="mistake__row">${escapeHtml(question.explain)}</div>
+         </div>`;
+         })
+         .join("")}</div>`
+    : "";
+
+  const examMeta = isExam
+    ? `<p class="result__meta">${escapeHtml(state.title)} · ${total} ${pluralQuestions} · время ${formatTime(
+        state.examElapsed || 0
+      )}</p>`
+    : "";
+
+  app.innerHTML = `
+    <section class="result">
+      <div class="ring" style="--p:${percent}; --c:${color}">
+        <div>
+          <div class="ring__value">${percent}%</div>
+          <div class="ring__caption">${correct} из ${total}</div>
+        </div>
+      </div>
+      <h1 class="result__title">${title}</h1>
+      <p class="result__text">${subtitle}</p>
+      ${examMeta}
+      <div class="result__actions">
+        ${mistakes.length ? `<button class="btn btn--primary result__main" data-action="retry-mistakes">Повторить ошибки (${mistakes.length})</button>` : ""}
+        <div class="result__secondary">
+          <button class="btn" data-action="retry">${isExam ? "Новый экзамен" : "Пройти заново"}</button>
+          <button class="btn" data-action="exit">К темам</button>
+        </div>
+      </div>
+    </section>
+    ${mistakesHtml}
+  `;
+};
