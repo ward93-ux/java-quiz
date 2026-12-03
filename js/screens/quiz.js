@@ -1,7 +1,7 @@
 /* Экраны вопроса и результата: вынесены из app.js. */
 
-import { escapeHtml, plural, formatTime } from "../util.js?v=0.136";
-import { PASS_PERCENT } from "../lecture-state.js?v=0.136";
+import { escapeHtml, plural, formatTime } from "../util.js?v=0.137";
+import { PASS_PERCENT } from "../lecture-state.js?v=0.137";
 
 const LETTERS = ["A", "B", "C", "D", "E"];
 

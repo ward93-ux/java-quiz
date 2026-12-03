@@ -28,6 +28,8 @@ const use = (name, size, className = "icon", strokeWidth = 1.5) =>
 export const topicIcon = (key, size = 20) =>
   use(TOPIC_KEYS.has(key) ? `topic-${key}` : "topic-computer", size);
 
+export const practiceIcon = (size = 18) => use("nav-practice", size);
+
 export const checkIcon = (key, size = 20) =>
   use(CHECK_KEYS.has(key) ? `check-${key}` : "check-all", size);
 

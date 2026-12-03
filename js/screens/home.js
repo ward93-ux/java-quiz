@@ -1,11 +1,11 @@
 /* Главный экран: лекции как маршрут, ниже — повторение и общий прогон. */
 
-import { LESSONS, TOPICS, ALL_QUESTIONS } from "../data.js?v=0.136";
-import { LECTURES } from "../lectures.js?v=0.136";
-import { checkIcon } from "../icons.js?v=0.136";
-import { escapeHtml, plural } from "../util.js?v=0.136";
-import { loadProgress, loadDraft, dueEntries } from "../storage.js?v=0.136";
-import { lectureStates, completedLectures, PASS_PERCENT } from "../lecture-state.js?v=0.136";
+import { LESSONS, TOPICS, ALL_QUESTIONS } from "../data.js?v=0.137";
+import { LECTURES } from "../lectures.js?v=0.137";
+import { checkIcon } from "../icons.js?v=0.137";
+import { escapeHtml, plural } from "../util.js?v=0.137";
+import { loadProgress, loadDraft, dueEntries } from "../storage.js?v=0.137";
+import { lectureStates, completedLectures, PASS_PERCENT } from "../lecture-state.js?v=0.137";
 
 const step = (done, label) =>
   `<span class="lecture-step${done ? " is-done" : ""}"><i></i>${label}</span>`;
@@ -26,8 +26,8 @@ const lectureCard = (lecture) => {
   const steps =
     step(lecture.read, "конспект") +
     step(lecture.allTopics, "темы") +
-    step(lecture.exam.passed, "экзамен") +
-    (lecture.practice.total ? step(practice, "практика") : "");
+    (lecture.practice.total ? step(practice, "практика") : "") +
+    step(lecture.exam.passed, "экзамен");
 
   return `
     <button class="lecture-card${lecture.complete ? " is-done" : ""}${lecture.unlocked ? "" : " is-locked"}${!lecture.complete && lecture.unlocked && (topicsDone || lecture.read) ? " is-current" : ""}"

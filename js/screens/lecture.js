@@ -1,9 +1,9 @@
 /* Экран лекции: конспект, темы, экзамен, практика, завершение. */
 
-import { LECTURES } from "../lectures.js?v=0.136";
-import { escapeHtml, plural } from "../util.js?v=0.136";
-import { lectureState, PASS_PERCENT } from "../lecture-state.js?v=0.136";
-import { topicIcon } from "../icons.js?v=0.136";
+import { LECTURES } from "../lectures.js?v=0.137";
+import { escapeHtml, plural } from "../util.js?v=0.137";
+import { lectureState, PASS_PERCENT } from "../lecture-state.js?v=0.137";
+import { topicIcon, practiceIcon } from "../icons.js?v=0.137";
 
 const statusChip = (lecture) => {
   if (lecture.complete) return '<span class="lecture-status lecture-status--done">пройдена</span>';
@@ -43,15 +43,7 @@ export const renderLecture = ({ app, state }) => {
     })
     .join("");
 
-  const practiceHtml = practiceTotal
-    ? `<button class="lecture-block lecture-block--practice lecture-practice-card" data-action="open-lecture-practice" data-lecture="${lecture.id}" type="button">
-         <span class="lecture-block__head"><span class="lecture-block__kicker">Практика</span><span class="lecture-block__status">${lecture.practice.solved} / ${practiceTotal}</span></span>
-         <span class="lecture-block__title">Задачи по лекции</span>
-         <span class="lecture-block__desc">${practiceTotal === lecture.practice.solved ? "Все задачи решены." : `Осталось ${practiceTotal - lecture.practice.solved} из ${practiceTotal}.`}</span>
-         <span class="lecture-block__bar"><span style="--w:${Math.round((lecture.practice.solved / practiceTotal) * 100)}%"></span></span>
-         <span class="lecture-block__cta">Открыть задачи →</span>
-       </button>`
-    : `<p class="lecture-block__desc">Для этой лекции практика не предусмотрена.</p>`;
+
 
   app.innerHTML = `
     <section class="lecture-screen">
@@ -83,6 +75,21 @@ export const renderLecture = ({ app, state }) => {
         <div class="lecture-topics">${topicCards}</div>
       </section>
 
+      <section class="lecture-section">
+        <h2>Практика${practiceTotal ? ` <span class="lecture-count">${lecture.practice.solved} / ${practiceTotal}</span>` : ""}</h2>
+        ${practiceTotal
+          ? `<button class="lecture-practice-card" data-action="open-lecture-practice" data-lecture="${lecture.id}" type="button">
+               <span class="lecture-practice-card__icon">${practiceIcon(18)}</span>
+               <span class="lecture-practice-card__body">
+                 <span class="lecture-practice-card__head"><b>Задачи по лекции</b><span>${lecture.practice.solved} / ${practiceTotal}</span></span>
+                 <span class="lecture-practice-card__bar"><span style="--w:${Math.round((lecture.practice.solved / practiceTotal) * 100)}%"></span></span>
+                 <span class="lecture-practice-card__meta">${practiceTotal} ${plural(practiceTotal, "задача", "задачи", "задач")} · проверка кода</span>
+               </span>
+               <span class="lecture-practice-card__cta">→</span>
+             </button>`
+          : `<p class="lecture-muted">Для этой лекции практика не предусмотрена.</p>`}
+      </section>
+
       <section class="lecture-block lecture-block--exam">
         <div class="lecture-block__head"><span class="lecture-block__kicker">Экзамен</span><span class="lecture-block__status">20 вопросов · ${PASS_PERCENT}%</span></div>
         <p class="lecture-block__desc">${examLocked ? `Откроется, когда все темы будут на ${PASS_PERCENT}% и конспект прочитан.` : examLabel}</p>
@@ -90,8 +97,6 @@ export const renderLecture = ({ app, state }) => {
           ${lecture.exam.passed ? "Пересдать" : examLocked ? "Экзамен закрыт" : "Начать экзамен"}
         </button>
       </section>
-
-      ${practiceTotal ? practiceHtml : `<section class="lecture-block lecture-block--practice"><div class="lecture-block__head"><span class="lecture-block__kicker">Практика</span><span class="lecture-block__status">нет задач</span></div>${practiceHtml}</section>`}
 
       ${hasNext ? `<button class="btn btn--primary lecture-next" data-action="open-lecture" data-lecture="${next.id}" type="button">Дальше: ${escapeHtml(next.title)} →</button>` : ""}
     </section>
