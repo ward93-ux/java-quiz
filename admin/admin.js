@@ -306,9 +306,13 @@ const toggleWork = (number) => {
   patchIssue({ number, labels }, "labels");
 };
 
+const detailLoading = new Set();
+
 const loadIssueDetail = async (number) => {
   const issue = state.issues.find((item) => item.number === number);
-  if (!issue || issue.body !== undefined) return;
+  if (!issue || issue.body !== undefined || detailLoading.has(number)) return;
+
+  detailLoading.add(number);
 
   try {
     const data = await request("/api/backlog", { action: "issue", number });
@@ -318,7 +322,21 @@ const loadIssueDetail = async (number) => {
     state.issues[index] = { ...state.issues[index], ...data.issue };
     if (state.openIssue === number) render();
   } catch (error) {
+    if (error.code === "unauthorized") {
+      setToken("");
+      state.issues = [];
+      state.labels = [];
+      state.openIssue = null;
+      render("Сессия истекла — войди заново.");
+      return;
+    }
+
+    const index = state.issues.findIndex((item) => item.number === number);
+    if (index >= 0) state.issues[index] = { ...state.issues[index], body: "" };
+    if (state.openIssue === number) render();
     toast(errorText(error));
+  } finally {
+    detailLoading.delete(number);
   }
 };
 
