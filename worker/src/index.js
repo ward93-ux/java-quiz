@@ -173,6 +173,36 @@ const telegramApi = async (env, method, payload) => {
   return data.result;
 };
 
+const notifyQuestion = async (env, number, question) => {
+  if (!env.BOT_TOKEN || !env.OWNER_ID) return false;
+
+  const repo = env.GITHUB_REPO || DEFAULT_REPO;
+  let title = `#${number}`;
+  try {
+    const issue = await github(env, `/repos/${repo}/issues/${number}`);
+    if (issue && issue.title) title = issue.title;
+  } catch (error) {
+    /* уведомление не должно ломать комментарий */
+  }
+
+  const excerpt = String(question || "").trim().slice(0, 500);
+  const adminUrl = `${APP_URL}admin/`;
+
+  try {
+    await telegramApi(env, "sendMessage", {
+      chat_id: Number(env.OWNER_ID),
+      text: `Новый вопрос по задаче #${number}\n${title}\n\n${excerpt}\n\n${adminUrl}`,
+      disable_web_page_preview: true,
+      reply_markup: {
+        inline_keyboard: [[{ text: "Открыть доску", url: adminUrl }]],
+      },
+    });
+    return true;
+  } catch (error) {
+    return false;
+  }
+};
+
 const telegramSecret = async (env) => {
   if (!env || !env.ADMIN_SESSION_SECRET) return "";
   return sha256Hex(`telegram:${env.ADMIN_SESSION_SECRET}`);
@@ -847,6 +877,11 @@ const handleBacklog = async (request, env, ctx) => {
         method: "POST",
         body: JSON.stringify({ body: text }),
       });
+
+      if (body.notify === true) {
+        await notifyQuestion(env, number, text);
+      }
+
       return json({ ok: true, comment: normalizeComment(comment) });
     }
 

@@ -249,6 +249,10 @@ const withGithubFetch = async (fn) => {
     const body = options.body ? JSON.parse(options.body) : null;
     calls.push({ url: target, method, body });
 
+    if (target.includes("api.telegram.org")) {
+      return new Response(JSON.stringify({ ok: true, result: {} }), { status: 200 });
+    }
+
     if (target.includes("api.github.com/graphql")) {
       return new Response(
         JSON.stringify({ data: { deleteIssue: { clientMutationId: null } } }),
@@ -839,6 +843,31 @@ await test("backlog: comment создаёт комментарий", async () =>
     assert(response.status === 200, `статус ${response.status}`);
     assert(payload.comment.author === "tester", "автор не передан");
     assert(payload.comment.body === "Как это работает?", "текст не передан");
+  });
+});
+
+await test("backlog: вопрос шлёт уведомление в Telegram", async () => {
+  const envValue = await adminEnv({ OWNER_ID: "777" });
+  const { data } = await loginAdmin(envValue);
+
+  await withGithubFetch(async ({ calls }) => {
+    const response = await postAdmin(
+      envValue,
+      "/api/backlog",
+      { action: "comment", number: 1, body: "Почему тут static?", notify: true },
+      data.token
+    );
+    assert(response.status === 200, `статус ${response.status}`);
+
+    const sent = calls.find(
+      (call) => call.url.includes("api.telegram.org") && call.url.endsWith("/sendMessage")
+    );
+    assert(sent, "уведомление не отправлено");
+        assert(sent.body.chat_id === 777, `chat_id: ${sent.body.chat_id}`);
+    assert(sent.body.text.includes("#1"), "нет номера задачи");
+    assert(sent.body.text.includes("Баг"), "нет заголовка");
+    assert(sent.body.text.includes("Почему тут static?"), "нет текста вопроса");
+    assert(sent.body.text.includes("/admin/"), "нет ссылки на доску");
   });
 });
 

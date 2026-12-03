@@ -778,7 +778,7 @@ const sendComment = async (number, text) => {
   try {
     const data = await request(
       "/api/backlog",
-      { action: "comment", number, body: value },
+      { action: "comment", number, body: value, notify: true },
       { timeout: 2500, attempts: 3 }
     );
     const issue = state.issues.find((item) => item.number === number);
