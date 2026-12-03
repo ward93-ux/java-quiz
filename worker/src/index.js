@@ -125,7 +125,14 @@ const questionsWord = (count) => {
   return "вопросов";
 };
 
-const reminderText = (due) => `Пора повторить: ${due} ${questionsWord(due)} по Java.\n${APP_URL}`;
+const reminderText = (due) => `Пора повторить: ${due} ${questionsWord(due)} по Java.`;
+
+const reminderKeyboard = {
+  inline_keyboard: [
+    [{ text: "Повторить сейчас", web_app: { url: `${APP_URL}?start=review` } }],
+    [{ text: "Выключить напоминания", callback_data: "remind:off" }],
+  ],
+};
 
 const sendReminder = async (botToken, userId, due) => {
   const response = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
@@ -135,11 +142,197 @@ const sendReminder = async (botToken, userId, due) => {
       chat_id: userId,
       text: reminderText(due),
       disable_web_page_preview: true,
+      reply_markup: reminderKeyboard,
     }),
   });
 
   const result = await response.json().catch(() => null);
   return Boolean(result && result.ok);
+};
+
+const telegramApi = async (env, method, payload) => {
+  const token = env.BOT_TOKEN;
+  if (!token) {
+    const error = new Error("no-bot-token");
+    error.status = 0;
+    throw error;
+  }
+
+  const response = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload || {}),
+  });
+
+  const data = await response.json().catch(() => null);
+  if (!response.ok || !data || !data.ok) {
+    const error = new Error(`telegram-${method}`);
+    error.status = response.status || 0;
+    throw error;
+  }
+  return data.result;
+};
+
+const telegramSecret = async (env) => {
+  if (!env || !env.ADMIN_SESSION_SECRET) return "";
+  return sha256Hex(`telegram:${env.ADMIN_SESSION_SECRET}`);
+};
+
+const WELCOME_TEXT = `Привет! Это Java Time — тренажёр по Java.
+
+Внутри:
+• 4 лекции и 132 вопроса с разбором;
+• 26 задач по коду;
+• повторения по расписанию.
+
+Открой тренажёр кнопкой ниже. Когда накопятся просроченные вопросы — напомню.`;
+
+const welcomeKeyboard = {
+  inline_keyboard: [
+    [{ text: "Открыть тренажёр", web_app: { url: APP_URL } }],
+    [
+      { text: "Мой прогресс", web_app: { url: `${APP_URL}?start=progress` } },
+      { text: "Повторение", web_app: { url: `${APP_URL}?start=review` } },
+    ],
+  ],
+};
+
+const handleTelegramUpdate = async (env, update) => {
+  const callback = update && update.callback_query;
+  if (callback) {
+    if (callback.data === "remind:off" && env.DB) {
+      try {
+        await env.DB.prepare("UPDATE users SET enabled = 0, updated_at = ? WHERE user_id = ?")
+          .bind(new Date().toISOString(), callback.from.id)
+          .run();
+      } catch (error) {
+        /* ignore */
+      }
+    }
+    await telegramApi(env, "answerCallbackQuery", {
+      callback_query_id: callback.id,
+      text: "Напоминания выключены",
+    }).catch(() => {});
+    return;
+  }
+
+  const message = update && update.message;
+  if (!message || !message.text) return;
+
+  const chatId = message.chat.id;
+  const text = message.text.trim();
+  const command = text.split(/\s+/)[0];
+
+  if (command === "/start") {
+    await telegramApi(env, "sendMessage", {
+      chat_id: chatId,
+      text: WELCOME_TEXT,
+      disable_web_page_preview: true,
+      reply_markup: welcomeKeyboard,
+    }).catch(() => {});
+    return;
+  }
+
+  if (command === "/app") {
+    await telegramApi(env, "sendMessage", {
+      chat_id: chatId,
+      text: "Открывай тренажёр:",
+      reply_markup: { inline_keyboard: [[{ text: "Открыть", web_app: { url: APP_URL } }]] },
+    }).catch(() => {});
+    return;
+  }
+
+  if (command === "/progress") {
+    await telegramApi(env, "sendMessage", {
+      chat_id: chatId,
+      text: "Твой прогресс:",
+      reply_markup: {
+        inline_keyboard: [[{ text: "Открыть прогресс", web_app: { url: `${APP_URL}?start=progress` } }]],
+      },
+    }).catch(() => {});
+    return;
+  }
+
+  if (command === "/review") {
+    await telegramApi(env, "sendMessage", {
+      chat_id: chatId,
+      text: "Повторение:",
+      reply_markup: {
+        inline_keyboard: [[{ text: "Начать повторение", web_app: { url: `${APP_URL}?start=review` } }]],
+      },
+    }).catch(() => {});
+  }
+};
+
+const handleTelegramWebhook = async (request, env) => {
+  if (request.method !== "POST") return json({ error: "method-not-allowed" }, 405);
+
+  const secret = await telegramSecret(env);
+  if (!secret) return json({ error: "not-configured" }, 503);
+
+  const provided = request.headers.get("X-Telegram-Bot-Api-Secret-Token") || "";
+  if (provided !== secret) return json({ error: "unauthorized" }, 401);
+
+  const update = await request.json().catch(() => null);
+  if (update) await handleTelegramUpdate(env, update);
+  return json({ ok: true });
+};
+
+const handleTelegramSetup = async (request, env) => {
+  const { body, error } = await readBody(request);
+  if (error) return error;
+
+  const authorized =
+    (await verifyAdminSession(request, env)) || (await verifyAdminToken(body.token, env));
+  if (!authorized) return json({ error: "unauthorized" }, 401);
+
+  if (!env.BOT_TOKEN) return json({ error: "no-bot-token" }, 503);
+  const secret = await telegramSecret(env);
+  if (!secret) return json({ error: "no-session-secret" }, 503);
+
+  const webhookUrl = new URL("/api/telegram/webhook", request.url).href;
+  const results = {};
+
+  const steps = [
+    ["setWebhook", { url: webhookUrl, secret_token: secret, allowed_updates: ["message", "callback_query"] }],
+    [
+      "setChatMenuButton",
+      { menu_button: { type: "web_app", text: "Java Time", web_app: { url: APP_URL } } },
+    ],
+    [
+      "setMyCommands",
+      {
+        commands: [
+          { command: "start", description: "Открыть тренажёр" },
+          { command: "app", description: "Запустить Java Time" },
+          { command: "review", description: "Повторить просроченное" },
+          { command: "progress", description: "Мой прогресс" },
+        ],
+      },
+    ],
+    [
+      "setMyDescription",
+      {
+        description:
+          "Java Time — тренажёр по Java: 132 вопроса с разбором, 26 задач по коду и повторения по расписанию.",
+      },
+    ],
+    [
+      "setMyShortDescription",
+      { short_description: "Тренажёр по Java: вопросы, практика и повторения." },
+    ],
+  ];
+
+  for (const [method, payload] of steps) {
+    try {
+      await telegramApi(env, method, payload);
+      results[method] = "ok";
+    } catch (error) {
+      results[method] = "error";
+    }
+  }
+
+  return json({ ok: true, webhookUrl, results });
 };
 
 const handleRemind = async (request, env) => {
@@ -724,6 +917,14 @@ export default {
 
     if (url.pathname === "/api/admin/login") {
       return withCors(await handleAdminLogin(request, env));
+    }
+
+    if (url.pathname === "/api/telegram/webhook") {
+      return await handleTelegramWebhook(request, env);
+    }
+
+    if (url.pathname === "/api/telegram/setup") {
+      return withCors(await handleTelegramSetup(request, env));
     }
 
     if (url.pathname === "/api/backlog") {

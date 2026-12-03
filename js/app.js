@@ -1,5 +1,5 @@
-import { TOPICS } from "./data.js?v=0.117";
-import { escapeHtml, shuffle } from "./util.js?v=0.117";
+import { TOPICS } from "./data.js?v=0.118";
+import { escapeHtml, shuffle } from "./util.js?v=0.118";
 import {
   loadProgress,
   saveProgress,
@@ -8,38 +8,38 @@ import {
   loadPractice,
   markTasksSolved,
   migrateStorage,
-} from "./storage.js?v=0.117";
+} from "./storage.js?v=0.118";
 import {
   encodeProgress,
   decodeProgress,
   mergeProgress,
-} from "./share.js?v=0.117";
-import { PRACTICE_TASKS } from "./practice.js?v=0.117";
+} from "./share.js?v=0.118";
+import { PRACTICE_TASKS } from "./practice.js?v=0.118";
 import {
   showModal,
   toast,
   copyText,
   clearHash,
-} from "./ui.js?v=0.117";
+} from "./ui.js?v=0.118";
 import {
   isTelegram,
   setBackButton,
   setClosingConfirmation,
-} from "./telegram.js?v=0.117";
-import { getReminders, setReminders } from "./cloud.js?v=0.117";
-import { renderProgress as renderProgressScreen } from "./screens/progress.js?v=0.117";
-import { renderHome as renderHomeScreen } from "./screens/home.js?v=0.117";
-import { renderQuiz as renderQuizScreen, renderResult as renderResultScreen } from "./screens/quiz.js?v=0.117";
-import { createQuizFlow } from "./screens/quiz-flow.js?v=0.117";
-import { setupShell } from "./app-shell.js?v=0.117";
-import { createCloudSetup } from "./cloud-setup.js?v=0.117";
-import { setupEvents } from "./events.js?v=0.117";
+} from "./telegram.js?v=0.118";
+import { getReminders, setReminders } from "./cloud.js?v=0.118";
+import { renderProgress as renderProgressScreen } from "./screens/progress.js?v=0.118";
+import { renderHome as renderHomeScreen } from "./screens/home.js?v=0.118";
+import { renderQuiz as renderQuizScreen, renderResult as renderResultScreen } from "./screens/quiz.js?v=0.118";
+import { createQuizFlow } from "./screens/quiz-flow.js?v=0.118";
+import { setupShell } from "./app-shell.js?v=0.118";
+import { createCloudSetup } from "./cloud-setup.js?v=0.118";
+import { setupEvents } from "./events.js?v=0.118";
 import {
   taskById,
   renderPractice as renderPracticeScreen,
   renderTask as renderTaskScreen,
   runTaskCheck as runTaskCheckScreen,
-} from "./screens/practice.js?v=0.117";
+} from "./screens/practice.js?v=0.118";
 
 (() => {
   "use strict";
@@ -455,6 +455,23 @@ import {
 
   if (location.hash.startsWith("#p=")) {
     handleIncoming(location.hash.slice(3));
+  }
+
+  const startView = (() => {
+    try {
+      const fromQuery = new URLSearchParams(location.search).get("start");
+      if (fromQuery) return fromQuery;
+      const telegram = window.Telegram && window.Telegram.WebApp;
+      return (telegram && telegram.initDataUnsafe && telegram.initDataUnsafe.start_param) || "";
+    } catch (error) {
+      return "";
+    }
+  })();
+
+  if (startView === "review") {
+    startReview();
+  } else if (startView === "progress") {
+    navigateTo("progress");
   }
 
   /* Ссылку можно вставить в адресную строку уже открытой страницы —

@@ -140,6 +140,24 @@ openssl rand -hex 32                                # → ADMIN_SESSION_SECRET
 напоминания прошло больше 20 часов, бот присылает одно сообщение со ссылкой
 на тренажёр.
 
+### Точка входа из Telegram
+
+Один раз после деплоя Worker вызови настройку (нужна админ-сессия):
+
+```bash
+curl -X POST https://java-quiz-sync.u-vouba.workers.dev/api/telegram/setup \
+  -H 'content-type: text/plain' \
+  -d '{"password":"..."}'
+```
+
+Или отправь `{ "token": "<admin session token>" }`. Endpoint сам вызовет
+`setWebhook`, `setChatMenuButton` (кнопка Mini App), `setMyCommands`,
+`setMyDescription`, `setMyShortDescription`. Секрет webhook выводится из
+`ADMIN_SESSION_SECRET` — при его смене повтори настройку.
+
+`/start` присылает приветствие с кнопками «Открыть тренажёр», «Мой прогресс»,
+«Повторение». Напоминания приходят с кнопкой Mini App и «Выключить напоминания».
+
 ### Start у бота
 
 Telegram не даёт боту написать первым: сообщение можно отправить только в чат,

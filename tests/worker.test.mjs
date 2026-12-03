@@ -607,7 +607,11 @@ await test("scheduled шлёт сообщение и обновляет last_rem
   assert(sent.url === `https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, sent.url);
   assert(sent.body.chat_id === USER_ID, `chat_id: ${sent.body.chat_id}`);
   assert(
-    sent.body.text === "Пора повторить: 2 вопроса по Java.\nhttps://ward93-ux.github.io/java-quiz/",
+    sent.body.reply_markup.inline_keyboard[0][0].web_app.url.includes("?start=review"),
+    "нет кнопки Mini App в напоминании"
+  );
+  assert(
+    sent.body.text === "Пора повторить: 2 вопроса по Java.",
     sent.body.text
   );
   assert(sent.body.disable_web_page_preview === true, "нет disable_web_page_preview");
@@ -943,6 +947,69 @@ await test("save: новый сброс важнее старого", async () =
   const newerReset = { ...fresh, resetAt: 9000, updatedAt: 9000 };
   const response = await post(envValue, { initData, mode: "save", progress: newerReset });
   assert(response.status === 200, `статус ${response.status}`);
+});
+
+
+await test("telegram: /start присылает приветствие с кнопкой Mini App", async () => {
+  const envValue = await adminEnv();
+  const calls = [];
+  const secret = await sha256Hex("telegram:test-session-secret");
+
+  await withTelegramFetch(calls, async () => {
+    const response = await worker.fetch(
+      new Request("https://java-quiz-sync.test/api/telegram/webhook", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Telegram-Bot-Api-Secret-Token": secret,
+        },
+        body: JSON.stringify({ message: { chat: { id: USER_ID }, text: "/start" } }),
+      }),
+      envValue
+    );
+    assert(response.status === 200, `статус ${response.status}`);
+  });
+
+  const sent = calls.find((call) => call.url.endsWith("/sendMessage"));
+  assert(sent, "sendMessage не вызван");
+  const button = sent.body.reply_markup.inline_keyboard[0][0];
+  assert(button.web_app, "нет web_app-кнопки");
+  assert(button.web_app.url.includes("/java-quiz/"), `url: ${button.web_app.url}`);
+});
+
+await test("telegram: webhook без секрета — 401", async () => {
+  const envValue = await adminEnv();
+  const calls = [];
+  await withTelegramFetch(calls, async () => {
+    const response = await worker.fetch(
+      new Request("https://java-quiz-sync.test/api/telegram/webhook", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: { chat: { id: USER_ID }, text: "/start" } }),
+      }),
+      envValue
+    );
+    assert(response.status === 401, `статус ${response.status}`);
+  });
+  assert(calls.length === 0, "не должно быть вызовов Telegram");
+});
+
+await test("telegram: setup настраивает webhook и меню", async () => {
+  const envValue = await adminEnv();
+  const { data } = await loginAdmin(envValue);
+  const calls = [];
+
+  await withTelegramFetch(calls, async () => {
+    const response = await postAdmin(envValue, "/api/telegram/setup", {}, data.token);
+    const payload = await response.json();
+    assert(response.status === 200, `статус ${response.status}`);
+    assert(payload.results.setWebhook === "ok", JSON.stringify(payload.results));
+  });
+
+  const methods = calls.map((call) => call.url.split("/").pop());
+  for (const method of ["setWebhook", "setChatMenuButton", "setMyCommands"]) {
+    assert(methods.includes(method), `нет ${method}`);
+  }
 });
 
 console.log(`\n${passed} / ${passed + failed} проверок прошло`);
