@@ -1,5 +1,5 @@
 /* Хранилище: прогресс, расписание SRS, черновики, фильтр лекций. */
-import { TOPICS, LESSONS } from "./data.js?v=0.99";
+import { TOPICS, LESSONS } from "./data.js?v=0.100";
 
 const STORAGE_KEY = "java-quiz.v1";
 const LECTURE_KEY = "java-quiz.lecture.v1";
@@ -471,14 +471,6 @@ const markReset = () => {
 
 const hasReset = () => resetTimestamp() > 0;
 
-const clearReset = () => {
-  try {
-    localStorage.removeItem(RESET_KEY);
-  } catch (error) {
-    /* ignore */
-  }
-};
-
 const clearAll = () => {
   try {
     localStorage.removeItem(STORAGE_KEY);
@@ -506,7 +498,6 @@ export {
   clearAll,
   markReset,
   hasReset,
-  clearReset,
   loadPractice,
   saveTaskCode,
   markTaskSolved,
@@ -516,7 +507,6 @@ export {
   applySnapshot,
   dayKey,
   loadDaily,
-  saveDaily,
   loadQuizDaily,
   resetTimestamp,
   recordActivity,
