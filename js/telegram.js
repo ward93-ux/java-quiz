@@ -74,19 +74,6 @@ export const setupTelegram = ({ onBack } = {}) => {
   return true;
 };
 
-export const telegramDiagnostics = () => {
-  const app = webApp();
-  if (!app) return null;
-  return {
-    version: app.version || "?",
-    platform: app.platform || "?",
-    expanded: Boolean(app.isExpanded),
-    fullscreen: Boolean(app.isFullscreen),
-    safeTop: Math.round((app.safeAreaInset && app.safeAreaInset.top) || 0),
-    contentTop: Math.round((app.contentSafeAreaInset && app.contentSafeAreaInset.top) || 0),
-    viewport: Math.round(app.viewportHeight || 0),
-  };
-};
 
 /* ---------- Кнопки и состояния ---------- */
 
@@ -110,6 +97,5 @@ const impact = (style) => {
   safely(() => app.HapticFeedback.impactOccurred(style));
 };
 
-export const hapticTap = () => impact("light");
 export const hapticSuccess = () => impact("medium");
 export const hapticError = () => impact("rigid");

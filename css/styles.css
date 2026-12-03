@@ -230,30 +230,6 @@ body.is-compact .brand__subtitle { opacity: 0; max-height: 0; margin-top: 0; }
 
 .hero { padding: 8px 0 26px; }
 
-.hero__eyebrow {
-  display: inline-block;
-  font-size: 12px;
-  letter-spacing: 1.4px;
-  text-transform: uppercase;
-  color: var(--accent);
-  background: var(--accent-soft);
-  border: 1px solid rgba(var(--accent-rgb), 0.25);
-  padding: 5px 10px;
-  border-radius: 999px;
-  margin-bottom: 16px;
-}
-
-.hero__title {
-  margin: 0 0 10px;
-  font-size: clamp(26px, 4.6vw, 38px);
-  line-height: 1.15;
-  letter-spacing: -0.6px;
-}
-
-.hero__title em { font-style: normal; color: var(--accent); }
-
-.hero__subtitle { margin: 0; color: var(--muted); max-width: 640px; }
-
 .stats {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -996,14 +972,6 @@ body.is-compact .brand__subtitle { opacity: 0; max-height: 0; margin-top: 0; }
   color: var(--muted);
 }
 
-.share-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin: 16px 0 24px;
-}
-
 .btn--share {
   background: rgba(var(--accent-rgb), 0.10);
   border-color: rgba(var(--accent-rgb), 0.35);
@@ -1013,8 +981,6 @@ body.is-compact .brand__subtitle { opacity: 0; max-height: 0; margin-top: 0; }
 }
 
 .btn--share:hover:not(:disabled) { background: rgba(var(--accent-rgb), 0.17); }
-
-.share-hint { color: var(--muted); font-size: 12.5px; }
 
 /* ---------- Модальное окно ---------- */
 
@@ -1185,24 +1151,7 @@ body.is-telegram.is-tg-expanded .app {
 }
 
 /* в браузере сброс живёт в шапке */
-body:not(.is-telegram) .btn--reset,
-body:not(.is-telegram) .btn--diag { display: none; }
-
-body.is-telegram.is-tg-expanded .tg-shade {
-  display: block;
-}
-
-.tg-shade {
-  display: none;
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: calc(max(var(--jq-top, 0px), 56px) + env(safe-area-inset-top, 0px));
-  background: linear-gradient(180deg, var(--bg) 60%, transparent);
-  z-index: 6;
-  pointer-events: none;
-}
+body:not(.is-telegram) .btn--reset { display: none; }
 
 body.is-telegram .update-bar {
   top: calc(8px + env(safe-area-inset-top));
@@ -1462,13 +1411,6 @@ body.is-telegram .update-bar {
 
 .progress-done { color: var(--ok); font-size: 14px; margin: 6px 0 0; }
 
-/* ---------- Практика кода ---------- */
-
-.topic-card--practice .topic-card__icon {
-  background: rgba(56, 139, 253, 0.12);
-  border-color: rgba(56, 139, 253, 0.35);
-}
-
 .task-list {
   display: flex;
   flex-direction: column;
@@ -1683,30 +1625,11 @@ body.is-telegram .update-bar {
   border-radius: 12px;
   border: 1px solid var(--border);
 }
-
-.task-result__box--ok { background: var(--ok-soft); border-color: rgba(var(--ok-rgb), 0.4); }
 .task-result__box--bad { background: var(--bad-soft); border-color: rgba(var(--bad-rgb), 0.4); }
 
 .task-result__title { font-weight: 650; margin-bottom: 8px; }
-.task-result__box--ok .task-result__title { color: var(--ok); }
 .task-result__box--bad .task-result__title { color: var(--bad); }
-
-.task-result__label { font-size: 12.5px; color: var(--muted); margin: 10px 0 4px; }
 .task-result__text { font-size: 14px; color: var(--text-soft); margin: 0 0 8px; }
-
-.task-result__pre {
-  margin: 0;
-  padding: 10px 12px;
-  background: rgba(0, 0, 0, 0.25);
-  border-radius: 8px;
-  font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
-  font-size: 12.5px;
-  line-height: 1.5;
-  white-space: pre-wrap;
-  word-break: break-word;
-  max-height: 320px;
-  overflow: auto;
-}
 
 .task-level { margin: 16px 0 0; font-size: 12px; color: var(--muted); }
 
