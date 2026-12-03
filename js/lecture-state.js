@@ -1,13 +1,13 @@
 /* Правила обучения: порог темы, шаги лекции, блокировки. */
 
-import { TOPICS, LESSONS } from "./data.js?v=0.126";
-import { PRACTICE_TASKS } from "./practice.js?v=0.126";
+import { TOPICS, LESSONS } from "./data.js?v=0.127";
+import { PRACTICE_TASKS } from "./practice.js?v=0.127";
 import {
   loadProgress,
   loadLectureRead,
   loadExamBest,
   loadPractice,
-} from "./storage.js?v=0.126";
+} from "./storage.js?v=0.127";
 
 export const PASS_PERCENT = 75;
 export const GOAL_PERCENT = 75;

@@ -1944,3 +1944,58 @@ button.lecture-block:hover { background: var(--card-hover); border-color: var(--
 .lecture-card__steps { grid-area: steps; }
 .lecture-card__bar { grid-area: bar; }
 .lecture-card__cta { grid-area: cta; }
+
+/* Навигация внутри лекции всегда на виду */
+.lecture-back {
+  position: sticky;
+  top: calc(var(--topbar-h, 64px) + 8px);
+  z-index: 6;
+  background: var(--bg);
+  box-shadow: 0 8px 18px var(--bg);
+}
+
+.lecture-practice-list { display: grid; gap: 6px; margin-top: 8px; }
+.lecture-practice-task {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--bg-soft);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-sm);
+  text-align: left;
+  cursor: pointer;
+}
+.lecture-practice-task:hover { background: var(--card-hover); border-color: var(--border-strong); }
+.lecture-practice-task.is-solved { border-color: rgba(var(--ok-rgb), 0.3); }
+.lecture-practice-task__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lecture-practice-task__meta { color: var(--muted); font-family: var(--font-mono); font-size: var(--fs-xs); white-space: nowrap; }
+.lecture-practice-task.is-solved .lecture-practice-task__meta { color: var(--ok); }
+
+.summary-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 18px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+}
+.summary-read { display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-sm); }
+.summary-read b { color: var(--ok); }
+.summary-read span { color: var(--muted); font-size: var(--fs-xs); }
+.summary-status.is-done { color: var(--ok); }
+.summary-screen { padding-bottom: 8px; }
+
+@media (max-width: 45em) {
+  .summary-actions { align-items: stretch; }
+  .summary-actions .btn { flex: 1 1 auto; }
+}

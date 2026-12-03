@@ -1,5 +1,5 @@
-import { TOPICS } from "./data.js?v=0.126";
-import { escapeHtml, shuffle } from "./util.js?v=0.126";
+import { TOPICS } from "./data.js?v=0.127";
+import { escapeHtml, shuffle } from "./util.js?v=0.127";
 import {
   loadProgress,
   saveProgress,
@@ -8,40 +8,40 @@ import {
   loadPractice,
   markTasksSolved,
   migrateStorage,
-} from "./storage.js?v=0.126";
+} from "./storage.js?v=0.127";
 import {
   encodeProgress,
   decodeProgress,
   mergeProgress,
-} from "./share.js?v=0.126";
-import { PRACTICE_TASKS } from "./practice.js?v=0.126";
+} from "./share.js?v=0.127";
+import { PRACTICE_TASKS } from "./practice.js?v=0.127";
 import {
   showModal,
   toast,
   copyText,
   clearHash,
-} from "./ui.js?v=0.126";
+} from "./ui.js?v=0.127";
 import {
   isTelegram,
   setBackButton,
   setClosingConfirmation,
-} from "./telegram.js?v=0.126";
-import { getReminders, setReminders } from "./cloud.js?v=0.126";
-import { renderProgress as renderProgressScreen } from "./screens/progress.js?v=0.126";
-import { renderHome as renderHomeScreen } from "./screens/home.js?v=0.126";
-import { renderLecture as renderLectureScreen } from "./screens/lecture.js?v=0.126";
-import { renderSummary as renderSummaryScreen } from "./screens/summary.js?v=0.126";
-import { renderQuiz as renderQuizScreen, renderResult as renderResultScreen } from "./screens/quiz.js?v=0.126";
-import { createQuizFlow } from "./screens/quiz-flow.js?v=0.126";
-import { setupShell } from "./app-shell.js?v=0.126";
-import { createCloudSetup } from "./cloud-setup.js?v=0.126";
-import { setupEvents } from "./events.js?v=0.126";
+} from "./telegram.js?v=0.127";
+import { getReminders, setReminders } from "./cloud.js?v=0.127";
+import { renderProgress as renderProgressScreen } from "./screens/progress.js?v=0.127";
+import { renderHome as renderHomeScreen } from "./screens/home.js?v=0.127";
+import { renderLecture as renderLectureScreen } from "./screens/lecture.js?v=0.127";
+import { renderSummary as renderSummaryScreen } from "./screens/summary.js?v=0.127";
+import { renderQuiz as renderQuizScreen, renderResult as renderResultScreen } from "./screens/quiz.js?v=0.127";
+import { createQuizFlow } from "./screens/quiz-flow.js?v=0.127";
+import { setupShell } from "./app-shell.js?v=0.127";
+import { createCloudSetup } from "./cloud-setup.js?v=0.127";
+import { setupEvents } from "./events.js?v=0.127";
 import {
   taskById,
   renderPractice as renderPracticeScreen,
   renderTask as renderTaskScreen,
   runTaskCheck as runTaskCheckScreen,
-} from "./screens/practice.js?v=0.126";
+} from "./screens/practice.js?v=0.127";
 
 (() => {
   "use strict";
@@ -49,6 +49,8 @@ import {
   const EXAM_SIZE = 20;
   const EXAM_MINUTES = 20;
   const REVIEW_LIMIT = 20;
+  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+
   const app = document.getElementById("app");
   const totalPill = document.getElementById("total-pill");
   const resetBtn = document.getElementById("reset-btn");
@@ -310,6 +312,7 @@ import {
 
     state.screen = screen;
     state.practiceId = null;
+    state.returnLecture = null;
     if (screen === "home") state.hintsShown = 0;
     history[method]({ screen }, "");
     render();
@@ -317,12 +320,14 @@ import {
 
   const openPractice = () => {
     state.screen = "practice";
+    state.returnLecture = null;
     history.pushState({ screen: "practice" }, "");
     render();
   };
 
   const openLecture = (id) => {
     state.screen = "lecture";
+    state.returnLecture = null;
     state.lectureId = Number(id);
     history.pushState({ screen: "lecture", lecture: Number(id) }, "");
     render();
@@ -330,16 +335,18 @@ import {
 
   const openSummary = (id) => {
     state.screen = "summary";
+    state.returnLecture = null;
     state.lectureId = Number(id);
     history.pushState({ screen: "summary", lecture: Number(id) }, "");
     render();
   };
 
-  const openTask = (id) => {
+  const openTask = (id, lectureId = null) => {
     state.screen = "task";
     state.practiceId = id;
     state.hintsShown = 0;
-    history.pushState({ screen: "task" }, "");
+    state.returnLecture = lectureId === null || lectureId === undefined ? null : Number(lectureId);
+    history.pushState({ screen: "task", returnLecture: state.returnLecture }, "");
     render();
   };
 
@@ -383,6 +390,8 @@ import {
     setClosingConfirmation(state.screen === "quiz");
   };
 
+  let lastScreen = "home";
+
   const render = () => {
     renderNav();
     if (state.screen === "home") renderHome();
@@ -395,6 +404,11 @@ import {
     else renderResult();
 
     syncTelegramChrome();
+
+    if (state.screen !== lastScreen) {
+      lastScreen = state.screen;
+      window.scrollTo(0, 0);
+    }
   };
 
   const quizFlow = createQuizFlow({

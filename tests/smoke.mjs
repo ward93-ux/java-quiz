@@ -205,11 +205,18 @@ try {
   await check("прочтение сохраняется", () =>
     evaluate("JSON.parse(localStorage.getItem('java-quiz.lectures.v1') || '{}')['0']?.readAt > 0")
   );
+  await check("после прочтения есть возврат", () => evaluate("document.querySelector('.summary-actions')?.textContent.includes('Вернуться к лекции') === true"));
   await evaluate("document.querySelector('[data-action=summary-back]').click()");
   await sleep(300);
+  await evaluate("window.scrollTo(0, document.body.scrollHeight)");
+  const beforeTopic = await evaluate("window.scrollY");
   await evaluate("document.querySelector('[data-topic=computer]').click()");
   await sleep(400);
   await check("тема открывается", () => evaluate("!!document.querySelector('.question__text')"));
+  await check("тема открывается сверху", async () => {
+    const top = await evaluate("window.scrollY");
+    return { ok: beforeTopic > 0 && top === 0, value: `scroll ${beforeTopic} → ${top}` };
+  });
 
   await evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: '1', bubbles: true }))");
   await sleep(200);

@@ -1,9 +1,9 @@
 /* Экран лекции: конспект, темы, экзамен, практика, завершение. */
 
-import { LECTURES } from "../lectures.js?v=0.126";
-import { escapeHtml, plural } from "../util.js?v=0.126";
-import { lectureState, PASS_PERCENT } from "../lecture-state.js?v=0.126";
-import { topicIcon } from "../icons.js?v=0.126";
+import { LECTURES } from "../lectures.js?v=0.127";
+import { escapeHtml, plural } from "../util.js?v=0.127";
+import { lectureState, PASS_PERCENT } from "../lecture-state.js?v=0.127";
+import { topicIcon } from "../icons.js?v=0.127";
 
 const statusChip = (lecture) => {
   if (lecture.complete) return '<span class="lecture-status lecture-status--done">пройдена</span>';
@@ -46,14 +46,16 @@ export const renderLecture = ({ app, state }) => {
   const practiceHtml = practiceTotal
     ? `<details class="lecture-practice-details">
          <summary>Задачи · ${lecture.practice.solved} из ${practiceTotal} решено</summary>
-         <ul class="lecture-practice">${lecture.practice.tasks
+         <div class="lecture-practice-list">${lecture.practice.tasks
            .map(
              (task) =>
-               `<li class="${task.solved ? "is-solved" : ""}">${escapeHtml(task.title)} · ${task.minutes} мин${task.solved ? " · решено" : ""}</li>`
+               `<button class="lecture-practice-task${task.solved ? " is-solved" : ""}" data-action="open-task" data-task="${task.id}" data-lecture="${lecture.id}" type="button">
+                  <span class="lecture-practice-task__title">${escapeHtml(task.title)}</span>
+                  <span class="lecture-practice-task__meta">${task.solved ? "решено" : `~${task.minutes} мин`} →</span>
+                </button>`
            )
-           .join("")}</ul>
-       </details>
-       <button class="btn btn--ghost" data-action="open-practice" type="button">Открыть практику</button>`
+           .join("")}</div>
+       </details>`
     : `<p class="lecture-block__desc">Для этой лекции практика не предусмотрена.</p>`;
 
   app.innerHTML = `

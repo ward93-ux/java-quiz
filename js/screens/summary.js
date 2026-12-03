@@ -1,14 +1,14 @@
-/* Конспект лекции: отдельный экран, чтобы не мотать лекцию до низа. */
+/* Конспект лекции: отдельный экран с понятным возвратом. */
 
-import { LECTURES } from "../lectures.js?v=0.126";
-import { escapeHtml, plural } from "../util.js?v=0.126";
-import { lectureState } from "../lecture-state.js?v=0.126";
+import { LECTURES } from "../lectures.js?v=0.127";
+import { escapeHtml, plural } from "../util.js?v=0.127";
+import { lectureState } from "../lecture-state.js?v=0.127";
 
 export const renderSummary = ({ app, state }) => {
   const lecture = lectureState(state.lectureId);
   const content = LECTURES.find((item) => item.id === lecture.id);
   if (!content) {
-    app.innerHTML = `<section class="lecture-screen"><button class="lecture-back" data-action="lecture-back" type="button">← К лекциям</button><p class="lecture-muted">Конспект не найден.</p></section>`;
+    app.innerHTML = `<section class="lecture-screen"><button class="lecture-back" data-action="summary-back" type="button">← К лекции</button><p class="lecture-muted">Конспект не найден.</p></section>`;
     return;
   }
 
@@ -23,8 +23,6 @@ export const renderSummary = ({ app, state }) => {
     )
     .join("");
 
-  const preview = content.summary[0] ? content.summary[0].text : "";
-
   app.innerHTML = `
     <section class="lecture-screen summary-screen">
       <button class="lecture-back" data-action="summary-back" type="button">← К лекции</button>
@@ -32,22 +30,22 @@ export const renderSummary = ({ app, state }) => {
       <header class="lecture-head">
         <p class="lecture-kicker">Лекция ${lecture.id + 1} · конспект</p>
         <h1 class="lecture-title">${escapeHtml(lecture.title)}</h1>
-        <p class="lecture-desc">${escapeHtml(preview)}</p>
         <div class="lecture-meta">
           <span>${content.summary.length} ${plural(content.summary.length, "блок", "блока", "блоков")}</span>
           ${content.readMinutes ? `<span>${content.readMinutes} мин чтения</span>` : ""}
-          <span>${lecture.read ? "прочитано" : "не прочитано"}</span>
+          <span class="summary-status${lecture.read ? " is-done" : ""}">${lecture.read ? "прочитано" : "не прочитано"}</span>
         </div>
       </header>
 
-      <div class="summary-bar">
-        <button class="btn ${lecture.read ? "btn--ghost" : "btn--primary"}" data-action="mark-lecture-read" data-lecture="${lecture.id}" type="button" ${lecture.read ? "disabled" : ""}>
-          ${lecture.read ? "Прочитано" : "Я прочитал"}
-        </button>
-        <span class="lecture-muted">После отметки откроются темы и экзамен.</span>
-      </div>
-
       <div class="lecture-notes">${blocks}</div>
+
+      <div class="summary-actions">
+        ${lecture.read
+          ? `<span class="summary-read"><b>Прочитано</b><span>Можно переходить к темам.</span></span>
+             <button class="btn btn--primary" data-action="summary-back" type="button">Вернуться к лекции →</button>`
+          : `<button class="btn btn--primary" data-action="mark-lecture-read" data-lecture="${lecture.id}" type="button">Я прочитал</button>
+             <button class="btn" data-action="summary-back" type="button">К лекции</button>`}
+      </div>
     </section>
   `;
 };
