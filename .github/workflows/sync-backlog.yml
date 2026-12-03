@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: write
+  issues: read
 
 concurrency:
   group: sync-backlog
@@ -25,6 +26,8 @@ jobs:
           node-version: 22
 
       - name: Снимок бэклога
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node tools/sync-backlog.mjs
 
       - name: Закоммитить
