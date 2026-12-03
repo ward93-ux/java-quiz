@@ -197,12 +197,16 @@ try {
   await evaluate("document.querySelector(\".lecture-card[data-lecture='0']\").click()");
   await sleep(300);
   await check("лекция открывается", () => evaluate("!!document.querySelector('.lecture-screen')"));
+  await evaluate("document.querySelector('[data-action=open-summary]').click()");
+  await sleep(300);
+  await check("конспект открывается карточкой", () => evaluate("!!document.querySelector('.summary-screen')"));
   await evaluate("document.querySelector('[data-action=mark-lecture-read]').click()");
   await sleep(300);
   await check("прочтение сохраняется", () =>
     evaluate("JSON.parse(localStorage.getItem('java-quiz.lectures.v1') || '{}')['0']?.readAt > 0")
   );
-
+  await evaluate("document.querySelector('[data-action=summary-back]').click()");
+  await sleep(300);
   await evaluate("document.querySelector('[data-topic=computer]').click()");
   await sleep(400);
   await check("тема открывается", () => evaluate("!!document.querySelector('.question__text')"));

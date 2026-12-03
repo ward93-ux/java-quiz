@@ -1,11 +1,11 @@
 /* Главный экран: лекции как маршрут, ниже — повторение и общий прогон. */
 
-import { LESSONS, TOPICS, ALL_QUESTIONS } from "../data.js?v=0.124";
-import { LECTURES } from "../lectures.js?v=0.124";
-import { checkIcon } from "../icons.js?v=0.124";
-import { escapeHtml, plural } from "../util.js?v=0.124";
-import { loadProgress, loadDraft, dueEntries } from "../storage.js?v=0.124";
-import { lectureStates, completedLectures, PASS_PERCENT } from "../lecture-state.js?v=0.124";
+import { LESSONS, TOPICS, ALL_QUESTIONS } from "../data.js?v=0.125";
+import { LECTURES } from "../lectures.js?v=0.125";
+import { checkIcon } from "../icons.js?v=0.125";
+import { escapeHtml, plural } from "../util.js?v=0.125";
+import { loadProgress, loadDraft, dueEntries } from "../storage.js?v=0.125";
+import { lectureStates, completedLectures, PASS_PERCENT } from "../lecture-state.js?v=0.125";
 
 const step = (done, label) =>
   `<span class="lecture-step${done ? " is-done" : ""}"><i></i>${label}</span>`;
@@ -33,7 +33,7 @@ const lectureCard = (lecture) => {
     <button class="lecture-card${lecture.complete ? " is-done" : ""}${lecture.unlocked ? "" : " is-locked"}${!lecture.complete && lecture.unlocked && (topicsDone || lecture.read) ? " is-current" : ""}"
       data-action="open-lecture" data-lecture="${lecture.id}" type="button">
       <span class="lecture-card__top">
-        <span class="lecture-card__num">Лекция ${lecture.id + 1}</span>
+        <span class="lecture-card__num"><b>${String(lecture.id + 1).padStart(2, "0")}</b><span>лекция</span></span>
         <span class="lecture-card__status">${status}</span>
       </span>
       <span class="lecture-card__title">${escapeHtml(lecture.title)}</span>
