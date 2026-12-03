@@ -500,6 +500,7 @@ export default {
           db: Boolean(env.DB),
           auth: Boolean(env.BOT_TOKEN),
           admin: Boolean(env.ADMIN_PASSWORD_HASH && env.ADMIN_SESSION_SECRET),
+          build: env.BUILD || "dev",
         })
       );
     }

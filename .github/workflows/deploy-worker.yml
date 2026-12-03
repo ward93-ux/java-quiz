@@ -44,6 +44,9 @@ jobs:
           main = "src/index.js"
           compatibility_date = "2025-01-01"
 
+          [vars]
+          BUILD = "${GITHUB_SHA:0:7}"
+
           [triggers]
           crons = ["0 * * * *"]
 

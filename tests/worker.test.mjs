@@ -127,7 +127,7 @@ const createDb = () => {
   };
 };
 
-const env = () => ({ DB: createDb(), BOT_TOKEN });
+const env = (overrides = {}) => ({ DB: createDb(), BOT_TOKEN, ...overrides });
 
 const call = (envValue, path, { method = "POST", body, origin } = {}) =>
   worker.fetch(
@@ -335,6 +335,13 @@ await test("health отвечает ok/db/auth", async () => {
   const data = await response.json();
   assert(response.status === 200, `статус ${response.status}`);
   assert(data.ok === true && data.db === true && data.auth === true, JSON.stringify(data));
+  assert(data.build === "dev", `build: ${data.build}`);
+});
+
+await test("health отдаёт build из env", async () => {
+  const response = await call(env({ BUILD: "abc1234" }), "/api/health", { method: "GET" });
+  const data = await response.json();
+  assert(data.build === "abc1234", `build: ${data.build}`);
 });
 
 await test("CORS: разрешённый origin", async () => {

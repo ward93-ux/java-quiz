@@ -4,6 +4,9 @@ name = "java-quiz-sync"
 main = "src/index.js"
 compatibility_date = "2025-01-01"
 
+[vars]
+BUILD = "dev"
+
 [triggers]
 crons = ["0 * * * *"]
 
