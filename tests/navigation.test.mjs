@@ -36,6 +36,18 @@ test("конспект ведёт к лекции", () => {
   assert(context.text.includes("Конспект"), context.text);
 });
 
+test("квиз из лекции ведёт к лекции", () => {
+  const context = navigationContext({ screen: "quiz", quizLecture: 0, examLecture: null });
+  assert(context.kind === "quiz", context.kind);
+  assert(context.text.includes("Лекция 1"), context.text);
+});
+
+test("экзамен ведёт с пометкой экзамена", () => {
+  const context = navigationContext({ screen: "quiz", examLecture: 2, quizLecture: null, mode: "exam" });
+  assert(context.kind === "quiz", context.kind);
+  assert(context.text.includes("Экзамен"), context.text);
+});
+
 test("задача из лекции ведёт к лекции", () => {
   const context = navigationContext({ screen: "task", returnLecture: 2 });
   assert(context.kind === "task-lecture", context.kind);

@@ -268,7 +268,10 @@ try {
   await evaluate("document.querySelector('[data-action=lecture-exam]').click()");
   await sleep(500);
   await check("экзамен: таймер", () => evaluate("/^\\d{2}:\\d{2}$/.test(document.querySelector('[data-timer]')?.textContent || '')"));
-  await evaluate("document.querySelector('[data-action=exit]').click()");
+  await check("квиз: возврат в шапке", () =>
+    evaluate("document.querySelector('.topbar').classList.contains('is-context') && !document.querySelector('.quiz-head .back-btn')")
+  );
+  await evaluate("document.getElementById('topbar-back').click()");
   await sleep(300);
   await evaluate("[...document.querySelectorAll('.modal__actions .btn')].find(b => b.textContent.includes('Выйти')).click()");
   await sleep(400);

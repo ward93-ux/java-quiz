@@ -1,7 +1,7 @@
 /* Экраны вопроса и результата: вынесены из app.js. */
 
-import { escapeHtml, plural, formatTime } from "../util.js?v=0.131";
-import { PASS_PERCENT } from "../lecture-state.js?v=0.131";
+import { escapeHtml, plural, formatTime } from "../util.js?v=0.132";
+import { PASS_PERCENT } from "../lecture-state.js?v=0.132";
 
 const LETTERS = ["A", "B", "C", "D", "E"];
 
@@ -87,7 +87,6 @@ export const renderQuiz = ({ app, state }) => {
 
   app.innerHTML = `
     <div class="quiz-head">
-      <button class="back-btn" data-action="exit">← К темам</button>
       <span class="quiz-head__topic">${escapeHtml(state.title)}</span>
       <span class="quiz-head__count">${counter}</span>
     </div>

@@ -1,9 +1,9 @@
 /* Экран лекции: конспект, темы, экзамен, практика, завершение. */
 
-import { LECTURES } from "../lectures.js?v=0.131";
-import { escapeHtml, plural } from "../util.js?v=0.131";
-import { lectureState, PASS_PERCENT } from "../lecture-state.js?v=0.131";
-import { topicIcon } from "../icons.js?v=0.131";
+import { LECTURES } from "../lectures.js?v=0.132";
+import { escapeHtml, plural } from "../util.js?v=0.132";
+import { lectureState, PASS_PERCENT } from "../lecture-state.js?v=0.132";
+import { topicIcon } from "../icons.js?v=0.132";
 
 const statusChip = (lecture) => {
   if (lecture.complete) return '<span class="lecture-status lecture-status--done">пройдена</span>';
@@ -32,7 +32,7 @@ export const renderLecture = ({ app, state }) => {
     .map((topic) => {
       const disabled = !lecture.unlocked;
       return `
-        <button class="lecture-topic${topic.passed ? " is-done" : ""}" data-action="start" data-topic="${topic.id}" ${disabled ? "disabled" : ""}>
+        <button class="lecture-topic${topic.passed ? " is-done" : ""}" data-action="start" data-topic="${topic.id}" data-lecture="${lecture.id}" ${disabled ? "disabled" : ""}>
           <span class="lecture-topic__icon">${topicIcon(topic.id, 16)}</span>
           <span class="lecture-topic__body">
             <span class="lecture-topic__title">${escapeHtml(topic.title)}</span>

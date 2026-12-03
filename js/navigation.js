@@ -1,6 +1,6 @@
 /* Чистые контексты навигации: что показать в шапке и какой экран вернуть. */
 
-import { LECTURES } from "./lectures.js?v=0.131";
+import { LECTURES } from "./lectures.js?v=0.132";
 
 const lectureTitle = (id) => {
   const content = LECTURES.find((item) => item.id === Number(id));
@@ -27,6 +27,20 @@ export const navigationContext = (state) => {
       text: `Конспект · Лекция ${Number(state.lectureId) + 1}`,
       aria: `Вернуться к лекции ${Number(state.lectureId) + 1}`,
     };
+  }
+
+  if (state.screen === "quiz") {
+    const examLecture = state.examLecture;
+    const topicLecture = state.quizLecture;
+    const id = examLecture !== null && examLecture !== undefined ? examLecture : topicLecture;
+    if (id !== null && id !== undefined) {
+      return {
+        kind: "quiz",
+        text: state.mode === "exam" ? `Экзамен · Лекция ${Number(id) + 1}` : lectureLabel(id),
+        aria: "Выйти из квиза",
+      };
+    }
+    return null;
   }
 
   if (state.screen === "task") {
