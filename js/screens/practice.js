@@ -1,12 +1,12 @@
 /* Практика кода: список задач, экран задачи и проверка решения. */
 
-import { LESSONS } from "../data.js?v=0.132";
-import { PRACTICE_TASKS, PRACTICE_LEVELS } from "../practice.js?v=0.132";
-import { escapeHtml } from "../util.js?v=0.132";
-import { loadPractice, saveTaskCode, markTaskSolved, recordActivity } from "../storage.js?v=0.132";
-import { runJava, checkOutput, RunnerError } from "../runner.js?v=0.132";
-import { chevronIcon } from "../icons.js?v=0.132";
-import { hapticError, hapticSuccess } from "../telegram.js?v=0.132";
+import { LESSONS } from "../data.js?v=0.133";
+import { PRACTICE_TASKS, PRACTICE_LEVELS } from "../practice.js?v=0.133";
+import { escapeHtml } from "../util.js?v=0.133";
+import { loadPractice, saveTaskCode, markTaskSolved, recordActivity } from "../storage.js?v=0.133";
+import { runJava, checkOutput, RunnerError } from "../runner.js?v=0.133";
+import { chevronIcon } from "../icons.js?v=0.133";
+import { hapticError, hapticSuccess } from "../telegram.js?v=0.133";
 
 export const taskById = (id) => PRACTICE_TASKS.find((task) => task.id === id);
 
@@ -134,7 +134,6 @@ export const renderTask = ({ app, state, announce }) => {
 
   app.innerHTML = `
     <div class="quiz-head">
-      <button class="back-btn" data-action="exit-task">${state.returnLecture !== null && state.returnLecture !== undefined ? "← К лекции" : "← К задачам"}</button>
       <span class="quiz-head__topic">Лекция ${taskLecture(task)} · Задача ${
         PRACTICE_TASKS.filter((item) => taskLecture(item) === taskLecture(task)).indexOf(task) + 1
       }</span>

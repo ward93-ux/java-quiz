@@ -322,7 +322,7 @@ try {
   await check("практика: подсказки свёрнуты", () =>
     evaluate("!!document.querySelector('.hints') && !document.querySelector('.hints').open")
   );
-  await evaluate("document.querySelector('[data-action=exit-task]').click()");
+  await evaluate("document.getElementById('topbar-back').click()");
   await sleep(400);
   await evaluate("document.querySelector('[data-action=nav-home]').click()");
   await sleep(400);
@@ -350,11 +350,11 @@ try {
     evaluate("!!document.querySelector('.code-editor')")
   );
   await check("практика: возврат в лекцию", async () => {
-    const label = await evaluate("document.querySelector('[data-action=exit-task]').textContent");
-    await evaluate("document.querySelector('[data-action=exit-task]').click()");
+    const label = await evaluate("document.querySelector('.topbar__back-label').textContent");
+    await evaluate("document.getElementById('topbar-back').click()");
     await sleep(400);
     const lecture = await evaluate("!!document.querySelector('.lecture-screen')");
-    return { ok: label.includes("К лекции") && lecture, value: `${label.trim()} / ${lecture}` };
+    return { ok: label.includes("Задача") && lecture, value: `${label.trim()} / ${lecture}` };
   });
   await evaluate("document.getElementById('topbar-back').click()");
   await sleep(400);

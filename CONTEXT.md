@@ -1,6 +1,6 @@
 # Контекст проекта
 
-Обновлено 2026-12-03, версия **0.132**.
+Обновлено 2026-12-03, версия **0.133**.
 
 ## Что это
 
@@ -90,8 +90,8 @@ Worker + D1: `POST /api/progress` (HMAC `initData`, токены только в
 
 ## Тесты и релиз
 
-`npm test` — **148 проверок** (data 20, check 7, srs 18, share 9, cloud 15,
-storage 8, lecture 5, navigation 7, worker 59). `npm run smoke` — **26**. CI: `tests.yml` (юнит, аудит,
+`npm test` — **149 проверок** (data 20, check 7, srs 18, share 9, cloud 15,
+storage 8, lecture 5, navigation 8, worker 59). `npm run smoke` — **26**. CI: `tests.yml` (юнит, аудит,
 smoke), `deploy-worker.yml`, `sync-backlog.yml`. Релиз: `npm run release` —
 bump → тесты → коммит → rebase → push → ждёт Pages. Если Action закоммитил
 `backlog.json` и конфликт — брать сгенерированный файл.
