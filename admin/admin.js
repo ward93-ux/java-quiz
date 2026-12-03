@@ -63,11 +63,9 @@ const setToken = (value) => {
 const request = async (path, payload) => {
   const response = await fetch(`${API_BASE}${path}`, {
     method: "POST",
-    headers: {
-      "content-type": "application/json",
-      ...(state.token ? { Authorization: `Bearer ${state.token}` } : {}),
-    },
-    body: JSON.stringify(payload || {}),
+    // text/plain — простой запрос без preflight; токен едет в теле
+    headers: { "content-type": "text/plain;charset=UTF-8" },
+    body: JSON.stringify({ ...(payload || {}), ...(state.token ? { token: state.token } : {}) }),
   });
 
   const data = await response.json().catch(() => ({}));

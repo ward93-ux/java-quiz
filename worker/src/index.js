@@ -40,7 +40,7 @@ const cors = (response, env, request) => {
     origin && allowed.includes(origin) ? origin : allowed[0]
   );
   response.headers.set("Access-Control-Allow-Methods", "POST, GET, OPTIONS");
-  response.headers.set("Access-Control-Allow-Headers", "Content-Type");
+  response.headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
   response.headers.set("Vary", "Origin");
   return response;
 };
@@ -267,12 +267,11 @@ const adminSession = async (env) => {
   return `${payload}.${signature}`;
 };
 
-const verifyAdminSession = async (request, env) => {
+const verifyAdminToken = async (token, env) => {
   if (!env.ADMIN_SESSION_SECRET) return false;
+  if (!token) return false;
 
-  const header = request.headers.get("Authorization") || "";
-  const token = header.replace(/^Bearer\s+/i, "").trim();
-  const [payload, signature] = token.split(".");
+  const [payload, signature] = String(token).split(".");
   if (!payload || !signature) return false;
 
   const expected = toHex(await hmac(new TextEncoder().encode(env.ADMIN_SESSION_SECRET), payload));
@@ -284,6 +283,11 @@ const verifyAdminSession = async (request, env) => {
   } catch (error) {
     return false;
   }
+};
+
+const verifyAdminSession = async (request, env) => {
+  const header = request.headers.get("Authorization") || "";
+  return verifyAdminToken(header.replace(/^Bearer\s+/i, "").trim(), env);
 };
 
 const readBody = async (request) => {
@@ -378,12 +382,14 @@ const normalizeIssue = (issue) => ({
 });
 
 const handleBacklog = async (request, env) => {
-  if (!(await verifyAdminSession(request, env))) {
-    return json({ error: "unauthorized" }, 401);
-  }
-
   const { body, error } = await readBody(request);
   if (error) return error;
+
+  const authorized =
+    (await verifyAdminSession(request, env)) || (await verifyAdminToken(body.token, env));
+  if (!authorized) {
+    return json({ error: "unauthorized" }, 401);
+  }
 
   const repo = env.GITHUB_REPO || DEFAULT_REPO;
 
