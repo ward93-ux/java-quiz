@@ -1,5 +1,5 @@
 /* Хранилище: прогресс, расписание SRS, черновики, фильтр лекций. */
-import { TOPICS, LESSONS } from "./data.js?v=0.144";
+import { TOPICS, LESSONS } from "./data.js?v=0.145";
 
 const UPDATED_KEY = "java-quiz.updated.v1";
 const SCHEMA_KEY = "java-quiz.schema.v1";

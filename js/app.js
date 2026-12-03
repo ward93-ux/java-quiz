@@ -1,6 +1,6 @@
-import { TOPICS } from "./data.js?v=0.144";
-import { LECTURES } from "./lectures.js?v=0.144";
-import { escapeHtml, shuffle } from "./util.js?v=0.144";
+import { TOPICS } from "./data.js?v=0.145";
+import { LECTURES } from "./lectures.js?v=0.145";
+import { escapeHtml, shuffle } from "./util.js?v=0.145";
 import {
   loadProgress,
   saveProgress,
@@ -9,45 +9,45 @@ import {
   loadPractice,
   markTasksSolved,
   migrateStorage,
-} from "./storage.js?v=0.144";
+} from "./storage.js?v=0.145";
 import {
   encodeProgress,
   decodeProgress,
   mergeProgress,
-} from "./share.js?v=0.144";
-import { PRACTICE_TASKS } from "./practice.js?v=0.144";
-import { ALL_PRACTICE_TASKS, BLOCK_TASKS, blockById } from "./practice-blocks.js?v=0.144";
-import { blockState } from "./practice-state.js?v=0.144";
+} from "./share.js?v=0.145";
+import { PRACTICE_TASKS } from "./practice.js?v=0.145";
+import { ALL_PRACTICE_TASKS, BLOCK_TASKS, blockById } from "./practice-blocks.js?v=0.145";
+import { blockState } from "./practice-state.js?v=0.145";
 import {
   showModal,
   toast,
   copyText,
   clearHash,
-} from "./ui.js?v=0.144";
+} from "./ui.js?v=0.145";
 import {
   isTelegram,
   setBackButton,
   setClosingConfirmation,
-} from "./telegram.js?v=0.144";
-import { getReminders, setReminders } from "./cloud.js?v=0.144";
-import { renderProgress as renderProgressScreen } from "./screens/progress.js?v=0.144";
-import { renderHome as renderHomeScreen } from "./screens/home.js?v=0.144";
-import { renderBlock as renderBlockScreen } from "./screens/block.js?v=0.144";
-import { renderLecture as renderLectureScreen } from "./screens/lecture.js?v=0.144";
-import { renderSummary as renderSummaryScreen } from "./screens/summary.js?v=0.144";
-import { renderQuiz as renderQuizScreen, renderResult as renderResultScreen } from "./screens/quiz.js?v=0.144";
-import { createQuizFlow } from "./screens/quiz-flow.js?v=0.144";
-import { setupShell } from "./app-shell.js?v=0.144";
-import { createCloudSetup } from "./cloud-setup.js?v=0.144";
-import { setupEvents } from "./events.js?v=0.144";
-import { createTopbar } from "./topbar.js?v=0.144";
-import { navigationContext } from "./navigation.js?v=0.144";
+} from "./telegram.js?v=0.145";
+import { getReminders, setReminders } from "./cloud.js?v=0.145";
+import { renderProgress as renderProgressScreen } from "./screens/progress.js?v=0.145";
+import { renderHome as renderHomeScreen } from "./screens/home.js?v=0.145";
+import { renderBlock as renderBlockScreen } from "./screens/block.js?v=0.145";
+import { renderLecture as renderLectureScreen } from "./screens/lecture.js?v=0.145";
+import { renderSummary as renderSummaryScreen } from "./screens/summary.js?v=0.145";
+import { renderQuiz as renderQuizScreen, renderResult as renderResultScreen } from "./screens/quiz.js?v=0.145";
+import { createQuizFlow } from "./screens/quiz-flow.js?v=0.145";
+import { setupShell } from "./app-shell.js?v=0.145";
+import { createCloudSetup } from "./cloud-setup.js?v=0.145";
+import { setupEvents } from "./events.js?v=0.145";
+import { createTopbar } from "./topbar.js?v=0.145";
+import { navigationContext } from "./navigation.js?v=0.145";
 import {
   taskById,
   renderPractice as renderPracticeScreen,
   renderTask as renderTaskScreen,
   runTaskCheck as runTaskCheckScreen,
-} from "./screens/practice.js?v=0.144";
+} from "./screens/practice.js?v=0.145";
 
 (() => {
   "use strict";

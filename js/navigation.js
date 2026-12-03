@@ -1,7 +1,7 @@
 /* Чистые контексты навигации: что показать в шапке и какой экран вернуть. */
 
-import { LECTURES } from "./lectures.js?v=0.144";
-import { blockById } from "./practice-blocks.js?v=0.144";
+import { LECTURES } from "./lectures.js?v=0.145";
+import { blockById } from "./practice-blocks.js?v=0.145";
 
 const lectureTitle = (id) => {
   const content = LECTURES.find((item) => item.id === Number(id));

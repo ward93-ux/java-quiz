@@ -2487,3 +2487,21 @@ button.lecture-block:hover { background: var(--card-hover); border-color: var(--
 
 .block-refresh__text p { margin: 0 0 6px; }
 .block-refresh__text p:last-child { margin-bottom: 0; }
+
+/* C: API/примеры — контурный нейтральный чип, не заливка */
+.block-refresh__text code:not(.is-keyword) {
+  padding: 1px 5px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-soft);
+}
+
+/* Заголовки освежения: крупнее и контрастнее тела */
+.block-refresh__term {
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
