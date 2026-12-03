@@ -2,12 +2,12 @@
    Блок — отдельная сущность после лекции: без номера лекции, со своим
    прогрессом по обязательным и необязательным задачам. */
 
-import { PRACTICE_BLOCKS, blockById } from "../practice-blocks.js?v=0.143";
-import { blockState } from "../practice-state.js?v=0.143";
-import { PASS_PERCENT } from "../lecture-state.js?v=0.143";
-import { loadExamBest } from "../storage.js?v=0.143";
-import { escapeHtml, plural } from "../util.js?v=0.143";
-import { chevronIcon } from "../icons.js?v=0.143";
+import { PRACTICE_BLOCKS, blockById } from "../practice-blocks.js?v=0.144";
+import { blockState } from "../practice-state.js?v=0.144";
+import { PASS_PERCENT } from "../lecture-state.js?v=0.144";
+import { loadExamBest } from "../storage.js?v=0.144";
+import { escapeHtml, plural } from "../util.js?v=0.144";
+import { chevronIcon } from "../icons.js?v=0.144";
 
 const KEYWORD_TERMS = new Set(["static", "return", "int", "double", "void", "class", "main", "public", "new", "Math"]);
 
@@ -121,7 +121,7 @@ const refreshHtml = (stat) => {
       (item) => `
         <div class="block-refresh__item">
           <div class="block-refresh__term">${formatInline(item.heading)}</div>
-          <p class="block-refresh__text">${formatTaskText(item.text)}</p>
+          <div class="block-refresh__text">${formatTaskText(item.text)}</div>
         </div>`
     )
     .join("");

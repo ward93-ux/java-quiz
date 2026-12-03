@@ -1,12 +1,12 @@
 /* Главный экран: лекции как маршрут, ниже — повторение и общий прогон. */
 
-import { LESSONS, TOPICS, ALL_QUESTIONS } from "../data.js?v=0.143";
-import { LECTURES } from "../lectures.js?v=0.143";
-import { checkIcon, practiceIcon } from "../icons.js?v=0.143";
-import { escapeHtml, plural } from "../util.js?v=0.143";
-import { loadProgress, loadDraft, dueEntries } from "../storage.js?v=0.143";
-import { lectureStates, completedLectures, PASS_PERCENT } from "../lecture-state.js?v=0.143";
-import { blockStates } from "../practice-state.js?v=0.143";
+import { LESSONS, TOPICS, ALL_QUESTIONS } from "../data.js?v=0.144";
+import { LECTURES } from "../lectures.js?v=0.144";
+import { checkIcon, practiceIcon } from "../icons.js?v=0.144";
+import { escapeHtml, plural } from "../util.js?v=0.144";
+import { loadProgress, loadDraft, dueEntries } from "../storage.js?v=0.144";
+import { lectureStates, completedLectures, PASS_PERCENT } from "../lecture-state.js?v=0.144";
+import { blockStates } from "../practice-state.js?v=0.144";
 
 const step = (done, label) =>
   `<span class="lecture-step${done ? " is-done" : ""}"><i></i>${label}</span>`;

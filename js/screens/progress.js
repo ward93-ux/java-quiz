@@ -1,8 +1,8 @@
 /* Экран «Мой прогресс»: вынесен из app.js, чтобы не раздувать точку входа. */
 
-import { LESSONS, TOPICS } from "../data.js?v=0.143";
-import { topicIcon, shareIcon } from "../icons.js?v=0.143";
-import { escapeHtml, plural } from "../util.js?v=0.143";
+import { LESSONS, TOPICS } from "../data.js?v=0.144";
+import { topicIcon, shareIcon } from "../icons.js?v=0.144";
+import { escapeHtml, plural } from "../util.js?v=0.144";
 import {
   dueEntries,
   loadDaily,
@@ -11,9 +11,9 @@ import {
   loadQuizDaily,
   loadSrs,
   dayKey,
-} from "../storage.js?v=0.143";
-import { PRACTICE_TASKS } from "../practice.js?v=0.143";
-import { GOAL_PERCENT } from "../lecture-state.js?v=0.143";
+} from "../storage.js?v=0.144";
+import { PRACTICE_TASKS } from "../practice.js?v=0.144";
+import { GOAL_PERCENT } from "../lecture-state.js?v=0.144";
 
 const topicSrsStats = (srs, topic) => {
   let scheduled = 0;

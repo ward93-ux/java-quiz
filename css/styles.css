@@ -2484,3 +2484,6 @@ button.lecture-block:hover { background: var(--card-hover); border-color: var(--
   color: var(--accent-on-soft);
   font-weight: 600;
 }
+
+.block-refresh__text p { margin: 0 0 6px; }
+.block-refresh__text p:last-child { margin-bottom: 0; }
