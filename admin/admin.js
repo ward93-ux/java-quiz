@@ -4,6 +4,7 @@ const API_BASE = "https://java-quiz-sync.u-vouba.workers.dev";
 const TOKEN_KEY = "java-time.admin.token";
 const CACHE_KEY = "java-time.admin.cache.v1";
 const REQUEST_TIMEOUT = 4000;
+const SNAPSHOT_URL = new URL("../backlog.json", location.href).href;
 const WORK_LABEL = "in-progress";
 
 const REQUIRED_LABELS = [
@@ -93,6 +94,25 @@ const request = async (path, payload, options = {}) => {
       timeout.code = "timeout";
       throw timeout;
     }
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+const loadSnapshot = async (attempt = 0) => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 4000);
+
+  try {
+    const response = await fetch(`${SNAPSHOT_URL}?t=${Date.now()}`, {
+      cache: "no-store",
+      signal: controller.signal,
+    });
+    if (!response.ok) throw new Error(`snapshot-${response.status}`);
+    return await response.json();
+  } catch (error) {
+    if (error.name === "AbortError" && attempt < 1) return loadSnapshot(attempt + 1);
     throw error;
   } finally {
     clearTimeout(timer);
@@ -318,17 +338,25 @@ const load = async () => {
   render();
 
   try {
-    const data = await request("/api/backlog", { action: "list" });
-    state.issues = data.issues || [];
-    state.labels = data.labels || [];
+    const snapshot = await loadSnapshot();
+    if (!snapshot || !Array.isArray(snapshot.issues)) throw new Error("bad-snapshot");
+    state.issues = snapshot.issues;
+    state.labels = snapshot.labels || [];
     saveCache();
-  } catch (error) {
-    if (error.code === "unauthorized") {
-      setToken("");
-      render("Сессия истекла — войди заново.");
-      return;
+  } catch (snapshotError) {
+    try {
+      const data = await request("/api/backlog", { action: "list" });
+      state.issues = data.issues || [];
+      state.labels = data.labels || [];
+      saveCache();
+    } catch (error) {
+      if (error.code === "unauthorized") {
+        setToken("");
+        render("Сессия истекла — войди заново.");
+        return;
+      }
+      state.error = errorText(error);
     }
-    state.error = errorText(error);
   } finally {
     state.loading = false;
     render();
@@ -453,7 +481,7 @@ const login = async (password) => {
   state.loading = true;
   render();
   try {
-    const data = await request("/api/admin/login", { password });
+    const data = await request("/api/admin/login", { password }, { timeout: 2500, attempts: 4 });
     setToken(data.token);
     state.loading = false;
     await load();
