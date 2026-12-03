@@ -1,5 +1,5 @@
-import { TOPICS } from "./data.js?v=0.123";
-import { escapeHtml, shuffle } from "./util.js?v=0.123";
+import { TOPICS } from "./data.js?v=0.124";
+import { escapeHtml, shuffle } from "./util.js?v=0.124";
 import {
   loadProgress,
   saveProgress,
@@ -8,38 +8,39 @@ import {
   loadPractice,
   markTasksSolved,
   migrateStorage,
-} from "./storage.js?v=0.123";
+} from "./storage.js?v=0.124";
 import {
   encodeProgress,
   decodeProgress,
   mergeProgress,
-} from "./share.js?v=0.123";
-import { PRACTICE_TASKS } from "./practice.js?v=0.123";
+} from "./share.js?v=0.124";
+import { PRACTICE_TASKS } from "./practice.js?v=0.124";
 import {
   showModal,
   toast,
   copyText,
   clearHash,
-} from "./ui.js?v=0.123";
+} from "./ui.js?v=0.124";
 import {
   isTelegram,
   setBackButton,
   setClosingConfirmation,
-} from "./telegram.js?v=0.123";
-import { getReminders, setReminders } from "./cloud.js?v=0.123";
-import { renderProgress as renderProgressScreen } from "./screens/progress.js?v=0.123";
-import { renderHome as renderHomeScreen } from "./screens/home.js?v=0.123";
-import { renderQuiz as renderQuizScreen, renderResult as renderResultScreen } from "./screens/quiz.js?v=0.123";
-import { createQuizFlow } from "./screens/quiz-flow.js?v=0.123";
-import { setupShell } from "./app-shell.js?v=0.123";
-import { createCloudSetup } from "./cloud-setup.js?v=0.123";
-import { setupEvents } from "./events.js?v=0.123";
+} from "./telegram.js?v=0.124";
+import { getReminders, setReminders } from "./cloud.js?v=0.124";
+import { renderProgress as renderProgressScreen } from "./screens/progress.js?v=0.124";
+import { renderHome as renderHomeScreen } from "./screens/home.js?v=0.124";
+import { renderLecture as renderLectureScreen } from "./screens/lecture.js?v=0.124";
+import { renderQuiz as renderQuizScreen, renderResult as renderResultScreen } from "./screens/quiz.js?v=0.124";
+import { createQuizFlow } from "./screens/quiz-flow.js?v=0.124";
+import { setupShell } from "./app-shell.js?v=0.124";
+import { createCloudSetup } from "./cloud-setup.js?v=0.124";
+import { setupEvents } from "./events.js?v=0.124";
 import {
   taskById,
   renderPractice as renderPracticeScreen,
   renderTask as renderTaskScreen,
   runTaskCheck as runTaskCheckScreen,
-} from "./screens/practice.js?v=0.123";
+} from "./screens/practice.js?v=0.124";
 
 (() => {
   "use strict";
@@ -79,6 +80,8 @@ import {
     examStartedAt: null,
     examElapsed: null,
     lecture: "all",
+    lectureId: null,
+    examLecture: null,
     practiceId: null,
     hintsShown: 0,
   };
@@ -264,13 +267,9 @@ import {
     return { best: record.best, attempts: record.attempts };
   };
 
-  const renderHome = () =>
-    renderHomeScreen({
-      app,
-      totalPill,
-      activeLecture: state.lecture,
-      examScope,
-    });
+  const renderHome = () => renderHomeScreen({ app, totalPill });
+
+  const renderLecture = () => renderLectureScreen({ app, state });
 
   /* ---------- Экран вопроса ---------- */
 
@@ -319,6 +318,13 @@ import {
     render();
   };
 
+  const openLecture = (id) => {
+    state.screen = "lecture";
+    state.lectureId = Number(id);
+    history.pushState({ screen: "lecture", lecture: Number(id) }, "");
+    render();
+  };
+
   const openTask = (id) => {
     state.screen = "task";
     state.practiceId = id;
@@ -334,7 +340,7 @@ import {
       history.back();
       return;
     }
-    if (target === "practice" || target === "task" || target === "progress") {
+    if (target === "practice" || target === "task" || target === "progress" || target === "lecture") {
       state.screen = "home";
       state.practiceId = null;
       history.replaceState({ screen: "home" }, "");
@@ -370,6 +376,7 @@ import {
   const render = () => {
     renderNav();
     if (state.screen === "home") renderHome();
+    else if (state.screen === "lecture") renderLecture();
     else if (state.screen === "quiz") renderQuiz();
     else if (state.screen === "progress") renderProgress();
     else if (state.screen === "practice") renderPractice();
@@ -425,6 +432,7 @@ import {
     render,
     renderHome,
     navigateTo,
+    openLecture,
     openPractice,
     openTask,
     goHome,

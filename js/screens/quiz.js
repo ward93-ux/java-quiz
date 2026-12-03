@@ -1,6 +1,7 @@
 /* Экраны вопроса и результата: вынесены из app.js. */
 
-import { escapeHtml, plural, formatTime } from "../util.js?v=0.123";
+import { escapeHtml, plural, formatTime } from "../util.js?v=0.124";
+import { PASS_PERCENT } from "../lecture-state.js?v=0.124";
 
 const LETTERS = ["A", "B", "C", "D", "E"];
 
@@ -111,7 +112,7 @@ export const renderQuiz = ({ app, state }) => {
 
 const scoreMessage = (percent) => {
   if (percent === 100) return ["Идеально 🎉", "Все вопросы закрыты. Можно переходить к следующему уроку."];
-  if (percent >= 80) return ["Хорошо 👍", "База есть. Пробегись по ошибкам ниже — и будет отлично."];
+  if (percent >= PASS_PERCENT) return ["Хорошо 👍", "База есть. Пробегись по ошибкам ниже — и будет отлично."];
   if (percent >= 50) return ["Половина пути", "Основное уловил, но часть тем стоит перечитать в конспекте."];
   return ["Стоит повторить", "Ничего страшного: прочитай пояснения к ошибкам и пройди ещё раз."];
 };
@@ -122,7 +123,7 @@ export const renderResult = ({ app, state }) => {
   const percent = Math.round((correct / total) * 100);
   const isExam = state.mode === "exam";
   const [title, subtitle] = scoreMessage(percent);
-  const color = percent >= 80 ? "var(--ok)" : percent >= 50 ? "var(--accent)" : "var(--bad)";
+  const color = percent >= PASS_PERCENT ? "var(--ok)" : percent >= 50 ? "var(--accent)" : "var(--bad)";
   const pluralQuestions = plural(total, "вопрос", "вопроса", "вопросов");
 
   const mistakes = state.queue

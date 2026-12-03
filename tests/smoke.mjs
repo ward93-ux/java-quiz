@@ -185,16 +185,23 @@ try {
   await sleep(1200);
 
   await check("страница отрисована", () => evaluate("!!document.querySelector('.home-head')"));
-  await check("вкладки лекций", async () => {
-    const tabs = await evaluate("document.querySelectorAll('.lecture-tab').length");
-    const lessons = await evaluate("import('/js/data.js').then(m => m.LESSONS.length + 1)");
-    return { ok: tabs === lessons, value: `${tabs} = ${lessons}` };
-  });
-  await check("карточки тем", async () => {
-    const cards = await evaluate("document.querySelectorAll('.topic-card').length");
-    const expected = await evaluate("import('/js/data.js').then(m => m.TOPICS.length + 3)");
+  await check("карточки лекций", async () => {
+    const cards = await evaluate("document.querySelectorAll('.lecture-card').length");
+    const expected = await evaluate("import('/js/data.js').then(m => m.LESSONS.length)");
     return { ok: cards === expected, value: `${cards} = ${expected}` };
   });
+  await check("вторая лекция закрыта", () =>
+    evaluate("document.querySelector(\".lecture-card[data-lecture='1']\")?.classList.contains('is-locked') === true")
+  );
+
+  await evaluate("document.querySelector(\".lecture-card[data-lecture='0']\").click()");
+  await sleep(300);
+  await check("лекция открывается", () => evaluate("!!document.querySelector('.lecture-screen')"));
+  await evaluate("document.querySelector('[data-action=mark-lecture-read]').click()");
+  await sleep(300);
+  await check("прочтение сохраняется", () =>
+    evaluate("JSON.parse(localStorage.getItem('java-quiz.lectures.v1') || '{}')['0']?.readAt > 0")
+  );
 
   await evaluate("document.querySelector('[data-topic=computer]').click()");
   await sleep(400);
@@ -223,15 +230,28 @@ try {
 
   await evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
   await sleep(400);
-  await check("клавиатура: Escape выходит к темам", () => evaluate("!!document.querySelector('.home-head')"));
+  await check("клавиатура: Escape выходит к лекции", () => evaluate("!!document.querySelector('.lecture-screen')"));
 
   await evaluate("document.querySelector('[data-topic=computer]').click()");
   await sleep(300);
   await evaluate("history.back()");
   await sleep(400);
-  await check("навигация: история назад", () => evaluate("!!document.querySelector('.home-head')"));
+  await check("навигация: история назад", () => evaluate("!!document.querySelector('.lecture-screen')"));
 
-  await evaluate("document.querySelector('[data-action=exam]').click()");
+  await evaluate(`(async () => {
+    const m = await import('/js/data.js');
+    const p = JSON.parse(localStorage.getItem('java-quiz.v1') || '{}');
+    p.topics = p.topics || {};
+    m.TOPICS.filter((topic) => topic.lesson === 0).forEach((topic) => {
+      p.topics[topic.id] = { best: 100, attempts: 1 };
+    });
+    localStorage.setItem('java-quiz.v1', JSON.stringify(p));
+    location.reload();
+  })()`);
+  await sleep(1500);
+  await evaluate("document.querySelector(\".lecture-card[data-lecture='0']\").click()");
+  await sleep(500);
+  await evaluate("document.querySelector('[data-action=lecture-exam]').click()");
   await sleep(500);
   await check("экзамен: таймер", () => evaluate("/^\\d{2}:\\d{2}$/.test(document.querySelector('[data-timer]')?.textContent || '')"));
   await evaluate("document.querySelector('[data-action=exit]').click()");
@@ -257,15 +277,6 @@ try {
   await check("мобильный без прокрутки", () =>
     evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth === false")
   );
-
-  await check("код-вопрос: открывается тема", async () => {
-    await evaluate("document.querySelector('[data-topic=codesnips]').click()");
-    await sleep(400);
-    const hasBlock = await evaluate("!!document.querySelector('.code-block code')");
-    await evaluate("document.querySelector('[data-action=exit]').click()");
-    await sleep(400);
-    return hasBlock;
-  });
 
   await check("прогресс: экран", async () => {
     await evaluate("document.querySelector('[data-action=nav-progress]').click()");
@@ -319,10 +330,10 @@ try {
   await send("Page.reload", { ignoreCache: false });
   await sleep(1500);
   await check("офлайн: страница отрисована", () => evaluate("!!document.querySelector('.home-head')"));
-  await check("офлайн: тема открывается", async () => {
-    await evaluate("document.querySelector('[data-topic=computer]').click()");
+  await check("офлайн: лекция открывается", async () => {
+    await evaluate("document.querySelector(\".lecture-card[data-lecture='0']\").click()");
     await sleep(500);
-    return evaluate("!!document.querySelector('.question__text')");
+    return evaluate("!!document.querySelector('.lecture-screen')");
   });
   await send("Network.emulateNetworkConditions", { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
   await sleep(300);

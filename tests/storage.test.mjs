@@ -7,6 +7,10 @@ import {
   loadPractice,
   saveTaskCode,
   markTaskSolved,
+  markLectureRead,
+  loadLectureRead,
+  saveExamBest,
+  loadExamBest,
   snapshot,
   applySnapshot,
 } from "../js/storage.js";
@@ -64,11 +68,11 @@ test("повторный запуск идемпотентен", () => {
   assert(second.from === SCHEMA_VERSION && second.to === SCHEMA_VERSION, JSON.stringify(second));
 });
 
-test("явная версия 2 не откатывается", () => {
+test("версия 2 мигрирует до 3", () => {
   reset();
   local.set(SCHEMA_KEY, "2");
   const result = migrateStorage();
-  assert(result.to === 2, `to: ${result.to}`);
+  assert(result.from === 2 && result.to === 3, JSON.stringify(result));
 });
 
 
@@ -92,6 +96,28 @@ test("облако не затирает локальный код", () => {
   assert(data["l0-t1"].code === "class Main { /* мой код */ }", "локальный код потерян");
   assert(data["l0-t1"].solved === true, "решение не применилось");
   assert(data["l0-t2"].solved === true, "новая задача не применилась");
+});
+
+test("прочитанная лекция и экзамен попадают в снимок", () => {
+  reset();
+  markLectureRead(0);
+  saveExamBest(0, 80);
+  const cloud = snapshot();
+  assert(cloud.lectures["0"].readAt > 0, "нет отметки прочтения");
+  assert(cloud.exams["0"] === 80, "нет результата экзамена");
+});
+
+test("снимок не откатывает прочтение и лучший экзамен", () => {
+  reset();
+  markLectureRead(1);
+  saveExamBest(1, 80);
+  applySnapshot({
+    lectures: { "1": { readAt: 1 } },
+    exams: { "1": 60 },
+    updatedAt: 1,
+  });
+  assert(loadLectureRead()["1"].readAt > 1000, "прочтение откатилось");
+  assert(loadExamBest()["1"] === 80, "лучший экзамен откатился");
 });
 
 console.log(`\n${passed} / ${passed + failed} проверок прошло`);

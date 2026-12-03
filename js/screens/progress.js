@@ -1,8 +1,8 @@
 /* Экран «Мой прогресс»: вынесен из app.js, чтобы не раздувать точку входа. */
 
-import { LESSONS, TOPICS } from "../data.js?v=0.123";
-import { topicIcon, shareIcon } from "../icons.js?v=0.123";
-import { escapeHtml, plural } from "../util.js?v=0.123";
+import { LESSONS, TOPICS } from "../data.js?v=0.124";
+import { topicIcon, shareIcon } from "../icons.js?v=0.124";
+import { escapeHtml, plural } from "../util.js?v=0.124";
 import {
   dueEntries,
   loadDaily,
@@ -11,8 +11,9 @@ import {
   loadQuizDaily,
   loadSrs,
   dayKey,
-} from "../storage.js?v=0.123";
-import { PRACTICE_TASKS } from "../practice.js?v=0.123";
+} from "../storage.js?v=0.124";
+import { PRACTICE_TASKS } from "../practice.js?v=0.124";
+import { GOAL_PERCENT } from "../lecture-state.js?v=0.124";
 
 const topicSrsStats = (srs, topic) => {
   let scheduled = 0;
@@ -115,7 +116,7 @@ export const renderProgress = ({ app, telegram, lastCloudError, onRendered }) =>
   /* следующие шаги */
   const weakTopics = TOPICS.filter((topic) => {
     const record = progress.topics[topic.id];
-    return !record || record.best < 80;
+    return !record || record.best < GOAL_PERCENT;
   });
   const startedWeak = weakTopics
     .filter((topic) => progress.topics[topic.id])
@@ -130,14 +131,14 @@ export const renderProgress = ({ app, telegram, lastCloudError, onRendered }) =>
            .map((topic) => {
              const record = progress.topics[topic.id];
              const best = record ? record.best : null;
-             const gap = best === null ? null : Math.max(1, Math.ceil((topic.questions.length * (80 - best)) / 100));
+             const gap = best === null ? null : Math.max(1, Math.ceil((topic.questions.length * (GOAL_PERCENT - best)) / 100));
              return `
            <button class="step" data-action="start" data-topic="${topic.id}">
              <span class="step__body">
                <span class="step__title">${topicIcon(topic.icon, 14)} ${escapeHtml(topic.title)}</span>
                <span class="step__note">${
                  best === null
-                   ? "не начато · цель 80%"
+                   ? `не начато · цель ${GOAL_PERCENT}%`
                    : `${best}% · до цели ${gap} ${plural(gap, "вопрос", "вопроса", "вопросов")}`
                }</span>
              </span>
@@ -147,7 +148,7 @@ export const renderProgress = ({ app, telegram, lastCloudError, onRendered }) =>
            .join("")}
        </div>`
     : `<h2 class="section-title section-title--solo"><span>Следующие шаги</span></h2>
-       <p class="progress-done">Все темы на 80% и выше — отличная работа.</p>`;
+       <p class="progress-done">Все темы на ${GOAL_PERCENT}% и выше — отличная работа.</p>`;
 
   /* список тем */
   const rows = LESSONS.map((lesson) => {
@@ -181,7 +182,7 @@ export const renderProgress = ({ app, telegram, lastCloudError, onRendered }) =>
                   ? " progress-topic__best--empty"
                   : best < 50
                     ? " progress-topic__best--weak"
-                    : best < 80
+                    : best < GOAL_PERCENT
                       ? " progress-topic__best--half"
                       : ""
               }">${best === null ? "—" : `${best}%`}</span>

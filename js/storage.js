@@ -1,9 +1,9 @@
 /* Хранилище: прогресс, расписание SRS, черновики, фильтр лекций. */
-import { TOPICS, LESSONS } from "./data.js?v=0.123";
+import { TOPICS, LESSONS } from "./data.js?v=0.124";
 
 const UPDATED_KEY = "java-quiz.updated.v1";
 const SCHEMA_KEY = "java-quiz.schema.v1";
-const SCHEMA_VERSION = 2;
+const SCHEMA_VERSION = 3;
 const STORAGE_KEY = "java-quiz.v1";
 const LECTURE_KEY = "java-quiz.lecture.v1";
 const SRS_KEY = "java-quiz.srs.v1";
@@ -13,6 +13,8 @@ const SRS_WRONG_DELAY = 10 * 60 * 1000;
 const PRACTICE_KEY = "java-quiz.practice.v1";
 const DAILY_KEY = "java-quiz.daily.v1";
 const QUIZ_DAILY_KEY = "java-quiz.quizdaily.v1";
+const LECTURE_READ_KEY = "java-quiz.lectures.v1";
+const EXAM_BEST_KEY = "java-quiz.exams.v1";
 
 
 const LEGACY_KEYS = [
@@ -23,6 +25,8 @@ const LEGACY_KEYS = [
   PRACTICE_KEY,
   DAILY_KEY,
   QUIZ_DAILY_KEY,
+  LECTURE_READ_KEY,
+  EXAM_BEST_KEY,
   UPDATED_KEY,
 ];
 
@@ -50,6 +54,11 @@ const migrateStorage = () => {
   if (version < 2) {
     /* v2: структура данных совместима, здесь будут будущие преобразования */
     version = 2;
+  }
+
+  if (version < 3) {
+    /* v3: отметки прочтения лекций и лучший экзамен по каждой лекции */
+    version = 3;
   }
 
   try {
@@ -474,6 +483,55 @@ const cloudPractice = (practice) => {
   return result;
 };
 
+const loadLectureRead = () => {
+  try {
+    const raw = localStorage.getItem(LECTURE_READ_KEY);
+    const data = raw ? JSON.parse(raw) : {};
+    return data && typeof data === "object" ? data : {};
+  } catch (error) {
+    return {};
+  }
+};
+
+const markLectureRead = (id) => {
+  const key = String(id);
+  const data = loadLectureRead();
+  if (!data[key] || !data[key].readAt) {
+    data[key] = { ...(data[key] || {}), readAt: Date.now() };
+    try {
+      localStorage.setItem(LECTURE_READ_KEY, JSON.stringify(data));
+    } catch (error) {
+      /* приватный режим */
+    }
+    notifyChange();
+  }
+};
+
+const loadExamBest = () => {
+  try {
+    const raw = localStorage.getItem(EXAM_BEST_KEY);
+    const data = raw ? JSON.parse(raw) : {};
+    return data && typeof data === "object" ? data : {};
+  } catch (error) {
+    return {};
+  }
+};
+
+const saveExamBest = (lectureId, percent) => {
+  const id = String(lectureId);
+  const value = Math.max(0, Math.min(100, Math.round(Number(percent) || 0)));
+  const data = loadExamBest();
+  const previous = Number(data[id]) || 0;
+  if (value <= previous) return;
+  data[id] = value;
+  try {
+    localStorage.setItem(EXAM_BEST_KEY, JSON.stringify(data));
+  } catch (error) {
+    /* приватный режим */
+  }
+  notifyChange();
+};
+
 const snapshot = () => ({
   progress: loadProgress(),
   srs: loadSrs(),
@@ -481,6 +539,8 @@ const snapshot = () => ({
   practice: cloudPractice(loadPractice()),
   daily: loadDaily(),
   quizDaily: loadQuizDaily(),
+  lectures: loadLectureRead(),
+  exams: loadExamBest(),
   resetAt: resetTimestamp(),
   updatedAt: loadUpdated(),
 });
@@ -509,6 +569,31 @@ const applySnapshot = (data) => {
   }
   if (data.daily) saveDaily(data.daily);
   if (data.quizDaily) saveQuizDaily(data.quizDaily);
+  if (data.lectures && typeof data.lectures === "object") {
+    const local = loadLectureRead();
+    const merged = { ...local };
+    for (const [id, record] of Object.entries(data.lectures)) {
+      const readAt = Math.max(Number(record && record.readAt) || 0, Number(local[id] && local[id].readAt) || 0);
+      if (readAt) merged[id] = { ...(merged[id] || {}), readAt };
+    }
+    try {
+      localStorage.setItem(LECTURE_READ_KEY, JSON.stringify(merged));
+    } catch (error) {
+      /* ignore */
+    }
+  }
+  if (data.exams && typeof data.exams === "object") {
+    const local = loadExamBest();
+    const merged = { ...local };
+    for (const [id, value] of Object.entries(data.exams)) {
+      merged[id] = Math.max(Number(local[id]) || 0, Number(value) || 0);
+    }
+    try {
+      localStorage.setItem(EXAM_BEST_KEY, JSON.stringify(merged));
+    } catch (error) {
+      /* ignore */
+    }
+  }
 
   /* снимок с облака: сохраняем его отметки, чтобы сравнение было честным */
   setUpdated(data.updatedAt);
@@ -549,6 +634,8 @@ const clearAll = () => {
     localStorage.removeItem(DRAFT_KEY);
     localStorage.removeItem(DAILY_KEY);
     localStorage.removeItem(QUIZ_DAILY_KEY);
+    localStorage.removeItem(LECTURE_READ_KEY);
+    localStorage.removeItem(EXAM_BEST_KEY);
     localStorage.removeItem(UPDATED_KEY);
   } catch (error) {
     /* ignore */
@@ -576,6 +663,10 @@ export {
   loadSrs,
   snapshot,
   applySnapshot,
+  loadLectureRead,
+  markLectureRead,
+  loadExamBest,
+  saveExamBest,
   dayKey,
   loadDaily,
   loadQuizDaily,

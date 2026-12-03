@@ -1,6 +1,6 @@
 /* События приложения: клики, клавиатура, input кода, история. */
 
-import { toast, closeModal, isModalOpen } from "./ui.js?v=0.123";
+import { toast, closeModal, isModalOpen } from "./ui.js?v=0.124";
 import {
   saveTaskCode,
   saveDraft,
@@ -8,10 +8,11 @@ import {
   clearAll,
   saveLectureFilter,
   markReset,
+  markLectureRead,
   snapshot,
-} from "./storage.js?v=0.123";
-import { scheduleSave } from "./cloud.js?v=0.123";
-import { isTelegram } from "./telegram.js?v=0.123";
+} from "./storage.js?v=0.124";
+import { scheduleSave } from "./cloud.js?v=0.124";
+import { isTelegram } from "./telegram.js?v=0.124";
 
 export const setupEvents = (deps) => {
   const {
@@ -20,6 +21,7 @@ export const setupEvents = (deps) => {
     render,
     renderHome,
     navigateTo,
+    openLecture,
     openPractice,
     openTask,
     goHome,
@@ -48,6 +50,19 @@ document.addEventListener("click", (event) => {
   switch (target.dataset.action) {
     case "start":
       startQuiz(target.dataset.topic);
+      break;
+    case "open-lecture":
+      openLecture(target.dataset.lecture);
+      break;
+    case "lecture-back":
+      goHome();
+      break;
+    case "mark-lecture-read":
+      markLectureRead(Number(target.dataset.lecture));
+      render();
+      break;
+    case "lecture-exam":
+      startExam(Number(target.dataset.lecture));
       break;
     case "lecture": {
       const value = target.dataset.lecture === "all" ? "all" : Number(target.dataset.lecture);
@@ -242,6 +257,12 @@ window.addEventListener("popstate", () => {
 
   const target = history.state && history.state.screen;
 
+  if (target === "lecture") {
+    state.screen = "lecture";
+    state.lectureId = Number(history.state.lecture);
+    render();
+    return;
+  }
   if (target === "progress") {
     state.screen = "progress";
     render();

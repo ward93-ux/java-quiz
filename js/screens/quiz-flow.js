@@ -1,18 +1,20 @@
 /* Логика квиза: запуск, таймер, ответы, завершение, выход. */
 
-import { TOPICS } from "../data.js?v=0.123";
-import { shuffle, formatTime } from "../util.js?v=0.123";
+import { TOPICS } from "../data.js?v=0.124";
+import { shuffle, formatTime } from "../util.js?v=0.124";
 import {
   loadProgress,
   saveProgress,
   recordSrs,
   recordAttempt,
   recordActivity,
+  saveExamBest,
   saveDraft,
   clearDraft,
-} from "../storage.js?v=0.123";
-import { toast, showModal, closeModal, isModalOpen } from "../ui.js?v=0.123";
-import { hapticSuccess, hapticError } from "../telegram.js?v=0.123";
+} from "../storage.js?v=0.124";
+import { lectureState } from "../lecture-state.js?v=0.124";
+import { toast, showModal, closeModal, isModalOpen } from "../ui.js?v=0.124";
+import { hapticSuccess, hapticError } from "../telegram.js?v=0.124";
 
 export const createQuizFlow = ({
   state,
@@ -80,23 +82,32 @@ const startQuiz = (topicId, questions, title, mode = "practice", examMinutes = E
   render();
 };
 
-const examScope = () => {
-  const lectureId = state.lecture === "all" ? null : Number(state.lecture);
-  const topics = lectureId === null ? TOPICS : TOPICS.filter((topic) => topic.lesson === lectureId);
+const examScope = (lectureId = state.examLecture) => {
+  const id = lectureId === null || lectureId === undefined ? null : Number(lectureId);
+  const topics = id === null ? TOPICS : TOPICS.filter((topic) => topic.lesson === id);
   const poolSize = topics.reduce((sum, topic) => sum + topic.questions.length, 0);
   const size = Math.min(EXAM_SIZE, poolSize);
 
   return {
-    lectureId,
+    lectureId: id,
     size,
     minutes: Math.max(5, Math.min(EXAM_MINUTES, size)),
-    title: lectureId === null ? "Экзамен" : `Экзамен · Лекция ${lectureId + 1}`,
+    title: id === null ? "Экзамен" : `Экзамен · Лекция ${id + 1}`,
   };
 };
 
-const startExam = () => {
+const startExam = (lectureId = state.examLecture) => {
+  const id = lectureId === null || lectureId === undefined ? null : Number(lectureId);
+  if (id !== null) {
+    const lecture = lectureState(id);
+    if (!lecture.unlocked || !lecture.read || !lecture.allTopics) {
+      toast("Экзамен откроется после конспекта и всех тем");
+      return;
+    }
+    state.examLecture = id;
+  }
   clearDraft();
-  const scope = examScope();
+  const scope = examScope(id);
   startQuiz("exam", buildQueue("exam", scope.size, scope.lectureId), scope.title, "exam", scope.minutes);
 };
 
@@ -273,7 +284,10 @@ const finishQuiz = (auto = false) => {
     recordActivity(total, correct);
   }
 
-  if (state.topicId !== "review") recordAttempt(state.topicId, percent);
+  if (state.mode === "exam" && state.examLecture !== null && state.examLecture !== undefined) {
+    saveExamBest(state.examLecture, percent);
+  }
+  if (state.topicId !== "review" && state.mode !== "exam") recordAttempt(state.topicId, percent);
   clearDraft();
   state.screen = "result";
   render();

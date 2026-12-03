@@ -1686,3 +1686,104 @@ body.is-telegram .update-bar {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------- Обучение по лекциям ---------- */
+
+.lecture-list {
+  display: grid;
+  gap: 12px;
+}
+
+.lecture-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--text);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.lecture-card:hover { background: var(--card-hover); border-color: var(--border-strong); }
+.lecture-card.is-current { border-color: rgba(var(--accent-rgb), 0.55); }
+.lecture-card.is-done { border-color: rgba(var(--ok-rgb), 0.35); }
+.lecture-card.is-locked { opacity: 0.62; }
+
+.lecture-card__top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.lecture-card__num { color: var(--muted); font-size: var(--fs-xs); letter-spacing: 0.08em; text-transform: uppercase; }
+.lecture-card__status { color: var(--muted); font-size: var(--fs-xs); }
+.lecture-card.is-current .lecture-card__status { color: var(--accent-on-soft); }
+.lecture-card.is-done .lecture-card__status { color: var(--ok); }
+
+.lecture-card__title { font-size: var(--fs-lg); letter-spacing: -0.02em; line-height: 1.25; }
+.lecture-card__desc { color: var(--muted); font-size: var(--fs-sm); line-height: 1.5; }
+.lecture-card__meta { color: var(--muted); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+
+.lecture-card__steps { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 2px; }
+.lecture-step { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: var(--fs-xs); }
+.lecture-step i { width: 7px; height: 7px; border-radius: 50%; border: 1px solid var(--border-strong); }
+.lecture-step.is-done { color: var(--text-soft); }
+.lecture-step.is-done i { background: var(--ok); border-color: var(--ok); }
+
+.lecture-card__bar { display: block; height: 4px; border-radius: 999px; background: var(--tint-strong); overflow: hidden; }
+.lecture-card__bar > span { display: block; height: 100%; width: var(--w); background: var(--accent); border-radius: inherit; }
+.lecture-card.is-done .lecture-card__bar > span { background: var(--ok); }
+.lecture-card__cta { color: var(--accent-on-soft); font-size: var(--fs-sm); }
+.lecture-card.is-done .lecture-card__cta { color: var(--ok); }
+
+.lecture-screen { display: flex; flex-direction: column; gap: 26px; padding-bottom: 24px; }
+.lecture-back { align-self: flex-start; border: 1px solid var(--border); background: var(--btn-bg); color: var(--text-soft); border-radius: 10px; padding: 9px 13px; font: inherit; font-size: var(--fs-sm); cursor: pointer; }
+.lecture-back:hover { background: var(--btn-hover); }
+
+.lecture-head { display: flex; flex-direction: column; gap: 8px; }
+.lecture-kicker { margin: 0; color: var(--muted); font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: 0.08em; text-transform: uppercase; }
+.lecture-title { margin: 0; font-size: clamp(26px, 6vw, 34px); letter-spacing: -0.03em; line-height: 1.12; }
+.lecture-desc { margin: 0; color: var(--text-soft); font-size: var(--fs-md); line-height: 1.55; max-width: 62ch; }
+.lecture-meta { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; color: var(--muted); font-size: var(--fs-xs); }
+.lecture-status { border: 1px solid var(--border); border-radius: 999px; padding: 4px 9px; color: var(--muted); }
+.lecture-status--done { color: var(--ok); border-color: rgba(var(--ok-rgb), 0.4); }
+.lecture-status--locked { color: var(--muted); }
+
+.lecture-done { border: 1px solid rgba(var(--ok-rgb), 0.35); background: var(--ok-soft); color: var(--text); border-radius: 12px; padding: 12px 14px; font-size: var(--fs-sm); }
+.lecture-locked { border: 1px solid var(--border); background: var(--bg-soft); color: var(--muted); border-radius: 12px; padding: 12px 14px; font-size: var(--fs-sm); line-height: 1.5; }
+
+.lecture-section { display: flex; flex-direction: column; gap: 10px; }
+.lecture-section h2 { margin: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: var(--fs-lg); letter-spacing: -0.02em; }
+.lecture-count { color: var(--muted); font-family: var(--font-mono); font-size: var(--fs-xs); font-weight: 400; }
+.lecture-muted { margin: 0; color: var(--muted); font-size: var(--fs-sm); line-height: 1.55; max-width: 62ch; }
+
+.lecture-notes { display: grid; gap: 12px; }
+.lecture-note { border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; background: var(--card); }
+.lecture-note h3 { margin: 0 0 6px; font-size: var(--fs-md); letter-spacing: -0.01em; }
+.lecture-note p { margin: 0; color: var(--text-soft); font-size: var(--fs-sm); line-height: 1.6; }
+.lecture-note pre { margin: 10px 0 0; padding: 10px 12px; overflow: auto; background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; color: var(--code-fg); font-family: var(--font-mono); font-size: 12.5px; line-height: 1.55; }
+
+.lecture-topics { display: grid; gap: 8px; }
+.lecture-topic { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); color: var(--text); text-align: left; font: inherit; cursor: pointer; }
+.lecture-topic:hover { background: var(--card-hover); }
+.lecture-topic:disabled { opacity: 0.5; cursor: not-allowed; }
+.lecture-topic.is-done { border-color: rgba(var(--ok-rgb), 0.3); }
+.lecture-topic__icon { color: var(--muted); display: inline-flex; }
+.lecture-topic__body { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.lecture-topic__title { font-size: var(--fs-sm); }
+.lecture-topic__meta { color: var(--muted); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+.lecture-topic__state { color: var(--muted); font-size: var(--fs-xs); white-space: nowrap; }
+.lecture-topic.is-done .lecture-topic__state { color: var(--ok); }
+
+.lecture-practice { margin: 0; padding-left: 18px; color: var(--text-soft); font-size: var(--fs-sm); line-height: 1.7; }
+.lecture-next { align-self: flex-start; }
+.lecture-screen .btn { align-self: flex-start; }
+
+@media (max-width: 45em) {
+  .lecture-card { padding: 15px 16px; }
+  .lecture-card__title { font-size: var(--fs-md); }
+  .lecture-screen .btn { align-self: stretch; }
+  .lecture-next { align-self: stretch; }
+}
