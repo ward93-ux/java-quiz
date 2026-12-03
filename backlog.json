@@ -6,10 +6,9 @@
       "state": "closed",
       "labels": [
         "tech-debt",
-        "in-progress",
         "p2"
       ],
-      "updatedAt": "2026-12-03T12:39:23Z",
+      "updatedAt": "2026-12-03T12:40:40Z",
       "url": "https://github.com/ward93-ux/java-quiz/issues/18",
       "body": "## Зачем\nКлики, клавиатура и переходы между экранами проверяются только глазами.\n\n## Что сделать\n- Тесты на основные переходы: home → practice → task → back.\n- Тесты горячих клавиш 1–4, Enter, Escape.\n\n## Готово, когда\n- Есть тесты на события и навигацию.",
       "preview": "## Зачем Клики, клавиатура и переходы между экранами проверяются только глазами. ## Что сделать - Тесты на основные переходы: home → practic"
@@ -20,10 +19,9 @@
       "state": "closed",
       "labels": [
         "tech-debt",
-        "in-progress",
         "p2"
       ],
-      "updatedAt": "2026-12-03T12:39:23Z",
+      "updatedAt": "2026-12-03T12:40:38Z",
       "url": "https://github.com/ward93-ux/java-quiz/issues/16",
       "body": "## Зачем\nАудит дизайна запускается вручную. Плохой стиль может проскочить в `main`.\n\n## Что сделать\n- Добавить job с `slop-audit` в GitHub Actions.\n\n## Готово, когда\n- CI падает при score < 100.",
       "preview": "## Зачем Аудит дизайна запускается вручную. Плохой стиль может проскочить в `main`. ## Что сделать - Добавить job с `slop-audit` в GitHub Ac"
