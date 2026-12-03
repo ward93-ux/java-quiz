@@ -511,6 +511,14 @@ const patchIssue = async (payload, action) => {
 
 
 
+const waitForIdle = async () => {
+  let steps = 0;
+  while (state.busy && steps < 40) {
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    steps += 1;
+  }
+};
+
 const labelsWithoutStatus = (issue) =>
   issue.labels.filter(
     (label) =>
@@ -534,6 +542,7 @@ const cancelIssue = async (number) => {
 
   state.openIssue = null;
   render();
+  await waitForIdle();
 
   const labels = [...labelsWithoutStatus(issue), STATUS_LABEL.archive];
   const ok = await patchIssue({ number, labels, state: "closed" }, "update");
@@ -546,6 +555,7 @@ const deleteIssue = async (number) => {
   );
   if (!confirmed) return;
 
+  await waitForIdle();
   state.busy = true;
   render();
 
@@ -573,6 +583,7 @@ const restoreIssue = async (number) => {
 
   state.openIssue = null;
   render();
+  await waitForIdle();
 
   const ok = await patchIssue({ number, labels: labelsWithoutStatus(issue), state: "open" }, "update");
   if (!ok) await load();
