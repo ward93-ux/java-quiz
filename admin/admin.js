@@ -6,6 +6,7 @@ const CACHE_KEY = "java-time.admin.cache.v1";
 const REQUEST_TIMEOUT = 4000;
 const SNAPSHOT_URL = new URL("../backlog.json", location.href).href;
 const WORK_LABEL = "in-progress";
+const DONE_LABEL = "done";
 const STATUS_LABEL = {
   analysis: "status:analysis",
   development: "status:development",
@@ -18,7 +19,8 @@ const REQUIRED_LABELS = [
   { name: "design", color: "f89820", description: "Дизайн и UX" },
   { name: STATUS_LABEL.analysis, color: "1d76db", description: "Аналитика" },
   { name: STATUS_LABEL.development, color: "d93f0b", description: "Разработка" },
-  { name: STATUS_LABEL.archive, color: "6b7280", description: "Архив отменённых" },
+  { name: STATUS_LABEL.archive, color: "6b7280", description: "Архив отменённых и завершённых" },
+  { name: DONE_LABEL, color: "3fb950", description: "Выполнено" },
 ];
 
 const statusOf = (issue) => {
@@ -264,7 +266,8 @@ const createForm = () => `
           (label) =>
             !label.name.startsWith("status:") &&
             label.name !== STATUS_LABEL.archive &&
-            label.name !== WORK_LABEL
+            label.name !== WORK_LABEL &&
+            label.name !== DONE_LABEL
         )
         .map(
           (label) => `<label class="backlog-form__label">
@@ -290,8 +293,8 @@ const sheet = () => {
     backlog: "бэклог",
     analysis: "анализ",
     development: "разработка",
-    closed: "закрыто",
-    archive: "архив",
+    closed: issue.labels.includes(DONE_LABEL) ? "выполнено" : "закрыто",
+    archive: issue.labels.includes(DONE_LABEL) ? "выполнено · архив" : "архив",
   }[status];
   const description = issue.body
     ? `<pre class="backlog-sheet__body">${escapeHtml(issue.body.slice(0, 4000))}</pre>`
@@ -522,7 +525,10 @@ const waitForIdle = async () => {
 const labelsWithoutStatus = (issue) =>
   issue.labels.filter(
     (label) =>
-      !label.startsWith("status:") && label !== WORK_LABEL && label !== STATUS_LABEL.archive
+      !label.startsWith("status:") &&
+      label !== WORK_LABEL &&
+      label !== STATUS_LABEL.archive &&
+      label !== DONE_LABEL
   );
 
 const setStatus = (number, status) => {
@@ -534,7 +540,12 @@ const setStatus = (number, status) => {
   patchIssue({ number, labels }, "update");
 };
 
-const closeIssue = (number) => patchIssue({ number, state: "closed" }, "update");
+const closeIssue = (number) => {
+  const issue = state.issues.find((item) => item.number === number);
+  if (!issue) return;
+  const labels = [...labelsWithoutStatus(issue), DONE_LABEL];
+  patchIssue({ number, labels, state: "closed" }, "update");
+};
 
 const cancelIssue = async (number) => {
   const issue = state.issues.find((item) => item.number === number);

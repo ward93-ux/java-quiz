@@ -1,9 +1,9 @@
 /* Экран лекции: конспект, темы, экзамен, практика, завершение. */
 
-import { LECTURES } from "../lectures.js?v=0.137";
-import { escapeHtml, plural } from "../util.js?v=0.137";
-import { lectureState, PASS_PERCENT } from "../lecture-state.js?v=0.137";
-import { topicIcon, practiceIcon } from "../icons.js?v=0.137";
+import { LECTURES } from "../lectures.js?v=0.138";
+import { escapeHtml, plural } from "../util.js?v=0.138";
+import { lectureState, PASS_PERCENT } from "../lecture-state.js?v=0.138";
+import { topicIcon, practiceIcon } from "../icons.js?v=0.138";
 
 const statusChip = (lecture) => {
   if (lecture.complete) return '<span class="lecture-status lecture-status--done">пройдена</span>';
