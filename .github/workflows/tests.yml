@@ -38,7 +38,7 @@ jobs:
         with:
           node-version: 22
       - name: slop-audit
-        run: node .agents/skills/unprompted/scripts/slop-audit.mjs index.html css/styles.css
+        run: node .agents/skills/unprompted/scripts/slop-audit.mjs --strict index.html css/styles.css
 
   smoke:
     name: Smoke в headless Chrome
