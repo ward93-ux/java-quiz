@@ -376,6 +376,13 @@ const github = async (env, path, options = {}) => {
   }
 };
 
+const normalizeComment = (comment) => ({
+  author: (comment.user && comment.user.login) || "",
+  body: (comment.body || "").slice(0, 2000),
+  createdAt: comment.created_at,
+  url: comment.html_url,
+});
+
 const normalizeIssue = (issue, withBody = false) => ({
   number: issue.number,
   title: issue.title,
@@ -563,6 +570,20 @@ const handleBacklog = async (request, env, ctx) => {
         issues: cache.issues.map((item) => (item.number === full.number ? full : item)),
       }));
       return json({ ok: true, issue: normalizeIssue(issue) });
+    }
+
+    if (body.action === "comment") {
+      const number = Number(body.number);
+      if (!number) return json({ error: "bad-number" }, 400);
+
+      const text = String(body.body || "").trim().slice(0, 4000);
+      if (!text) return json({ error: "bad-comment" }, 400);
+
+      const comment = await github(env, `/repos/${repo}/issues/${number}/comments`, {
+        method: "POST",
+        body: JSON.stringify({ body: text }),
+      });
+      return json({ ok: true, comment: normalizeComment(comment) });
     }
 
     if (body.action === "update") {

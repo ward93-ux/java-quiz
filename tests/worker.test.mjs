@@ -262,6 +262,18 @@ const withGithubFetch = async (fn) => {
       );
     }
 
+    if (target.includes("/issues") && target.includes("/comments") && method === "POST") {
+      return new Response(
+        JSON.stringify({
+          user: { login: "tester" },
+          body: body.body,
+          created_at: "2026-12-03T12:00:00Z",
+          html_url: "https://github.com/ward93-ux/java-quiz/issues/1#issuecomment-1",
+        }),
+        { status: 201 }
+      );
+    }
+
     if (target.includes("/issues")) {
       if (method === "POST") {
         return new Response(
@@ -790,6 +802,23 @@ await test("backlog: второй list без GitHub (D1-кэш)", async () => {
   assert(second.status === 200, `второй статус ${second.status}`);
   assert(payload.issues.length === 2, `issues: ${payload.issues.length}`);
   assert(envValue.DB.backlog.size === 1, "кэш не записан");
+});
+
+await test("backlog: comment создаёт комментарий", async () => {
+  const envValue = await adminEnv();
+  const { data } = await loginAdmin(envValue);
+  await withGithubFetch(async () => {
+    const response = await postAdmin(
+      envValue,
+      "/api/backlog",
+      { action: "comment", number: 1, body: "Как это работает?" },
+      data.token
+    );
+    const payload = await response.json();
+    assert(response.status === 200, `статус ${response.status}`);
+    assert(payload.comment.author === "tester", "автор не передан");
+    assert(payload.comment.body === "Как это работает?", "текст не передан");
+  });
 });
 
 await test("backlog: update меняет метки и состояние", async () => {

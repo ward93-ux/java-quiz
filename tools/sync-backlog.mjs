@@ -30,7 +30,13 @@ const api = async (path) => {
 const issues = await api("/issues?state=all&per_page=100&sort=updated");
 const labels = await api("/labels?per_page=100");
 
-const normalize = (issue) => {
+const normalizeComment = (comment) => ({
+  author: (comment.user && comment.user.login) || "",
+  body: (comment.body || "").slice(0, 1500),
+  createdAt: comment.created_at,
+});
+
+const normalize = (issue, comments = []) => {
   const body = issue.body || "";
   return {
     number: issue.number,
@@ -41,11 +47,27 @@ const normalize = (issue) => {
     url: issue.html_url,
     body: body.slice(0, 4000),
     preview: body.replace(/\s+/g, " ").trim().slice(0, 140),
+    comments,
   };
 };
 
+const relevant = (issues || []).filter((issue) => !issue.pull_request);
+const withComments = [];
+for (const issue of relevant) {
+  let comments = [];
+  if (Number(issue.comments) > 0) {
+    try {
+      const rows = await api(`/issues/${issue.number}/comments?per_page=100`);
+      comments = (rows || []).slice(-10).map(normalizeComment);
+    } catch (error) {
+      comments = [];
+    }
+  }
+  withComments.push(normalize(issue, comments));
+}
+
 const snapshot = {
-  issues: (issues || []).filter((issue) => !issue.pull_request).map(normalize),
+  issues: withComments,
   labels: (labels || []).map((label) => ({ name: label.name, color: label.color })),
 };
 

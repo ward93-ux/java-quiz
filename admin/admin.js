@@ -41,6 +41,7 @@ const state = {
   loading: false,
   error: "",
   openIssue: null,
+  questionDraft: "",
   view: "board",
   formOpen: false,
   formLabels: new Set(),
@@ -302,6 +303,33 @@ const sheet = () => {
         ? '<p class="backlog-sheet__loading">Загружаю описание…</p>'
         : "";
 
+  const comments = issue.comments || [];
+  const commentsHtml = `<div class="backlog-thread">
+    ${
+      comments.length
+        ? comments
+            .map(
+              (comment) => `<div class="backlog-comment">
+                <p class="backlog-comment__meta">${escapeHtml(comment.author || "кто-то")} · ${relative(comment.createdAt)}</p>
+                <p class="backlog-comment__body">${escapeHtml(comment.body)}</p>
+              </div>`
+            )
+            .join("")
+        : '<p class="backlog-thread__empty">Вопросов пока нет.</p>'
+    }
+  </div>`;
+
+  const questionForm =
+    status === "closed" || status === "archive"
+      ? ""
+      : `<form class="backlog-question" data-form="comment" data-number="${issue.number}">
+           <label>
+             <span>Вопрос по задаче</span>
+             <textarea name="question" data-question rows="3" maxlength="2000" required placeholder="Что уточнить?">${escapeHtml(state.questionDraft)}</textarea>
+           </label>
+           <button class="btn btn--primary" type="submit" ${state.busy ? "disabled" : ""}>Отправить вопрос</button>
+         </form>`;
+
   return `
     <div class="backlog-sheet" data-action="sheet-backdrop">
       <div class="backlog-sheet__card" role="dialog" aria-modal="true" aria-labelledby="admin-sheet-title">
@@ -310,6 +338,8 @@ const sheet = () => {
         <h2 class="backlog-sheet__title" id="admin-sheet-title">${escapeHtml(issue.title)}</h2>
         <p class="backlog-sheet__labels">${labelChips(issue.labels) || '<span class="backlog-chip backlog-chip--empty">без меток</span>'}</p>
         ${description}
+        ${commentsHtml}
+        ${questionForm}
         <div class="backlog-sheet__actions">
           ${
             status === "backlog"
@@ -638,12 +668,14 @@ const onClick = (event) => {
   }
   if (action === "open-issue") {
     state.openIssue = number;
+    state.questionDraft = "";
     render();
     loadIssueDetail(number);
     return;
   }
   if (action === "close-sheet") {
     state.openIssue = null;
+    state.questionDraft = "";
     render();
     return;
   }
@@ -678,6 +710,35 @@ const onClick = (event) => {
   }
 };
 
+const sendComment = async (number, text) => {
+  const value = String(text || "").trim();
+  if (!value) return;
+
+  state.questionDraft = value;
+  state.busy = true;
+  render();
+
+  try {
+    const data = await request(
+      "/api/backlog",
+      { action: "comment", number, body: value },
+      { timeout: 2500, attempts: 3 }
+    );
+    const issue = state.issues.find((item) => item.number === number);
+    if (issue && data.comment) {
+      issue.comments = [...(issue.comments || []), data.comment];
+    }
+    state.questionDraft = "";
+    saveCache();
+    toast("Вопрос отправлен");
+  } catch (error) {
+    toast(errorText(error));
+  } finally {
+    state.busy = false;
+    render();
+  }
+};
+
 const onSubmit = (event) => {
   if (event.target.matches('[data-form="login"]')) {
     event.preventDefault();
@@ -689,10 +750,20 @@ const onSubmit = (event) => {
     event.preventDefault();
     createIssue(event.target);
   }
+  if (event.target.matches('[data-form="comment"]')) {
+    event.preventDefault();
+    const number = Number(event.target.dataset.number);
+    const text = String(new FormData(event.target).get("question") || "");
+    sendComment(number, text);
+  }
 };
 
 root.addEventListener("click", onClick);
 root.addEventListener("submit", onSubmit);
+
+root.addEventListener("input", (event) => {
+  if (event.target.matches("[data-question]")) state.questionDraft = event.target.value;
+});
 
 root.addEventListener("pointerover", (event) => {
   if (!window.matchMedia || !window.matchMedia("(hover: hover)").matches) return;
