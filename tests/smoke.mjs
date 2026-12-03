@@ -200,7 +200,13 @@ try {
   await sleep(400);
   await check("тема открывается", () => evaluate("!!document.querySelector('.question__text')"));
 
-  await evaluate("document.querySelectorAll('.option')[0].click(); document.querySelector('[data-action=check]').click()");
+  await evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: '1', bubbles: true }))");
+  await sleep(200);
+  await check("клавиатура: выбор варианта цифрой", () =>
+    evaluate("document.querySelectorAll('.option.is-selected').length === 1")
+  );
+
+  await evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))");
   await sleep(300);
   await check("фидбэк с пояснением", () =>
     evaluate("!!document.querySelector('.feedback') && document.querySelector('.feedback__text').textContent.length > 20")
@@ -209,8 +215,21 @@ try {
     evaluate("Object.keys(JSON.parse(localStorage.getItem('java-quiz.srs.v1') || '{}')).length === 1")
   );
 
-  await evaluate("document.querySelector('[data-action=exit]').click()");
+  await evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))");
   await sleep(400);
+  await check("клавиатура: Enter ведёт к следующему", () =>
+    evaluate("(document.querySelector('.quiz-progress__label')?.textContent || '').includes('Вопрос 2')")
+  );
+
+  await evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
+  await sleep(400);
+  await check("клавиатура: Escape выходит к темам", () => evaluate("!!document.querySelector('.home-head')"));
+
+  await evaluate("document.querySelector('[data-topic=computer]').click()");
+  await sleep(300);
+  await evaluate("history.back()");
+  await sleep(400);
+  await check("навигация: история назад", () => evaluate("!!document.querySelector('.home-head')"));
 
   await evaluate("document.querySelector('[data-action=exam]').click()");
   await sleep(500);

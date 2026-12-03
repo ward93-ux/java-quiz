@@ -29,6 +29,17 @@ jobs:
       - name: worker.test.mjs
         run: node tests/worker.test.mjs
 
+  audit:
+    name: Дизайн-аудит
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: slop-audit
+        run: node .agents/skills/unprompted/scripts/slop-audit.mjs index.html css/styles.css
+
   smoke:
     name: Smoke в headless Chrome
     runs-on: ubuntu-latest
