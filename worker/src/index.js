@@ -173,8 +173,26 @@ const telegramApi = async (env, method, payload) => {
   return data.result;
 };
 
+const ownerChatId = async (env, preferred) => {
+  const direct = Number(preferred) || Number(env.OWNER_ID);
+  if (direct) return direct;
+
+  if (!env.DB) return 0;
+  try {
+    const row = await env.DB.prepare(
+      "SELECT user_id FROM users ORDER BY updated_at DESC LIMIT 1"
+    ).first();
+    return row ? Number(row.user_id) || 0 : 0;
+  } catch (error) {
+    return 0;
+  }
+};
+
 const notifyQuestion = async (env, number, question) => {
-  if (!env.BOT_TOKEN || !env.OWNER_ID) return false;
+  if (!env.BOT_TOKEN) return { ok: false, reason: "no-bot-token" };
+
+  const chatId = await ownerChatId(env);
+  if (!chatId) return { ok: false, reason: "no-chat" };
 
   const repo = env.GITHUB_REPO || DEFAULT_REPO;
   let title = `#${number}`;
@@ -190,16 +208,16 @@ const notifyQuestion = async (env, number, question) => {
 
   try {
     await telegramApi(env, "sendMessage", {
-      chat_id: Number(env.OWNER_ID),
+      chat_id: chatId,
       text: `Новый вопрос по задаче #${number}\n${title}\n\n${excerpt}\n\n${adminUrl}`,
       disable_web_page_preview: true,
       reply_markup: {
         inline_keyboard: [[{ text: "Открыть доску", url: adminUrl }]],
       },
     });
-    return true;
+    return { ok: true };
   } catch (error) {
-    return false;
+    return { ok: false, reason: `telegram-${error.status || 0}` };
   }
 };
 
@@ -329,17 +347,7 @@ const sendFileToOwner = async (request, env) => {
   const url = String(body.url || `${APP_URL}docs/bot-avatar.png`);
   if (!url.startsWith(APP_URL)) return json({ error: "bad-url" }, 400);
 
-  let chatId = Number(body.chatId) || Number(env.OWNER_ID) || 0;
-  if (!chatId && env.DB) {
-    try {
-      const row = await env.DB.prepare(
-        "SELECT user_id FROM users ORDER BY updated_at DESC LIMIT 1"
-      ).first();
-      if (row) chatId = Number(row.user_id) || 0;
-    } catch (error) {
-      /* ignore */
-    }
-  }
+  const chatId = await ownerChatId(env, body.chatId);
   if (!chatId) return json({ error: "no-chat" }, 409);
 
   await telegramApi(env, "sendDocument", {
@@ -878,11 +886,17 @@ const handleBacklog = async (request, env, ctx) => {
         body: JSON.stringify({ body: text }),
       });
 
-      if (body.notify === true) {
-        await notifyQuestion(env, number, text);
+      let notify = null;
+      if (body.notify !== false) {
+        notify = await notifyQuestion(env, number, text);
       }
 
-      return json({ ok: true, comment: normalizeComment(comment) });
+      return json({
+        ok: true,
+        comment: normalizeComment(comment),
+        notified: Boolean(notify && notify.ok),
+        notifyReason: notify && notify.reason ? notify.reason : "",
+      });
     }
 
     if (body.action === "update") {

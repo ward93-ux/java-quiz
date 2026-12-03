@@ -857,7 +857,9 @@ await test("backlog: вопрос шлёт уведомление в Telegram", 
       { action: "comment", number: 1, body: "Почему тут static?", notify: true },
       data.token
     );
+    const payload = await response.json();
     assert(response.status === 200, `статус ${response.status}`);
+    assert(payload.notified === true, `notified: ${payload.notified} (${payload.notifyReason})`);
 
     const sent = calls.find(
       (call) => call.url.includes("api.telegram.org") && call.url.endsWith("/sendMessage")
