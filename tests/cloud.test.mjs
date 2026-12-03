@@ -271,6 +271,22 @@ await test("большой снапшот не повторяется очере
   removeTelegram();
 });
 
+await test("слияние: отметки лекций и лучшие экзамены", () => {
+  const local = snapshot({
+    lectures: { "0": { readAt: 100 } },
+    exams: { "0": 80 },
+  });
+  const remote = snapshot({
+    lectures: { "1": { readAt: 200 } },
+    exams: { "0": 100, "1": 75 },
+  });
+  const merged = mergeSnapshots(local, remote);
+  assert(merged.lectures["0"].readAt === 100, "потеряна отметка лекции 1");
+  assert(merged.lectures["1"].readAt === 200, "потеряна отметка лекции 2");
+  assert(merged.exams["0"] === 100, "не взял лучший экзамен");
+  assert(merged.exams["1"] === 75, "потерян экзамен лекции 2");
+});
+
 console.log(`\n${passed} / ${passed + failed} проверок прошло`);
 if (failed > 0) {
   console.error(`\n${failed} проверок упало`);

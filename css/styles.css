@@ -1726,7 +1726,6 @@ body.is-telegram .update-bar {
 .lecture-card.is-done { border-color: rgba(var(--ok-rgb), 0.35); }
 .lecture-card.is-locked { opacity: 0.62; }
 
-.lecture-card__top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .lecture-card__num { color: var(--muted); font-size: var(--fs-xs); letter-spacing: 0.08em; text-transform: uppercase; }
 .lecture-card__status { color: var(--muted); font-size: var(--fs-xs); }
 .lecture-card.is-current .lecture-card__status { color: var(--accent-on-soft); }
@@ -1787,7 +1786,6 @@ body.is-telegram .update-bar {
 .lecture-topic__state { color: var(--muted); font-size: var(--fs-xs); white-space: nowrap; }
 .lecture-topic.is-done .lecture-topic__state { color: var(--ok); }
 
-.lecture-practice { margin: 0; padding-left: 18px; color: var(--text-soft); font-size: var(--fs-sm); line-height: 1.7; }
 .lecture-next { align-self: flex-start; }
 .lecture-screen .btn { align-self: flex-start; }
 
@@ -1921,8 +1919,7 @@ button.lecture-block:hover { background: var(--card-hover); border-color: var(--
   .lecture-card__title { font-size: var(--fs-sm); line-height: 1.25; align-self: center; }
   .lecture-card__meta { font-size: 9px; }
   .lecture-card__steps { gap: 3px 9px; margin: 1px 0 0; }
-  .lecture-card__step, .lecture-card__steps .lecture-step { font-size: 8.5px; }
-  .lecture-card__cta {
+    .lecture-card__cta {
     justify-self: end;
     align-self: end;
     margin: 0;

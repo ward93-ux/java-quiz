@@ -1,13 +1,14 @@
-/* Правила обучения: порог темы, шаги лекции, блокировки. */
+/* Правила обучения: порог темы, шаги лекции, блокировки.
+   Данные читаются один раз в снимок, дальше расчёт чистый. */
 
-import { TOPICS, LESSONS } from "./data.js?v=0.127";
-import { PRACTICE_TASKS } from "./practice.js?v=0.127";
+import { TOPICS, LESSONS } from "./data.js?v=0.128";
+import { PRACTICE_TASKS } from "./practice.js?v=0.128";
 import {
   loadProgress,
   loadLectureRead,
   loadExamBest,
   loadPractice,
-} from "./storage.js?v=0.127";
+} from "./storage.js?v=0.128";
 
 export const PASS_PERCENT = 75;
 export const GOAL_PERCENT = 75;
@@ -18,6 +19,13 @@ export const topicsForLecture = (lectureId) =>
 export const practiceForLecture = (lectureId) =>
   PRACTICE_TASKS.filter((task) => task.lecture === Number(lectureId) + 1);
 
+const readSnapshot = () => ({
+  progress: loadProgress(),
+  read: loadLectureRead(),
+  exams: loadExamBest(),
+  practice: loadPractice(),
+});
+
 const bestOf = (progress, topicId) => {
   const record = progress.topics[topicId];
   return record ? Number(record.best) || 0 : null;
@@ -26,41 +34,41 @@ const bestOf = (progress, topicId) => {
 export const topicPassed = (progress, topicId) =>
   (bestOf(progress, topicId) || 0) >= PASS_PERCENT;
 
-const practiceStat = (lectureId) => {
-  const tasks = practiceForLecture(lectureId);
-  const saved = loadPractice();
-  const withState = tasks.map((task) => ({ ...task, solved: Boolean(saved[task.id] && saved[task.id].solved) }));
-  const solved = withState.filter((task) => task.solved).length;
-  return { tasks: withState, solved, total: withState.length, done: solved === withState.length };
+const practiceStat = (snapshot, lectureId) => {
+  const tasks = practiceForLecture(lectureId).map((task) => ({
+    ...task,
+    solved: Boolean(snapshot.practice[task.id] && snapshot.practice[task.id].solved),
+  }));
+  const solved = tasks.filter((task) => task.solved).length;
+  return { tasks, solved, total: tasks.length, done: solved === tasks.length };
 };
 
-const lectureReadAt = (lectureId) => Number(loadLectureRead()[lectureId]?.readAt) || 0;
-
-const lectureExam = (lectureId) => {
-  const value = Number(loadExamBest()[lectureId]) || 0;
-  return { best: value || null, passed: value >= PASS_PERCENT };
-};
-
-const hasProgressInLecture = (lectureId, topics, practice, exam) =>
-  topics.some((topic) => Boolean(loadProgress().topics[topic.id])) ||
+const hasProgress = (snapshot, lectureId, topics, practice, exam) =>
+  topics.some((topic) => Boolean(snapshot.progress.topics[topic.id])) ||
   Boolean(exam.best) ||
   practice.solved > 0;
 
-export const lectureState = (lectureId) => {
+const lectureFrom = (snapshot, lectureId, cache) => {
   const id = Number(lectureId);
+  if (cache.has(id)) return cache.get(id);
+
   const lesson = LESSONS.find((item) => item.id === id);
-  const progress = loadProgress();
   const topics = topicsForLecture(id).map((topic) => {
-    const best = bestOf(progress, topic.id);
+    const best = bestOf(snapshot.progress, topic.id);
     return { id: topic.id, title: topic.title, best, passed: (best || 0) >= PASS_PERCENT };
   });
-  const practice = practiceStat(id);
-  const exam = lectureExam(id);
-  const readAt = lectureReadAt(id);
+  const practice = practiceStat(snapshot, id);
+  const examValue = Number(snapshot.exams[id]) || 0;
+  const exam = { best: examValue || null, passed: examValue >= PASS_PERCENT };
+  const readAt = Number(snapshot.read[id]?.readAt) || 0;
   const allTopics = topics.length > 0 && topics.every((topic) => topic.passed);
   const complete = Boolean(readAt) && allTopics && exam.passed && practice.done;
+  const unlocked =
+    id === 0 ||
+    lectureFrom(snapshot, id - 1, cache).complete ||
+    hasProgress(snapshot, id, topics, practice, exam);
 
-  return {
+  const state = {
     id,
     title: lesson ? lesson.title : `Лекция ${id + 1}`,
     topics,
@@ -70,13 +78,20 @@ export const lectureState = (lectureId) => {
     readAt,
     allTopics,
     complete,
-    unlocked:
-      id === 0 ||
-      lectureState(id - 1).complete ||
-      hasProgressInLecture(id, topics, practice, exam),
+    unlocked,
   };
+  cache.set(id, state);
+  return state;
 };
 
-export const lectureStates = () => LESSONS.map((lesson) => lectureState(lesson.id));
+export const lectureState = (lectureId) =>
+  lectureFrom(readSnapshot(), Number(lectureId), new Map());
 
-export const completedLectures = () => lectureStates().filter((lecture) => lecture.complete).length;
+export const lectureStates = () => {
+  const snapshot = readSnapshot();
+  const cache = new Map();
+  return LESSONS.map((lesson) => lectureFrom(snapshot, lesson.id, cache));
+};
+
+export const completedLectures = () =>
+  lectureStates().filter((lecture) => lecture.complete).length;

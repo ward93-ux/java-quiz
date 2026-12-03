@@ -321,6 +321,38 @@ try {
   await evaluate("document.querySelector('[data-action=nav-home]').click()");
   await sleep(400);
 
+  await evaluate(`(async () => {
+    const m = await import('/js/data.js');
+    const p = JSON.parse(localStorage.getItem('java-quiz.v1') || '{}');
+    p.topics = p.topics || {};
+    m.TOPICS.filter((topic) => topic.lesson <= 1).forEach((topic) => {
+      p.topics[topic.id] = { best: 100, attempts: 1 };
+    });
+    localStorage.setItem('java-quiz.v1', JSON.stringify(p));
+    localStorage.setItem('java-quiz.lectures.v1', JSON.stringify({ "0": { readAt: 1 }, "1": { readAt: 1 } }));
+    localStorage.setItem('java-quiz.exams.v1', JSON.stringify({ "0": 100, "1": 100 }));
+    location.reload();
+  })()`);
+  await sleep(1500);
+  await evaluate("document.querySelector(\".lecture-card[data-lecture='2']\").click()");
+  await sleep(500);
+  await evaluate("document.querySelector('.lecture-practice-details summary').click()");
+  await sleep(200);
+  await evaluate("document.querySelector('.lecture-practice-task').click()");
+  await sleep(400);
+  await check("практика внутри лекции: задача открывается", () =>
+    evaluate("!!document.querySelector('.code-editor')")
+  );
+  await check("практика: возврат в лекцию", async () => {
+    const label = await evaluate("document.querySelector('[data-action=exit-task]').textContent");
+    await evaluate("document.querySelector('[data-action=exit-task]').click()");
+    await sleep(400);
+    const lecture = await evaluate("!!document.querySelector('.lecture-screen')");
+    return { ok: label.includes("К лекции") && lecture, value: `${label.trim()} / ${lecture}` };
+  });
+  await evaluate("document.querySelector('[data-action=lecture-back]').click()");
+  await sleep(400);
+
   await check("service worker зарегистрирован", () =>
     evaluate("navigator.serviceWorker.getRegistration().then(r => !!r)")
   );
