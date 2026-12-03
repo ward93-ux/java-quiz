@@ -383,30 +383,37 @@ const normalizeIssue = (issue, withBody = false) => ({
     : { preview: (issue.body || "").replace(/\s+/g, " ").trim().slice(0, 140) }),
 });
 
-const issueCacheKey = (repo, number) =>
-  new Request(`https://java-quiz.internal/issues/${repo}/${number}`);
+const issuesCacheKey = (repo) => new Request(`https://java-quiz.internal/issues/${repo}`);
+const issuesCache = typeof caches !== "undefined" && caches.default ? caches.default : null;
 
-const issueCache = typeof caches !== "undefined" && caches.default ? caches.default : null;
-
-const readIssueCache = async (repo, number) => {
-  if (!issueCache) return null;
+const readIssuesCache = async (repo) => {
+  if (!issuesCache) return null;
   try {
-    const hit = await issueCache.match(issueCacheKey(repo, number));
+    const hit = await issuesCache.match(issuesCacheKey(repo));
     return hit ? await hit.json() : null;
   } catch (error) {
     return null;
   }
 };
 
-const writeIssueCache = async (repo, number, data) => {
-  if (!issueCache) return;
+const writeIssuesCache = async (repo, issues) => {
+  if (!issuesCache) return;
   try {
-    await issueCache.put(
-      issueCacheKey(repo, number),
-      new Response(JSON.stringify(data), { headers: { "Cache-Control": "max-age=60" } })
+    await issuesCache.put(
+      issuesCacheKey(repo),
+      new Response(JSON.stringify(issues), { headers: { "Cache-Control": "max-age=300" } })
     );
   } catch (error) {
     /* кэш не критичен */
+  }
+};
+
+const clearIssuesCache = async (repo) => {
+  if (!issuesCache) return;
+  try {
+    await issuesCache.delete(issuesCacheKey(repo));
+  } catch (error) {
+    /* ignore */
   }
 };
 
@@ -426,10 +433,16 @@ const handleBacklog = async (request, env) => {
     if (body.action === "list") {
       const issues = await github(env, `/repos/${repo}/issues?state=all&per_page=100&sort=updated`);
       const labels = await github(env, `/repos/${repo}/labels?per_page=100`);
+      const relevant = (issues || []).filter((issue) => !issue.pull_request);
+
+      await writeIssuesCache(
+        repo,
+        relevant.map((issue) => normalizeIssue(issue, true))
+      );
 
       return json({
         ok: true,
-        issues: (issues || []).filter((issue) => !issue.pull_request).map((issue) => normalizeIssue(issue)),
+        issues: relevant.map((issue) => normalizeIssue(issue)),
         labels: (labels || []).map((label) => ({
           name: label.name,
           color: label.color,
@@ -441,13 +454,12 @@ const handleBacklog = async (request, env) => {
       const number = Number(body.number);
       if (!number) return json({ error: "bad-number" }, 400);
 
-      const cached = await readIssueCache(repo, number);
-      if (cached) return json(cached);
+      const cachedList = await readIssuesCache(repo);
+      const cachedIssue = cachedList && cachedList.find((item) => item.number === number);
+      if (cachedIssue) return json({ ok: true, issue: cachedIssue });
 
       const issue = await github(env, `/repos/${repo}/issues/${number}`);
-      const payload = { ok: true, issue: normalizeIssue(issue, true) };
-      await writeIssueCache(repo, number, payload);
-      return json(payload);
+      return json({ ok: true, issue: normalizeIssue(issue, true) });
     }
 
     if (body.action === "create") {
@@ -463,6 +475,7 @@ const handleBacklog = async (request, env) => {
         }),
       });
 
+      await clearIssuesCache(repo);
       return json({ ok: true, issue: normalizeIssue(issue) });
     }
 
@@ -477,6 +490,7 @@ const handleBacklog = async (request, env) => {
         body: JSON.stringify(payload),
       });
 
+      await clearIssuesCache(repo);
       return json({ ok: true, issue: normalizeIssue(issue) });
     }
 
@@ -489,6 +503,7 @@ const handleBacklog = async (request, env) => {
         body: JSON.stringify({ labels: Array.isArray(body.labels) ? body.labels.slice(0, 10) : [] }),
       });
 
+      await clearIssuesCache(repo);
       return json({ ok: true, issue: normalizeIssue(issue) });
     }
 
