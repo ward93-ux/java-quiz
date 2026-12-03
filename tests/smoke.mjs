@@ -197,6 +197,9 @@ try {
   await evaluate("document.querySelector(\".lecture-card[data-lecture='0']\").click()");
   await sleep(300);
   await check("лекция открывается", () => evaluate("!!document.querySelector('.lecture-screen')"));
+  await check("шапка: возврат на месте", () =>
+    evaluate("document.querySelector('.topbar').classList.contains('is-context') && document.getElementById('topbar-back').textContent.includes('Лекция 1')")
+  );
   await evaluate("document.querySelector('[data-action=open-summary]').click()");
   await sleep(300);
   await check("конспект открывается карточкой", () => evaluate("!!document.querySelector('.summary-screen')"));
@@ -206,7 +209,7 @@ try {
     evaluate("JSON.parse(localStorage.getItem('java-quiz.lectures.v1') || '{}')['0']?.readAt > 0")
   );
   await check("после прочтения есть возврат", () => evaluate("document.querySelector('.summary-actions')?.textContent.includes('Вернуться к лекции') === true"));
-  await evaluate("document.querySelector('[data-action=summary-back]').click()");
+  await evaluate("document.getElementById('topbar-back').click()");
   await sleep(300);
   await evaluate("window.scrollTo(0, document.body.scrollHeight)");
   const beforeTopic = await evaluate("window.scrollY");
@@ -350,7 +353,7 @@ try {
     const lecture = await evaluate("!!document.querySelector('.lecture-screen')");
     return { ok: label.includes("К лекции") && lecture, value: `${label.trim()} / ${lecture}` };
   });
-  await evaluate("document.querySelector('[data-action=lecture-back]').click()");
+  await evaluate("document.getElementById('topbar-back').click()");
   await sleep(400);
 
   await check("service worker зарегистрирован", () =>

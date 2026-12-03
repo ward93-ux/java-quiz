@@ -1,14 +1,14 @@
 /* Конспект лекции: отдельный экран с понятным возвратом. */
 
-import { LECTURES } from "../lectures.js?v=0.129";
-import { escapeHtml, plural } from "../util.js?v=0.129";
-import { lectureState } from "../lecture-state.js?v=0.129";
+import { LECTURES } from "../lectures.js?v=0.130";
+import { escapeHtml, plural } from "../util.js?v=0.130";
+import { lectureState } from "../lecture-state.js?v=0.130";
 
 export const renderSummary = ({ app, state }) => {
   const lecture = lectureState(state.lectureId);
   const content = LECTURES.find((item) => item.id === lecture.id);
   if (!content) {
-    app.innerHTML = `<section class="lecture-screen"><div class="lecture-nav"><button class="lecture-back" data-action="summary-back" type="button">← К лекции</button></div><p class="lecture-muted">Конспект не найден.</p></section>`;
+    app.innerHTML = `<section class="lecture-screen"><button class="lecture-back" data-action="summary-back" type="button">← К лекции</button><p class="lecture-muted">Конспект не найден.</p></section>`;
     return;
   }
 
@@ -25,8 +25,7 @@ export const renderSummary = ({ app, state }) => {
 
   app.innerHTML = `
     <section class="lecture-screen summary-screen">
-      <div class="lecture-nav"><button class="lecture-back" data-action="summary-back" type="button">← К лекции</button></div>
-
+      
       <header class="lecture-head">
         <p class="lecture-kicker">Лекция ${lecture.id + 1} · конспект</p>
         <h1 class="lecture-title">${escapeHtml(lecture.title)}</h1>

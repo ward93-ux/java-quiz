@@ -1,0 +1,82 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8">
+<style>
+ :root{--bg:#0b0f14;--card:#141b23;--border:#222d3a;--text:#e8eef5;--muted:#8b9aab;--accent:#f89820;--mono:"SF Mono",ui-monospace,Menlo,monospace}
+ *{box-sizing:border-box;margin:0;padding:0}
+ body{width:1290px;height:900px;background:#070a0e;color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;display:flex;gap:30px;padding:28px;align-items:flex-start}
+ .phone{width:390px;height:844px;background:var(--bg);border:1px solid #2a3442;border-radius:26px;overflow:hidden;position:relative;flex:0 0 auto}
+ .phone__inner{height:100%;display:flex;flex-direction:column;overflow:hidden}
+ .topbar{height:55px;flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:var(--bg);border-bottom:1px solid var(--border)}
+ .brand{display:flex;align-items:center;gap:8px}
+ .logo{width:32px;height:32px;border-radius:9px;background:linear-gradient(145deg,#241a0d,#17110a);border:1px solid rgba(248,152,32,.35);display:grid;place-items:center;color:var(--accent);font-size:15px}
+ .brand b{display:block;font-size:14px;letter-spacing:-.02em}.brand span{display:block;font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+ .right{display:flex;gap:6px}.round{width:30px;height:30px;border:1px solid var(--border);border-radius:8px;display:grid;place-items:center;color:var(--muted);font-size:12px}
+ .crumbs{height:44px;flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:0 16px;background:var(--bg);border-bottom:1px solid var(--border);font-size:12px;color:var(--muted)}
+ .crumbs a{color:var(--text-soft);text-decoration:none}.crumbs .sep{color:#4b5a6b}.crumbs .current{color:var(--text)}
+ .crumbs .arrow{font-size:14px;color:var(--muted)}
+ .topbar--context .brand{display:none}
+ .context{display:flex;align-items:center;gap:8px;font-size:14px;min-width:0}
+ .context .arrow{font-size:18px;color:var(--muted)}
+ .context b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .content{flex:1;overflow:hidden;padding:14px 14px 0}
+ .ghost{opacity:.25;filter:blur(.2px)}
+ .card{background:var(--card);border:1px solid var(--border);border-radius:13px;padding:13px 14px;margin-bottom:9px}
+ .card__kicker{font-family:var(--mono);font-size:8px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+ .card h3{font-size:16px;line-height:1.25;letter-spacing:-.02em;margin-top:5px}
+ .card p{font-size:11px;line-height:1.5;color:var(--muted);margin-top:5px}
+ .section{display:flex;justify-content:space-between;align-items:baseline;margin:14px 2px 8px;color:var(--muted);font-size:10px;letter-spacing:.1em;text-transform:uppercase}
+ .section span:last-child{font-family:var(--mono);letter-spacing:0;font-size:9px;text-transform:none}
+ .topic{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 13px;margin-bottom:7px}
+ .topic i{width:16px;height:16px;border:1.5px solid var(--muted);border-radius:50%;display:block;opacity:.7}
+ .topic__body{flex:1}.topic__body b{display:block;font-size:13px;font-weight:550}.topic__body span{display:block;font-size:9px;color:var(--muted);margin-top:2px}
+ .topic__cta{font-size:10px;color:var(--muted)}
+ .backbtn{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 13px;border:1px solid var(--border);border-radius:10px;background:var(--bg-soft,#10161d);color:var(--text-soft);font-size:12px}
+ .gap{height:8px;background:rgba(255,255,255,.02)}
+ .sliver{height:8px;font-size:10px;color:var(--muted);overflow:hidden;padding:0 16px;line-height:8px}
+ .caption{position:absolute;left:0;right:0;bottom:10px;text-align:center;color:var(--muted);font-size:9px;letter-spacing:.08em;text-transform:uppercase}
+ .badge{position:absolute;left:16px;top:72px;z-index:2;font-family:var(--mono);font-size:8px;letter-spacing:.08em;text-transform:uppercase;color:var(--red,#f85149);border:1px solid rgba(248,81,73,.35);border-radius:999px;padding:4px 7px;background:rgba(248,81,73,.07)}
+</style></head><body>
+
+<!-- current -->
+<div class="phone"><div class="phone__inner">
+ <div class="topbar"><div class="brand"><span class="logo">☕</span><div><b>Java Time</b><span>тренажёр по java</span></div></div><div class="right"><span class="round">◐</span><span class="round">↺</span></div></div>
+ <div class="sliver">...деталей при изучении.</div>
+ <div class="gap"></div>
+ <div style="padding:4px 14px"><span class="backbtn">← К лекциям</span></div>
+ <div class="content">
+  <div class="card"><div class="card__kicker">Конспект</div><h3>Коротко о главном</h3><p>Процесс — это выполнение процессором инструкций программы…</p></div>
+  <div class="section"><span>Темы</span><span>0 / 3</span></div>
+  <div class="topic"><i></i><span class="topic__body"><b>Как работает компьютер</b><span>не начато · порог 75%</span></span><span class="topic__cta">пройти →</span></div>
+  <div class="topic"><i></i><span class="topic__body"><b>Языки и синтаксис</b><span>не начато · порог 75%</span></span><span class="topic__cta">пройти →</span></div>
+  <div class="topic ghost"><i></i><span class="topic__body"><b>Как выбрать язык</b><span>не начато · порог 75%</span></span><span class="topic__cta">пройти →</span></div>
+ </div>
+ <div class="caption">сейчас — кнопка + зазор</div>
+</div></div>
+
+<!-- A breadcrumb -->
+<div class="phone"><div class="phone__inner">
+ <div class="topbar"><div class="brand"><span class="logo">☕</span><div><b>Java Time</b><span>тренажёр по java</span></div></div><div class="right"><span class="round">◐</span><span class="round">↺</span></div></div>
+ <div class="crumbs"><span class="arrow">←</span><a href="#">Обучение</a><span class="sep">/</span><span class="current">Лекция 1</span></div>
+ <div class="content" style="padding-top:16px">
+  <div class="card"><div class="card__kicker">Конспект</div><h3>Коротко о главном</h3><p>Процесс — это выполнение процессором инструкций программы…</p></div>
+  <div class="section"><span>Темы</span><span>0 / 3</span></div>
+  <div class="topic"><i></i><span class="topic__body"><b>Как работает компьютер</b><span>не начато · порог 75%</span></span><span class="topic__cta">пройти →</span></div>
+  <div class="topic"><i></i><span class="topic__body"><b>Языки и синтаксис</b><span>не начато · порог 75%</span></span><span class="topic__cta">пройти →</span></div>
+  <div class="topic ghost"><i></i><span class="topic__body"><b>Как выбрать язык</b><span>не начато · порог 75%</span></span><span class="topic__cta">пройти →</span></div>
+ </div>
+ <div class="caption">A — крошка под шапкой</div>
+</div></div>
+
+<!-- B topbar -->
+<div class="phone"><div class="phone__inner">
+ <div class="topbar topbar--context"><div class="context"><span class="arrow">←</span><b>Лекция 1 · Как выбрать язык</b></div><div class="right"><span class="round">◐</span><span class="round">↺</span></div></div>
+ <div class="content" style="padding-top:16px">
+  <div class="card"><div class="card__kicker">Конспект</div><h3>Коротко о главном</h3><p>Процесс — это выполнение процессором инструкций программы…</p></div>
+  <div class="section"><span>Темы</span><span>0 / 3</span></div>
+  <div class="topic"><i></i><span class="topic__body"><b>Как работает компьютер</b><span>не начато · порог 75%</span></span><span class="topic__cta">пройти →</span></div>
+  <div class="topic"><i></i><span class="topic__body"><b>Языки и синтаксис</b><span>не начато · порог 75%</span></span><span class="topic__cta">пройти →</span></div>
+  <div class="topic ghost"><i></i><span class="topic__body"><b>Как выбрать язык</b><span>не начато · порог 75%</span></span><span class="topic__cta">пройти →</span></div>
+ </div>
+ <div class="caption">B — возврат в шапке</div>
+</div></div>
+
+</body></html>

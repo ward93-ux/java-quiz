@@ -1942,15 +1942,6 @@ button.lecture-block:hover { background: var(--card-hover); border-color: var(--
 .lecture-card__bar { grid-area: bar; }
 .lecture-card__cta { grid-area: cta; }
 
-/* Навигация внутри лекции всегда на виду */
-.lecture-back {
-  position: sticky;
-  top: calc(var(--topbar-h, 64px) + 8px);
-  z-index: 6;
-  background: var(--bg);
-  box-shadow: 0 8px 18px var(--bg);
-}
-
 .lecture-practice-list { display: grid; gap: 6px; margin-top: 8px; }
 .lecture-practice-task {
   display: flex;
@@ -2044,20 +2035,6 @@ button.lecture-block:hover { background: var(--card-hover); border-color: var(--
   .lecture-card__num b { width: 36px; height: 36px; font-size: 12px; }
 }
 
-/* Закреплённый возврат: фон на всю ширину, не перекрывает текст */
-.lecture-nav {
-  position: sticky;
-  top: calc(var(--topbar-h, 64px) + 8px);
-  z-index: 6;
-  padding: 4px 0;
-  background: var(--bg);
-  box-shadow: 0 10px 16px var(--bg);
-}
-.lecture-back {
-  position: static;
-  box-shadow: none;
-}
-
 /* Выключенная кнопка в светлой теме */
 .btn--primary:disabled {
   background: var(--tint-strong);
@@ -2065,3 +2042,25 @@ button.lecture-block:hover { background: var(--card-hover); border-color: var(--
   color: var(--muted);
   opacity: 1;
 }
+
+/* Контекстная шапка: назад вместо логотипа */
+.topbar__back {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 6px 2px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.topbar__back:hover { color: var(--accent-on-soft); }
+.topbar__back-arrow { font-size: 18px; line-height: 1; color: var(--muted); }
+.topbar__back-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.topbar.is-context .brand { display: none; }
+.topbar.is-context .topbar__back { display: inline-flex; }
