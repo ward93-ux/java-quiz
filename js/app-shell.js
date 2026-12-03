@@ -1,0 +1,131 @@
+/* Оболочка приложения: тема, шапка, service worker, обновление «пора повторить». */
+
+import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.98";
+import { dueEntries } from "./storage.js?v=0.98";
+import { showUpdateBar, isModalOpen } from "./ui.js?v=0.98";
+
+export const setupShell = ({ state, render }) => {
+const setupTheme = () => {
+  initTheme();
+
+  const button = document.getElementById("theme-btn");
+  if (!button) return;
+
+  const label = () => {
+    const names = { auto: "авто", light: "светлая", dark: "тёмная" };
+    button.title = `Тема: ${names[themePref()]}`;
+  };
+
+  label();
+  button.addEventListener("click", () => {
+    cycleTheme();
+    label();
+  });
+};
+
+const setupHeader = () => {
+  let ticking = false;
+
+  const measure = () => {
+    const topbar = document.querySelector(".topbar");
+    if (!topbar) return;
+    document.documentElement.style.setProperty("--topbar-h", `${topbar.offsetHeight}px`);
+  };
+
+  const apply = () => {
+    document.body.classList.toggle("is-compact", window.scrollY > 48);
+    measure();
+    ticking = false;
+  };
+
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(apply);
+    },
+    { passive: true }
+  );
+
+  window.addEventListener("resize", measure, { passive: true });
+  apply();
+};
+
+const setupServiceWorker = () => {
+  if (!("serviceWorker" in navigator)) return;
+
+  navigator.serviceWorker
+    .register("./sw.js", { updateViaCache: "none" })
+    .then((registration) => {
+      registration.update().catch(() => {});
+      registration.addEventListener("updatefound", () => {
+        const worker = registration.installing;
+        if (!worker) return;
+        worker.addEventListener("statechange", () => {
+          if (worker.state === "installed" && navigator.serviceWorker.controller) {
+            showUpdateBar(() => worker.postMessage({ type: "SKIP_WAITING" }));
+          }
+        });
+      });
+    })
+    .catch(() => {
+      /* без SW сайт работает как обычно */
+    });
+
+  let reloading = false;
+  let hadController = Boolean(navigator.serviceWorker.controller);
+
+  const reload = () => {
+    if (reloading) return;
+    reloading = true;
+    location.reload();
+  };
+
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!hadController) {
+      /* первая установка: страница уже свежая, перезагружать не нужно */
+      hadController = true;
+      return;
+    }
+    if (reloading) return;
+
+    /* Не рвём тест или задачу: показываем баннер, обновляемся по кнопке
+       или когда пользователь сам вернётся на главную. */
+    if (state.screen !== "home" || isModalOpen()) {
+      showUpdateBar(reload);
+      return;
+    }
+
+    reload();
+  });
+
+
+
+};
+
+const REFRESH_TICK_MS = 60000;
+let dueSnapshot = dueEntries().length;
+
+const refreshDue = () => {
+  const count = dueEntries().length;
+  if (count === dueSnapshot) return;
+  dueSnapshot = count;
+  if (isModalOpen()) return;
+  if (state.screen === "home" || state.screen === "progress") render();
+};
+
+window.setInterval(refreshDue, REFRESH_TICK_MS);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") refreshDue();
+});
+
+setupServiceWorker();
+setupTheme();
+setupHeader();
+
+window.setInterval(refreshDue, REFRESH_TICK_MS);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") refreshDue();
+});
+};
