@@ -1,5 +1,5 @@
 /* Хранилище: прогресс, расписание SRS, черновики, фильтр лекций. */
-import { TOPICS, LESSONS } from "./data.js?v=0.110";
+import { TOPICS, LESSONS } from "./data.js?v=0.111";
 
 const UPDATED_KEY = "java-quiz.updated.v1";
 const SCHEMA_KEY = "java-quiz.schema.v1";
@@ -464,10 +464,21 @@ const markTaskSolved = (id) => {
   savePractice(data);
 };
 
+const cloudPractice = (practice) => {
+  const result = {};
+  for (const [id, record] of Object.entries(practice || {})) {
+    if (!record || !record.solved) continue;
+    result[id] = { solved: true };
+    if (record.solvedAt) result[id].solvedAt = record.solvedAt;
+  }
+  return result;
+};
+
 const snapshot = () => ({
   progress: loadProgress(),
   srs: loadSrs(),
-  practice: loadPractice(),
+  /* код практики остаётся локальным: в облако едет только факт решения */
+  practice: cloudPractice(loadPractice()),
   daily: loadDaily(),
   quizDaily: loadQuizDaily(),
   resetAt: resetTimestamp(),
@@ -484,7 +495,18 @@ const applySnapshot = (data) => {
     });
   }
   if (data.srs) saveSrs(data.srs);
-  if (data.practice) savePractice(data.practice);
+  if (data.practice) {
+    const local = loadPractice();
+    const merged = { ...local };
+    for (const [id, record] of Object.entries(data.practice)) {
+      merged[id] = {
+        ...(local[id] || {}),
+        ...record,
+        code: (local[id] && local[id].code) || record.code || "",
+      };
+    }
+    savePractice(merged);
+  }
   if (data.daily) saveDaily(data.daily);
   if (data.quizDaily) saveQuizDaily(data.quizDaily);
 

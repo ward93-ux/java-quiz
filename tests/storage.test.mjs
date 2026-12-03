@@ -1,6 +1,15 @@
 /* Версии storage и миграции. Запуск: node tests/storage.test.mjs */
 
-import { migrateStorage, SCHEMA_VERSION, loadProgress } from "../js/storage.js";
+import {
+  migrateStorage,
+  SCHEMA_VERSION,
+  loadProgress,
+  loadPractice,
+  saveTaskCode,
+  markTaskSolved,
+  snapshot,
+  applySnapshot,
+} from "../js/storage.js";
 
 let passed = 0;
 let failed = 0;
@@ -60,6 +69,29 @@ test("явная версия 2 не откатывается", () => {
   local.set(SCHEMA_KEY, "2");
   const result = migrateStorage();
   assert(result.to === 2, `to: ${result.to}`);
+});
+
+
+test("в облачный снимок не попадает код практики", () => {
+  reset();
+  saveTaskCode("l0-t1", "class Main { /* локальный код */ }");
+  markTaskSolved("l0-t1");
+  const cloud = snapshot();
+  assert(cloud.practice["l0-t1"]?.solved === true, "решение не попало");
+  assert(!("code" in cloud.practice["l0-t1"]), "код утёк в облако");
+});
+
+test("облако не затирает локальный код", () => {
+  reset();
+  saveTaskCode("l0-t1", "class Main { /* мой код */ }");
+  applySnapshot({
+    practice: { "l0-t1": { solved: true }, "l0-t2": { solved: true } },
+    updatedAt: 1,
+  });
+  const data = loadPractice();
+  assert(data["l0-t1"].code === "class Main { /* мой код */ }", "локальный код потерян");
+  assert(data["l0-t1"].solved === true, "решение не применилось");
+  assert(data["l0-t2"].solved === true, "новая задача не применилась");
 });
 
 console.log(`\n${passed} / ${passed + failed} проверок прошло`);

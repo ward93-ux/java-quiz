@@ -99,7 +99,7 @@ Telegram: `POST /api/progress` → Worker → D1; подпись `initData` пр
 
 ## Тесты, релиз
 
-- `npm test` — 20 data + 7 check + 18 srs + 9 share + 14 cloud + 4 storage + 50 worker.
+- `npm test` — 20 data + 7 check + 18 srs + 9 share + 14 cloud + 6 storage + 50 worker.
 - `node tests/smoke.mjs` — 20 сценариев в headless Chrome.
 - CI: GitHub Actions — юнит-тесты, дизайн-аудит `slop-audit`, smoke;
   `deploy-worker.yml` деплоит Worker при изменениях `worker/src/**`

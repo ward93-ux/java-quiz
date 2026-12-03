@@ -95,7 +95,7 @@ npm test          # data, check, srs, share, cloud, storage, worker
 npm run smoke     # 20 сценариев в headless Chrome
 ```
 
-- data 20, check 7, srs 18, share 9, cloud 14, storage 4, worker 50, smoke 26; дизайн-аудит 100/100.
+- data 20, check 7, srs 18, share 9, cloud 14, storage 6, worker 50, smoke 26; дизайн-аудит 100/100.
 - CI: GitHub Actions на push/PR — юнит-тесты, дизайн-аудит (`slop-audit`) и smoke в Chromium (Playwright).
 - Локальный запуск: `python3 -m http.server 8123` (ES-модули не грузятся с `file://`).
 
