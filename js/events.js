@@ -1,6 +1,6 @@
 /* События приложения: клики, клавиатура, input кода, история. */
 
-import { toast, closeModal, isModalOpen } from "./ui.js?v=0.134";
+import { toast, closeModal, isModalOpen } from "./ui.js?v=0.135";
 import {
   saveTaskCode,
   saveDraft,
@@ -10,9 +10,9 @@ import {
   markReset,
   markLectureRead,
   snapshot,
-} from "./storage.js?v=0.134";
-import { scheduleSave } from "./cloud.js?v=0.134";
-import { isTelegram } from "./telegram.js?v=0.134";
+} from "./storage.js?v=0.135";
+import { scheduleSave } from "./cloud.js?v=0.135";
+import { isTelegram } from "./telegram.js?v=0.135";
 
 export const setupEvents = (deps) => {
   const {
@@ -101,6 +101,9 @@ document.addEventListener("click", (event) => {
       break;
     case "open-practice":
       openPractice();
+      break;
+    case "open-lecture-practice":
+      openLecturePractice(target.dataset.lecture);
       break;
     case "open-task":
       openTask(target.dataset.task, target.dataset.lecture);

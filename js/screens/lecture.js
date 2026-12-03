@@ -1,9 +1,9 @@
 /* Экран лекции: конспект, темы, экзамен, практика, завершение. */
 
-import { LECTURES } from "../lectures.js?v=0.134";
-import { escapeHtml, plural } from "../util.js?v=0.134";
-import { lectureState, PASS_PERCENT } from "../lecture-state.js?v=0.134";
-import { topicIcon } from "../icons.js?v=0.134";
+import { LECTURES } from "../lectures.js?v=0.135";
+import { escapeHtml, plural } from "../util.js?v=0.135";
+import { lectureState, PASS_PERCENT } from "../lecture-state.js?v=0.135";
+import { topicIcon } from "../icons.js?v=0.135";
 
 const statusChip = (lecture) => {
   if (lecture.complete) return '<span class="lecture-status lecture-status--done">пройдена</span>';
@@ -44,18 +44,13 @@ export const renderLecture = ({ app, state }) => {
     .join("");
 
   const practiceHtml = practiceTotal
-    ? `<details class="lecture-practice-details">
-         <summary>Задачи · ${lecture.practice.solved} из ${practiceTotal} решено</summary>
-         <div class="lecture-practice-list">${lecture.practice.tasks
-           .map(
-             (task) =>
-               `<button class="lecture-practice-task${task.solved ? " is-solved" : ""}" data-action="open-task" data-task="${task.id}" data-lecture="${lecture.id}" type="button">
-                  <span class="lecture-practice-task__title">${escapeHtml(task.title)}</span>
-                  <span class="lecture-practice-task__meta">${task.solved ? "решено" : `~${task.minutes} мин`} →</span>
-                </button>`
-           )
-           .join("")}</div>
-       </details>`
+    ? `<button class="lecture-block lecture-block--practice lecture-practice-card" data-action="open-lecture-practice" data-lecture="${lecture.id}" type="button">
+         <span class="lecture-block__head"><span class="lecture-block__kicker">Практика</span><span class="lecture-block__status">${lecture.practice.solved} / ${practiceTotal}</span></span>
+         <span class="lecture-block__title">Задачи по лекции</span>
+         <span class="lecture-block__desc">${practiceTotal === lecture.practice.solved ? "Все задачи решены." : `Осталось ${practiceTotal - lecture.practice.solved} из ${practiceTotal}.`}</span>
+         <span class="lecture-block__bar"><span style="--w:${Math.round((lecture.practice.solved / practiceTotal) * 100)}%"></span></span>
+         <span class="lecture-block__cta">Открыть задачи →</span>
+       </button>`
     : `<p class="lecture-block__desc">Для этой лекции практика не предусмотрена.</p>`;
 
   app.innerHTML = `
@@ -96,11 +91,7 @@ export const renderLecture = ({ app, state }) => {
         </button>
       </section>
 
-      <section class="lecture-block lecture-block--practice">
-        <div class="lecture-block__head"><span class="lecture-block__kicker">Практика</span><span class="lecture-block__status">${practiceTotal ? `${lecture.practice.solved} / ${practiceTotal}` : "нет задач"}</span></div>
-        ${practiceTotal ? `<span class="lecture-block__bar"><span style="--w:${Math.round((lecture.practice.solved / practiceTotal) * 100)}%"></span></span>` : ""}
-        ${practiceHtml}
-      </section>
+      ${practiceTotal ? practiceHtml : `<section class="lecture-block lecture-block--practice"><div class="lecture-block__head"><span class="lecture-block__kicker">Практика</span><span class="lecture-block__status">нет задач</span></div>${practiceHtml}</section>`}
 
       ${hasNext ? `<button class="btn btn--primary lecture-next" data-action="open-lecture" data-lecture="${next.id}" type="button">Дальше: ${escapeHtml(next.title)} →</button>` : ""}
     </section>

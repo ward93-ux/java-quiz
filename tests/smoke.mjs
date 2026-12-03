@@ -342,22 +342,26 @@ try {
   await sleep(1500);
   await evaluate("document.querySelector(\".lecture-card[data-lecture='2']\").click()");
   await sleep(500);
-  await evaluate("document.querySelector('.lecture-practice-details summary').click()");
-  await sleep(200);
-  await evaluate("document.querySelector('.lecture-practice-task').click()");
+  await evaluate("document.querySelector('.lecture-practice-card').click()");
+  await sleep(500);
+  await check("практика лекции: экран задач", () =>
+    evaluate("document.querySelector('.quiz-head__topic')?.textContent.includes('Практика · Лекция 3') === true")
+  );
+  await evaluate("document.querySelector('.task-row').click()");
   await sleep(400);
   await check("практика внутри лекции: задача открывается", () =>
     evaluate("!!document.querySelector('.code-editor')")
   );
-  await check("практика: возврат в лекцию", async () => {
+  await check("задача: возврат в практику", async () => {
     const label = await evaluate("document.querySelector('.topbar__back-label').textContent");
     await evaluate("document.getElementById('topbar-back').click()");
     await sleep(400);
-    const lecture = await evaluate("!!document.querySelector('.lecture-screen')");
-    return { ok: label.includes("Задача") && lecture, value: `${label.trim()} / ${lecture}` };
+    const practice = await evaluate("!!document.querySelector('.task-list')");
+    return { ok: label.includes("Практика") && practice, value: `${label.trim()} / ${practice}` };
   });
   await evaluate("document.getElementById('topbar-back').click()");
   await sleep(400);
+  await check("практика лекции: возврат в лекцию", () => evaluate("!!document.querySelector('.lecture-screen')"));
 
   await check("service worker зарегистрирован", () =>
     evaluate("navigator.serviceWorker.getRegistration().then(r => !!r)")

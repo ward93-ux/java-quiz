@@ -1,12 +1,12 @@
 /* Практика кода: список задач, экран задачи и проверка решения. */
 
-import { LESSONS } from "../data.js?v=0.134";
-import { PRACTICE_TASKS, PRACTICE_LEVELS } from "../practice.js?v=0.134";
-import { escapeHtml } from "../util.js?v=0.134";
-import { loadPractice, saveTaskCode, markTaskSolved, recordActivity } from "../storage.js?v=0.134";
-import { runJava, checkOutput, RunnerError } from "../runner.js?v=0.134";
-import { chevronIcon } from "../icons.js?v=0.134";
-import { hapticError, hapticSuccess } from "../telegram.js?v=0.134";
+import { LESSONS } from "../data.js?v=0.135";
+import { PRACTICE_TASKS, PRACTICE_LEVELS } from "../practice.js?v=0.135";
+import { escapeHtml } from "../util.js?v=0.135";
+import { loadPractice, saveTaskCode, markTaskSolved, recordActivity } from "../storage.js?v=0.135";
+import { runJava, checkOutput, RunnerError } from "../runner.js?v=0.135";
+import { chevronIcon } from "../icons.js?v=0.135";
+import { hapticError, hapticSuccess } from "../telegram.js?v=0.135";
 
 export const taskById = (id) => PRACTICE_TASKS.find((task) => task.id === id);
 
@@ -23,11 +23,11 @@ const describeCheck = (check) => {
   return `${parts}${forbidden ? `, но без ${forbidden}` : ""}`;
 };
 
-const practiceStats = () => {
+const practiceStats = (tasks = PRACTICE_TASKS) => {
   const data = loadPractice();
   return {
-    solved: PRACTICE_TASKS.filter((task) => data[task.id]?.solved).length,
-    total: PRACTICE_TASKS.length,
+    solved: tasks.filter((task) => data[task.id]?.solved).length,
+    total: tasks.length,
   };
 };
 
@@ -53,9 +53,19 @@ const lectureTitleFor = (lecture, tasks) => {
 
 export const renderPractice = ({ app, state, announce }) => {
   const data = loadPractice();
-  const { solved, total } = practiceStats();
+  const filterLecture =
+    state.practiceLecture === null || state.practiceLecture === undefined
+      ? null
+      : Number(state.practiceLecture);
+  const filterTaskLecture = filterLecture === null ? null : filterLecture + 1;
+  const visibleTasks = filterTaskLecture === null
+    ? PRACTICE_TASKS
+    : PRACTICE_TASKS.filter((task) => taskLecture(task) === filterTaskLecture);
+  const { solved, total } = practiceStats(visibleTasks);
 
-  const lectures = [...new Set(PRACTICE_TASKS.map(taskLecture))].sort((a, b) => a - b);
+  const lectures = filterTaskLecture === null
+    ? [...new Set(PRACTICE_TASKS.map(taskLecture))].sort((a, b) => a - b)
+    : [filterTaskLecture];
 
   const sections = lectures
     .map((lecture) => {
@@ -97,11 +107,15 @@ export const renderPractice = ({ app, state, announce }) => {
 
   app.innerHTML = `
     <div class="quiz-head">
-      <span class="quiz-head__topic">Практика</span>
+      <span class="quiz-head__topic">${filterLecture === null ? "Практика" : `Практика · Лекция ${filterLecture + 1}`}</span>
       <span class="quiz-head__count">${solved} / ${total}</span>
     </div>
 
-    <p class="task-list__note">Задачи сгруппированы по лекциям курса. Пиши код прямо здесь, запускай — проверим по выводу программы.</p>
+    <p class="task-list__note">${
+      filterLecture === null
+        ? "Задачи сгруппированы по лекциям. Пиши код прямо здесь, запускай — проверим по выводу программы."
+        : "Задачи этой лекции. Пиши код прямо здесь, запускай — проверим по выводу программы."
+    }</p>
     ${sections}`;
 };
 
