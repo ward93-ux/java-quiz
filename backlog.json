@@ -32,9 +32,10 @@
       "state": "open",
       "labels": [
         "tech-debt",
-        "p3"
+        "p3",
+        "status:development"
       ],
-      "updatedAt": "2026-12-03T12:58:43Z",
+      "updatedAt": "2026-12-03T13:19:41Z",
       "url": "https://github.com/ward93-ux/java-quiz/issues/25",
       "body": "## Зачем\nЧасть скриншотов могла устареть после изменений.\n\n## Что сделать\n- Переснять экраны при следующем релизе.\n\n## Готово, когда\n- Скриншоты соответствуют текущей версии.",
       "preview": "## Зачем Часть скриншотов могла устареть после изменений. ## Что сделать - Переснять экраны при следующем релизе. ## Готово, когда - Скриншо"
@@ -376,6 +377,10 @@
       "color": "f143ab"
     },
     {
+      "name": "archive",
+      "color": "6b7280"
+    },
+    {
       "name": "before-public",
       "color": "5319e7"
     },
@@ -446,6 +451,14 @@
     {
       "name": "review",
       "color": "bfd4f2"
+    },
+    {
+      "name": "status:analysis",
+      "color": "1d76db"
+    },
+    {
+      "name": "status:development",
+      "color": "d93f0b"
     },
     {
       "name": "tech-debt",
