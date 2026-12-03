@@ -13,6 +13,9 @@ import {
   loadExamBest,
   snapshot,
   applySnapshot,
+  loadExplanation,
+  explanationRecord,
+  clearAll,
 } from "../js/storage.js";
 
 let passed = 0;
@@ -118,6 +121,28 @@ test("снимок не откатывает прочтение и лучший 
   });
   assert(loadLectureRead()["1"].readAt > 1000, "прочтение откатилось");
   assert(loadExamBest()["1"] === 80, "лучший экзамен откатился");
+});
+
+test("прогресс «Разбора» не попадает в облачный снимок", () => {
+  reset();
+  explanationRecord("term-001", true);
+  const cloud = snapshot();
+  assert(!("explanation" in cloud), "ключ объяснения утёк в снимок");
+  assert(!JSON.stringify(cloud).includes("term-001"), "термины в снимке");
+});
+
+test("clearAll удаляет отдельный прогресс «Разбора»", () => {
+  reset();
+  explanationRecord("term-002", true);
+  clearAll();
+  assert(Object.keys(loadExplanation().terms).length === 0, "прогресс объяснения остался");
+});
+
+test("битый ключ «Разбора» не валит приложение", () => {
+  reset();
+  local.set("java-quiz.explanation.v1", "{сломано");
+  const data = loadExplanation();
+  assert(data.v === 1 && Object.keys(data.terms).length === 0, JSON.stringify(data));
 });
 
 console.log(`\n${passed} / ${passed + failed} проверок прошло`);

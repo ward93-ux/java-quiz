@@ -2505,3 +2505,85 @@ button.lecture-block:hover { background: var(--card-hover); border-color: var(--
   letter-spacing: -0.01em;
   color: var(--text);
 }
+
+/* ---------- Разбор «Объяснение кода»: вкладка, карточка, хаб, сессия ---------- */
+
+/* Четвёртая вкладка: подпись с маркером «новое» остаётся строкой и на
+   мобиле, где пункт дока становится колонкой. */
+.app-nav__label { display: inline-flex; align-items: center; gap: 4px; }
+.app-nav__new { display: inline-flex; align-items: center; flex: none; }
+.app-nav__new[hidden] { display: none; }
+.app-nav__dot { width: 6px; height: 6px; border-radius: 999px; background: var(--accent); flex: none; }
+.app-nav__item.is-active .app-nav__new { display: none; }
+
+/* Карточка на главной: тот же полноширинный приём, что у блока практики. */
+.lecture-card--explanation {
+  grid-template-areas:
+    "num status"
+    "title title"
+    "desc desc"
+    "meta meta"
+    "optional optional"
+    "bar bar"
+    "cta cta";
+}
+
+.lecture-card--explanation .lecture-card__num b {
+  color: var(--muted);
+  background: var(--tint-soft);
+}
+
+.lecture-card--explanation .lecture-card__num b svg { display: block; }
+.lecture-card--explanation .lecture-card__optional { color: var(--muted); }
+.lecture-card--explanation.is-done .lecture-card__optional { color: var(--ok); }
+
+@media (min-width: 52.01em) {
+  .lecture-card--explanation { grid-column: 1 / -1; }
+}
+
+@media (max-width: 52em) {
+  .lecture-card--explanation {
+    grid-template-areas:
+      "num title status"
+      "num meta cta"
+      "optional optional optional";
+  }
+
+  .lecture-card--explanation .lecture-card__optional {
+    display: block;
+    margin-top: 4px;
+    font-size: var(--fs-xs);
+  }
+}
+
+/* Хаб наборов */
+.explanation-hub,
+.explanation-session { display: flex; flex-direction: column; gap: 20px; padding-bottom: 24px; }
+
+.explanation-primary { display: flex; }
+.explanation-primary .btn { width: 100%; }
+
+.explanation-all { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.explanation-all .btn { width: 100%; }
+.explanation-all .task-list__note { margin: 0; }
+
+@media (min-width: 45em) {
+  .explanation-primary .btn { width: auto; min-width: 280px; }
+  .explanation-all .btn { width: auto; min-width: 200px; }
+}
+
+/* Сессия: те же компоненты вопроса и фидбэка, что у квиза. */
+.explanation-actions .btn { flex: 1; }
+.explanation-session .question__text { overflow-wrap: anywhere; }
+
+@media (min-width: 45em) {
+  .explanation-actions .btn { flex: 0 1 auto; min-width: 180px; }
+}
+
+.explanation-summary__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.explanation-summary__actions .btn { width: 100%; min-height: 46px; }

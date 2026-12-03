@@ -1,5 +1,6 @@
 /* Хранилище: прогресс, расписание SRS, черновики, фильтр лекций. */
-import { TOPICS, LESSONS } from "./data.js?v=0.145";
+import { TOPICS, LESSONS } from "./data.js?v=0.146";
+import { EXPLANATION_SETS, EXPLANATION_TERMS } from "./explanation-content.js?v=0.146";
 
 const UPDATED_KEY = "java-quiz.updated.v1";
 const SCHEMA_KEY = "java-quiz.schema.v1";
@@ -15,6 +16,11 @@ const DAILY_KEY = "java-quiz.daily.v1";
 const QUIZ_DAILY_KEY = "java-quiz.quizdaily.v1";
 const LECTURE_READ_KEY = "java-quiz.lectures.v1";
 const EXAM_BEST_KEY = "java-quiz.exams.v1";
+/* «Разбор»: отдельный локальный прогресс терминов. Ключ не входит в
+   snapshot/applySnapshot/mergeSnapshots/share/worker и не влияет на схему. */
+const EXPLANATION_KEY = "java-quiz.explanation.v1";
+const EXPLANATION_TERM_IDS = new Set(EXPLANATION_TERMS.map((term) => term.id));
+const EXPLANATION_SET_IDS = new Set(EXPLANATION_SETS.map((set) => set.id));
 
 
 const LEGACY_KEYS = [
@@ -531,6 +537,88 @@ const saveExamBest = (lectureId, percent) => {
   notifyChange();
 };
 
+/* ---------- Прогресс «Разбора» (отдельный ключ) ---------- */
+
+const EXPLANATION_COUNT_LIMIT = 1000000;
+
+const explanationCount = (value) => {
+  const number = Math.floor(Number(value));
+  if (!Number.isFinite(number) || number <= 0) return 0;
+  return Math.min(number, EXPLANATION_COUNT_LIMIT);
+};
+
+const emptyExplanation = () => ({ v: 1, terms: {}, lastSetId: null, updatedAt: 0 });
+
+const sanitizeExplanation = (data) => {
+  const source = data && typeof data === "object" ? data : {};
+  const terms = {};
+
+  for (const [id, record] of Object.entries(source.terms || {})) {
+    if (!EXPLANATION_TERM_IDS.has(id)) continue;
+    const ok = explanationCount(record && record.ok);
+    const bad = explanationCount(record && record.bad);
+    if (!ok && !bad) continue;
+    terms[id] = {
+      ok,
+      bad,
+      lastAt: Math.max(0, Number(record && record.lastAt) || 0),
+    };
+  }
+
+  return {
+    v: 1,
+    terms,
+    lastSetId: EXPLANATION_SET_IDS.has(source.lastSetId) ? source.lastSetId : null,
+    updatedAt: Math.max(0, Number(source.updatedAt) || 0) || Date.now(),
+  };
+};
+
+/* Битый JSON, чужой v и неизвестные termId не валят приложение:
+   возвращается пустой прогресс, мусор вычищается при следующей записи. */
+const loadExplanation = () => {
+  try {
+    const raw = localStorage.getItem(EXPLANATION_KEY);
+    if (!raw) return emptyExplanation();
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || parsed.v !== 1) return emptyExplanation();
+    return sanitizeExplanation(parsed);
+  } catch (error) {
+    return emptyExplanation();
+  }
+};
+
+/* Пишем напрямую, без notifyChange: облако, SRS, daily и «Мой прогресс»
+   не должны реагировать на локальный прогресс терминов. */
+const saveExplanation = (data) => {
+  const payload = sanitizeExplanation(data);
+  try {
+    localStorage.setItem(EXPLANATION_KEY, JSON.stringify(payload));
+  } catch (error) {
+    /* приватный режим — прогресс живёт только в памяти экрана */
+  }
+  return payload;
+};
+
+const explanationRecord = (termId, ok) => {
+  if (!EXPLANATION_TERM_IDS.has(termId)) return loadExplanation();
+  const data = loadExplanation();
+  const record = data.terms[termId] || { ok: 0, bad: 0, lastAt: 0 };
+  const field = ok ? "ok" : "bad";
+  record[field] = explanationCount(record[field] + 1);
+  record.lastAt = Date.now();
+  data.terms[termId] = record;
+  data.updatedAt = Date.now();
+  return saveExplanation(data);
+};
+
+const explanationLastSet = (setId) => {
+  const data = loadExplanation();
+  if (!EXPLANATION_SET_IDS.has(setId)) return data;
+  data.lastSetId = setId;
+  data.updatedAt = Date.now();
+  return saveExplanation(data);
+};
+
 const snapshot = () => ({
   progress: loadProgress(),
   srs: loadSrs(),
@@ -636,6 +724,7 @@ const clearAll = () => {
     localStorage.removeItem(LECTURE_READ_KEY);
     localStorage.removeItem(EXAM_BEST_KEY);
     localStorage.removeItem(PRACTICE_KEY);
+    localStorage.removeItem(EXPLANATION_KEY);
     localStorage.removeItem(UPDATED_KEY);
   } catch (error) {
     /* ignore */
@@ -667,6 +756,10 @@ export {
   markLectureRead,
   loadExamBest,
   saveExamBest,
+  loadExplanation,
+  saveExplanation,
+  explanationRecord,
+  explanationLastSet,
   dayKey,
   loadDaily,
   loadQuizDaily,

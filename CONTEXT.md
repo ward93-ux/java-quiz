@@ -1,6 +1,6 @@
 # Контекст проекта
 
-Обновлено 2026-12-04, версия **0.145**.
+Обновлено 2026-12-04, версия **0.146**.
 
 ## Что это
 
@@ -47,13 +47,23 @@ codeIncludes?}`. Проверка — Judge0 (JDK 17), резерв Wandbox.
 `exams.v1`, новых ключей и миграций нет; `SCHEMA_VERSION` остаётся 3.
 Программа — [docs/COURSE-MAP.md](docs/COURSE-MAP.md).
 
+«Разбор» (`js/explanation-content.js`) — тренажёр терминов «Объяснения кода»,
+первый прогон terms-only: 95 терминов, 10 наборов по 9–10 и mixed-сессия
+10 из 95. Открытие — только `exams['3'] >= 75` (best, тот же гейт, что у
+«Первой практики»); до гейта четвёртой вкладки и карточки нет в DOM. Режим
+свободный: наборы не блокируются, ошибки ничего не запирают. Прогресс —
+отдельный локальный ключ `java-quiz.explanation.v1`, в snapshot/облако/worker
+не входит и `SCHEMA_VERSION` не меняет. Источник терминов (`course-source/`)
+вне git; рантайм читает только модуль.
+
 ## Структура
 
-`index.html`, `css/styles.css`; `js/app.js` + `screens/` (включая `block.js`),
-`quiz-flow.js`, `events.js`, `cloud-setup.js`, `app-shell.js`; `data.js`,
-`practice.js`, `practice-blocks.js`, `practice-state.js`, `storage.js`
-(`SCHEMA_VERSION = 3`), `cloud.js`, `telegram.js`, `runner.js`, `share.js`,
-`icons.js` + `icons/sprite.svg`; `sw.js`, `manifest.webmanifest`;
+`index.html`, `css/styles.css`; `js/app.js` + `screens/` (включая `block.js` и
+`explanation.js`), `quiz-flow.js`, `explanation-flow.js`, `events.js`,
+`cloud-setup.js`, `app-shell.js`; `data.js`, `practice.js`, `practice-blocks.js`,
+`practice-state.js`, `explanation-content.js`, `explanation-state.js`,
+`storage.js` (`SCHEMA_VERSION = 3`), `cloud.js`, `telegram.js`, `runner.js`,
+`share.js`, `icons.js` + `icons/sprite.svg`; `sw.js`, `manifest.webmanifest`;
 `admin/` — доска; `worker/` — Worker + D1; `tests/`, `tools/`, `docs/`.
 `DESIGN.md` — дизайн, `AGENTS.md` — правила вёрстки.
 
@@ -61,7 +71,9 @@ codeIncludes?}`. Проверка — Judge0 (JDK 17), резерв Wandbox.
 
 `java-quiz.v1` (темы), `.srs.v1` (SRS), `.daily.v1` (90 дней), `.quizdaily.v1`,
 `.practice.v1` (код и solved, включая `fp-*`), `.draft.v1`, `.lecture.v1`,
-`.theme.v1`, `.pending.v1`, `.reset.v1` (tombstone), `.updated.v1`. Сброс теперь
+`.theme.v1`, `.pending.v1`, `.reset.v1` (tombstone), `.updated.v1`.
+`.explanation.v1` — прогресс «Разбора»: своя схема, не входит в облачный
+snapshot и не участвует в merge; `clearAll` удаляет его вместе с остальными. Сброс теперь
 удаляет и `.practice.v1` — после сброса блок снова закрыт и не засчитывается
 без повторного решения.
 
@@ -107,6 +119,19 @@ Worker + D1: `POST /api/progress` (HMAC `initData`, токены только в
 - «Мой прогресс» сознательно считает 26 лекционных задач, чтобы не менять
   привычный показатель; прогресс блока виден на его карточке и экране,
   активность при решении блока учитывается.
+- «Разбор» — четвёртая вкладка дока и карточка «Объяснение кода» на главной
+  сразу после «Первой практики». До гейта (best экзамена лекции 4 ≥ 75) вкладки
+  и карточки нет в DOM, locked-тизера нет. Карточка показывает статус
+  new/в процессе/пройдено, прогресс `N / 95` и «прогресс хранится на этом
+  устройстве». Хаб: полоса прогресса, primary «начать/продолжить/повторить
+  набор», 10 строк наборов, «Все термины» (10 случайных из 95). Сессия без дока
+  (как у квиза): «Термин N из M», 4 варианта, «Ответить», фидбэк с определением,
+  «Пропустить», сводка «Ещё раз» / «Следующий набор» / «К наборам». Клавиши
+  1–4/Enter в «Разборе» не перехватываются, Escape возвращает в хаб;
+  Telegram BackButton: сессия → хаб → главная. Reload/старт открывает главную.
+- Метка «новое» на вкладке выводится из нового ключа
+  (`explanation.overall === 0 && lastSetId === null`), отдельного storage-флага
+  нет; на активной вкладке метка скрыта.
 - Java в лекции 1 названа «низкоуровневой» — в вопросах уточняется.
 - CloudStorage в iOS не работает (#273) → Worker + D1.
 - Логотип — чашка на плитке, центрирование transform; аватар бота —
@@ -115,9 +140,9 @@ Worker + D1: `POST /api/progress` (HMAC `initData`, токены только в
 
 ## Тесты и релиз
 
-`npm test` — **192 проверок** (data 20, content 8, check 7, srs 18, share 9,
-cloud 15, storage 8, lecture 5, navigation 10, practice-block 32, worker 59).
-`npm run smoke` — **51**. CI: `tests.yml` (юнит, аудит, smoke),
+`npm test` — **224 проверки** (data 20, content 8, check 7, srs 18, share 9,
+cloud 15, storage 11, lecture 5, navigation 13, practice-block 33, explanation 26,
+worker 59). `npm run smoke` — **70**. CI: `tests.yml` (юнит, аудит, smoke),
 `deploy-worker.yml`, `sync-backlog.yml`. Релиз: `npm run release` —
 bump → тесты → коммит → rebase → push → ждёт Pages. Если Action закоммитил
 `backlog.json` и конфликт — брать сгенерированный файл.
@@ -128,6 +153,8 @@ bump → тесты → коммит → rebase → push → ждёт Pages. Е�
 лекции 1–4, Mini App, Worker+D1, дизайн, напоминания. 03.12 — админка/архив, Telegram-вход и бот, обучение по лекциям, редизайн
 задачи и результата, релизы 0.111–0.140. 04.12 — «Первая практика» после
 лекции 4: отдельный блок, 10 задач, обязательные/необязательные. 0.141.
+04.12 — «Разбор»: вкладка и карточка «Объяснение кода» после «Первой практики»,
+95 терминов в 10 наборах, mixed-сессия, отдельный локальный прогресс. 0.146.
 
 1. Лекции 5–9 (#39–#43) по [docs/COURSE-MAP.md](docs/COURSE-MAP.md), затем уровень 2.
    «Первая практика» закрывает домашнее задание модуля 5, но не заменяет лекцию 5

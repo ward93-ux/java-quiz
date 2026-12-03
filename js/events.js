@@ -1,6 +1,6 @@
 /* События приложения: клики, клавиатура, input кода, история. */
 
-import { toast, closeModal, isModalOpen } from "./ui.js?v=0.145";
+import { toast, closeModal, isModalOpen } from "./ui.js?v=0.146";
 import {
   saveTaskCode,
   saveDraft,
@@ -10,9 +10,9 @@ import {
   markReset,
   markLectureRead,
   snapshot,
-} from "./storage.js?v=0.145";
-import { scheduleSave } from "./cloud.js?v=0.145";
-import { isTelegram } from "./telegram.js?v=0.145";
+} from "./storage.js?v=0.146";
+import { scheduleSave } from "./cloud.js?v=0.146";
+import { isTelegram } from "./telegram.js?v=0.146";
 
 export const setupEvents = (deps) => {
   const {
@@ -44,6 +44,17 @@ export const setupEvents = (deps) => {
     shareLink,
     toggleReminders,
     setCloudBadge,
+    openExplanation,
+    openExplanationSet,
+    openExplanationAll,
+    selectExplanationOption,
+    checkExplanationAnswer,
+    skipExplanation,
+    nextExplanation,
+    retryExplanation,
+    nextExplanationSet,
+    backToExplanationHub,
+    restoreExplanation,
   } = deps;
 
 document.addEventListener("click", (event) => {
@@ -96,6 +107,39 @@ document.addEventListener("click", (event) => {
       break;
     case "nav-progress":
       navigateTo("progress");
+      break;
+    case "nav-explanation":
+      navigateTo("explanation");
+      break;
+    case "open-explanation":
+      openExplanation();
+      break;
+    case "open-explanation-set":
+      openExplanationSet(target.dataset.set);
+      break;
+    case "open-explanation-all":
+      openExplanationAll();
+      break;
+    case "explanation-select":
+      selectExplanationOption(Number(target.dataset.index));
+      break;
+    case "explanation-check":
+      checkExplanationAnswer();
+      break;
+    case "explanation-skip":
+      skipExplanation();
+      break;
+    case "explanation-next":
+      nextExplanation();
+      break;
+    case "explanation-retry":
+      retryExplanation();
+      break;
+    case "explanation-next-set":
+      nextExplanationSet();
+      break;
+    case "explanation-hub":
+      backToExplanationHub();
       break;
     case "exit-progress":
       if (history.state && history.state.screen === "progress") history.back();
@@ -272,6 +316,13 @@ document.addEventListener("keydown", (event) => {
     return;
   }
 
+  /* В «Разборе» клавиши 1–4/Enter не перехватываем: шорткаты остаются за квизом. */
+  if (state.screen === "explanation-session" && event.key === "Escape") {
+    event.preventDefault();
+    backToExplanationHub();
+    return;
+  }
+
   if (state.screen !== "quiz") return;
 
   const number = Number(event.key);
@@ -306,6 +357,10 @@ window.addEventListener("popstate", () => {
 
   const target = history.state && history.state.screen;
 
+  if (target === "explanation" || target === "explanation-session") {
+    restoreExplanation(target, history.state || {});
+    return;
+  }
   if (target === "lecture") {
     state.screen = "lecture";
     state.lectureId = Number(history.state.lecture);

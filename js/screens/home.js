@@ -1,12 +1,24 @@
 /* Главный экран: лекции как маршрут, ниже — повторение и общий прогон. */
 
-import { LESSONS, TOPICS, ALL_QUESTIONS } from "../data.js?v=0.145";
-import { LECTURES } from "../lectures.js?v=0.145";
-import { checkIcon, practiceIcon } from "../icons.js?v=0.145";
-import { escapeHtml, plural } from "../util.js?v=0.145";
-import { loadProgress, loadDraft, dueEntries } from "../storage.js?v=0.145";
-import { lectureStates, completedLectures, PASS_PERCENT } from "../lecture-state.js?v=0.145";
-import { blockStates } from "../practice-state.js?v=0.145";
+import { LESSONS, TOPICS, ALL_QUESTIONS } from "../data.js?v=0.146";
+import { LECTURES } from "../lectures.js?v=0.146";
+import { checkIcon, explanationIcon, practiceIcon } from "../icons.js?v=0.146";
+import { escapeHtml, plural } from "../util.js?v=0.146";
+import {
+  loadProgress,
+  loadDraft,
+  dueEntries,
+  loadExamBest,
+  loadExplanation,
+} from "../storage.js?v=0.146";
+import { lectureStates, completedLectures, PASS_PERCENT } from "../lecture-state.js?v=0.146";
+import { blockStates } from "../practice-state.js?v=0.146";
+import {
+  EXPLANATION_AFTER_LECTURE_ID,
+  EXPLANATION_SETS,
+  EXPLANATION_TERMS,
+} from "../explanation-content.js?v=0.146";
+import { explanationProgress, explanationUnlocked } from "../explanation-state.js?v=0.146";
 
 const step = (done, label) =>
   `<span class="lecture-step${done ? " is-done" : ""}"><i></i>${label}</span>`;
@@ -125,6 +137,34 @@ const blockCard = (block) => {
     </button>`;
 };
 
+/* Карточка «Объяснение кода» — не практика и не обязательный шаг.
+   Стоит сразу после карточки «Первая практика»: порядок навсегда
+   лекция 4 → блок → разбор (при появлении лекции 5 она будет после разбора).
+   До экзамена лекции 4 карточки нет в разметке — никаких locked-тизеров. */
+const EXPLANATION_STATUS = { new: "новое", "in-progress": "в процессе", done: "пройдено" };
+const EXPLANATION_CTA = { new: "открыть", "in-progress": "продолжить", done: "повторить" };
+
+const explanationCard = (progress) => {
+  const total = EXPLANATION_TERMS.length;
+  const sets = EXPLANATION_SETS.length;
+  const status = progress.overall === total ? "done" : progress.overall === 0 && !progress.lastSetId ? "new" : "in-progress";
+  const percent = total ? Math.round((progress.overall / total) * 100) : 0;
+  const aria = `Объяснение кода, ${sets} ${plural(sets, "набор", "набора", "наборов")}, ${total} терминов, ${EXPLANATION_STATUS[status]}, прогресс ${progress.overall} из ${total}, ${EXPLANATION_CTA[status]} разбор`;
+
+  return `
+    <button class="lecture-card lecture-card--explanation${status === "done" ? " is-done" : ""}"
+      data-action="open-explanation" data-state="${status}" type="button" aria-label="${escapeHtml(aria)}">
+      <span class="lecture-card__num"><b class="lecture-card__icon">${explanationIcon(18)}</b><span>дополнительно · после лекции ${EXPLANATION_AFTER_LECTURE_ID + 1}</span></span>
+      <span class="lecture-card__status">${EXPLANATION_STATUS[status]}</span>
+      <span class="lecture-card__title">Объяснение кода</span>
+      <span class="lecture-card__desc">${total} терминов: как называть вещи в коде и понимать чужие примеры</span>
+      <span class="lecture-card__meta">${sets} ${plural(sets, "набор", "набора", "наборов")} · ${total} ${plural(total, "термин", "термина", "терминов")}</span>
+      <span class="lecture-card__optional">${progress.overall} / ${total} · прогресс хранится на этом устройстве</span>
+      <span class="lecture-card__bar"><span style="--w:${percent}%"></span></span>
+      <span class="lecture-card__cta">${EXPLANATION_CTA[status]} →</span>
+    </button>`;
+};
+
 export const renderHome = ({ app, totalPill }) => {
   const progress = loadProgress();
   const allBest = progress.topics.all ? progress.topics.all.best : null;
@@ -133,6 +173,7 @@ export const renderHome = ({ app, totalPill }) => {
   const lectures = lectureStates();
   const blocks = blockStates();
   const done = completedLectures();
+  const explanation = explanationUnlocked(loadExamBest()) ? explanationProgress(loadExplanation()) : null;
   const questions = ALL_QUESTIONS.length;
 
   totalPill.textContent = `${questions} ${plural(questions, "вопрос", "вопроса", "вопросов")}`;
@@ -184,7 +225,9 @@ export const renderHome = ({ app, totalPill }) => {
     <div class="lecture-list">${lectures
       .map(
         (lecture) =>
-          lectureCard(lecture) + blocks.filter((block) => block.afterLectureId === lecture.id).map(blockCard).join("")
+          lectureCard(lecture) +
+          blocks.filter((block) => block.afterLectureId === lecture.id).map(blockCard).join("") +
+          (explanation && lecture.id === EXPLANATION_AFTER_LECTURE_ID ? explanationCard(explanation) : "")
       )
       .join("")}</div>
 

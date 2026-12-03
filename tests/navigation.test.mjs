@@ -80,5 +80,22 @@ test("задача блока ведёт к практике, а не к лек�
   assert(context.aria === "Вернуться к «Первой практике»", context.aria);
 });
 
+test("хаб «Разбора» без контекста — как верхняя вкладка", () => {
+  assert(navigationContext({ screen: "explanation" }) === null, "у хаба появился контекст");
+});
+
+test("сессия «Разбора» ведёт в хаб", () => {
+  const context = navigationContext({ screen: "explanation-session", explanationSet: "set-3" });
+  assert(context.kind === "explanation-session", context.kind);
+  assert(context.text.includes("Термины"), context.text);
+  assert(context.text.includes("Параметры и аргументы"), context.text);
+  assert(context.aria === "Вернуться к разбору", context.aria);
+});
+
+test("смешанная сессия «Разбора» подписана «Все термины»", () => {
+  const context = navigationContext({ screen: "explanation-session", explanationSet: "all" });
+  assert(context.text === "Термины · Все термины", context.text);
+});
+
 console.log(`\n${passed} / ${passed + failed} проверок прошло`);
 if (failed) process.exit(1);

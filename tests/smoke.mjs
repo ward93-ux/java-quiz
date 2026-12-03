@@ -195,6 +195,14 @@ try {
     evaluate("document.querySelector(\".lecture-card[data-lecture='1']\")?.classList.contains('is-locked') === true")
   );
 
+  await check("разбор: до экзамена 4 вкладки нет", async () => {
+    const tabs = await evaluate("document.querySelectorAll('.app-nav__item').length");
+    const nav = await evaluate("!!document.querySelector('[data-action=nav-explanation]')");
+    const card = await evaluate("!!document.querySelector('[data-action=open-explanation]')");
+    const text = await evaluate("document.body.textContent.includes('Объяснение кода')");
+    return { ok: tabs === 3 && !nav && !card && !text, value: `tabs=${tabs}, nav=${nav}, card=${card}, text=${text}` };
+  });
+
   await check("практика: карточка после лекции 4", async () => {
     const after = await evaluate(
       "document.querySelector(\".lecture-card[data-lecture='3']\").nextElementSibling?.classList.contains('lecture-card--block') === true"
@@ -488,6 +496,210 @@ try {
   await evaluate("document.getElementById('topbar-back').click()");
   await sleep(400);
 
+  await check("разбор: после экзамена 4 — 4-я вкладка", async () => {
+    const tabs = await evaluate("document.querySelectorAll('.app-nav__item').length");
+    const label = await evaluate("document.querySelector('[data-action=nav-explanation] .app-nav__text')?.textContent.trim() || ''");
+    const dot = await evaluate("(() => { const el = document.querySelector('[data-action=nav-explanation] .app-nav__new'); return !!el && !el.hidden; })()");
+    return { ok: tabs === 4 && label === "Разбор" && dot, value: `tabs=${tabs}, label=${label}, dot=${dot}` };
+  });
+
+  await check("разбор: карточка сразу после «Первой практики»", async () => {
+    const after = await evaluate("document.querySelector('.lecture-card--block')?.nextElementSibling?.classList.contains('lecture-card--explanation') === true");
+    const state = await evaluate("document.querySelector('.lecture-card--explanation')?.dataset.state");
+    const title = await evaluate("document.querySelector('.lecture-card--explanation .lecture-card__title')?.textContent || ''");
+    const meta = await evaluate("document.querySelector('.lecture-card--explanation .lecture-card__meta')?.textContent || ''");
+    const note = await evaluate("document.querySelector('.lecture-card--explanation .lecture-card__optional')?.textContent || ''");
+    return {
+      ok: after && state === "new" && title === "Объяснение кода" && meta.includes("10 наборов") && meta.includes("95") && note.includes("прогресс хранится на этом устройстве"),
+      value: `${after}, ${state}, ${meta.trim()}`,
+    };
+  });
+
+  await evaluate("document.querySelector('[data-action=nav-explanation]').click()");
+  await sleep(500);
+
+  await check("разбор: хаб с 10 наборами и 95 терминами", async () => {
+    const kicker = await evaluate("document.querySelector('.explanation-hub .lecture-kicker')?.textContent || ''");
+    const title = await evaluate("document.querySelector('.explanation-hub .lecture-title')?.textContent || ''");
+    const rows = await evaluate("document.querySelectorAll('.explanation-hub .task-row').length");
+    const sizes = await evaluate("[...document.querySelectorAll('.explanation-hub .task-row__meta')].map((el) => Number(el.textContent.trim().split(' ')[0]))");
+    const progress = await evaluate("document.querySelector('.explanation-hub .block-progress__value')?.textContent || ''");
+    const primary = await evaluate("document.querySelector('.explanation-primary .btn')?.textContent.trim() || ''");
+    const fakeTabs = await evaluate("document.querySelectorAll('.lecture-tabs, .explanation-tabs').length");
+    const fakeWords = await evaluate("/\\bФразы\\b|\\bКод\\b/.test(document.querySelector('.explanation-hub').textContent)");
+    const all = await evaluate("!!document.querySelector('[data-action=open-explanation-all]')");
+    const sum = sizes.reduce((total, size) => total + size, 0);
+    return {
+      ok: kicker.includes("Дополнительно · после лекции 4") && title === "Объяснение кода" && rows === 10 && sizes.every((size) => size >= 9 && size <= 10) && sum === 95 && progress.includes("0 / 95") && primary.startsWith("Начать:") && fakeTabs === 0 && !fakeWords && all,
+      value: `${rows} наборов, сумма ${sum}, ${progress.trim()}, ${primary.trim()}`,
+    };
+  });
+
+  await check("разбор: подписи про свободный режим и локальный прогресс", async () => {
+    const note = await evaluate("document.querySelector('.explanation-hub .block-note')?.textContent || ''");
+    const rowsNote = await evaluate("document.querySelector('.explanation-hub .task-list__note')?.textContent || ''");
+    return {
+      ok: note.includes("Свободный режим") && note.includes("ошибки ничего не блокируют") && note.includes("на этом устройстве") && rowsNote.includes("ошибки не блокируют"),
+      value: note.slice(0, 60),
+    };
+  });
+
+  await evaluate("window.__exBefore = ['java-quiz.v1','java-quiz.srs.v1','java-quiz.daily.v1','java-quiz.quizdaily.v1','java-quiz.exams.v1','java-quiz.lectures.v1','java-quiz.practice.v1','java-quiz.updated.v1'].map((key) => [key, localStorage.getItem(key)])");
+
+  await evaluate("document.querySelector('.explanation-hub .task-row').click()");
+  await sleep(500);
+
+  await check("разбор: сессия набора — вопрос и 4 варианта", async () => {
+    const label = await evaluate("document.querySelector('.quiz-progress__label')?.textContent || ''");
+    const options = await evaluate("document.querySelectorAll('.explanation-session .option').length");
+    const tag = await evaluate("document.querySelector('.explanation-session .question__tag')?.textContent || ''");
+    const prompt = await evaluate("document.querySelector('.explanation-session .question__text')?.textContent || ''");
+    const hiddenNav = await evaluate("document.getElementById('app-nav').hidden === true");
+    return {
+      ok: label === "Термин 1 из 9" && options === 4 && tag === "Термин" && prompt.startsWith("Что означает:") && hiddenNav,
+      value: `${label}, вариантов ${options}, dock=${hiddenNav}`,
+    };
+  });
+
+  await evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: '1', bubbles: true }))");
+  await check("разбор: клавиши 1–4 не перехватываются", async () => {
+    const selected = await evaluate("document.querySelectorAll('.explanation-session .option.is-selected').length");
+    const checked = await evaluate("!!document.querySelector('.explanation-session .feedback')");
+    return { ok: selected === 0 && !checked, value: `selected=${selected}, feedback=${checked}` };
+  });
+
+  await evaluate("document.querySelector('.explanation-session .option').click()");
+  await evaluate("document.querySelector('[data-action=explanation-check]').click()");
+  await sleep(300);
+
+  await check("разбор: фидбэк и запись в отдельный ключ", async () => {
+    const feedback = await evaluate("document.querySelector('.explanation-session .feedback')?.textContent || ''");
+    const definition = await evaluate("document.querySelector('.explanation-session .feedback__answer p')?.textContent || ''");
+    const key = await evaluate("JSON.parse(localStorage.getItem('java-quiz.explanation.v1') || '{}')");
+    const terms = key.terms ? Object.keys(key.terms).length : 0;
+    const lastSet = key.lastSetId;
+    return {
+      ok: feedback.length > 10 && definition.length > 10 && terms === 1 && lastSet === "set-1",
+      value: `${feedback.trim().slice(0, 24)}…, terms=${terms}, lastSet=${lastSet}`,
+    };
+  });
+
+  await evaluate(`(() => {
+    for (let step = 0; step < 40; step += 1) {
+      if (document.querySelector('.explanation-summary')) break;
+      const next = document.querySelector('[data-action=explanation-next]');
+      if (next) { next.click(); continue; }
+      const check = document.querySelector('[data-action=explanation-check]');
+      if (check && !check.disabled) { check.click(); continue; }
+      const option = document.querySelector('.explanation-session .option:not([disabled])');
+      if (option) { option.click(); continue; }
+      break;
+    }
+  })()`);
+  await sleep(400);
+
+  await check("разбор: сводка сессии", async () => {
+    const kicker = await evaluate("document.querySelector('.explanation-summary .lecture-kicker')?.textContent || ''");
+    const title = await evaluate("document.querySelector('.explanation-summary .lecture-title')?.textContent || ''");
+    const meta = await evaluate("document.querySelector('.explanation-summary .lecture-meta')?.textContent || ''");
+    const actions = await evaluate("document.querySelectorAll('.explanation-summary__actions .btn').length");
+    return {
+      ok: kicker.includes("Набор пройден") && /^Верно \d+ из 9$/.test(title.trim()) && meta.includes("верно") && meta.includes("ошибок") && meta.includes("пропущено") && actions === 3,
+      value: `${title.trim()}, actions=${actions}`,
+    };
+  });
+
+  await evaluate("[...document.querySelectorAll('.explanation-summary__actions .btn')].find((button) => button.textContent.includes('К наборам')).click()");
+  await sleep(500);
+
+  await check("разбор: прогресс хаба после сессии", async () => {
+    const value = await evaluate("document.querySelector('.explanation-hub .block-progress__value')?.textContent || ''");
+    const primary = await evaluate("document.querySelector('.explanation-primary .btn')?.textContent.trim() || ''");
+    const firstRow = await evaluate("document.querySelector('.explanation-hub .task-row__meta')?.textContent || ''");
+    const dot = await evaluate("(() => { const el = document.querySelector('[data-action=nav-explanation] .app-nav__new'); return !!el && !el.hidden; })()");
+    const mastered = Number(value.trim().split(' / ')[0]);
+    return {
+      ok: mastered > 0 && primary.startsWith("Продолжить:") && !firstRow.includes("не начат") && !dot,
+      value: `${value.trim()}, ${primary.trim()}`,
+    };
+  });
+
+  await evaluate("document.querySelector('[data-action=open-explanation-all]').click()");
+  await sleep(400);
+  await check("разбор: «Все термины» — 10 из 95", async () => {
+    const label = await evaluate("document.querySelector('.quiz-progress__label')?.textContent || ''");
+    return { ok: label === "Термин 1 из 10", value: label };
+  });
+  await evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
+  await sleep(400);
+  await check("разбор: Escape из сессии ведёт в хаб", async () => {
+    const hub = await evaluate("!!document.querySelector('.explanation-hub')");
+    const lastSet = await evaluate("JSON.parse(localStorage.getItem('java-quiz.explanation.v1') || '{}').lastSetId");
+    return { ok: hub && lastSet === "set-1", value: `hub=${hub}, lastSet=${lastSet}` };
+  });
+
+  await check("разбор: другие ключи и облачный снимок не изменились", async () => {
+    const same = await evaluate("window.__exBefore.every(([key, value]) => localStorage.getItem(key) === value)");
+    const snapshotSafe = await evaluate("import('/js/storage.js').then((m) => !JSON.stringify(m.snapshot()).includes('term-'))");
+    return { ok: same && snapshotSafe, value: `keys=${same}, snapshot=${snapshotSafe}` };
+  });
+
+  await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+  await sleep(400);
+  await check("разбор 390: хаб без горизонтального скролла", async () => {
+    const noScroll = await evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth === false");
+    const tabs = await evaluate("document.querySelectorAll('.app-nav__item').length");
+    const fits = await evaluate("[...document.querySelectorAll('.app-nav__item')].every((item) => item.getBoundingClientRect().right <= document.getElementById('app-nav').getBoundingClientRect().right + 1)");
+    return { ok: noScroll && tabs === 4 && fits, value: `scroll=${!noScroll}, tabs=${tabs}, fits=${fits}` };
+  });
+
+  /* Возвращаем состояние «новый пользователь при открытом гейте»: чистим
+     только прогресс терминов, экзамены остаются — вкладка и точка на месте. */
+  await evaluate("localStorage.removeItem('java-quiz.explanation.v1')");
+  await evaluate("document.querySelector('[data-action=nav-home]').click()");
+  await sleep(400);
+  await send("Emulation.setDeviceMetricsOverride", { width: 320, height: 700, deviceScaleFactor: 2, mobile: true });
+  await sleep(400);
+  await check("разбор 320: 4 вкладки, точка «новое» и карточка", async () => {
+    const noScroll = await evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth === false");
+    const tabs = await evaluate("document.querySelectorAll('.app-nav__item').length");
+    const fits = await evaluate("[...document.querySelectorAll('.app-nav__item')].every((item) => item.getBoundingClientRect().right <= document.getElementById('app-nav').getBoundingClientRect().right + 1)");
+    const dot = await evaluate("(() => { const el = document.querySelector('[data-action=nav-explanation] .app-nav__new'); return !!el && !el.hidden && getComputedStyle(el).display !== 'none'; })()");
+    const card = await evaluate("document.querySelector('.lecture-card--explanation')?.dataset.state");
+    return { ok: noScroll && tabs === 4 && fits && dot && card === "new", value: `scroll=${!noScroll}, tabs=${tabs}, fits=${fits}, dot=${dot}, card=${card}` };
+  });
+
+  await evaluate("document.querySelector('[data-action=nav-explanation]').click()");
+  await sleep(400);
+  await check("разбор 320: хаб без горизонтального скролла", async () => {
+    const noScroll = await evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth === false");
+    const rows = await evaluate("document.querySelectorAll('.explanation-hub .task-row').length");
+    return { ok: noScroll && rows === 10, value: `scroll=${!noScroll}, rows=${rows}` };
+  });
+
+  await evaluate("document.querySelector('.explanation-hub .task-row').click()");
+  await sleep(400);
+  await check("разбор 320: сессия без горизонтального скролла", async () => {
+    const noScroll = await evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth === false");
+    const hidden = await evaluate("document.getElementById('app-nav').hidden === true");
+    const back = await evaluate("document.querySelector('.topbar__back-label')?.textContent || ''");
+    return { ok: noScroll && hidden && back.includes("Термины"), value: `scroll=${!noScroll}, dock=${hidden}, back=${back.trim()}` };
+  });
+
+  await evaluate("location.reload()");
+  await sleep(1500);
+  await check("разбор: перезагрузка открывает главную", () => evaluate("!!document.querySelector('.home-head')"));
+
+  await evaluate("import('/js/storage.js').then((m) => { m.clearAll(); location.reload(); })");
+  await sleep(1500);
+  await check("разбор: сброс убирает вкладку, карточку и ключ", async () => {
+    const tabs = await evaluate("document.querySelectorAll('.app-nav__item').length");
+    const nav = await evaluate("!!document.querySelector('[data-action=nav-explanation]')");
+    const card = await evaluate("!!document.querySelector('[data-action=open-explanation]')");
+    const key = await evaluate("localStorage.getItem('java-quiz.explanation.v1')");
+    return { ok: tabs === 3 && !nav && !card && key === null, value: `tabs=${tabs}, nav=${nav}, card=${card}, key=${key}` };
+  });
+
   await check("service worker зарегистрирован", () =>
     evaluate("navigator.serviceWorker.getRegistration().then(r => !!r)")
   );
@@ -496,7 +708,7 @@ try {
   );
   await check("офлайн-кэш: модули экранов и спрайт", async () => {
     const found = await evaluate(`(async () => {
-      const paths = ["js/screens/home.js", "js/screens/practice.js", "js/screens/block.js", "js/practice-blocks.js", "js/practice-state.js", "js/events.js", "icons/sprite.svg"];
+      const paths = ["js/screens/home.js", "js/screens/practice.js", "js/screens/block.js", "js/screens/explanation.js", "js/practice-blocks.js", "js/practice-state.js", "js/explanation-content.js", "js/explanation-state.js", "js/explanation-flow.js", "js/events.js", "icons/sprite.svg"];
       const version = new URL(document.querySelector('script[type=module]').src).search;
       const urls = paths.map((path) => new URL(path + (path.endsWith(".js") ? version : ""), location.href).href);
       return Promise.all(urls.map((url) => caches.match(url).then(Boolean)));

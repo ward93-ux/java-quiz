@@ -1,7 +1,8 @@
 /* Чистые контексты навигации: что показать в шапке и какой экран вернуть. */
 
-import { LECTURES } from "./lectures.js?v=0.145";
-import { blockById } from "./practice-blocks.js?v=0.145";
+import { LECTURES } from "./lectures.js?v=0.146";
+import { blockById } from "./practice-blocks.js?v=0.146";
+import { EXPLANATION_SETS } from "./explanation-content.js?v=0.146";
 
 const lectureTitle = (id) => {
   const content = LECTURES.find((item) => item.id === Number(id));
@@ -95,6 +96,15 @@ export const navigationContext = (state) => {
       kind: "task-practice",
       text: "Практика",
       aria: "Вернуться к практике",
+    };
+  }
+
+  if (state.screen === "explanation-session") {
+    const set = EXPLANATION_SETS.find((item) => item.id === state.explanationSet);
+    return {
+      kind: "explanation-session",
+      text: `Термины · ${state.explanationSet === "all" ? "Все термины" : set ? set.title : "Набор"}`,
+      aria: "Вернуться к разбору",
     };
   }
 
