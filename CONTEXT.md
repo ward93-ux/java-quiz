@@ -1,23 +1,25 @@
 # Контекст проекта
 
-Обновлено 2026-12-03, версия **0.100**.
+Обновлено 2026-12-03, версия **0.121**.
 
 ## Что это
 
-Тренажёр по Java для курса «Переход в QA Auto»: квиз, интервальные повторения,
-практика кода, экзамен. Статический сайт без сборки: HTML + CSS + ES-модули,
-PWA, Telegram Mini App. Цель — Middle QA Automation за 4–6 месяцев.
-Программа курса — [docs/COURSE-MAP.md](docs/COURSE-MAP.md).
+Тренажёр по Java для курса «Переход в QA Auto»: квиз, повторения, практика,
+экзамен. Статика без сборки: HTML + CSS + ES-модули, PWA, Telegram Mini App.
+Цель — Middle QA Automation за 4–6 месяцев.
 
 | | |
 |---|---|
 | Сайт | https://ward93-ux.github.io/java-quiz/ |
+| Админка | https://ward93-ux.github.io/java-quiz/admin/ |
 | GitHub | https://github.com/ward93-ux/java-quiz |
 | Remote | `git@github-ward:ward93-ux/java-quiz.git` |
+| Бот | @java_ur_bot |
 
-## Содержание
+## База (не удалять)
 
-4 лекции, 14 тем, 132 вопроса. В интерфейсе лекции 1–4, в `data.js` id 0–3.
+4 лекции, 14 тем, **132 вопроса**, **26 задач**. В UI лекции 1–4, в
+`js/data.js` id 0–3.
 
 | Курс | Темы (вопросов) |
 |---|---|
@@ -26,110 +28,79 @@ PWA, Telegram Mini App. Цель — Middle QA Automation за 4–6 месяц�
 | 3. Переменные и примитивы | variables 9, primitives 12, codesnips 12 |
 | 4. Классы и методы | classes 10, methods 11 |
 
-Правило: **вопросы строятся по конспектам**. Конспекты — `лекции/лекция-0…3.txt`;
-номера файлов не совпадают с номерами курса. Поле `source` — номер лекции,
-дополнения помечены в `explain`.
+Вопросы строятся по конспектам `лекции/лекция-0…3.txt` (номера файлов не
+совпадают с курсами). `source` — номер лекции, дополнения — в `explain`.
 
-## Практика
-
-26 задач по лекциям: 12 (лекция 3, переменные), 6 (лекция 4, классы и методы),
-8 (лекция 9, условия и циклы — впереди). У каждой `difficulty` 1–3, `minutes`,
-1–3 свёрнутые подсказки.
-
-| Уровень | Тема | Задач |
-|---|---|---|
-| 0 | Синтаксис и переменные | 12 |
-| 1 | Классы и методы | 6 (`cls-t1…t6`) |
-| 2 | Условия и циклы | 8 (`l1-t1…t8`) |
-
-Задача: `id, level, lecture, difficulty, minutes, title, description, starter,
+Практика: 12 (синтаксис), 6 (классы, `cls-t1…t6`), 8 (циклы, `l1-t1…t8`).
+Схема: `id, level, lecture, difficulty, minutes, title, description, starter,
 solution, hints[], check {type, value, notContains?, codeIncludes?}`.
-Проверка вывода — Judge0 (JDK 17), резерв — Wandbox.
+Проверка — Judge0 (JDK 17), резерв Wandbox. Программа — [docs/COURSE-MAP.md](docs/COURSE-MAP.md).
 
 ## Структура
 
-Статика без сборки: `js/app.js (~463 строки — состояние, навигация, шаринг)` (экраны), `js/data.js` (вопросы), `js/practice.js`
-(задачи), `js/storage.js` (прогресс, SRS, активность), `js/cloud.js` (sync и
-напоминания), `js/telegram.js`, `js/theme.js`, `js/runner.js` (Judge0 → Wandbox),
-`js/ui.js`, `js/share.js`, `js/icons.js`, `js/util.js`, `css/styles.css`,
-`sw.js` + `manifest.webmanifest`. Отдельно: `worker/`, `tests/`, `tools/`,
-`docs/`, `.agents/skills/`, `AGENTS.md`, `DESIGN.md`. Подробнее — README.
+`index.html`, `css/styles.css`; `js/app.js` + `screens/`, `quiz-flow.js`,
+`events.js`, `cloud-setup.js`, `app-shell.js`; `data.js`, `practice.js`,
+`storage.js` (`SCHEMA_VERSION = 2`), `cloud.js`, `telegram.js`, `runner.js`,
+`share.js`, `icons.js` + `icons/sprite.svg`; `sw.js`, `manifest.webmanifest`;
+`admin/` — доска; `worker/` — Worker + D1; `tests/`, `tools/`, `docs/`.
+`DESIGN.md` — дизайн, `AGENTS.md` — правила вёрстки.
 
 ## Хранение
 
-| Ключ | Что |
-|---|---|
-| `java-quiz.v1` | темы `{best,attempts}`, `attempts`, `correct` |
-| `java-quiz.srs.v1` | `"topicId:index": {streak, due, seen}` |
-| `java-quiz.daily.v1` | активность `{YYYY-MM-DD: N}` за 90 дней |
-| `java-quiz.quizdaily.v1` | ответы и верные `{YYYY-MM-DD: {n,c}}` |
-| `java-quiz.practice.v1` | `{taskId: {code, solved}}` |
-| `java-quiz.draft.v1` | черновик темы |
-| `java-quiz.lecture.v1` | активная вкладка (0–3) |
-| `java-quiz.theme.v1` | `auto` / `light` / `dark` |
-| `java-quiz.pending.v1` | есть несохранённые изменения |
-| `java-quiz.reset.v1` | время сброса (tombstone), старое облако не подтягивать |
-| `java-quiz.updated.v1` | время последнего локального изменения |
+`java-quiz.v1` (темы), `.srs.v1` (SRS), `.daily.v1` (90 дней), `.quizdaily.v1`,
+`.practice.v1` (код и solved), `.draft.v1`, `.lecture.v1`, `.theme.v1`,
+`.pending.v1`, `.reset.v1` (tombstone), `.updated.v1`.
 
-## Синхронизация и напоминания
+## Telegram и синхронизация
 
-Telegram: `POST /api/progress` → Worker → D1; подпись `initData` проверяется на
-сервере, токен только в секретах Cloudflare. Слияние: темы `max`, SRS по большей
-серии (при равенстве — поздний срок), задачи и дни объединением, активность по
-максимуму. Запись через 2 с; ошибка → пометка и повторы 2/10/60 с, досыл при
-возврате сети/приложения. Сброс пишет tombstone `resetAt` в снимок: устройство со старыми данными видит,
-что сброс новее его `updatedAt`, и принимает пустое состояние вместо слияния
-Сервер дополнительно отвечает 409 `stale-after-reset`, если старый снимок
-пытается перезаписать более новый сброс; клиент принимает облачное состояние.
+Вход: `/start` → текст, затем фото «Прибор» с кнопкой «Открыть тренажёр»;
+меню «Java Time»; команды `/start /app /review /progress`; deep links
+`?start=review|progress` и `start_param`.
 
-Напоминания: `POST /api/remind` (`get|set`), таблица `users` в D1; Cron раз в час
-пишет «Пора повторить: N» при просроченных SRS, не чаще раза в 20 часов.
-Нужен Start у бота. Деплой — [worker/README.md](worker/README.md).
+Worker + D1: `POST /api/progress` (HMAC `initData`, токены только в секретах),
+снимок ≤ 60 КБ, код практики в облако не уходит. Слияние: темы `max`, SRS по
+серии (при равенстве — поздний срок), задачи/дни объединением. Сохранение через
+2 с, повторы 2/10/60 с. Сброс: tombstone + `409 stale-after-reset`.
 
-## Фичи
+Напоминания: `/api/remind`, Cron раз в час, троттлинг 20 ч, кнопки «Повторить
+сейчас» и «Выключить». Бот: `/api/telegram/webhook` (секрет из
+`ADMIN_SESSION_SECRET`), `/api/telegram/setup` — меню/команды/описания,
+`/api/telegram/send-file` — файл владельцу. Деплой — [worker/README.md](worker/README.md).
 
-- темы и вкладки лекций, вопрос с разбором, экзамен по лекции, черновик;
-- SRS 1→3→7→21→60 дней (серия только после срока, ошибка → +10 мин);
-- результат: кольцо, главная кнопка, разбор; прогресс: точность за неделю,
-  активность 14 дней, «Следующие шаги», цель 80%;
-- практика 26 задач по лекциям, свёрнутые подсказки, разбор вывода;
-- синхронизация и напоминания, ссылка `#p=`, офлайн, темы авто/светлая/тёмная;
-- доступность: focus-trap, Esc, возврат фокуса, `aria`, стрелки вкладок,
-  `prefers-reduced-motion`.
+## Админка
 
-## Тесты, релиз
+`/admin/`, пароль в секретах, сессия 12 ч. Колонки **Бэклог → Анализ →
+Разработка → Закрыто** + **Архив**. Метки `status:analysis`,
+`status:development`, `archive`. Вопрос из бэклога переводит в анализ; «В архив»
+закрывает задачу и карточку; в архиве — «Вернуть» и «Удалить навсегда»
+(GraphQL, только архивные). Доска читает `backlog.json` (Action), мутации — Worker.
 
-- `npm test` — 20 data + 7 check + 18 srs + 9 share + 14 cloud + 6 storage + 50 worker.
-- `node tests/smoke.mjs` — 20 сценариев в headless Chrome.
-- CI: GitHub Actions — юнит-тесты, дизайн-аудит `slop-audit`, smoke;
-  `deploy-worker.yml` деплоит Worker при изменениях `worker/src/**`
-  и smoke в headless Chrome (Playwright).
-- Локально: `python3 -m http.server 8123`.
-- Релиз: `npm run release "сообщение"` — bump → тесты → коммит → пуш → ждёт версию.
+## Фичи и решения
 
-## Решения
+Темы/вкладки, разбор, экзамен, черновик; SRS 1→3→7→21→60 (серия после срока,
+ошибка → +10 мин); прогресс: точность, активность 14 дней, цель 80%; офлайн,
+темы, доступность.
 
-- Java в лекции 1 названа «низкоуровневой» — в вопросах уточняется, что она
-  высокоуровневая, но «ниже» Python по JVM.
-- CloudStorage в iOS не работает (issue #273) → Worker + D1.
-- Mini App: лого в шапке, системный «назад», вибрация, подтверждение закрытия.
-- Логотип — исходный: залитая чашка на тёмной плитке; новые эксперименты
-  со знаком отклонены, история в git (0.78–0.79).
-- Иконки — контурные SVG вручную; новые темы брать из Lucide/Tabler.
-- Токен бота — только в секретах Cloudflare.
+- Java в лекции 1 названа «низкоуровневой» — в вопросах уточняется.
+- CloudStorage в iOS не работает (#273) → Worker + D1.
+- Логотип — чашка на плитке, центрирование transform; аватар бота —
+  `docs/bot-avatar.png` (BotFather вручную).
 - Код практики уходит на Judge0/Wandbox — личное не писать.
 
-## История
+## Тесты и релиз
 
-- **01.12**: v1, прогресс, экзамен, PWA, переезд на `ward93-ux`.
-- **02.12–03.12**: тесты и CI, офлайн, практика, лекции 1–4, Mini App, Worker+D1,
-  дизайн-система (иконки, темы, мобильный, доступность, светлая тема), практика
-  по лекциям, экзамен по лекции, активность, напоминания, P1–P2 прогресса.
+`npm test` — **131 проверка** (data 20, check 7, srs 18, share 9, cloud 14,
+storage 6, worker 57). `npm run smoke` — **26**. CI: `tests.yml` (юнит, аудит,
+smoke), `deploy-worker.yml`, `sync-backlog.yml`. Релиз: `npm run release` —
+bump → тесты → коммит → rebase → push → ждёт Pages. Если Action закоммитил
+`backlog.json` и конфликт — брать сгенерированный файл.
 
-## Дальше
+## История и дальше
 
-1. Лекция 5 — усилить `codesnips`.
-2. Лекции 6–7 «Объекты», лекция 8 «static/final», лекция 9 «Условия и циклы» —
-   открыть уровень 2 практики.
-3. Далее — [docs/COURSE-MAP.md](docs/COURSE-MAP.md); бэклог — [ROADMAP.md](ROADMAP.md);
-   дизайн — [DESIGN.md](DESIGN.md).
+01.12 — v1, прогресс, экзамен, PWA. 02–03.12 — тесты, офлайн, практика,
+лекции 1–4, Mini App, Worker+D1, дизайн, напоминания. 03.12 — админка/архив,
+Telegram-вход, релизы 0.111–0.121.
+
+1. Лекции 5–9 по [docs/COURSE-MAP.md](docs/COURSE-MAP.md), затем уровень 2.
+2. #32 — уведомление о новом вопросе; #25 — скриншоты.
+3. Бэклог — [ROADMAP.md](ROADMAP.md), дизайн — [DESIGN.md](DESIGN.md).
