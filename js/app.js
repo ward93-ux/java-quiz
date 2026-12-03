@@ -1,6 +1,6 @@
-import { TOPICS } from "./data.js?v=0.130";
-import { LECTURES } from "./lectures.js?v=0.130";
-import { escapeHtml, shuffle } from "./util.js?v=0.130";
+import { TOPICS } from "./data.js?v=0.131";
+import { LECTURES } from "./lectures.js?v=0.131";
+import { escapeHtml, shuffle } from "./util.js?v=0.131";
 import {
   loadProgress,
   saveProgress,
@@ -9,40 +9,42 @@ import {
   loadPractice,
   markTasksSolved,
   migrateStorage,
-} from "./storage.js?v=0.130";
+} from "./storage.js?v=0.131";
 import {
   encodeProgress,
   decodeProgress,
   mergeProgress,
-} from "./share.js?v=0.130";
-import { PRACTICE_TASKS } from "./practice.js?v=0.130";
+} from "./share.js?v=0.131";
+import { PRACTICE_TASKS } from "./practice.js?v=0.131";
 import {
   showModal,
   toast,
   copyText,
   clearHash,
-} from "./ui.js?v=0.130";
+} from "./ui.js?v=0.131";
 import {
   isTelegram,
   setBackButton,
   setClosingConfirmation,
-} from "./telegram.js?v=0.130";
-import { getReminders, setReminders } from "./cloud.js?v=0.130";
-import { renderProgress as renderProgressScreen } from "./screens/progress.js?v=0.130";
-import { renderHome as renderHomeScreen } from "./screens/home.js?v=0.130";
-import { renderLecture as renderLectureScreen } from "./screens/lecture.js?v=0.130";
-import { renderSummary as renderSummaryScreen } from "./screens/summary.js?v=0.130";
-import { renderQuiz as renderQuizScreen, renderResult as renderResultScreen } from "./screens/quiz.js?v=0.130";
-import { createQuizFlow } from "./screens/quiz-flow.js?v=0.130";
-import { setupShell } from "./app-shell.js?v=0.130";
-import { createCloudSetup } from "./cloud-setup.js?v=0.130";
-import { setupEvents } from "./events.js?v=0.130";
+} from "./telegram.js?v=0.131";
+import { getReminders, setReminders } from "./cloud.js?v=0.131";
+import { renderProgress as renderProgressScreen } from "./screens/progress.js?v=0.131";
+import { renderHome as renderHomeScreen } from "./screens/home.js?v=0.131";
+import { renderLecture as renderLectureScreen } from "./screens/lecture.js?v=0.131";
+import { renderSummary as renderSummaryScreen } from "./screens/summary.js?v=0.131";
+import { renderQuiz as renderQuizScreen, renderResult as renderResultScreen } from "./screens/quiz.js?v=0.131";
+import { createQuizFlow } from "./screens/quiz-flow.js?v=0.131";
+import { setupShell } from "./app-shell.js?v=0.131";
+import { createCloudSetup } from "./cloud-setup.js?v=0.131";
+import { setupEvents } from "./events.js?v=0.131";
+import { createTopbar } from "./topbar.js?v=0.131";
+import { navigationContext } from "./navigation.js?v=0.131";
 import {
   taskById,
   renderPractice as renderPracticeScreen,
   renderTask as renderTaskScreen,
   runTaskCheck as runTaskCheckScreen,
-} from "./screens/practice.js?v=0.130";
+} from "./screens/practice.js?v=0.131";
 
 (() => {
   "use strict";
@@ -56,6 +58,7 @@ import {
   const topbar = document.querySelector(".topbar");
   const topbarBack = document.getElementById("topbar-back");
   const topbarBackLabel = document.querySelector(".topbar__back-label");
+  const topbarUi = createTopbar({ root: topbar, back: topbarBack, label: topbarBackLabel });
   const totalPill = document.getElementById("total-pill");
   const resetBtn = document.getElementById("reset-btn");
   const appNav = document.getElementById("app-nav");
@@ -394,51 +397,16 @@ import {
     setClosingConfirmation(state.screen === "quiz");
   };
 
-  const topbarContext = () => {
-    if (state.screen === "lecture" || state.screen === "summary") {
-      const id = Number(state.lectureId);
-      const content = LECTURES.find((item) => item.id === id);
-      const title = content ? content.title : "";
-      return state.screen === "summary"
-        ? { label: `Конспект · Лекция ${id + 1}`, aria: `Вернуться к лекции ${id + 1}` }
-        : { label: `Лекция ${id + 1}${title ? ` · ${title}` : ""}`, aria: "Вернуться к лекциям" };
-    }
-    if (state.screen === "task" && state.returnLecture !== null && state.returnLecture !== undefined) {
-      const id = Number(state.returnLecture);
-      const content = LECTURES.find((item) => item.id === id);
-      return {
-        label: `Задача · Лекция ${id + 1}${content ? ` · ${content.title}` : ""}`,
-        aria: `Вернуться к лекции ${id + 1}`,
-      };
-    }
-    return null;
-  };
-
-  const syncTopbar = () => {
-    const context = topbarContext();
-    topbar.classList.toggle("is-context", Boolean(context));
-    if (!topbarBack) return;
-    topbarBack.hidden = !context;
-    if (context) {
-      if (topbarBackLabel) topbarBackLabel.textContent = context.label;
-      topbarBack.setAttribute("aria-label", context.aria);
-    }
-  };
-
-  const topbarGoBack = () => {
-    if (state.screen === "lecture") {
-      goHome();
-      return;
-    }
-    if (state.screen === "summary") {
+  const topbarActions = {
+    lecture: () => goHome(),
+    summary: () => {
       if (history.state && history.state.screen === "summary") history.back();
       else {
         state.screen = "lecture";
         render();
       }
-      return;
-    }
-    if (state.screen === "task") {
+    },
+    "task-lecture": () => {
       if (history.state && history.state.screen === "task") history.back();
       else {
         state.screen = "lecture";
@@ -446,7 +414,28 @@ import {
         state.returnLecture = null;
         render();
       }
+    },
+    "task-practice": () => {
+      if (history.state && history.state.screen === "task") history.back();
+      else {
+        state.screen = "practice";
+        state.returnLecture = null;
+        render();
+      }
+    },
+  };
+
+  const syncTopbar = () => {
+    const context = navigationContext(state);
+    if (!context) {
+      topbarUi.clear();
+      return;
     }
+    topbarUi.set({
+      text: context.text,
+      aria: context.aria,
+      action: topbarActions[context.kind],
+    });
   };
 
   let lastScreen = "home";
@@ -539,8 +528,6 @@ import {
     toggleReminders,
     setCloudBadge,
   });
-
-  if (topbarBack) topbarBack.addEventListener("click", topbarGoBack);
 
   migrateStorage();
   setupShell({ state, render });
