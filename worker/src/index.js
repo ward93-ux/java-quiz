@@ -188,7 +188,7 @@ const ownerChatId = async (env, preferred) => {
   }
 };
 
-const notifyQuestion = async (env, number, question) => {
+const notifyQuestion = async (env, number, question, kind = "question") => {
   if (!env.BOT_TOKEN) return { ok: false, reason: "no-bot-token" };
 
   const chatId = await ownerChatId(env);
@@ -205,11 +205,12 @@ const notifyQuestion = async (env, number, question) => {
 
   const excerpt = String(question || "").trim().slice(0, 500);
   const adminUrl = `${APP_URL}admin/`;
+  const label = kind === "answer" ? "Ответ" : "Новый вопрос";
 
   try {
     await telegramApi(env, "sendMessage", {
       chat_id: chatId,
-      text: `Новый вопрос по задаче #${number}\n${title}\n\n${excerpt}\n\n${adminUrl}`,
+      text: `${label} по задаче #${number}\n${title}\n\n${excerpt}\n\n${adminUrl}`,
       disable_web_page_preview: true,
       reply_markup: {
         inline_keyboard: [[{ text: "Открыть доску", url: adminUrl }]],
@@ -888,7 +889,7 @@ const handleBacklog = async (request, env, ctx) => {
 
       let notify = null;
       if (body.notify !== false) {
-        notify = await notifyQuestion(env, number, text);
+        notify = await notifyQuestion(env, number, text, body.answer === true ? "answer" : "question");
       }
 
       return json({

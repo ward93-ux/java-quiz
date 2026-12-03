@@ -1,6 +1,6 @@
 # Контекст проекта
 
-Обновлено 2026-12-03, версия **0.122**.
+Обновлено 2026-12-03, версия **0.123**.
 
 ## Что это
 
@@ -63,8 +63,8 @@ Worker + D1: `POST /api/progress` (HMAC `initData`, токены только в
 2 с, повторы 2/10/60 с. Сброс: tombstone + `409 stale-after-reset`.
 
 Напоминания: `/api/remind`, Cron раз в час, троттлинг 20 ч, кнопки «Повторить
-сейчас» и «Выключить». Вопрос из админки (`notify`) приходит владельцу в Telegram
-со ссылкой на доску. Бот: `/api/telegram/webhook` (секрет из
+сейчас» и «Выключить». Вопрос и ответ из админки приходят владельцу в Telegram
+со ссылкой на доску; ответы агента — с пометкой «Ответ». Бот: `/api/telegram/webhook` (секрет из
 `ADMIN_SESSION_SECRET`), `/api/telegram/setup` — меню/команды/описания,
 `/api/telegram/send-file` — файл владельцу. Деплой — [worker/README.md](worker/README.md).
 
@@ -90,8 +90,8 @@ Worker + D1: `POST /api/progress` (HMAC `initData`, токены только в
 
 ## Тесты и релиз
 
-`npm test` — **132 проверки** (data 20, check 7, srs 18, share 9, cloud 14,
-storage 6, worker 58). `npm run smoke` — **26**. CI: `tests.yml` (юнит, аудит,
+`npm test` — **133 проверки** (data 20, check 7, srs 18, share 9, cloud 14,
+storage 6, worker 59). `npm run smoke` — **26**. CI: `tests.yml` (юнит, аудит,
 smoke), `deploy-worker.yml`, `sync-backlog.yml`. Релиз: `npm run release` —
 bump → тесты → коммит → rebase → push → ждёт Pages. Если Action закоммитил
 `backlog.json` и конфликт — брать сгенерированный файл.

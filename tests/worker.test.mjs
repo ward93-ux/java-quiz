@@ -873,6 +873,28 @@ await test("backlog: вопрос шлёт уведомление в Telegram", 
   });
 });
 
+await test("backlog: ответ агента тоже уведомляет владельца", async () => {
+  const envValue = await adminEnv({ OWNER_ID: "777" });
+  const { data } = await loginAdmin(envValue);
+
+  await withGithubFetch(async ({ calls }) => {
+    const response = await postAdmin(
+      envValue,
+      "/api/backlog",
+      { action: "comment", number: 1, body: "Это ответ по задаче", answer: true },
+      data.token
+    );
+    const payload = await response.json();
+    assert(payload.notified === true, `notified: ${payload.notified}`);
+
+    const sent = calls.find(
+      (call) => call.url.includes("api.telegram.org") && call.url.endsWith("/sendMessage")
+    );
+    assert(sent, "уведомление не отправлено");
+    assert(sent.body.text.startsWith("Ответ по задаче #1"), sent.body.text.slice(0, 80));
+  });
+});
+
 await test("backlog: update меняет метки и состояние", async () => {
   const envValue = await adminEnv();
   const { data } = await loginAdmin(envValue);
