@@ -268,13 +268,13 @@ test("продолжение: lastSetId, затем первый незакры�
 
 /* ---------- Storage ---------- */
 
-test("storage: схема остаётся 3, объяснение вне snapshot", () => {
+test("storage: схема 3, объяснение входит в snapshot", () => {
   reset();
   explanationRecord("term-001", true);
   const cloud = snapshot();
   assert(SCHEMA_VERSION === 3, `SCHEMA_VERSION=${SCHEMA_VERSION}`);
-  assert(!("explanation" in cloud), "объяснение попало в облачный снимок");
-  assert(Object.keys(cloud).length === 9, `ключей снимка ${Object.keys(cloud).length}`);
+  assert(cloud.explanation && cloud.explanation.terms["term-001"].ok === 1, "объяснение не попало в снимок");
+  assert(Object.keys(cloud).length === 12, `ключей снимка ${Object.keys(cloud).length}`);
 });
 
 test("storage: запись ok/bad монотонно суммируется", () => {
@@ -325,12 +325,12 @@ test("storage: числа клэмпятся", () => {
   assert(!data.terms["term-002"], "пустая запись не вычищена");
 });
 
-test("storage: запись не трогает другие ключи и updated", () => {
+test("storage: запись трогает только объяснение и updated", () => {
   reset();
   local.set("java-quiz.v1", JSON.stringify({ topics: { classes: { best: 80, attempts: 1 } }, attempts: 1, correct: 1 }));
   local.set("java-quiz.srs.v1", JSON.stringify({ "classes:0": { streak: 1, due: 1, seen: 1 } }));
   local.set("java-quiz.updated.v1", "12345");
-  const before = new Map([...local.entries()].filter(([key]) => key !== EXPLANATION_KEY));
+  const before = new Map([...local.entries()].filter(([key]) => key !== EXPLANATION_KEY && key !== "java-quiz.updated.v1"));
 
   explanationRecord("term-001", true);
   explanationLastSet("set-2");
@@ -338,7 +338,7 @@ test("storage: запись не трогает другие ключи и updat
   for (const [key, value] of before) {
     assert(local.get(key) === value, `ключ ${key} изменился`);
   }
-  assert(local.get("java-quiz.updated.v1") === "12345", "updated.v1 изменился");
+  assert(Number(local.get("java-quiz.updated.v1")) > 12345, "updated.v1 не обновился");
 });
 
 test("storage: clearAll удаляет explanation-ключ и экзамены", () => {

@@ -1,24 +1,24 @@
 /* Главный экран: лекции как маршрут, ниже — повторение и общий прогон. */
 
-import { LESSONS, TOPICS, ALL_QUESTIONS } from "../data.js?v=0.156";
-import { LECTURES } from "../lectures.js?v=0.156";
-import { checkIcon, explanationIcon, practiceIcon } from "../icons.js?v=0.156";
-import { escapeHtml, plural } from "../util.js?v=0.156";
+import { LESSONS, TOPICS, ALL_QUESTIONS } from "../data.js?v=0.158";
+import { LECTURES } from "../lectures.js?v=0.158";
+import { checkIcon, explanationIcon, practiceIcon } from "../icons.js?v=0.158";
+import { escapeHtml, plural } from "../util.js?v=0.158";
 import {
   loadProgress,
   loadDraft,
   dueEntries,
   loadExamBest,
-} from "../storage.js?v=0.156";
-import { lectureStates, completedLectures, PASS_PERCENT } from "../lecture-state.js?v=0.156";
-import { blockStates } from "../practice-state.js?v=0.156";
+} from "../storage.js?v=0.158";
+import { lectureStates, completedLectures, PASS_PERCENT } from "../lecture-state.js?v=0.158";
+import { blockStates } from "../practice-state.js?v=0.158";
 import {
   EXPLANATION_AFTER_LECTURE_ID,
   EXPLANATION_SETS,
   EXPLANATION_TERMS,
-} from "../explanation-content.js?v=0.156";
-import { explanationUnlocked } from "../explanation-state.js?v=0.156";
-import { explanationHubModel } from "../explanation-hub.js?v=0.156";
+} from "../explanation-content.js?v=0.158";
+import { explanationUnlocked } from "../explanation-state.js?v=0.158";
+import { explanationHubModel } from "../explanation-hub.js?v=0.158";
 
 const step = (done, label) =>
   `<span class="lecture-step${done ? " is-done" : ""}"><i></i>${label}</span>`;

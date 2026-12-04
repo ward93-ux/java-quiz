@@ -1,14 +1,14 @@
 /* Хранилище: прогресс, расписание SRS, черновики, фильтр лекций. */
-import { TOPICS, LESSONS } from "./data.js?v=0.156";
-import { EXPLANATION_SETS, EXPLANATION_TERMS } from "./explanation-content.js?v=0.156";
+import { TOPICS, LESSONS } from "./data.js?v=0.158";
+import { EXPLANATION_SETS, EXPLANATION_TERMS } from "./explanation-content.js?v=0.158";
 import {
   EXPLANATION_CODE_EXERCISES,
   EXPLANATION_CODE_SETS,
-} from "./explanation-code-content.js?v=0.156";
+} from "./explanation-code-content.js?v=0.158";
 import {
   EXPLANATION_PHRASES,
   EXPLANATION_PHRASE_SETS,
-} from "./explanation-phrase-content.js?v=0.156";
+} from "./explanation-phrase-content.js?v=0.158";
 
 const UPDATED_KEY = "java-quiz.updated.v1";
 const SCHEMA_KEY = "java-quiz.schema.v1";
@@ -121,6 +121,15 @@ const setUpdated = (timestamp) => {
 };
 
 const notifyChange = () => {
+  setUpdated(Date.now());
+  if (typeof document !== "undefined") document.dispatchEvent(new Event("javaquiz:changed"));
+};
+
+/* Прогресс «Разбора» не должен перерисовывать SRS/дневной план, но должен
+   попадать в облако. Отдельное событие использует тот же канал синхронизации. */
+let suppressExplanationSync = false;
+const notifyExplanationChange = () => {
+  if (suppressExplanationSync) return;
   setUpdated(Date.now());
   if (typeof document !== "undefined") document.dispatchEvent(new Event("javaquiz:changed"));
 };
@@ -609,8 +618,8 @@ const loadExplanation = () => {
   }
 };
 
-/* Пишем напрямую, без notifyChange: облако, SRS, daily и «Мой прогресс»
-   не должны реагировать на локальный прогресс терминов. */
+/* Пишем напрямую, без notifyChange: SRS, daily и «Мой прогресс» не должны
+   реагировать на локальный прогресс терминов. Для облака — отдельный notify. */
 const saveExplanation = (data) => {
   const payload = sanitizeExplanation(data);
   try {
@@ -618,7 +627,16 @@ const saveExplanation = (data) => {
   } catch (error) {
     /* приватный режим — прогресс живёт только в памяти экрана */
   }
+  notifyExplanationChange();
   return payload;
+};
+
+const clearExplanation = () => {
+  try {
+    localStorage.removeItem(EXPLANATION_KEY);
+  } catch (error) {
+    /* ignore */
+  }
 };
 
 const explanationRecord = (termId, ok) => {
@@ -683,8 +701,8 @@ const loadExplanationCode = () => {
   }
 };
 
-/* Пишем напрямую, без notifyChange: облако, SRS, daily и «Мой прогресс»
-   не должны реагировать на локальный прогресс вкладки «Код». */
+/* Пишем напрямую, без notifyChange: SRS, daily и «Мой прогресс» не должны
+   реагировать на локальный прогресс вкладки «Код». */
 const saveExplanationCode = (data) => {
   const payload = sanitizeExplanationCode(data);
   try {
@@ -692,6 +710,7 @@ const saveExplanationCode = (data) => {
   } catch (error) {
     /* приватный режим — прогресс живёт только в памяти экрана */
   }
+  notifyExplanationChange();
   return payload;
 };
 
@@ -816,9 +835,9 @@ const loadExplanationPhrase = () => {
   return migrateExplanationPhraseV1() || emptyExplanationPhrase();
 };
 
-/* Пишем напрямую, без notifyChange: облако, SRS, daily и «Мой прогресс»
-   не должны реагировать на локальный прогресс фраз. Пишем только v2; v1
-   не трогаем, чтобы старая вкладка не теряла свой прогресс. */
+/* Пишем напрямую, без notifyChange: SRS, daily и «Мой прогресс» не должны
+   реагировать на локальный прогресс фраз. Пишем только v2; v1 не трогаем,
+   чтобы старая вкладка не теряла свой прогресс. */
 const saveExplanationPhrase = (data) => {
   const payload = sanitizeExplanationPhrase(data);
   try {
@@ -826,6 +845,7 @@ const saveExplanationPhrase = (data) => {
   } catch (error) {
     /* приватный режим — прогресс живёт только в памяти экрана */
   }
+  notifyExplanationChange();
   return payload;
 };
 
@@ -870,6 +890,30 @@ const clearExplanationPhrase = () => {
   }
 };
 
+/* В облако едет компактный прогресс «Разбора»: без legacy-warmup и без
+   лишних полей. Ключи те же, что в локальном storage. */
+const cloudExplanation = (data) => ({
+  v: 1,
+  terms: data.terms || {},
+  lastSetId: data.lastSetId || null,
+  updatedAt: Number(data.updatedAt) || 0,
+});
+
+const cloudExplanationCode = (data) => ({
+  v: 1,
+  exercises: data.exercises || {},
+  lastSetId: data.lastSetId || null,
+  updatedAt: Number(data.updatedAt) || 0,
+});
+
+const cloudExplanationPhrase = (data) => ({
+  v: 2,
+  situations: data.situations || {},
+  cards: data.cards || {},
+  lastSetId: data.lastSetId || null,
+  updatedAt: Number(data.updatedAt) || 0,
+});
+
 const snapshot = () => ({
   progress: loadProgress(),
   srs: loadSrs(),
@@ -879,12 +923,21 @@ const snapshot = () => ({
   quizDaily: loadQuizDaily(),
   lectures: loadLectureRead(),
   exams: loadExamBest(),
+  explanation: cloudExplanation(loadExplanation()),
+  explanationCode: cloudExplanationCode(loadExplanationCode()),
+  explanationPhrase: cloudExplanationPhrase(loadExplanationPhrase()),
   resetAt: resetTimestamp(),
   updatedAt: loadUpdated(),
 });
 
 const applySnapshot = (data) => {
   if (!data) return;
+  const previousSuppress = suppressExplanationSync;
+  suppressExplanationSync = true;
+  try {
+  if (data.explanation) saveExplanation(data.explanation);
+  if (data.explanationCode) saveExplanationCode(data.explanationCode);
+  if (data.explanationPhrase) saveExplanationPhrase(data.explanationPhrase);
   if (data.progress) {
     saveProgress({
       topics: data.progress.topics || {},
@@ -941,6 +994,9 @@ const applySnapshot = (data) => {
     } catch (error) {
       /* ignore */
     }
+  }
+  } finally {
+    suppressExplanationSync = previousSuppress;
   }
 };
 
@@ -1012,6 +1068,7 @@ export {
   saveExamBest,
   loadExplanation,
   saveExplanation,
+  clearExplanation,
   explanationRecord,
   explanationLastSet,
   loadExplanationCode,

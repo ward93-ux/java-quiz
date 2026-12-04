@@ -14,6 +14,7 @@ import {
   snapshot,
   applySnapshot,
   loadExplanation,
+  saveExplanation,
   explanationRecord,
   clearAll,
 } from "../js/storage.js";
@@ -123,12 +124,11 @@ test("снимок не откатывает прочтение и лучший 
   assert(loadExamBest()["1"] === 80, "лучший экзамен откатился");
 });
 
-test("прогресс «Разбора» не попадает в облачный снимок", () => {
+test("прогресс «Разбора» попадает в облачный снимок", () => {
   reset();
   explanationRecord("term-001", true);
   const cloud = snapshot();
-  assert(!("explanation" in cloud), "ключ объяснения утёк в снимок");
-  assert(!JSON.stringify(cloud).includes("term-001"), "термины в снимке");
+  assert(cloud.explanation && cloud.explanation.terms["term-001"].ok === 1, "термин не попал в снимок");
 });
 
 test("clearAll удаляет отдельный прогресс «Разбора»", () => {
@@ -143,6 +143,16 @@ test("битый ключ «Разбора» не валит приложени�
   local.set("java-quiz.explanation.v1", "{сломано");
   const data = loadExplanation();
   assert(data.v === 1 && Object.keys(data.terms).length === 0, JSON.stringify(data));
+});
+
+test("snapshot включает Разбор, applySnapshot его применяет", () => {
+  reset();
+  saveExplanation({ v: 1, terms: { "term-001": { ok: 2, bad: 1, lastAt: 5 } }, lastSetId: "set-1", updatedAt: 5 });
+  const cloud = snapshot();
+  assert(cloud.explanation && cloud.explanation.terms["term-001"].ok === 2, "Разбор не попал в snapshot");
+  clearAll();
+  applySnapshot({ explanation: cloud.explanation });
+  assert(loadExplanation().terms["term-001"].bad === 1, "Разбор не применился");
 });
 
 console.log(`\n${passed} / ${passed + failed} проверок прошло`);

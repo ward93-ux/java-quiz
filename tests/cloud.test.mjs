@@ -91,6 +91,46 @@ await test("слияние: SRS берёт большую серию", () => {
   assert(merged.srs["computer:0"].due === 500, "due не от лидера");
 });
 
+await test("слияние: прогресс Разбора объединяется по максимуму", () => {
+  const local = snapshot({
+    explanation: { v: 1, terms: { "term-001": { ok: 2, bad: 0, lastAt: 1 } }, lastSetId: "set-1", updatedAt: 10 },
+    explanationCode: { v: 1, exercises: { "code-01": { ok: 1, bad: 0, lastAt: 1 } }, lastSetId: "code-set-1", updatedAt: 10 },
+    explanationPhrase: {
+      v: 2,
+      situations: { "phrase-001": { ok: 1, bad: 2, lastAt: 1 } },
+      cards: { "phrase-001": { known: 3, again: 1, lastAt: 1 } },
+      lastSetId: "phrase-set-1",
+      updatedAt: 10,
+    },
+  });
+  const remote = snapshot({
+    explanation: { v: 1, terms: { "term-001": { ok: 1, bad: 2, lastAt: 5 } }, lastSetId: "set-2", updatedAt: 20 },
+    explanationCode: { v: 1, exercises: { "code-01": { ok: 3, bad: 1, lastAt: 5 } }, lastSetId: "code-set-2", updatedAt: 20 },
+    explanationPhrase: {
+      v: 2,
+      situations: { "phrase-001": { ok: 4, bad: 0, lastAt: 5 } },
+      cards: { "phrase-001": { known: 1, again: 4, lastAt: 5 } },
+      lastSetId: "phrase-set-2",
+      updatedAt: 20,
+    },
+  });
+  const merged = mergeSnapshots(local, remote);
+  assert(merged.explanation.terms["term-001"].ok === 2, "ok не максимум");
+  assert(merged.explanation.terms["term-001"].bad === 2, "bad не максимум");
+  assert(merged.explanation.lastSetId === "set-2", "lastSetId не из свежего");
+  assert(merged.explanationCode.exercises["code-01"].ok === 3, "код не максимум");
+  assert(merged.explanationPhrase.situations["phrase-001"].ok === 4, "ситуация не максимум");
+  assert(merged.explanationPhrase.cards["phrase-001"].known === 3, "карточка known не максимум");
+  assert(merged.explanationPhrase.cards["phrase-001"].again === 4, "карточка again не максимум");
+});
+
+await test("слияние: старый снимок без Разбора не ломает новый", () => {
+  const local = snapshot({ explanation: { v: 1, terms: { "term-001": { ok: 1, bad: 0, lastAt: 1 } }, lastSetId: null, updatedAt: 1 } });
+  const remote = snapshot();
+  const merged = mergeSnapshots(local, remote);
+  assert(merged.explanation.terms["term-001"].ok === 1, "локальный Разбор потерян");
+});
+
 await test("слияние: задачи объединяются, код не теряется", () => {
   const local = snapshot({ practice: { "l0-t1": { solved: true, code: "" }, "l0-t2": { solved: true, code: "x" } } });
   const remote = snapshot({ practice: { "l0-t1": { solved: true, code: "remote" } } });

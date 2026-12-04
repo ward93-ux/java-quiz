@@ -5,9 +5,10 @@ import {
   applySnapshot,
   hasReset,
   resetTimestamp,
+  clearExplanation,
   clearExplanationCode,
   clearExplanationPhrase,
-} from "./storage.js?v=0.156";
+} from "./storage.js?v=0.158";
 import {
   loadCloud,
   mergeSnapshots,
@@ -15,9 +16,9 @@ import {
   scheduleSave,
   flushCloud,
   hasPending,
-} from "./cloud.js?v=0.156";
-import { setupTelegram } from "./telegram.js?v=0.156";
-import { syncIcon } from "./icons.js?v=0.156";
+} from "./cloud.js?v=0.158";
+import { setupTelegram } from "./telegram.js?v=0.158";
+import { syncIcon } from "./icons.js?v=0.158";
 
 export const createCloudSetup = ({ cloudBadge, isTelegram, onBack, render }) => {
   let lastCloudError = "";
@@ -57,9 +58,9 @@ const setupCloud = () => {
     /* сброс сделали на другом устройстве — оно важнее старых локальных данных */
     if (remote && shouldTakeRemoteReset(snapshot(), remote)) {
       applySnapshot(remote);
-      /* локальный прогресс вкладок «Код» и «Фразы» в облако не едет —
-         чистим его вместе с остальным прогрессом, иначе он «воскреснет»
-         после сброса */
+      /* локальный прогресс «Разбора» чистим вместе с остальным, иначе он
+         «воскреснет» после сброса с другого устройства */
+      clearExplanation();
       clearExplanationCode();
       clearExplanationPhrase();
       render();

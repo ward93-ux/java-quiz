@@ -674,7 +674,7 @@ test("storage: числа клэмпятся, пустые записи вычи
   assert(data.warmup["phrase-004"].ok === 1000000, "warmup clamp");
 });
 
-test("storage: бакеты независимы, схема 3 и снимок без фраз", () => {
+test("storage: бакеты независимы, схема 3 и фразы в снимке", () => {
   reset();
   explanationPhraseSituationRecord("phrase-001", true);
   const situationsOnly = JSON.stringify(loadExplanationPhrase().situations);
@@ -686,13 +686,11 @@ test("storage: бакеты независимы, схема 3 и снимок �
 
   const cloud = snapshot();
   assert(SCHEMA_VERSION === 3, `SCHEMA_VERSION=${SCHEMA_VERSION}`);
-  assert(!("explanationPhrase" in cloud), "фразы попали в снимок");
-  assert(!JSON.stringify(cloud).includes("phrase-001"), "фраза в снимке");
-  assert(!JSON.stringify(cloud).includes("начинается выполнение"), "текст фразы в снимке");
-  assert(Object.keys(cloud).length === 9, `ключей снимка ${Object.keys(cloud).length}`);
+  assert(cloud.explanationPhrase && cloud.explanationPhrase.situations["phrase-001"].ok === 1, "фразы не попали в снимок");
+  assert(Object.keys(cloud).length === 12, `ключей снимка ${Object.keys(cloud).length}`);
 });
 
-test("storage: фразы не трогают explanation.v1, код и updated", () => {
+test("storage: фразы не трогают explanation.v1 и код, но обновляют updated", () => {
   reset();
   explanationRecord("term-001", true);
   explanationRecord("term-002", false);
@@ -709,7 +707,7 @@ test("storage: фразы не трогают explanation.v1, код и updated"
 
   assert(local.get(TERMS_KEY) === termsBefore, "explanation.v1 изменился");
   assert(local.get(CODE_KEY) === codeBefore, "explanation-code.v1 изменился");
-  assert(local.get("java-quiz.updated.v1") === "12345", "updated.v1 изменился");
+  assert(Number(local.get("java-quiz.updated.v1")) > 12345, "updated.v1 не обновился");
   assert(loadExplanation().terms["term-001"].ok === 1, "термины потерялись");
   assert(loadExplanationPhrase().lastSetId === "phrase-set-1", "прогресс фраз не записался");
 });
@@ -744,7 +742,7 @@ test("storage: clearAll удаляет v1 и v2, clearExplanationPhrase — то
   assert(loadExplanationPhrase().lastSetId === null, "lastSetId не сброшен");
 });
 
-test("storage: запись фраз не шлёт notifyChange", () => {
+test("storage: запись фраз шлёт событие облака", () => {
   reset();
   let events = 0;
   globalThis.document = {
@@ -757,7 +755,7 @@ test("storage: запись фраз не шлёт notifyChange", () => {
   explanationPhraseWarmupRecord("phrase-006", true);
   explanationPhraseLastSet("phrase-set-2");
   delete globalThis.document;
-  assert(events === 0, `notifyChange сработал ${events} раз`);
+  assert(events === 4, `notifyChange сработал ${events} раз`);
 });
 
 /* ---------- Flow: preview ничего не пишет ---------- */
@@ -770,7 +768,7 @@ const flowHarness = () => {
     },
     scrollTo: () => {},
   };
-  globalThis.document = { querySelector: () => null };
+  globalThis.document = { querySelector: () => null, dispatchEvent: () => {} };
   globalThis.history = {
     state: null,
     length: 1,

@@ -348,17 +348,16 @@ test("storage: числа клэмпятся, пустые записи вычи
   assert(!data.exercises["code-02"], "пустая запись не вычищена");
 });
 
-test("storage: схема остаётся 3, код вне облачного снимка", () => {
+test("storage: схема 3, код входит в облачный снимок", () => {
   reset();
   explanationCodeRecord("code-01", true);
   const cloud = snapshot();
   assert(SCHEMA_VERSION === 3, `SCHEMA_VERSION=${SCHEMA_VERSION}`);
-  assert(!("explanationCode" in cloud), "код попал в снимок");
-  assert(!JSON.stringify(cloud).includes("code-01"), "сниппет в снимке");
-  assert(Object.keys(cloud).length === 9, `ключей снимка ${Object.keys(cloud).length}`);
+  assert(cloud.explanationCode && cloud.explanationCode.exercises["code-01"].ok === 1, "код не попал в снимок");
+  assert(Object.keys(cloud).length === 12, `ключей снимка ${Object.keys(cloud).length}`);
 });
 
-test("storage: сессия кода не трогает explanation.v1 и updated", () => {
+test("storage: сессия кода не трогает explanation.v1, но обновляет updated", () => {
   reset();
   explanationRecord("term-001", true);
   explanationRecord("term-002", false);
@@ -370,7 +369,7 @@ test("storage: сессия кода не трогает explanation.v1 и updat
   explanationCodeLastSet("code-set-1");
 
   assert(local.get(TERMS_KEY) === termsBefore, "explanation.v1 изменился");
-  assert(local.get("java-quiz.updated.v1") === "12345", "updated.v1 изменился");
+  assert(Number(local.get("java-quiz.updated.v1")) > 12345, "updated.v1 не обновился");
   assert(loadExplanation().terms["term-001"].ok === 1, "термины потерялись");
   assert(loadExplanationCode().lastSetId === "code-set-1", "прогресс кода не записался");
 });
@@ -392,7 +391,7 @@ test("storage: clearAll удаляет оба ключа, clearExplanationCode �
   assert(loadExplanationCode().lastSetId === null, "lastSetId не сброшен");
 });
 
-test("storage: запись кода не шлёт notifyChange", () => {
+test("storage: запись кода шлёт событие облака", () => {
   reset();
   let events = 0;
   globalThis.document = {
@@ -402,7 +401,7 @@ test("storage: запись кода не шлёт notifyChange", () => {
   };
   explanationCodeRecord("code-04", true);
   delete globalThis.document;
-  assert(events === 0, `notifyChange сработал ${events} раз`);
+  assert(events === 1, `notifyChange сработал ${events} раз`);
 });
 
 console.log(`\n${passed} / ${passed + failed} проверок прошло`);

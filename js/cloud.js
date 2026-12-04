@@ -1,8 +1,8 @@
 /* Синхронизация прогресса через Cloudflare Worker + D1.
    Работает только внутри Telegram: Worker проверяет подпись initData. */
 
-import { TOPICS } from "./data.js?v=0.156";
-import { isTelegram } from "./telegram.js?v=0.156";
+import { TOPICS } from "./data.js?v=0.158";
+import { isTelegram } from "./telegram.js?v=0.158";
 
 export { isTelegram };
 
@@ -89,6 +89,79 @@ export const shouldTakeRemoteReset = (local, remote) => {
 };
 
 /* ---------- Слияние ---------- */
+
+const mergeExplanationRecord = (a, b) => {
+  if (!a) return b;
+  if (!b) return a;
+  return {
+    ok: Math.max(Number(a.ok) || 0, Number(b.ok) || 0),
+    bad: Math.max(Number(a.bad) || 0, Number(b.bad) || 0),
+    lastAt: Math.max(Number(a.lastAt) || 0, Number(b.lastAt) || 0),
+  };
+};
+
+const mergePhraseRecord = (a, b) => {
+  if (!a) return b;
+  if (!b) return a;
+  return {
+    ok: Math.max(Number(a.ok) || 0, Number(b.ok) || 0),
+    bad: Math.max(Number(a.bad) || 0, Number(b.bad) || 0),
+    known: Math.max(Number(a.known) || 0, Number(b.known) || 0),
+    again: Math.max(Number(a.again) || 0, Number(b.again) || 0),
+    lastAt: Math.max(Number(a.lastAt) || 0, Number(b.lastAt) || 0),
+  };
+};
+
+const newer = (local, remote) =>
+  (Number(remote && remote.updatedAt) || 0) > (Number(local && local.updatedAt) || 0) ? remote : local;
+
+const mergeRecordMap = (local, remote, mergeOne) => {
+  const result = { ...(remote || {}) };
+  for (const [id, record] of Object.entries(local || {})) {
+    result[id] = mergeOne(record, result[id]);
+  }
+  return result;
+};
+
+const mergeExplanation = (local, remote) => {
+  if (!local && !remote) return undefined;
+  if (!local) return remote;
+  if (!remote) return local;
+  const lead = newer(local, remote);
+  return {
+    v: 1,
+    terms: mergeRecordMap(local.terms, remote.terms, mergeExplanationRecord),
+    lastSetId: lead.lastSetId || null,
+    updatedAt: Math.max(Number(local.updatedAt) || 0, Number(remote.updatedAt) || 0),
+  };
+};
+
+const mergeExplanationCode = (local, remote) => {
+  if (!local && !remote) return undefined;
+  if (!local) return remote;
+  if (!remote) return local;
+  const lead = newer(local, remote);
+  return {
+    v: 1,
+    exercises: mergeRecordMap(local.exercises, remote.exercises, mergeExplanationRecord),
+    lastSetId: lead.lastSetId || null,
+    updatedAt: Math.max(Number(local.updatedAt) || 0, Number(remote.updatedAt) || 0),
+  };
+};
+
+const mergeExplanationPhrase = (local, remote) => {
+  if (!local && !remote) return undefined;
+  if (!local) return remote;
+  if (!remote) return local;
+  const lead = newer(local, remote);
+  return {
+    v: 2,
+    situations: mergeRecordMap(local.situations, remote.situations, mergePhraseRecord),
+    cards: mergeRecordMap(local.cards, remote.cards, mergePhraseRecord),
+    lastSetId: lead.lastSetId || null,
+    updatedAt: Math.max(Number(local.updatedAt) || 0, Number(remote.updatedAt) || 0),
+  };
+};
 
 const mergeTopic = (a, b) => {
   if (!a) return b;
@@ -177,7 +250,7 @@ export const mergeSnapshots = (local, remote) => {
     };
   }
 
-  return {
+  const result = {
     progress: {
       topics,
       attempts: Math.max(local.progress.attempts || 0, remote.progress.attempts || 0),
@@ -190,6 +263,13 @@ export const mergeSnapshots = (local, remote) => {
     lectures,
     exams,
   };
+  const explanation = mergeExplanation(local.explanation, remote.explanation);
+  const explanationCode = mergeExplanationCode(local.explanationCode, remote.explanationCode);
+  const explanationPhrase = mergeExplanationPhrase(local.explanationPhrase, remote.explanationPhrase);
+  if (explanation) result.explanation = explanation;
+  if (explanationCode) result.explanationCode = explanationCode;
+  if (explanationPhrase) result.explanationPhrase = explanationPhrase;
+  return result;
 };
 
 /* ---------- API ---------- */

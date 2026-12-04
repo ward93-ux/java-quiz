@@ -649,7 +649,7 @@ try {
     const termsSame = await evaluate("localStorage.getItem('java-quiz.explanation.v1') === window.__termsKeyBefore");
     const codeSame = await evaluate("localStorage.getItem('java-quiz.explanation-code.v1') === window.__codeKeyBefore");
     const phraseSame = await evaluate("localStorage.getItem('java-quiz.explanation-phrase.v2') === window.__phraseKeyBefore");
-    const othersSame = await evaluate("window.__exBefore.every(([key, value]) => localStorage.getItem(key) === value)");
+    const othersSame = await evaluate("window.__exBefore.filter(([key]) => key !== 'java-quiz.updated.v1').every(([key, value]) => localStorage.getItem(key) === value)");
     const legacy = await evaluate("localStorage.getItem('java-quiz.explanation-phrase.v1')");
     return { ok: termsSame && codeSame && phraseSame && othersSame && legacy === null, value: `terms=${termsSame}, code=${codeSame}, phrase=${phraseSame}, keys=${othersSame}, legacy=${legacy}` };
   });
@@ -929,9 +929,9 @@ try {
     return { ok: meta.includes("1 из 59") && meta.includes("7 порций"), value: meta };
   });
 
-  await check("разбор: другие ключи и облачный снимок не изменились", async () => {
-    const same = await evaluate("window.__exBefore.every(([key, value]) => localStorage.getItem(key) === value)");
-    const snapshotSafe = await evaluate("import('/js/storage.js').then((m) => !JSON.stringify(m.snapshot()).includes('term-') && !JSON.stringify(m.snapshot()).includes('code-0') && !JSON.stringify(m.snapshot()).includes('phrase-0'))");
+  await check("разбор: другие ключи не изменились, прогресс попал в снимок", async () => {
+    const same = await evaluate("window.__exBefore.filter(([key]) => key !== 'java-quiz.updated.v1').every(([key, value]) => localStorage.getItem(key) === value)");
+    const snapshotSafe = await evaluate("import('/js/storage.js').then((m) => { const s = m.snapshot(); return Boolean(s.explanation && JSON.stringify(s.explanation).includes('term-')) && Boolean(s.explanationCode) && Boolean(s.explanationPhrase); })");
     return { ok: same && snapshotSafe, value: `keys=${same}, snapshot=${snapshotSafe}` };
   });
 
