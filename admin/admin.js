@@ -365,17 +365,21 @@ const sheet = () => {
           }
           ${
             status === "analysis"
-              ? `<button class="btn btn--primary" data-action="status" data-status="development" data-number="${issue.number}" type="button" ${state.busy ? "disabled" : ""}>В разработку</button>`
+              ? `<button class="btn btn--primary" data-action="status" data-status="development" data-number="${issue.number}" type="button" ${state.busy ? "disabled" : ""}>В разработку</button>
+                 <button class="btn" data-action="status" data-status="backlog" data-number="${issue.number}" type="button" ${state.busy ? "disabled" : ""}>← В бэклог</button>`
               : ""
           }
           ${
             status === "development"
-              ? `<button class="btn btn--primary" data-action="close-issue" data-number="${issue.number}" type="button" ${state.busy ? "disabled" : ""}>Закрыть задачу</button>`
+              ? `<button class="btn btn--primary" data-action="close-issue" data-number="${issue.number}" type="button" ${state.busy ? "disabled" : ""}>Закрыть задачу</button>
+                 <button class="btn" data-action="status" data-status="analysis" data-number="${issue.number}" type="button" ${state.busy ? "disabled" : ""}>← В анализ</button>
+                 <button class="btn" data-action="status" data-status="backlog" data-number="${issue.number}" type="button" ${state.busy ? "disabled" : ""}>← В бэклог</button>`
               : ""
           }
           ${
             status === "closed"
-              ? `<button class="btn" data-action="status" data-status="backlog" data-number="${issue.number}" type="button" ${state.busy ? "disabled" : ""}>Вернуть в бэклог</button>`
+              ? `<button class="btn" data-action="status" data-status="development" data-number="${issue.number}" type="button" ${state.busy ? "disabled" : ""}>← В разработку</button>
+                 <button class="btn" data-action="status" data-status="backlog" data-number="${issue.number}" type="button" ${state.busy ? "disabled" : ""}>Вернуть в бэклог</button>`
               : ""
           }
           ${
@@ -642,7 +646,8 @@ const setStatus = (number, status) => {
   const labels = labelsWithoutStatus(issue);
   if (status === "analysis") labels.push(STATUS_LABEL.analysis);
   if (status === "development") labels.push(STATUS_LABEL.development);
-  patchIssue({ number, labels }, "update");
+  /* Любой переход по флоу, включая назад из «Закрыто», снова открывает issue. */
+  patchIssue({ number, labels, state: "open" }, "update");
 };
 
 const closeIssue = (number) => {
