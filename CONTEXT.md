@@ -1,6 +1,6 @@
 # Контекст проекта
 
-Обновлено 2026-12-04, версия **0.149**.
+Обновлено 2026-12-04, версия **0.150**.
 
 ## Что это
 
@@ -47,28 +47,33 @@ codeIncludes?}`. Проверка — Judge0 (JDK 17), резерв Wandbox.
 `exams.v1`, новых ключей и миграций нет; `SCHEMA_VERSION` остаётся 3.
 Программа — [docs/COURSE-MAP.md](docs/COURSE-MAP.md).
 
-«Разбор» (`js/explanation-content.js`, `js/explanation-code-content.js`) —
-тренажёр «Объяснения кода» из двух вкладок хаба. «Термины» — 95 терминов,
-10 наборов по 9–10 и mixed-сессия 10 из 95. «Код» (0.149) — 15 сниппетов с
-реальным выводом и разбором по строкам, 3 свободные сессии по 5 (Q1–Q5,
-Q6–Q10, Q11–Q15), вопрос «Что выведет этот код?» и 4 варианта из реальных
-output; Q8/Q10/Q13 помечены needsReview (в источнике закомментированные
-строки). Открытие — только `exams['3'] >= 75` (best, тот же гейт, что у
-«Первой практики»); до гейта четвёртой вкладки и карточки нет в DOM. Режим
-свободный: наборы и сессии не блокируются, ошибки ничего не запирают.
-Прогресс — два отдельных локальных ключа `java-quiz.explanation.v1` и
-`java-quiz.explanation-code.v1`, в snapshot/облако/worker не входят и
+«Разбор» (`js/explanation-content.js`, `js/explanation-code-content.js`,
+`js/explanation-phrase-content.js`) — тренажёр «Объяснения кода» из трёх
+вкладок хаба. «Термины» — 95 терминов, 10 наборов по 9–10 и mixed-сессия 10 из
+95. «Код» (0.149) — 15 сниппетов с реальным выводом и разбором по строкам,
+3 свободные сессии по 5 (Q1–Q5, Q6–Q10, Q11–Q15), вопрос «Что выведет этот
+код?» и 4 варианта из реальных output; Q8/Q10/Q13 помечены needsReview (в
+источнике закомментированные строки). «Фразы» (0.150) — 59 фраз из 11 групп
+источника, 7 фиксированных сессий 9/9/9/8/8/8/8, вопрос «К какой группе
+относится фраза?» и 4 названия групп; сессии открыты все. Открытие — только
+`exams['3'] >= 75` (best, тот же гейт, что у «Первой практики»); до гейта
+четвёртой вкладки и карточки нет в DOM. Режим свободный: наборы и сессии не
+блокируются, ошибки ничего не запирают. Прогресс — три отдельных локальных
+ключа `java-quiz.explanation.v1`, `java-quiz.explanation-code.v1` и
+`java-quiz.explanation-phrase.v1`, в snapshot/облако/worker не входят и
 `SCHEMA_VERSION` не меняют. Источники (`course-source/`) вне git; рантайм
 читает только модули.
 
 ## Структура
 
 `index.html`, `css/styles.css`; `js/app.js` + `screens/` (включая `block.js`,
-`explanation.js` и `explanation-code.js`), `quiz-flow.js`, `explanation-flow.js`,
-`explanation-code-flow.js`, `events.js`, `cloud-setup.js`, `app-shell.js`;
+`explanation.js`, `explanation-code.js` и `explanation-phrase.js`),
+`quiz-flow.js`, `explanation-flow.js`, `explanation-code-flow.js`,
+`explanation-phrase-flow.js`, `events.js`, `cloud-setup.js`, `app-shell.js`;
 `data.js`, `practice.js`, `practice-blocks.js`, `practice-state.js`,
 `explanation-content.js`, `explanation-state.js`, `explanation-code-content.js`,
-`explanation-code-state.js`, `storage.js` (`SCHEMA_VERSION = 3`), `cloud.js`,
+`explanation-code-state.js`, `explanation-phrase-content.js`,
+`explanation-phrase-state.js`, `storage.js` (`SCHEMA_VERSION = 3`), `cloud.js`,
 `telegram.js`, `runner.js`, `share.js`, `icons.js` + `icons/sprite.svg`; `sw.js`,
 `manifest.webmanifest`; `admin/` — доска; `worker/` — Worker + D1; `tests/`,
 `tools/`, `docs/`. `DESIGN.md` — дизайн, `AGENTS.md` — правила вёрстки.
@@ -81,9 +86,11 @@ output; Q8/Q10/Q13 помечены needsReview (в источнике зако�
 `.explanation.v1` — прогресс «Разбора»: своя схема, не входит в облачный
 snapshot и не участвует в merge; `clearAll` удаляет его вместе с остальными.
 `.explanation-code.v1` — прогресс вкладки «Код»: такая же отдельная локальная
-схема вне snapshot/merge; `clearAll` и облачный remote-reset удаляют и его. Сброс
-теперь удаляет и `.practice.v1` — после сброса блок снова закрыт и не засчитывается
-без повторного решения.
+схема вне snapshot/merge; `clearAll` и облачный remote-reset удаляют и его.
+`.explanation-phrase.v1` — прогресс вкладки «Фразы»: отдельная локальная схема
+вне snapshot/merge/share/worker; `clearAll` и облачный remote-reset удаляют и
+его. Сброс теперь удаляет и `.practice.v1` — после сброса блок снова закрыт и
+не засчитывается без повторного решения.
 
 ## Telegram и синхронизация
 
@@ -131,15 +138,17 @@ Worker + D1: `POST /api/progress` (HMAC `initData`, токены только в
   сразу после «Первой практики». До гейта (best экзамена лекции 4 ≥ 75) вкладки
   и карточки нет в DOM, locked-тизера нет. Карточка показывает статус
   new/в процессе/пройдено, прогресс `N / 95` и «прогресс хранится на этом
-  устройстве». Хаб: tablist «Термины»/«Код» (по умолчанию «Термины»,
+  устройстве». Хаб: tablist «Термины»/«Код»/«Фразы» (по умолчанию «Термины»,
   переключение только `replaceState`, без новых записей истории), полоса
   прогресса, primary-кнопка, список наборов или сессий, подпись про свободный
   режим. «Термины»: 10 строк наборов и «Все термины» (10 случайных из 95).
-  «Код»: полоса 15 сниппетов, 3 строки сессий по 5, свободный доступ. Сессия без
-  дока (как у квиза): «Термин N из M» или код в `.code-block` с вопросом «Что
-  выведет этот код?», 4 варианта, «Ответить», фидбэк с определением либо выводом
-  в `pre` и разбором по строкам, «Пропустить», сводка «Ещё раз» / «Следующая
-  сессия» / «К наборам». Клавиши 1–4/Enter в «Разборе» не перехватываются,
+  «Код»: полоса 15 сниппетов, 3 строки сессий по 5, свободный доступ.
+  «Фразы»: полоса 59 фраз, 7 строк сессий по 8–9, свободный доступ. Сессия без
+  дока (как у квиза): «Термин N из M», код в `.code-block` с вопросом «Что
+  выведет этот код?» или фраза с вопросом «К какой группе относится фраза?»,
+  4 варианта, «Ответить», фидбэк с определением, выводом либо группой,
+  «Пропустить», сводка «Ещё раз» / «Следующая сессия» / «К наборам».
+  Клавиши 1–4/Enter в «Разборе» не перехватываются,
   Escape возвращает в хаб на его вкладку; Telegram BackButton: сессия → хаб →
   главная. Reload/старт открывает главную.
 - Метка «новое» на вкладке выводится из нового ключа
@@ -153,9 +162,10 @@ Worker + D1: `POST /api/progress` (HMAC `initData`, токены только в
 
 ## Тесты и релиз
 
-`npm test` — **254 проверки** (data 20, content 8, check 7, srs 18, share 9,
+`npm test` — **282 проверки** (data 20, content 8, check 7, srs 18, share 9,
 cloud 15, storage 11, lecture 5, navigation 15, practice-block 33, explanation 26,
-explanation-code 28, worker 59). `npm run smoke` — **85**. CI: `tests.yml` (юнит, аудит, smoke),
+explanation-code 28, explanation-phrase 28, worker 59). `npm run smoke` — **100**.
+CI: `tests.yml` (юнит, аудит, smoke),
 `deploy-worker.yml`, `sync-backlog.yml`. Релиз: `npm run release` —
 bump → тесты → коммит → rebase → push → ждёт Pages. Если Action закоммитил
 `backlog.json` и конфликт — брать сгенерированный файл.
@@ -170,6 +180,8 @@ bump → тесты → коммит → rebase → push → ждёт Pages. Е�
 95 терминов в 10 наборах, mixed-сессия, отдельный локальный прогресс. 0.147.
 04.12 — вкладка «Код» в «Разборе»: 15 сниппетов с выводом и разбором по строкам,
 3 свободные сессии по 5 (Q1–Q5, Q6–Q10, Q11–Q15), свой локальный прогресс. 0.149.
+04.12 — вкладка «Фразы» в «Разборе»: 59 фраз из 11 групп источника, 7
+фиксированных сессий по 8–9, свой локальный прогресс, preview ?preview=phrases. 0.150.
 
 1. Лекции 5–9 (#39–#43) по [docs/COURSE-MAP.md](docs/COURSE-MAP.md), затем уровень 2.
    «Первая практика» закрывает домашнее задание модуля 5, но не заменяет лекцию 5

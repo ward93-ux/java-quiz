@@ -2590,7 +2590,7 @@ button.lecture-block:hover { background: var(--card-hover); border-color: var(--
 
 /* ---------- Разбор: вкладка «Код» ---------- */
 
-/* Вкладки хаба: две равноправные вкладки, без «Фраз». */
+/* Вкладки хаба: три равноправные вкладки — термины, код, фразы. */
 .explanation-tabs {
   display: flex;
   gap: 4px;
@@ -2711,3 +2711,21 @@ button.lecture-block:hover { background: var(--card-hover); border-color: var(--
 
 /* На 320 px заголовок сессии и код не должны расширять страницу. */
 .explanation-code-session .code-block { max-width: 100%; }
+
+/* ---------- Разбор: вкладка «Фразы» ---------- */
+
+/* Вопрос отдельной строкой под фразой: сама фраза остаётся главным
+   крупным элементом экрана. */
+.explanation-phrase-prompt {
+  margin: -8px 0 18px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+}
+
+/* Длинные названия групп переносятся по словам и не расширяют страницу. */
+.explanation-phrase-session .option__text { overflow-wrap: anywhere; }
+
+/* Фидбэк: две карточки — фраза и группа; вторая без нижнего отступа. */
+.explanation-phrase-session .feedback__answer:last-child { margin-bottom: 0; }
+.explanation-phrase-session .feedback__answer p { overflow-wrap: anywhere; }

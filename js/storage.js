@@ -1,10 +1,14 @@
 /* Хранилище: прогресс, расписание SRS, черновики, фильтр лекций. */
-import { TOPICS, LESSONS } from "./data.js?v=0.149";
-import { EXPLANATION_SETS, EXPLANATION_TERMS } from "./explanation-content.js?v=0.149";
+import { TOPICS, LESSONS } from "./data.js?v=0.150";
+import { EXPLANATION_SETS, EXPLANATION_TERMS } from "./explanation-content.js?v=0.150";
 import {
   EXPLANATION_CODE_EXERCISES,
   EXPLANATION_CODE_SETS,
-} from "./explanation-code-content.js?v=0.149";
+} from "./explanation-code-content.js?v=0.150";
+import {
+  EXPLANATION_PHRASES,
+  EXPLANATION_PHRASE_SETS,
+} from "./explanation-phrase-content.js?v=0.150";
 
 const UPDATED_KEY = "java-quiz.updated.v1";
 const SCHEMA_KEY = "java-quiz.schema.v1";
@@ -30,6 +34,11 @@ const EXPLANATION_SET_IDS = new Set(EXPLANATION_SETS.map((set) => set.id));
 const EXPLANATION_CODE_KEY = "java-quiz.explanation-code.v1";
 const EXPLANATION_CODE_EXERCISE_IDS = new Set(EXPLANATION_CODE_EXERCISES.map((exercise) => exercise.id));
 const EXPLANATION_CODE_SET_IDS = new Set(EXPLANATION_CODE_SETS.map((set) => set.id));
+/* Вкладка «Фразы»: отдельный локальный прогресс. Ключ, как и предыдущие два,
+   не входит в snapshot/applySnapshot/mergeSnapshots/share/worker. */
+const EXPLANATION_PHRASE_KEY = "java-quiz.explanation-phrase.v1";
+const EXPLANATION_PHRASE_IDS = new Set(EXPLANATION_PHRASES.map((phrase) => phrase.id));
+const EXPLANATION_PHRASE_SET_IDS = new Set(EXPLANATION_PHRASE_SETS.map((set) => set.id));
 
 
 const LEGACY_KEYS = [
@@ -710,6 +719,88 @@ const clearExplanationCode = () => {
   }
 };
 
+/* ---------- Прогресс вкладки «Фразы» (отдельный ключ) ---------- */
+
+const emptyExplanationPhrase = () => ({ v: 1, phrases: {}, lastSetId: null, updatedAt: 0 });
+
+const sanitizeExplanationPhrase = (data) => {
+  const source = data && typeof data === "object" ? data : {};
+  const phrases = {};
+
+  for (const [id, record] of Object.entries(source.phrases || {})) {
+    if (!EXPLANATION_PHRASE_IDS.has(id)) continue;
+    const ok = explanationCount(record && record.ok);
+    const bad = explanationCount(record && record.bad);
+    if (!ok && !bad) continue;
+    phrases[id] = {
+      ok,
+      bad,
+      lastAt: Math.max(0, Number(record && record.lastAt) || 0),
+    };
+  }
+
+  return {
+    v: 1,
+    phrases,
+    lastSetId: EXPLANATION_PHRASE_SET_IDS.has(source.lastSetId) ? source.lastSetId : null,
+    updatedAt: Math.max(0, Number(source.updatedAt) || 0) || Date.now(),
+  };
+};
+
+/* Битый JSON, чужой v и неизвестные phraseId не валят приложение:
+   возвращается пустой прогресс, мусор вычищается при следующей записи. */
+const loadExplanationPhrase = () => {
+  try {
+    const raw = localStorage.getItem(EXPLANATION_PHRASE_KEY);
+    if (!raw) return emptyExplanationPhrase();
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || parsed.v !== 1) return emptyExplanationPhrase();
+    return sanitizeExplanationPhrase(parsed);
+  } catch (error) {
+    return emptyExplanationPhrase();
+  }
+};
+
+/* Пишем напрямую, без notifyChange: облако, SRS, daily и «Мой прогресс»
+   не должны реагировать на локальный прогресс фраз. */
+const saveExplanationPhrase = (data) => {
+  const payload = sanitizeExplanationPhrase(data);
+  try {
+    localStorage.setItem(EXPLANATION_PHRASE_KEY, JSON.stringify(payload));
+  } catch (error) {
+    /* приватный режим — прогресс живёт только в памяти экрана */
+  }
+  return payload;
+};
+
+const explanationPhraseRecord = (phraseId, ok) => {
+  if (!EXPLANATION_PHRASE_IDS.has(phraseId)) return loadExplanationPhrase();
+  const data = loadExplanationPhrase();
+  const record = data.phrases[phraseId] || { ok: 0, bad: 0, lastAt: 0 };
+  const field = ok ? "ok" : "bad";
+  record[field] = explanationCount(record[field] + 1);
+  record.lastAt = Date.now();
+  data.phrases[phraseId] = record;
+  data.updatedAt = Date.now();
+  return saveExplanationPhrase(data);
+};
+
+const explanationPhraseLastSet = (setId) => {
+  const data = loadExplanationPhrase();
+  if (!EXPLANATION_PHRASE_SET_IDS.has(setId)) return data;
+  data.lastSetId = setId;
+  data.updatedAt = Date.now();
+  return saveExplanationPhrase(data);
+};
+
+const clearExplanationPhrase = () => {
+  try {
+    localStorage.removeItem(EXPLANATION_PHRASE_KEY);
+  } catch (error) {
+    /* ignore */
+  }
+};
+
 const snapshot = () => ({
   progress: loadProgress(),
   srs: loadSrs(),
@@ -817,6 +908,7 @@ const clearAll = () => {
     localStorage.removeItem(PRACTICE_KEY);
     localStorage.removeItem(EXPLANATION_KEY);
     localStorage.removeItem(EXPLANATION_CODE_KEY);
+    localStorage.removeItem(EXPLANATION_PHRASE_KEY);
     localStorage.removeItem(UPDATED_KEY);
   } catch (error) {
     /* ignore */
@@ -857,6 +949,11 @@ export {
   explanationCodeRecord,
   explanationCodeLastSet,
   clearExplanationCode,
+  loadExplanationPhrase,
+  saveExplanationPhrase,
+  explanationPhraseRecord,
+  explanationPhraseLastSet,
+  clearExplanationPhrase,
   dayKey,
   loadDaily,
   loadQuizDaily,

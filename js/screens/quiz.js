@@ -1,10 +1,10 @@
 /* Экраны вопроса и результата: вынесены из app.js. */
 
-import { escapeHtml, plural, formatTime } from "../util.js?v=0.149";
-import { TOPICS } from "../data.js?v=0.149";
-import { PASS_PERCENT } from "../lecture-state.js?v=0.149";
-import { blockForLecture } from "../practice-blocks.js?v=0.149";
-import { blockState } from "../practice-state.js?v=0.149";
+import { escapeHtml, plural, formatTime } from "../util.js?v=0.150";
+import { TOPICS } from "../data.js?v=0.150";
+import { PASS_PERCENT } from "../lecture-state.js?v=0.150";
+import { blockForLecture } from "../practice-blocks.js?v=0.150";
+import { blockState } from "../practice-state.js?v=0.150";
 
 const LETTERS = ["A", "B", "C", "D", "E"];
 

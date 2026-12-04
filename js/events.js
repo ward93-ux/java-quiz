@@ -1,6 +1,6 @@
 /* События приложения: клики, клавиатура, input кода, история. */
 
-import { toast, closeModal, isModalOpen } from "./ui.js?v=0.149";
+import { toast, closeModal, isModalOpen } from "./ui.js?v=0.150";
 import {
   saveTaskCode,
   saveDraft,
@@ -10,9 +10,9 @@ import {
   markReset,
   markLectureRead,
   snapshot,
-} from "./storage.js?v=0.149";
-import { scheduleSave } from "./cloud.js?v=0.149";
-import { isTelegram } from "./telegram.js?v=0.149";
+} from "./storage.js?v=0.150";
+import { scheduleSave } from "./cloud.js?v=0.150";
+import { isTelegram } from "./telegram.js?v=0.150";
 
 export const setupEvents = (deps) => {
   const {
@@ -63,6 +63,14 @@ export const setupEvents = (deps) => {
     retryExplanationCode,
     nextExplanationCodeSet,
     backToExplanationCodeHub,
+    openExplanationPhraseSet,
+    selectExplanationPhraseOption,
+    checkExplanationPhraseAnswer,
+    skipExplanationPhrase,
+    nextExplanationPhrase,
+    retryExplanationPhrase,
+    nextExplanationPhraseSet,
+    backToExplanationPhraseHub,
     restoreExplanation,
   } = deps;
 
@@ -152,6 +160,30 @@ document.addEventListener("click", (event) => {
       break;
     case "explanation-code-hub":
       backToExplanationCodeHub();
+      break;
+    case "open-explanation-phrase-set":
+      openExplanationPhraseSet(target.dataset.set);
+      break;
+    case "explanation-phrase-select":
+      selectExplanationPhraseOption(Number(target.dataset.index));
+      break;
+    case "explanation-phrase-check":
+      checkExplanationPhraseAnswer();
+      break;
+    case "explanation-phrase-skip":
+      skipExplanationPhrase();
+      break;
+    case "explanation-phrase-next":
+      nextExplanationPhrase();
+      break;
+    case "explanation-phrase-retry":
+      retryExplanationPhrase();
+      break;
+    case "explanation-phrase-next-set":
+      nextExplanationPhraseSet();
+      break;
+    case "explanation-phrase-hub":
+      backToExplanationPhraseHub();
       break;
     case "open-explanation-all":
       openExplanationAll();
@@ -366,6 +398,12 @@ document.addEventListener("keydown", (event) => {
     return;
   }
 
+  if (state.screen === "explanation-phrase-session" && event.key === "Escape") {
+    event.preventDefault();
+    backToExplanationPhraseHub();
+    return;
+  }
+
   if (state.screen !== "quiz") return;
 
   const number = Number(event.key);
@@ -403,7 +441,8 @@ window.addEventListener("popstate", () => {
   if (
     target === "explanation" ||
     target === "explanation-session" ||
-    target === "explanation-code-session"
+    target === "explanation-code-session" ||
+    target === "explanation-phrase-session"
   ) {
     restoreExplanation(target, history.state || {});
     return;

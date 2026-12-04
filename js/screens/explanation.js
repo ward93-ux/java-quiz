@@ -1,23 +1,25 @@
-/* Экраны «Разбора»: хаб с вкладками «Термины»/«Код», сессия терминов и
-   сводка. Вкладка «Код» — отдельная панель из screens/explanation-code.js;
-   вкладки-заглушки «Фразы» нет. */
+/* Экраны «Разбора»: хаб с вкладками «Термины»/«Код»/«Фразы», сессия
+   терминов и сводка. Вкладки «Код» и «Фразы» — отдельные панели из
+   screens/explanation-code.js и screens/explanation-phrase.js. */
 
 import {
   EXPLANATION_AFTER_LECTURE_ID,
   EXPLANATION_SETS,
   EXPLANATION_TERMS,
-} from "../explanation-content.js?v=0.149";
+} from "../explanation-content.js?v=0.150";
 import {
   explanationNextSetId,
   explanationProgress,
   explanationSet,
   explanationSummary,
   isExplanationPreview,
-} from "../explanation-state.js?v=0.149";
-import { EXPLANATION_CODE_EXERCISES } from "../explanation-code-content.js?v=0.149";
-import { loadExplanation } from "../storage.js?v=0.149";
-import { escapeHtml, plural } from "../util.js?v=0.149";
-import { progressBar, renderExplanationCodePanel } from "./explanation-code.js?v=0.149";
+} from "../explanation-state.js?v=0.150";
+import { EXPLANATION_CODE_EXERCISES } from "../explanation-code-content.js?v=0.150";
+import { EXPLANATION_PHRASES } from "../explanation-phrase-content.js?v=0.150";
+import { loadExplanation } from "../storage.js?v=0.150";
+import { escapeHtml, plural } from "../util.js?v=0.150";
+import { progressBar, renderExplanationCodePanel } from "./explanation-code.js?v=0.150";
+import { renderExplanationPhrasePanel } from "./explanation-phrase.js?v=0.150";
 
 const LETTERS = ["A", "B", "C", "D"];
 
@@ -39,6 +41,9 @@ const tabsHtml = (tab) => `
     <button class="explanation-tab${tab === "code" ? " is-active" : ""}" role="tab" type="button"
       id="explanation-tab-code" data-action="explanation-tab" data-tab="code"
       aria-selected="${tab === "code"}" aria-controls="explanation-panel-code">Код</button>
+    <button class="explanation-tab${tab === "phrases" ? " is-active" : ""}" role="tab" type="button"
+      id="explanation-tab-phrases" data-action="explanation-tab" data-tab="phrases"
+      aria-selected="${tab === "phrases"}" aria-controls="explanation-panel-phrases">Фразы</button>
   </div>`;
 
 /* ---------- Хаб ---------- */
@@ -84,7 +89,12 @@ const termsPanel = (progress, total) => {
 };
 
 export const renderExplanationHub = ({ app, state }) => {
-  const tab = state && state.explanationTab === "code" ? "code" : "terms";
+  const tab =
+    state && state.explanationTab === "code"
+      ? "code"
+      : state && state.explanationTab === "phrases"
+        ? "phrases"
+        : "terms";
   const progress = explanationProgress(loadExplanation());
   const total = EXPLANATION_TERMS.length;
   const sets = EXPLANATION_SETS.length;
@@ -99,12 +109,19 @@ export const renderExplanationHub = ({ app, state }) => {
           <span>${total} ${plural(total, "термин", "термина", "терминов")}</span>
           <span>${sets} ${plural(sets, "набор", "набора", "наборов")}</span>
           <span>${EXPLANATION_CODE_EXERCISES.length} ${plural(EXPLANATION_CODE_EXERCISES.length, "сниппет", "сниппета", "сниппетов")}</span>
+          <span>${EXPLANATION_PHRASES.length} ${plural(EXPLANATION_PHRASES.length, "фраза", "фразы", "фраз")}</span>
         </div>
       </header>
 
       ${previewNote()}
       ${tabsHtml(tab)}
-      ${tab === "code" ? renderExplanationCodePanel() : termsPanel(progress, total)}
+      ${
+        tab === "phrases"
+          ? renderExplanationPhrasePanel()
+          : tab === "code"
+            ? renderExplanationCodePanel()
+            : termsPanel(progress, total)
+      }
     </section>`;
 };
 
