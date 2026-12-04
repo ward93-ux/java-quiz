@@ -457,7 +457,6 @@ const load = async () => {
   if (cached && !state.issues.length) {
     state.issues = cached.issues;
     state.labels = cached.labels || [];
-    saveCache();
   }
 
   state.loading = !state.issues.length;
@@ -477,14 +476,18 @@ const load = async () => {
       render("Сессия истекла — войди заново.");
       return;
     }
-    try {
-      const snapshot = await loadSnapshot();
-      if (!snapshot || !Array.isArray(snapshot.issues)) throw new Error("bad-snapshot");
-      state.issues = snapshot.issues;
-      state.labels = snapshot.labels || [];
-      saveCache();
-    } catch (snapshotError) {
-      state.error = errorText(apiError);
+    /* Если API недоступен, не затираем свежий локальный кэш старым
+       backlog.json: именно это откатывало перемещённые карточки. */
+    if (!cached) {
+      try {
+        const snapshot = await loadSnapshot();
+        if (!snapshot || !Array.isArray(snapshot.issues)) throw new Error("bad-snapshot");
+        state.issues = snapshot.issues;
+        state.labels = snapshot.labels || [];
+        saveCache();
+      } catch (snapshotError) {
+        state.error = errorText(apiError);
+      }
     }
   } finally {
     state.loading = false;
