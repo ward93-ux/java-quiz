@@ -796,9 +796,15 @@ const handleBacklog = async (request, env, ctx) => {
         return json({ ok: true, issues: [], labels: [], syncedAt: 0, syncing: true });
       }
 
+      const allIssues = cached.issues.map(previewIssue);
+      const limitRaw = Number(body.limit);
+      const limit = Number.isFinite(limitRaw) && limitRaw > 0
+        ? Math.min(100, Math.floor(limitRaw))
+        : allIssues.length;
       return json({
         ok: true,
-        issues: cached.issues.map(previewIssue),
+        issues: allIssues.slice(0, limit),
+        total: allIssues.length,
         labels: cached.labels,
         syncedAt: cached.syncedAt,
       });
