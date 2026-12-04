@@ -12,8 +12,8 @@
 
 ![Главная](docs/screenshot-home.png)
 
-> Скриншоты в `docs/` частично устарели после редизайна 0.130–0.140;
-> обновление — задача #25.
+> Скриншоты в `docs/` частично устарели; обновление — задача #25.
+> Админка релизится отдельно: `node tools/admin-release.mjs "..."`.
 
 ## Обучение
 
@@ -140,14 +140,14 @@ tests/                      data, content, check, srs, share, cloud,
                             storage, lecture, navigation, practice-block,
                             explanation, explanation-code, explanation-phrase,
                             explanation-mixed, worker, smoke
-tools/                      bump.mjs, release.mjs, sync-backlog.mjs
+tools/                      bump.mjs, release.mjs, admin-release.mjs, sync-backlog.mjs
 docs/                       программа курса, скриншоты, макеты
 ```
 
 ## Тесты и CI
 
 ```bash
-npm test          # 309 проверок
+npm test          # 324 проверки
 npm run smoke     # 105 сценариев в headless Chrome
 ```
 
@@ -163,7 +163,7 @@ npm run smoke     # 105 сценариев в headless Chrome
 ## Релиз
 
 ```bash
-npm run release "сообщение коммита"
+node tools/release.mjs "сообщение коммита"
 ```
 
 Скрипт поднимает версию, прогоняет тесты, коммитит, делает rebase, пушит и ждёт,
