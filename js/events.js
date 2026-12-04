@@ -1,6 +1,6 @@
 /* События приложения: клики, клавиатура, input кода, история. */
 
-import { toast, closeModal, isModalOpen } from "./ui.js?v=0.158";
+import { toast, closeModal, isModalOpen } from "./ui.js?v=0.159";
 import {
   saveTaskCode,
   saveDraft,
@@ -10,9 +10,9 @@ import {
   markReset,
   markLectureRead,
   snapshot,
-} from "./storage.js?v=0.158";
-import { scheduleSave } from "./cloud.js?v=0.158";
-import { isTelegram } from "./telegram.js?v=0.158";
+} from "./storage.js?v=0.159";
+import { scheduleSave } from "./cloud.js?v=0.159";
+import { isTelegram } from "./telegram.js?v=0.159";
 
 export const setupEvents = (deps) => {
   const {
@@ -47,6 +47,7 @@ export const setupEvents = (deps) => {
     openExplanation,
     openExplanationSection,
     openExplanationMixed,
+    openExplanationSrs,
     openExplanationSet,
     openExplanationAll,
     openExplanationCodeSet,
@@ -83,6 +84,12 @@ export const setupEvents = (deps) => {
     retryExplanationMixed,
     backToExplanationMixedHub,
     goHomeFromExplanationMixed,
+    selectExplanationSrsOption,
+    checkExplanationSrsAnswer,
+    skipExplanationSrs,
+    nextExplanationSrs,
+    backToExplanationSrsHub,
+    goHomeFromExplanationSrs,
     backToExplanationHub,
     restoreExplanation,
   } = deps;
@@ -149,6 +156,27 @@ document.addEventListener("click", (event) => {
       break;
     case "open-explanation-mixed":
       openExplanationMixed();
+      break;
+    case "open-explanation-srs":
+      openExplanationSrs();
+      break;
+    case "explanation-srs-select":
+      selectExplanationSrsOption(Number(target.dataset.index));
+      break;
+    case "explanation-srs-check":
+      checkExplanationSrsAnswer();
+      break;
+    case "explanation-srs-skip":
+      skipExplanationSrs();
+      break;
+    case "explanation-srs-next":
+      nextExplanationSrs();
+      break;
+    case "explanation-srs-hub":
+      backToExplanationSrsHub();
+      break;
+    case "explanation-srs-home":
+      goHomeFromExplanationSrs();
       break;
     case "explanation-mixed-select":
       selectExplanationMixedOption(Number(target.dataset.index));
@@ -440,6 +468,11 @@ document.addEventListener("keydown", (event) => {
     if (state.screen === "explanation-mixed-session") {
       event.preventDefault();
       backToExplanationMixedHub();
+      return;
+    }
+    if (state.screen === "explanation-srs-session") {
+      event.preventDefault();
+      backToExplanationSrsHub();
       return;
     }
     if (state.screen === "explanation-session") {

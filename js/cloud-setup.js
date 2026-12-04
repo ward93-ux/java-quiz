@@ -8,7 +8,8 @@ import {
   clearExplanation,
   clearExplanationCode,
   clearExplanationPhrase,
-} from "./storage.js?v=0.158";
+  clearExplanationSrs,
+} from "./storage.js?v=0.159";
 import {
   loadCloud,
   mergeSnapshots,
@@ -16,9 +17,9 @@ import {
   scheduleSave,
   flushCloud,
   hasPending,
-} from "./cloud.js?v=0.158";
-import { setupTelegram } from "./telegram.js?v=0.158";
-import { syncIcon } from "./icons.js?v=0.158";
+} from "./cloud.js?v=0.159";
+import { setupTelegram } from "./telegram.js?v=0.159";
+import { syncIcon } from "./icons.js?v=0.159";
 
 export const createCloudSetup = ({ cloudBadge, isTelegram, onBack, render }) => {
   let lastCloudError = "";
@@ -63,6 +64,7 @@ const setupCloud = () => {
       clearExplanation();
       clearExplanationCode();
       clearExplanationPhrase();
+      clearExplanationSrs();
       render();
       setCloudBadge("synced", "Прогресс сброшен на другом устройстве");
       return;

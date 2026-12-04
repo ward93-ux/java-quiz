@@ -3,23 +3,24 @@
    разделов (95/10, 15/3, 59/7) берутся из этой таблицы — единственного
    источника чисел для разметки. */
 
-import { EXPLANATION_SETS, EXPLANATION_TERMS } from "./explanation-content.js?v=0.158";
+import { EXPLANATION_SETS, EXPLANATION_TERMS } from "./explanation-content.js?v=0.159";
 import {
   EXPLANATION_CODE_EXERCISES,
   EXPLANATION_CODE_SETS,
-} from "./explanation-code-content.js?v=0.158";
+} from "./explanation-code-content.js?v=0.159";
 import {
   EXPLANATION_PHRASES,
   EXPLANATION_PHRASE_SETS,
-} from "./explanation-phrase-content.js?v=0.158";
-import { explanationProgress } from "./explanation-state.js?v=0.158";
-import { explanationCodeProgress } from "./explanation-code-state.js?v=0.158";
-import { explanationPhraseProgress } from "./explanation-phrase-state.js?v=0.158";
+} from "./explanation-phrase-content.js?v=0.159";
+import { explanationProgress } from "./explanation-state.js?v=0.159";
+import { explanationCodeProgress } from "./explanation-code-state.js?v=0.159";
+import { explanationPhraseProgress } from "./explanation-phrase-state.js?v=0.159";
 import {
   loadExplanation,
   loadExplanationCode,
   loadExplanationPhrase,
-} from "./storage.js?v=0.158";
+  explanationSrsDue,
+} from "./storage.js?v=0.159";
 
 export const EXPLANATION_SECTION_IDS = ["terms", "code", "phrases"];
 
@@ -74,7 +75,14 @@ export const explanationHubModel = ({
   const codeProgress = explanationCodeProgress(code);
   const phrasesProgress = explanationPhraseProgress(phrase);
 
+  const due = { total: 0, terms: 0, code: 0, phrases: 0 };
+  for (const entry of explanationSrsDue()) {
+    due[entry.bucket] += 1;
+    due.total += 1;
+  }
+
   return {
+    due,
     terms: {
       mastered: termsProgress.overall,
       total: termsProgress.total,

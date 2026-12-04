@@ -1,8 +1,8 @@
 /* Синхронизация прогресса через Cloudflare Worker + D1.
    Работает только внутри Telegram: Worker проверяет подпись initData. */
 
-import { TOPICS } from "./data.js?v=0.158";
-import { isTelegram } from "./telegram.js?v=0.158";
+import { TOPICS } from "./data.js?v=0.159";
+import { isTelegram } from "./telegram.js?v=0.159";
 
 export { isTelegram };
 
@@ -121,6 +121,27 @@ const mergeRecordMap = (local, remote, mergeOne) => {
     result[id] = mergeOne(record, result[id]);
   }
   return result;
+};
+
+const mergeExplanationSrsBucket = (local, remote) => {
+  const result = { ...(remote || {}) };
+  for (const [id, record] of Object.entries(local || {})) {
+    result[id] = mergeSrsRecord(record, result[id]);
+  }
+  return result;
+};
+
+const mergeExplanationSrs = (local, remote) => {
+  if (!local && !remote) return undefined;
+  if (!local) return remote;
+  if (!remote) return local;
+  return {
+    v: 1,
+    terms: mergeExplanationSrsBucket(local.terms, remote.terms),
+    code: mergeExplanationSrsBucket(local.code, remote.code),
+    phrases: mergeExplanationSrsBucket(local.phrases, remote.phrases),
+    updatedAt: Math.max(Number(local.updatedAt) || 0, Number(remote.updatedAt) || 0),
+  };
 };
 
 const mergeExplanation = (local, remote) => {
@@ -266,9 +287,11 @@ export const mergeSnapshots = (local, remote) => {
   const explanation = mergeExplanation(local.explanation, remote.explanation);
   const explanationCode = mergeExplanationCode(local.explanationCode, remote.explanationCode);
   const explanationPhrase = mergeExplanationPhrase(local.explanationPhrase, remote.explanationPhrase);
+  const explanationSrs = mergeExplanationSrs(local.explanationSrs, remote.explanationSrs);
   if (explanation) result.explanation = explanation;
   if (explanationCode) result.explanationCode = explanationCode;
   if (explanationPhrase) result.explanationPhrase = explanationPhrase;
+  if (explanationSrs) result.explanationSrs = explanationSrs;
   return result;
 };
 

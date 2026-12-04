@@ -7,7 +7,7 @@
    действие не создаёт ключ — единственная точка гарда ниже. Все семь порций
    открыты: новых порогов и блокировок нет. */
 
-import { EXPLANATION_PHRASE_SETS } from "./explanation-phrase-content.js?v=0.158";
+import { EXPLANATION_PHRASE_SETS } from "./explanation-phrase-content.js?v=0.159";
 import {
   EXPLANATION_PHRASE_MODES,
   explanationPhraseCardQueue,
@@ -16,13 +16,14 @@ import {
   explanationPhraseSetSituationQueue,
   explanationPhraseSummary,
   normalizeExplanationPhraseMode,
-} from "./explanation-phrase-state.js?v=0.158";
-import { explanationUnlockedNow, isExplanationPreview } from "./explanation-state.js?v=0.158";
+} from "./explanation-phrase-state.js?v=0.159";
+import { explanationUnlockedNow, isExplanationPreview } from "./explanation-state.js?v=0.159";
 import {
   explanationPhraseCardRecord,
   explanationPhraseLastSet,
   explanationPhraseSituationRecord,
-} from "./storage.js?v=0.158";
+  explanationSrsRecord,
+} from "./storage.js?v=0.159";
 
 const SET_IDS = new Set(EXPLANATION_PHRASE_SETS.map((set) => set.id));
 
@@ -173,7 +174,10 @@ export const createExplanationPhraseFlow = ({ state, render, announce }) => {
       selected: state.explanationPhraseSelected,
     };
     state.explanationPhraseChecked = true;
-    if (!isExplanationPreview()) explanationPhraseSituationRecord(question.phraseId, ok);
+    if (!isExplanationPreview()) {
+      explanationPhraseSituationRecord(question.phraseId, ok);
+      explanationSrsRecord("situation", question.phraseId, ok);
+    }
     announce(ok ? "Верно" : "Неверно");
     render();
   };

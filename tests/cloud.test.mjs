@@ -124,6 +124,30 @@ await test("слияние: прогресс Разбора объединяет
   assert(merged.explanationPhrase.cards["phrase-001"].again === 4, "карточка again не максимум");
 });
 
+await test("слияние: SRS Разбора берёт большую серию и свежий due", () => {
+  const local = snapshot({
+    explanationSrs: {
+      v: 1,
+      terms: { "term-001": { streak: 5, due: 500, seen: 5 } },
+      code: {},
+      phrases: {},
+      updatedAt: 10,
+    },
+  });
+  const remote = snapshot({
+    explanationSrs: {
+      v: 1,
+      terms: { "term-001": { streak: 1, due: 900, seen: 2 } },
+      code: {},
+      phrases: {},
+      updatedAt: 20,
+    },
+  });
+  const merged = mergeSnapshots(local, remote);
+  assert(merged.explanationSrs.terms["term-001"].streak === 5, "серия не максимум");
+  assert(merged.explanationSrs.terms["term-001"].due === 500, "due не от лидера");
+});
+
 await test("слияние: старый снимок без Разбора не ломает новый", () => {
   const local = snapshot({ explanation: { v: 1, terms: { "term-001": { ok: 1, bad: 0, lastAt: 1 } }, lastSetId: null, updatedAt: 1 } });
   const remote = snapshot();

@@ -3104,3 +3104,42 @@ button.lecture-block:hover { background: var(--card-hover); border-color: var(--
     margin-top: 6px;
   }
 }
+
+/* Карточка «Пора повторить» на хабе «Разбора». */
+.explanation-due {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid rgba(var(--accent-rgb), 0.34);
+  border-radius: 12px;
+  background: var(--card);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.explanation-due:hover { border-color: rgba(var(--accent-rgb), 0.55); background: var(--card-hover); }
+.explanation-due:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.explanation-due__icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid rgba(var(--accent-rgb), 0.4);
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--accent-on-soft);
+  font-size: 15px;
+}
+.explanation-due__body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.explanation-due__title { font-size: 12px; font-weight: 600; }
+.explanation-due__meta { color: var(--muted); font-size: 9.5px; line-height: 1.4; }
+.explanation-due__count { color: var(--accent-on-soft); font-family: var(--font-mono); font-size: 22px; font-variant-numeric: tabular-nums; }
+.explanation-due__arrow { color: var(--accent-on-soft); font-size: 14px; }
+
+/* SRS «Разбора»: пояснение следующего повтора. */
+.explanation-srs__next { margin: 8px 0 0; color: var(--muted); font-size: 10px; line-height: 1.5; }

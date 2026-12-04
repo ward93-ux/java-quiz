@@ -2,24 +2,24 @@
    Разделы «Код» и «Фразы» — отдельные панели из screens/explanation-code.js
    и screens/explanation-phrase.js; экран раздела выбирает нужную. */
 
-import { EXPLANATION_SETS, EXPLANATION_TERMS } from "../explanation-content.js?v=0.158";
+import { EXPLANATION_SETS, EXPLANATION_TERMS } from "../explanation-content.js?v=0.159";
 import {
   explanationNextSetId,
   explanationProgress,
   explanationSet,
   explanationSummary,
   isExplanationPreview,
-} from "../explanation-state.js?v=0.158";
+} from "../explanation-state.js?v=0.159";
 import {
   EXPLANATION_SECTIONS,
   explanationHubModel,
   explanationSection,
   normalizeExplanationSection,
-} from "../explanation-hub.js?v=0.158";
-import { loadExplanation } from "../storage.js?v=0.158";
-import { escapeHtml, plural } from "../util.js?v=0.158";
-import { progressBar, renderExplanationCodeSection } from "./explanation-code.js?v=0.158";
-import { renderExplanationPhraseSection } from "./explanation-phrase.js?v=0.158";
+} from "../explanation-hub.js?v=0.159";
+import { loadExplanation } from "../storage.js?v=0.159";
+import { escapeHtml, plural } from "../util.js?v=0.159";
+import { progressBar, renderExplanationCodeSection } from "./explanation-code.js?v=0.159";
+import { renderExplanationPhraseSection } from "./explanation-phrase.js?v=0.159";
 
 const LETTERS = ["A", "B", "C", "D"];
 const MIXED_SIZE = 7;
@@ -79,6 +79,22 @@ export const renderExplanationHub = ({ app, state }) => {
           </div>
         </div>
       </header>
+
+      ${model.due.total ? `
+        <button class="explanation-due" data-action="open-explanation-srs" type="button"
+          aria-label="Пора повторить: ${model.due.total}">
+          <span class="explanation-due__icon" aria-hidden="true">↻</span>
+          <span class="explanation-due__body">
+            <span class="explanation-due__title">Пора повторить</span>
+            <span class="explanation-due__meta">${[
+              model.due.terms ? `${model.due.terms} ${plural(model.due.terms, "термин", "термина", "терминов")}` : "",
+              model.due.phrases ? `${model.due.phrases} ${plural(model.due.phrases, "фраза", "фразы", "фраз")}` : "",
+              model.due.code ? `${model.due.code} ${plural(model.due.code, "разбор", "разбора", "разборов")}` : "",
+            ].filter(Boolean).join(" · ")}</span>
+          </span>
+          <span class="explanation-due__count">${model.due.total}</span>
+          <span class="explanation-due__arrow" aria-hidden="true">→</span>
+        </button>` : ""}
 
       <section class="block-group">
         <h2 class="section-title section-title--solo"><span>Разделы</span><span>свободный доступ</span></h2>

@@ -1,14 +1,14 @@
 /* Хранилище: прогресс, расписание SRS, черновики, фильтр лекций. */
-import { TOPICS, LESSONS } from "./data.js?v=0.158";
-import { EXPLANATION_SETS, EXPLANATION_TERMS } from "./explanation-content.js?v=0.158";
+import { TOPICS, LESSONS } from "./data.js?v=0.159";
+import { EXPLANATION_SETS, EXPLANATION_TERMS } from "./explanation-content.js?v=0.159";
 import {
   EXPLANATION_CODE_EXERCISES,
   EXPLANATION_CODE_SETS,
-} from "./explanation-code-content.js?v=0.158";
+} from "./explanation-code-content.js?v=0.159";
 import {
   EXPLANATION_PHRASES,
   EXPLANATION_PHRASE_SETS,
-} from "./explanation-phrase-content.js?v=0.158";
+} from "./explanation-phrase-content.js?v=0.159";
 
 const UPDATED_KEY = "java-quiz.updated.v1";
 const SCHEMA_KEY = "java-quiz.schema.v1";
@@ -43,6 +43,13 @@ const EXPLANATION_PHRASE_LEGACY_KEY = "java-quiz.explanation-phrase.v1";
 const EXPLANATION_PHRASE_KEY = "java-quiz.explanation-phrase.v2";
 const EXPLANATION_PHRASE_IDS = new Set(EXPLANATION_PHRASES.map((phrase) => phrase.id));
 const EXPLANATION_PHRASE_SET_IDS = new Set(EXPLANATION_PHRASE_SETS.map((set) => set.id));
+/* Отдельный SRS «Разбора»: не смешивается с SRS тем. */
+const EXPLANATION_SRS_KEY = "java-quiz.explanation-srs.v1";
+const EXPLANATION_SRS_IDS = {
+  terms: EXPLANATION_TERM_IDS,
+  code: EXPLANATION_CODE_EXERCISE_IDS,
+  phrases: EXPLANATION_PHRASE_IDS,
+};
 
 
 const LEGACY_KEYS = [
@@ -198,42 +205,40 @@ const saveSrs = (data) => {
   notifyChange();
 };
 
+const nextSrsRecord = (previous, ok, now = Date.now()) => {
+  if (ok) {
+    const early = previous && typeof previous.due === "number" && now < previous.due;
+    if (early) {
+      // Ответили раньше срока — серию не повышаем, чтобы её нельзя было накрутить.
+      return {
+        streak: previous.streak,
+        due: previous.due,
+        seen: (previous.seen || 0) + 1,
+      };
+    }
+
+    const streak = (previous ? previous.streak : 0) + 1;
+    const days = SRS_INTERVALS[Math.min(streak - 1, SRS_INTERVALS.length - 1)];
+    return {
+      streak,
+      due: now + days * 24 * 60 * 60 * 1000,
+      seen: (previous ? previous.seen : 0) + 1,
+    };
+  }
+
+  return {
+    streak: 0,
+    due: now + SRS_WRONG_DELAY,
+    seen: (previous ? previous.seen : 0) + 1,
+  };
+};
+
 const recordSrs = (src, ok) => {
   if (!src) return;
   const data = loadSrs();
   const id = srsId(src);
   const previous = data[id];
-  const now = Date.now();
-
-  if (ok) {
-    const early = previous && typeof previous.due === "number" && now < previous.due;
-
-    if (early) {
-      // Ответили раньше срока — серию не повышаем, чтобы её нельзя было накрутить.
-      data[id] = {
-        streak: previous.streak,
-        due: previous.due,
-        seen: (previous.seen || 0) + 1,
-      };
-      saveSrs(data);
-      return;
-    }
-
-    const streak = (previous ? previous.streak : 0) + 1;
-    const days = SRS_INTERVALS[Math.min(streak - 1, SRS_INTERVALS.length - 1)];
-    data[id] = {
-      streak,
-      due: now + days * 24 * 60 * 60 * 1000,
-      seen: (previous ? previous.seen : 0) + 1,
-    };
-  } else {
-    data[id] = {
-      streak: 0,
-      due: now + SRS_WRONG_DELAY,
-      seen: (previous ? previous.seen : 0) + 1,
-    };
-  }
-
+  data[id] = nextSrsRecord(previous, ok);
   saveSrs(data);
 };
 
@@ -890,6 +895,90 @@ const clearExplanationPhrase = () => {
   }
 };
 
+/* ---------- SRS «Разбора» ---------- */
+
+const emptyExplanationSrs = () => ({ v: 1, terms: {}, code: {}, phrases: {}, updatedAt: 0 });
+
+const sanitizeExplanationSrsBucket = (bucket, ids) => {
+  const result = {};
+  for (const [id, record] of Object.entries(bucket || {})) {
+    if (!ids.has(id)) continue;
+    const streak = Math.max(0, Math.floor(Number(record && record.streak) || 0));
+    const due = Math.max(0, Number(record && record.due) || 0);
+    const seen = Math.max(0, Math.floor(Number(record && record.seen) || 0));
+    if (!due && !seen) continue;
+    result[id] = { streak, due, seen };
+  }
+  return result;
+};
+
+const loadExplanationSrs = () => {
+  try {
+    const raw = localStorage.getItem(EXPLANATION_SRS_KEY);
+    if (!raw) return emptyExplanationSrs();
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || parsed.v !== 1) return emptyExplanationSrs();
+    return {
+      v: 1,
+      terms: sanitizeExplanationSrsBucket(parsed.terms, EXPLANATION_SRS_IDS.terms),
+      code: sanitizeExplanationSrsBucket(parsed.code, EXPLANATION_SRS_IDS.code),
+      phrases: sanitizeExplanationSrsBucket(parsed.phrases, EXPLANATION_SRS_IDS.phrases),
+      updatedAt: Math.max(0, Number(parsed.updatedAt) || 0),
+    };
+  } catch (error) {
+    return emptyExplanationSrs();
+  }
+};
+
+const saveExplanationSrs = (data) => {
+  const payload = {
+    v: 1,
+    terms: data.terms || {},
+    code: data.code || {},
+    phrases: data.phrases || {},
+    updatedAt: Date.now(),
+  };
+  try {
+    localStorage.setItem(EXPLANATION_SRS_KEY, JSON.stringify(payload));
+  } catch (error) {
+    /* приватный режим */
+  }
+  notifyExplanationChange();
+  return payload;
+};
+
+const EXPLANATION_SRS_BUCKET = { terms: "terms", code: "code", phrases: "phrases" };
+const EXPLANATION_SRS_KIND = { term: "terms", code: "code", situation: "phrases" };
+
+const explanationSrsRecord = (kind, id, ok) => {
+  const bucket = EXPLANATION_SRS_KIND[kind] || EXPLANATION_SRS_BUCKET[kind];
+  if (!bucket || !EXPLANATION_SRS_IDS[bucket].has(id)) return loadExplanationSrs();
+  const data = loadExplanationSrs();
+  data[bucket] = { ...data[bucket], [id]: nextSrsRecord(data[bucket][id], ok) };
+  return saveExplanationSrs(data);
+};
+
+const explanationSrsDue = (now = Date.now()) => {
+  const data = loadExplanationSrs();
+  const entries = [];
+  for (const bucket of ["terms", "code", "phrases"]) {
+    for (const [id, record] of Object.entries(data[bucket] || {})) {
+      if (record && typeof record.due === "number" && record.due <= now) {
+        entries.push({ bucket, id, due: record.due });
+      }
+    }
+  }
+  return entries.sort((a, b) => a.due - b.due);
+};
+
+const clearExplanationSrs = () => {
+  try {
+    localStorage.removeItem(EXPLANATION_SRS_KEY);
+  } catch (error) {
+    /* ignore */
+  }
+};
+
 /* В облако едет компактный прогресс «Разбора»: без legacy-warmup и без
    лишних полей. Ключи те же, что в локальном storage. */
 const cloudExplanation = (data) => ({
@@ -926,6 +1015,7 @@ const snapshot = () => ({
   explanation: cloudExplanation(loadExplanation()),
   explanationCode: cloudExplanationCode(loadExplanationCode()),
   explanationPhrase: cloudExplanationPhrase(loadExplanationPhrase()),
+  explanationSrs: loadExplanationSrs(),
   resetAt: resetTimestamp(),
   updatedAt: loadUpdated(),
 });
@@ -938,6 +1028,7 @@ const applySnapshot = (data) => {
   if (data.explanation) saveExplanation(data.explanation);
   if (data.explanationCode) saveExplanationCode(data.explanationCode);
   if (data.explanationPhrase) saveExplanationPhrase(data.explanationPhrase);
+  if (data.explanationSrs) saveExplanationSrs(data.explanationSrs);
   if (data.progress) {
     saveProgress({
       topics: data.progress.topics || {},
@@ -1035,6 +1126,7 @@ const clearAll = () => {
     localStorage.removeItem(EXPLANATION_CODE_KEY);
     localStorage.removeItem(EXPLANATION_PHRASE_LEGACY_KEY);
     localStorage.removeItem(EXPLANATION_PHRASE_KEY);
+    localStorage.removeItem(EXPLANATION_SRS_KEY);
     localStorage.removeItem(UPDATED_KEY);
   } catch (error) {
     /* ignore */
@@ -1083,6 +1175,10 @@ export {
   explanationPhraseWarmupRecord,
   explanationPhraseLastSet,
   clearExplanationPhrase,
+  loadExplanationSrs,
+  explanationSrsRecord,
+  explanationSrsDue,
+  clearExplanationSrs,
   dayKey,
   loadDaily,
   loadQuizDaily,

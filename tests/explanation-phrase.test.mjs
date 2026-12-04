@@ -687,7 +687,7 @@ test("storage: бакеты независимы, схема 3 и фразы в 
   const cloud = snapshot();
   assert(SCHEMA_VERSION === 3, `SCHEMA_VERSION=${SCHEMA_VERSION}`);
   assert(cloud.explanationPhrase && cloud.explanationPhrase.situations["phrase-001"].ok === 1, "фразы не попали в снимок");
-  assert(Object.keys(cloud).length === 12, `ключей снимка ${Object.keys(cloud).length}`);
+  assert(Object.keys(cloud).length === 13, `ключей снимка ${Object.keys(cloud).length}`);
 });
 
 test("storage: фразы не трогают explanation.v1 и код, но обновляют updated", () => {
