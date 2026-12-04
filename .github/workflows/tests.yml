@@ -7,7 +7,7 @@ on:
 
 jobs:
   unit:
-    name: Юнит-тесты (data, content, lecture, practice-block, worker)
+    name: Юнит-тесты (data, content, lecture, practice, explanation)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -34,6 +34,14 @@ jobs:
         run: node tests/navigation.test.mjs
       - name: practice-block.test.mjs
         run: node tests/practice-block.test.mjs
+      - name: explanation.test.mjs
+        run: node tests/explanation.test.mjs
+      - name: explanation-code.test.mjs
+        run: node tests/explanation-code.test.mjs
+      - name: explanation-phrase.test.mjs
+        run: node tests/explanation-phrase.test.mjs
+      - name: explanation-mixed.test.mjs
+        run: node tests/explanation-mixed.test.mjs
       - name: worker.test.mjs
         run: node tests/worker.test.mjs
 
