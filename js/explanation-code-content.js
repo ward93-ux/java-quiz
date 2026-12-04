@@ -21,7 +21,7 @@ export const EXPLANATION_CODE_EXERCISES = [
     title: "Q1",
     setId: "code-set-1",
     sourceIndex: 1,
-    code: "public class Q1 {\nString title;\npublic static void main(String[] args) {\nQ1 q = new Q1();\nq.title = \"Hello\";\nSystem.out.println(q.title);\n}\n}",
+    code: "public class Q1 {\n    String title;\n    public static void main(String[] args) {\n        Q1 q = new Q1();\n        q.title = \"Hello\";\n        System.out.println(q.title);\n    }\n}",
     output: "Hello",
     lines: [
       "public class Q1 { — объявляется публичный класс Q1.",
@@ -38,7 +38,7 @@ export const EXPLANATION_CODE_EXERCISES = [
     title: "Q2",
     setId: "code-set-1",
     sourceIndex: 2,
-    code: "public class Q2 {\nString name;\npublic static void main(String[] args) {\nString name = \"Local\";\nQ2 obj = new Q2();\nobj.name = \"Field\";\nSystem.out.println(name);\nSystem.out.println(obj.name);\n}\n}",
+    code: "public class Q2 {\n    String name;\n    public static void main(String[] args) {\n        String name = \"Local\";\n        Q2 obj = new Q2();\n        obj.name = \"Field\";\n        System.out.println(name);\n        System.out.println(obj.name);\n    }\n}",
     output: "Local\nField",
     lines: [
       "public class Q2 { — объявляется публичный класс Q2.",
@@ -55,7 +55,7 @@ export const EXPLANATION_CODE_EXERCISES = [
     title: "Q3",
     setId: "code-set-1",
     sourceIndex: 3,
-    code: "public class Q3 {\nint x;\nQ3(int value) { x = value; }\npublic static void main(String[] args) {\nQ3 a = new Q3(10);\nSystem.out.println(a.x);\n}\n}",
+    code: "public class Q3 {\n    int x;\n    Q3(int value) {\n        x = value;\n    }\n    public static void main(String[] args) {\n        Q3 a = new Q3(10);\n        System.out.println(a.x);\n    }\n}",
     output: "10",
     lines: [
       "public class Q3 { — объявляется публичный класс Q3.",
@@ -72,7 +72,7 @@ export const EXPLANATION_CODE_EXERCISES = [
     title: "Q4",
     setId: "code-set-1",
     sourceIndex: 4,
-    code: "public class Q4 {\nint x;\nQ4(int x) { this.x = x; }\npublic static void main(String[] args) {\nQ4 q = new Q4(5);\nSystem.out.println(q.x);\n}\n}",
+    code: "public class Q4 {\n    int x;\n    Q4(int x) {\n        this.x = x;\n    }\n    public static void main(String[] args) {\n        Q4 q = new Q4(5);\n        System.out.println(q.x);\n    }\n}",
     output: "5",
     lines: [
       "public class Q4 { — объявляется публичный класс Q4.",
@@ -89,7 +89,7 @@ export const EXPLANATION_CODE_EXERCISES = [
     title: "Q5",
     setId: "code-set-1",
     sourceIndex: 5,
-    code: "public class Q5 {\nint doubleIt(int n) {\nreturn n * 2;\n}\npublic static void main(String[] args) {\nQ5 q = new Q5();\nint r = q.doubleIt(7);\nSystem.out.println(r);\n}\n}",
+    code: "public class Q5 {\n    int doubleIt(int n) {\n        return n * 2;\n    }\n    public static void main(String[] args) {\n        Q5 q = new Q5();\n        int r = q.doubleIt(7);\n        System.out.println(r);\n    }\n}",
     output: "14",
     lines: [
       "public class Q5 { — объявляется публичный класс Q5.",
@@ -106,7 +106,7 @@ export const EXPLANATION_CODE_EXERCISES = [
     title: "Q6",
     setId: "code-set-2",
     sourceIndex: 6,
-    code: "public class Q6 {\nstatic int count = 0;\nQ6() { count++; }\npublic static void main(String[] args) {\nnew Q6();\nnew Q6();\nSystem.out.println(Q6.count);\n}\n}",
+    code: "public class Q6 {\n    static int count = 0;\n    Q6() {\n        count++;\n    }\n    public static void main(String[] args) {\n        new Q6();\n        new Q6();\n        System.out.println(Q6.count);\n    }\n}",
     output: "2",
     lines: [
       "public class Q6 { — объявляется публичный класс Q6.",
@@ -123,7 +123,7 @@ export const EXPLANATION_CODE_EXERCISES = [
     title: "Q7",
     setId: "code-set-2",
     sourceIndex: 7,
-    code: "public class Q7 {\nstatic void sayHi() { System.out.println(\"Hi\"); }\nvoid sayBye() { System.out.println(\"Bye\"); }\npublic static void main(String[] args) {\nQ7.sayHi();\nnew Q7().sayBye();\n}\n}",
+    code: "public class Q7 {\n    static void sayHi() {\n        System.out.println(\"Hi\");\n    }\n    void sayBye() {\n        System.out.println(\"Bye\");\n    }\n    public static void main(String[] args) {\n        Q7.sayHi();\n        new Q7().sayBye();\n    }\n}",
     output: "Hi\nBye",
     lines: [
       "public class Q7 { — объявляется публичный класс Q7.",
@@ -140,7 +140,7 @@ export const EXPLANATION_CODE_EXERCISES = [
     title: "Q8",
     setId: "code-set-2",
     sourceIndex: 8,
-    code: "public class Q8 {\nint a; // поле\npublic static void main(String[] args) {\nint b; // локальная переменная\nQ8 q = new Q8();\nSystem.out.println(q.a);\n// System.out.println(b); // раскомментируйте: что произойдет?\n}\n}",
+    code: "public class Q8 {\n    int a; // поле\n    public static void main(String[] args) {\n        int b; // локальная переменная\n        Q8 q = new Q8();\n        System.out.println(q.a);\n        // System.out.println(b); // раскомментируйте: что произойдет?\n    }\n}",
     output: "0",
     lines: [
       "public class Q8 { — объявляется публичный класс Q8.",
@@ -157,7 +157,7 @@ export const EXPLANATION_CODE_EXERCISES = [
     title: "Q9",
     setId: "code-set-2",
     sourceIndex: 9,
-    code: "public class Q9 {\nint sum(int a, int b) { return a + b; }\nint sum(int a, int b, int c) { return a + b + c; }\npublic static void main(String[] args) {\nQ9 q = new Q9();\nSystem.out.println(q.sum(1, 2));\nSystem.out.println(q.sum(1, 2, 3));\n}\n}",
+    code: "public class Q9 {\n    int sum(int a, int b) {\n        return a + b;\n    }\n    int sum(int a, int b, int c) {\n        return a + b + c;\n    }\n    public static void main(String[] args) {\n        Q9 q = new Q9();\n        System.out.println(q.sum(1, 2));\n        System.out.println(q.sum(1, 2, 3));\n    }\n}",
     output: "3\n6",
     lines: [
       "public class Q9 { — объявляется публичный класс Q9.",
@@ -174,7 +174,7 @@ export const EXPLANATION_CODE_EXERCISES = [
     title: "Q10",
     setId: "code-set-2",
     sourceIndex: 10,
-    code: "public class Q10 {\npublic static void main(String[] args) {\nfinal int x = 3;\n// x = 4; // раскомментируйте: что произойдет?\nSystem.out.println(x);\n}\n}",
+    code: "public class Q10 {\n    public static void main(String[] args) {\n        final int x = 3;\n        // x = 4; // раскомментируйте: что произойдет?\n        System.out.println(x);\n    }\n}",
     output: "3",
     lines: [
       "public class Q10 { — объявляется публичный класс Q10.",
@@ -190,7 +190,7 @@ export const EXPLANATION_CODE_EXERCISES = [
     title: "Q11",
     setId: "code-set-3",
     sourceIndex: 11,
-    code: "public class Q11 {\nprivate int value;\nQ11(int value) { this.value = value; }\npublic int getValue() { return value; }\npublic static void main(String[] args) {\nQ11 q = new Q11(42);\nSystem.out.println(q.getValue());\n}\n}",
+    code: "public class Q11 {\n    private int value;\n    Q11(int value) {\n        this.value = value;\n    }\n    public int getValue() {\n        return value;\n    }\n    public static void main(String[] args) {\n        Q11 q = new Q11(42);\n        System.out.println(q.getValue());\n    }\n}",
     output: "42",
     lines: [
       "public class Q11 { — объявляется публичный класс Q11.",
@@ -207,7 +207,7 @@ export const EXPLANATION_CODE_EXERCISES = [
     title: "Q12",
     setId: "code-set-3",
     sourceIndex: 12,
-    code: "public class Q12 {\nString lang = \"Java\";\npublic static void main(String[] args) {\nQ12 q = new Q12();\nSystem.out.println(q.lang);\n}\n}",
+    code: "public class Q12 {\n    String lang = \"Java\";\n    public static void main(String[] args) {\n        Q12 q = new Q12();\n        System.out.println(q.lang);\n    }\n}",
     output: "Java",
     lines: [
       "public class Q12 { — объявляется публичный класс Q12.",
@@ -223,7 +223,7 @@ export const EXPLANATION_CODE_EXERCISES = [
     title: "Q13",
     setId: "code-set-3",
     sourceIndex: 13,
-    code: "public class Q13 {\npublic static void main(String[] args) {\nint x = 1;\n{ int x2 = 2; System.out.println(x2); }\n// System.out.println(x2); // раскомментируйте: что произойдет?\nSystem.out.println(x);\n}\n}",
+    code: "public class Q13 {\n    public static void main(String[] args) {\n        int x = 1;\n        {\n            int x2 = 2;\n            System.out.println(x2);\n        }\n        // System.out.println(x2); // раскомментируйте: что произойдет?\n        System.out.println(x);\n    }\n}",
     output: "2\n1",
     lines: [
       "public class Q13 { — объявляется публичный класс Q13.",
@@ -240,7 +240,7 @@ export const EXPLANATION_CODE_EXERCISES = [
     title: "Q14",
     setId: "code-set-3",
     sourceIndex: 14,
-    code: "public class Q14 {\nint num = 10;\nvoid print() {\nint num = 20;\nSystem.out.println(num);\nSystem.out.println(this.num);\n}\npublic static void main(String[] args) {\nnew Q14().print();\n}\n}",
+    code: "public class Q14 {\n    int num = 10;\n    void print() {\n        int num = 20;\n        System.out.println(num);\n        System.out.println(this.num);\n    }\n    public static void main(String[] args) {\n        new Q14().print();\n    }\n}",
     output: "20\n10",
     lines: [
       "public class Q14 { — объявляется публичный класс Q14.",
@@ -257,7 +257,7 @@ export const EXPLANATION_CODE_EXERCISES = [
     title: "Q15",
     setId: "code-set-3",
     sourceIndex: 15,
-    code: "public class Q15 {\nString greet(String name) { return \"Hello, \" + name; }\npublic static void main(String[] args) {\nQ15 q = new Q15();\nString msg = q.greet(\"Alex\");\nSystem.out.println(msg);\n}\n}",
+    code: "public class Q15 {\n    String greet(String name) {\n        return \"Hello, \" + name;\n    }\n    public static void main(String[] args) {\n        Q15 q = new Q15();\n        String msg = q.greet(\"Alex\");\n        System.out.println(msg);\n    }\n}",
     output: "Hello, Alex",
     lines: [
       "public class Q15 { — объявляется публичный класс Q15.",
