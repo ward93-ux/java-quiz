@@ -203,12 +203,17 @@ crons = ["0 * * * *"]
 
 | Секрет | Где взять |
 |---|---|
-| `CLOUDFLARE_API_TOKEN` | Cloudflare → My Profile → API Tokens → шаблон **Edit Cloudflare Workers** (или свой: Account → Workers Scripts: Edit) |
+| `CLOUDFLARE_API_TOKEN` | Cloudflare → My Profile → API Tokens → шаблон **Edit Cloudflare Workers**, плюс `Account → D1 → Edit` (без него не развернуть D1-биндинг и не выполнить `wrangler d1 execute`). Свой токен: Workers Scripts: Edit + D1: Edit + Account Settings: Read |
 | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare → Workers & Pages → справа Account ID |
 | `D1_DATABASE_ID` | Cloudflare → Storage & Databases → D1 → база `java-quiz` → Database ID |
 
 После этого: Actions → **deploy-worker** → **Run workflow**. Дальше любой пуш
 в `worker/src/**` деплоит автоматически.
+
+Токен живёт в двух местах: в секретах GitHub (деплой) и в `~/.dsh/.env`
+(`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `D1_DATABASE_ID`) — чтобы
+агент мог читать D1 запросами. При перевыпуске обновить оба, потом удалить
+старый.
 
 Важно: деплой кода не удаляет секреты Worker (`BOT_TOKEN`, `OWNER_ID`,
 `GITHUB_TOKEN`, `ADMIN_PASSWORD_HASH`, `ADMIN_SESSION_SECRET`) и сохраняет
