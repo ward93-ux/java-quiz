@@ -3,17 +3,24 @@
     {
       "number": 53,
       "title": "Разбор: CI и тесты",
-      "state": "open",
+      "state": "closed",
       "labels": [
         "tech-debt",
         "p2",
-        "status:development"
+        "archive",
+        "done"
       ],
-      "updatedAt": "2026-12-04T13:12:58Z",
+      "updatedAt": "2026-12-04T13:14:31Z",
       "url": "https://github.com/ward93-ux/java-quiz/issues/53",
       "body": "## Зачем\nCI не запускает explanation- и explanation-phrase-тесты, а часть тестов хардкодит версию и падает после bump.\n\n## Что сделать\n- Добавить explanation*.test.mjs в `.github/workflows/tests.yml`.\n- Сделать импорты в тестах version-agnostic.\n- Закрепить preview: ноль записей в localStorage.\n- Проверить smoke после релиза.\n\n## Готово, когда\n- CI гоняет все тесты «Разбора»;\n- bump версии не роняет тесты;\n- preview-тесты стабильны.",
       "preview": "## Зачем CI не запускает explanation- и explanation-phrase-тесты, а часть тестов хардкодит версию и падает после bump. ## Что сделать - Доба",
-      "comments": []
+      "comments": [
+        {
+          "author": "ward93-ux",
+          "body": "Готово: в CI добавлены explanation.test, explanation-code.test, explanation-phrase.test, explanation-mixed.test. GitHub Actions run 1e244c2 — success. Импорты версии в тестах version-agnostic.",
+          "createdAt": "2026-12-04T13:14:29Z"
+        }
+      ]
     },
     {
       "number": 43,
