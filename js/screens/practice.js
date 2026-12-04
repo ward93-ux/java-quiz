@@ -1,15 +1,15 @@
 /* Практика кода: список задач, экран задачи и проверка решения. */
 
-import { LESSONS } from "../data.js?v=0.170";
-import { PRACTICE_TASKS, PRACTICE_LEVELS } from "../practice.js?v=0.170";
-import { ALL_PRACTICE_TASKS, blockForTask } from "../practice-blocks.js?v=0.170";
-import { blockState } from "../practice-state.js?v=0.170";
-import { escapeHtml, plural } from "../util.js?v=0.170";
-import { loadPractice, saveTaskCode, markTaskSolved, recordActivity } from "../storage.js?v=0.170";
-import { runJava, checkOutput, RunnerError } from "../runner.js?v=0.170";
-import { chevronIcon } from "../icons.js?v=0.170";
-import { hapticError, hapticSuccess } from "../telegram.js?v=0.170";
-import { renderBlock } from "./block.js?v=0.170";
+import { LESSONS } from "../data.js?v=0.171";
+import { PRACTICE_TASKS, PRACTICE_LEVELS } from "../practice.js?v=0.171";
+import { ALL_PRACTICE_TASKS, blockForTask } from "../practice-blocks.js?v=0.171";
+import { blockState } from "../practice-state.js?v=0.171";
+import { escapeHtml, plural } from "../util.js?v=0.171";
+import { loadPractice, saveTaskCode, markTaskSolved, recordActivity } from "../storage.js?v=0.171";
+import { runJava, checkOutput, RunnerError } from "../runner.js?v=0.171";
+import { chevronIcon } from "../icons.js?v=0.171";
+import { hapticError, hapticSuccess } from "../telegram.js?v=0.171";
+import { renderBlock } from "./block.js?v=0.171";
 
 export const taskById = (id) => ALL_PRACTICE_TASKS.find((task) => task.id === id);
 

@@ -1,0 +1,157 @@
+/* Оболочка пилота: index.html, шапка, док, офлайн-баннер, версия, оболочка JS.
+   Проверки текстовые — браузер для этих AC не нужен. */
+
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
+
+let passed = 0;
+let failed = 0;
+
+const test = (name, fn) => {
+  try {
+    fn();
+    passed += 1;
+    console.log(`PASS  ${name}`);
+  } catch (error) {
+    failed += 1;
+    console.log(`FAIL  ${name}\n      ${error.message}`);
+  }
+};
+
+const assert = (condition, message) => {
+  if (!condition) throw new Error(message);
+};
+
+const html = readFileSync(join(ROOT, "index.html"), "utf8");
+const shell = readFileSync(join(ROOT, "js/app-shell.js"), "utf8");
+
+const header = html.slice(html.indexOf("<header"), html.indexOf("</header>") + "</header>".length);
+const appStart = html.indexOf('<div class="app">');
+const offlineStart = html.indexOf('id="offline-bar"');
+const mainStart = html.indexOf('<main id="app"');
+const footerStart = html.indexOf('<footer class="footer">');
+const footerEnd = html.indexOf("</footer>") + "</footer>".length;
+const navStart = html.indexOf('<nav class="app-nav"');
+
+test("AC-17: три вкладки дока с data-action и подписями", () => {
+  assert(navStart > footerEnd, "#app-nav не последний ребёнок .app");
+  assert(html.slice(navStart).includes("</nav>"), "нет закрытия дока");
+  const nav = html.slice(navStart, html.indexOf("</nav>", navStart));
+  const actions = [...nav.matchAll(/data-action="(nav-[a-z-]+)"/g)].map((match) => match[1]);
+  assert(
+    actions.join(",") === "nav-home,nav-practice,nav-progress",
+    `data-action: ${actions.join(",")}`
+  );
+  const labels = [...nav.matchAll(/<span class="app-nav__text">([^<]+)<\/span>/g)].map((match) =>
+    match[1].trim()
+  );
+  assert(labels.join(",") === "Курс,Практика,Прогресс", `подписи: ${labels.join(",")}`);
+  const icons = [...nav.matchAll(/<svg class="app-nav__icon"/g)].length;
+  assert(icons === 3, `иконок дока: ${icons}`);
+});
+
+test("AC-10: знак 14 px, span-заголовок, aria-label, без подзаголовка", () => {
+  assert(header.includes('class="brand"'), "нет .brand");
+  assert(header.includes('data-action="home"'), "бренд не ведёт на главную");
+  assert(header.includes('aria-label="Java Time — на главную"'), "нет aria-label бренда");
+  assert(
+    /<span class="brand__logo"[^>]*>[\s\S]*?<svg viewBox="0 0 64 64" width="14" height="14"/.test(header),
+    "знак не 14 × 14"
+  );
+  assert(
+    /<span class="brand__title">Java Time<\/span>/.test(header),
+    "заголовок бренда не <span> или не 15/700-разметка"
+  );
+  assert(!/<h1[^>]*>Java Time/.test(header), "бренд остался <h1>");
+  assert(!header.includes("тренажёр по Java"), "в шапке остался подзаголовок");
+  assert(
+    header.includes("M11.5 15L30.5 32L11.5 49") && header.includes("M40.5 49H52.5"),
+    "пути знака «Курсор» не совпадают с утверждёнными"
+  );
+});
+
+test("AC-11: кнопка возврата — id, hidden, aria-label", () => {
+  assert(/<button class="topbar__back" id="topbar-back" type="button" hidden aria-label="Назад">/.test(html), "разметка ← не совпадает");
+  assert(
+    html.includes('<span class="topbar__back-arrow" aria-hidden="true">←</span>'),
+    "стрелка ← не aria-hidden"
+  );
+  assert(html.includes('<span class="topbar__back-label"></span>'), "нет label возврата");
+});
+
+test("AC-12: кнопка темы — 44 px, три иконки, data-pref, title/aria-label", () => {
+  assert(html.includes('class="theme-btn" id="theme-btn"'), "нет кнопки темы");
+  assert(html.includes('data-pref="auto"'), "нет data-pref=auto");
+  assert((html.match(/data-theme-icon=/g) || []).length === 3, "не три иконки темы");
+  assert(html.includes('title="Тема: Авто. Нажми, чтобы переключить"'), "title темы не совпадает");
+  assert(html.includes('aria-label="Тема: Авто. Переключить тему"'), "aria-label темы не совпадает");
+  assert(html.includes('<span class="theme-btn__text">авто</span>'), "нет подписи режима");
+});
+
+test("AC-13: viewport-fit=cover и inline-скрипт на новых hex", () => {
+  assert(
+    html.includes('name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"'),
+    "viewport без viewport-fit=cover"
+  );
+  assert(html.includes('<meta name="theme-color" content="#0d0f12" />'), "theme-color не #0d0f12");
+  const inline = html.slice(html.indexOf("<script>"), html.indexOf("</script>"));
+  assert(inline.includes("#0d0f12") && inline.includes("#f3f1ec"), "inline-скрипт не на новых hex");
+  assert(inline.indexOf("#0d0f12") < html.indexOf('rel="stylesheet"'), "скрипт темы после CSS");
+});
+
+test("AC-48/AC-49: офлайн-баннер — место, hidden, role, копии §9.3", () => {
+  assert(offlineStart > appStart, "баннер вне .app");
+  assert(offlineStart < mainStart, "баннер не перед <main>");
+  assert(/id="offline-bar" role="status" hidden/.test(html), "нет role=status/hidden");
+  assert(html.includes('<b class="offline-bar__title">Нет сети</b>'), "нет копии №16");
+  assert(
+    html.includes(
+      '<span class="offline-bar__text">Прогресс сохраняется на устройстве. Проверка кода — когда вернётся сеть.</span>'
+    ),
+    "нет копии №17"
+  );
+  assert(html.includes("icons/sprite.svg#cloud-offline"), "нет иконки cloud-offline");
+});
+
+test("AC-16: облако — span[id=cloud-badge], hidden, не кнопка", () => {
+  assert(html.includes('<span class="cloud-badge" id="cloud-badge" hidden></span>'), "разметка облака не та");
+  assert(!/<button[^>]*id="cloud-badge"/.test(html), "облако стало кнопкой");
+});
+
+test("AC-21: #app-nav — после footer внутри .app", () => {
+  assert(footerStart > mainStart, "footer не после main");
+  assert(navStart > footerStart, "док не после footer");
+  const afterNav = html.slice(html.indexOf("</nav>", navStart) + "</nav>".length);
+  assert(afterNav.includes("</div>"), "нет закрытия .app после дока");
+  const appClose = html.indexOf("</div>", html.indexOf("</nav>", navStart));
+  assert(html.indexOf('<div id="modal-root">') > appClose, "модалка попала в .app");
+});
+
+test("AC-55: семантика — один h1 на главной нет, ARIA в оболочке", () => {
+  assert(!/<h1/.test(html), "в оболочке остался h1 (главная даёт hero-h1)");
+  assert(html.includes('role="status" aria-live="polite"'), "статус-регион потерян");
+  assert(html.includes('id="toast-root" class="toast-root" aria-live="polite"'), "тост-регион потерян");
+});
+
+test("AC-68: версия в подвале валидна и совпадает с кэшем SW", () => {
+  const match = html.match(/<span class="footer__version"[^>]*>(\d+\.\d+)<\/span>/);
+  assert(match, "нет footer__version в разметке");
+  const version = match[1];
+  const sw = readFileSync(join(ROOT, "sw.js"), "utf8");
+  assert(sw.includes(`java-quiz-v${version}`), `кэш SW не совпадает с версией ${version}`);
+});
+
+test("AC-71: один interval, один visibilitychange, ResizeObserver, офлайн", () => {
+  assert((shell.match(/setInterval\(refreshDue/g) || []).length === 1, "не один setInterval(refreshDue)");
+  assert((shell.match(/visibilitychange/g) || []).length === 1, "не один visibilitychange");
+  assert(shell.includes("ResizeObserver"), "нет ResizeObserver");
+  assert(shell.includes('document.querySelector(".topbar")'), "observer не на .topbar");
+  assert(shell.includes("navigator.onLine"), "нет показа баннера по navigator.onLine");
+  assert(shell.includes('"online"') && shell.includes('"offline"'), "нет online/offline слушателей");
+});
+
+console.log(`\n${passed} passed, ${failed} failed`);
+if (failed > 0) process.exit(1);

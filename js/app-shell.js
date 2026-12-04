@@ -1,8 +1,8 @@
 /* Оболочка приложения: тема, шапка, service worker, обновление «пора повторить». */
 
-import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.170";
-import { dueEntries } from "./storage.js?v=0.170";
-import { showUpdateBar, isModalOpen } from "./ui.js?v=0.170";
+import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.171";
+import { dueEntries } from "./storage.js?v=0.171";
+import { showUpdateBar, isModalOpen } from "./ui.js?v=0.171";
 
 export const setupShell = ({ state, render }) => {
 const setupTheme = () => {
@@ -40,9 +40,9 @@ const setupTheme = () => {
 
 const setupHeader = () => {
   let ticking = false;
+  const topbar = document.querySelector(".topbar");
 
   const measure = () => {
-    const topbar = document.querySelector(".topbar");
     if (!topbar) return;
     document.documentElement.style.setProperty("--topbar-h", `${topbar.offsetHeight}px`);
   };
@@ -64,7 +64,27 @@ const setupHeader = () => {
   );
 
   window.addEventListener("resize", measure, { passive: true });
+
+  /* Fullscreen меняет высоту шапки после первой мерки — без observer
+     --topbar-h остаётся старым. */
+  if (topbar && typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(measure).observe(topbar, { box: "border-box" });
+  }
+
   apply();
+};
+
+const setupOffline = () => {
+  const bar = document.getElementById("offline-bar");
+  if (!bar) return;
+
+  const sync = () => {
+    bar.hidden = navigator.onLine;
+  };
+
+  window.addEventListener("online", sync);
+  window.addEventListener("offline", sync);
+  sync();
 };
 
 const setupServiceWorker = () => {
@@ -138,9 +158,5 @@ document.addEventListener("visibilitychange", () => {
 setupServiceWorker();
 setupTheme();
 setupHeader();
-
-window.setInterval(refreshDue, REFRESH_TICK_MS);
-document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible") refreshDue();
-});
+setupOffline();
 };

@@ -1,69 +1,11 @@
-/* Главный экран: лекции как маршрут, ниже — повторение и общий прогон. */
+/* Главный экран: «Сейчас» + маршрут 01–04 + практика и тренировка строками.
+   Числа экрана считает одна чистая модель buildHomeModel. */
 
-import { LESSONS, TOPICS, ALL_QUESTIONS } from "../data.js?v=0.170";
-import { LECTURES } from "../lectures.js?v=0.170";
-import { checkIcon, explanationIcon, practiceIcon } from "../icons.js?v=0.170";
-import { escapeHtml, plural } from "../util.js?v=0.170";
-import {
-  loadProgress,
-  loadDraft,
-  dueEntries,
-  loadExamBest,
-} from "../storage.js?v=0.170";
-import { lectureStates, completedLectures, PASS_PERCENT } from "../lecture-state.js?v=0.170";
-import { blockStates } from "../practice-state.js?v=0.170";
-import {
-  EXPLANATION_AFTER_LECTURE_ID,
-  EXPLANATION_SETS,
-  EXPLANATION_TERMS,
-} from "../explanation-content.js?v=0.170";
-import { explanationUnlocked } from "../explanation-state.js?v=0.170";
-import { explanationHubModel } from "../explanation-hub.js?v=0.170";
-
-const step = (done, label) =>
-  `<span class="lecture-step${done ? " is-done" : ""}"><i></i>${label}</span>`;
-
-const lectureCard = (lecture) => {
-  const content = LECTURES.find((item) => item.id === lecture.id);
-  const topicsDone = lecture.topics.filter((topic) => topic.passed).length;
-  const practice = lecture.practice.total
-    ? lecture.practice.done
-    : true;
-  const status = lecture.complete
-    ? "пройдена"
-    : !lecture.unlocked
-      ? "закрыта"
-      : topicsDone || lecture.read
-        ? "в процессе"
-        : "начать";
-  const steps =
-    step(lecture.read, "конспект") +
-    step(lecture.allTopics, "темы") +
-    (lecture.practice.total ? step(practice, "практика") : "") +
-    step(lecture.exam.passed, "экзамен");
-
-  return `
-    <button class="lecture-card${lecture.complete ? " is-done" : ""}${lecture.unlocked ? "" : " is-locked"}${!lecture.complete && lecture.unlocked && (topicsDone || lecture.read) ? " is-current" : ""}"
-      data-action="open-lecture" data-lecture="${lecture.id}" type="button">
-      <span class="lecture-card__num"><b>${String(lecture.id + 1).padStart(2, "0")}</b><span>лекция</span></span>
-      <span class="lecture-card__status">${status}</span>
-      <span class="lecture-card__title">${escapeHtml(lecture.title)}</span>
-      ${content && content.description ? `<span class="lecture-card__desc">${escapeHtml(content.description)}</span>` : ""}
-      <span class="lecture-card__meta">
-        ${lecture.topics.length} ${plural(lecture.topics.length, "тема", "темы", "тем")}
-        · ${lecture.topics.reduce((sum, topic) => sum + (TOPICS.find((item) => item.id === topic.id)?.questions.length || 0), 0)} ${plural(
-          lecture.topics.reduce((sum, topic) => sum + (TOPICS.find((item) => item.id === topic.id)?.questions.length || 0), 0),
-          "вопрос",
-          "вопроса",
-          "вопросов"
-        )}
-        ${lecture.practice.total ? `· ${lecture.practice.solved}/${lecture.practice.total} практики` : ""}
-      </span>
-      <span class="lecture-card__steps">${steps}</span>
-      <span class="lecture-card__bar"><span style="--w:${lecture.complete ? 100 : Math.round(((topicsDone / Math.max(1, lecture.topics.length)) * 70) + (lecture.exam.passed ? 15 : 0) + (practice && lecture.practice.total ? 15 : 0))}%"></span></span>
-      <span class="lecture-card__cta">${lecture.complete ? "повторить" : lecture.unlocked ? "открыть" : "читать"} →</span>
-    </button>`;
-};
+import { TOPICS, ALL_QUESTIONS } from "../data.js?v=0.171";
+import { escapeHtml, plural } from "../util.js?v=0.171";
+import { loadProgress, loadDraft, dueEntries } from "../storage.js?v=0.171";
+import { lectureStates, PASS_PERCENT } from "../lecture-state.js?v=0.171";
+import { blockStates } from "../practice-state.js?v=0.171";
 
 const BLOCK_STATUS = {
   locked: "закрыта",
@@ -74,12 +16,14 @@ const BLOCK_STATUS = {
 };
 
 const BLOCK_CTA = {
-  locked: "как открыть",
-  available: "начать",
-  "in-progress": "продолжить",
-  accepted: "по желанию",
-  done: "повторить",
+  available: "Начать",
+  "in-progress": "Продолжить",
+  accepted: "По желанию",
 };
+
+const pluralTopic = (n) => plural(n, "тема", "темы", "тем");
+const pluralQuestion = (n) => plural(n, "вопрос", "вопроса", "вопросов");
+const pluralTask = (n) => plural(n, "задача", "задачи", "задач");
 
 const blockOptionalLine = (block) => {
   if (block.status === "locked") return "Откроется после экзамена лекции 4 — порог 75%";
@@ -90,154 +34,390 @@ const blockOptionalLine = (block) => {
   if (block.status === "in-progress") {
     return `До закрытия — ${block.requiredTotal - block.requiredSolved} обязательных`;
   }
-  return `Блок закроют ${block.requiredTotal} ${plural(block.requiredTotal, "обязательная задача", "обязательные задачи", "обязательных задач")}`;
+  return `Блок закроют ${block.requiredTotal} ${plural(
+    block.requiredTotal,
+    "обязательная задача",
+    "обязательные задачи",
+    "обязательных задач"
+  )}`;
 };
 
-const blockCard = (block) => {
-  const locked = block.status === "locked";
-  const accepted = block.status === "accepted";
+const normalizeLecture = (lecture, questionsByLecture) => {
+  const topicsTotal = lecture.topics.length;
+  const topicsPassed = lecture.topics.filter((topic) => topic.passed).length;
+  const practiceTotal = Number(lecture.practice && lecture.practice.total) || 0;
+  const practiceSolved = Number(lecture.practice && lecture.practice.solved) || 0;
+  const practiceDone = Boolean(lecture.practice && lecture.practice.done);
+  const examPassed = Boolean(lecture.exam && lecture.exam.passed);
+  const examBest = lecture.exam && lecture.exam.best !== undefined ? lecture.exam.best : null;
+  const read = Boolean(lecture.read);
+  const allTopics = Boolean(lecture.allTopics);
+  const complete = Boolean(lecture.complete);
+  const unlocked = Boolean(lecture.unlocked);
+  const status = complete
+    ? "пройдена"
+    : !unlocked
+      ? "закрыта"
+      : read || topicsPassed > 0 || practiceSolved > 0
+        ? "в процессе"
+        : "начать";
+  const reason = !unlocked ? `нужен экзамен лекции ${lecture.id}` : null;
+  const questions = Number(questionsByLecture[lecture.id]) || 0;
+  const steps = [read, allTopics, examPassed];
+  if (practiceTotal > 0) steps.push(practiceDone);
+
+  return {
+    id: lecture.id,
+    title: lecture.title,
+    status,
+    reason,
+    unlocked,
+    complete,
+    read,
+    allTopics,
+    examPassed,
+    examBest,
+    practiceDone,
+    practiceSolved,
+    practiceTotal,
+    topicsPassed,
+    topicsTotal,
+    questions,
+    steps,
+  };
+};
+
+const normalizeBlock = (block) => ({
+  id: block.id,
+  title: block.title,
+  status: block.status,
+  requiredSolved: Number(block.requiredSolved) || 0,
+  requiredTotal: Number(block.requiredTotal) || 0,
+  optionalSolved: Number(block.optionalSolved) || 0,
+  optionalTotal: Number(block.optionalTotal) || 0,
+  total: Number(block.total) || 0,
+  reason: blockOptionalLine(block),
+  focus: block.status === "accepted" ? "optional" : null,
+});
+
+const percent = (part, total) => (total > 0 ? Math.round((part / total) * 100) : 0);
+
+const heroFor = ({ lectures, blocks, blockDone, due, draft, questionsTotal }) => {
+  const L = lectures.find((lecture) => lecture.unlocked && !lecture.complete) || null;
+  const B =
+    blocks.find((block) => ["available", "in-progress", "accepted"].includes(block.status)) || null;
+  const allComplete = lectures.every((lecture) => lecture.complete);
+  const meterRow = (left) => ({ left, right: `порог ${PASS_PERCENT}%` });
+  const base = {
+    mode: "fallback",
+    kicker: "Сейчас",
+    title: "",
+    meta: "",
+    meter: null,
+    meterRow: null,
+    cta: "Начать",
+    action: "start",
+    actionData: { topic: "all" },
+    blockId: null,
+  };
+
+  if (due > 0) {
+    const resuming = Boolean(draft && draft.topicId === "review");
+    return {
+      ...base,
+      mode: "due",
+      title: "Повторение",
+      meta: `Пора повторить: ${due}`,
+      cta: resuming ? "Продолжить" : "Повторить",
+      action: resuming ? "resume" : "review",
+      actionData: { topic: "review" },
+    };
+  }
+
+  if (L && !L.allTopics) {
+    return {
+      ...base,
+      mode: "topics",
+      title: L.title,
+      meta: `${L.status} · ${L.topicsTotal} ${pluralTopic(L.topicsTotal)} · ${L.questions} ${pluralQuestion(L.questions)}`,
+      meter: { value: percent(L.topicsPassed, L.topicsTotal) },
+      meterRow: meterRow(`темы ${L.topicsPassed} / ${L.topicsTotal}`),
+      cta: L.status === "начать" ? "Начать" : "Продолжить",
+      action: "open-lecture",
+      actionData: { lecture: String(L.id) },
+    };
+  }
+
+  if (L && L.allTopics && !L.read) {
+    return {
+      ...base,
+      mode: "summary",
+      title: L.title,
+      meta: `темы ${L.topicsTotal} / ${L.topicsTotal} · ${L.questions} ${pluralQuestion(L.questions)}`,
+      meter: { value: 100 },
+      meterRow: meterRow(`темы ${L.topicsPassed} / ${L.topicsTotal}`),
+      cta: "Открыть конспект",
+      action: "open-summary",
+      actionData: { lecture: String(L.id) },
+    };
+  }
+
+  if (L && L.read && L.allTopics && !L.examPassed) {
+    return {
+      ...base,
+      mode: "exam",
+      title: `Экзамен · Лекция ${L.id + 1}`,
+      meta: `темы ${L.topicsTotal} / ${L.topicsTotal} · порог ${PASS_PERCENT}%`,
+      meter: { value: 100 },
+      meterRow: meterRow(`темы ${L.topicsPassed} / ${L.topicsTotal}`),
+      cta: "Начать экзамен",
+      action: "lecture-exam",
+      actionData: { lecture: String(L.id) },
+    };
+  }
+
+  if (L && L.read && L.examPassed && !L.practiceDone) {
+    return {
+      ...base,
+      mode: "practice",
+      title: L.title,
+      meta: `практика ${L.practiceSolved} / ${L.practiceTotal}`,
+      meter: { value: percent(L.practiceSolved, L.practiceTotal) },
+      meterRow: meterRow(`практика ${L.practiceSolved} / ${L.practiceTotal}`),
+      cta: "К практике",
+      action: "open-lecture-practice",
+      actionData: { lecture: String(L.id) },
+    };
+  }
+
+  if (B) {
+    return {
+      ...base,
+      mode: "block",
+      title: B.title,
+      meta: `обязательные ${B.requiredSolved} / ${B.requiredTotal} · по желанию ${B.optionalSolved} / ${B.optionalTotal}`,
+      meter: { value: percent(B.requiredSolved, B.requiredTotal) },
+      meterRow: meterRow(`обязательные ${B.requiredSolved} / ${B.requiredTotal}`),
+      cta: BLOCK_CTA[B.status] || "Начать",
+      action: "open-practice-block",
+      actionData: { block: B.id, state: B.status },
+      blockId: B.id,
+    };
+  }
+
+  if (allComplete && B === null && blockDone) {
+    return {
+      ...base,
+      mode: "allDone",
+      title: blockDone.title,
+      meta: `Все ${blockDone.total} задач решены`,
+      cta: "К практике",
+      action: "nav-practice",
+      actionData: null,
+      blockId: blockDone.id,
+    };
+  }
+
+  const resuming = Boolean(draft && draft.topicId === "all");
+  return {
+    ...base,
+    mode: "fallback",
+    title: "Все темы подряд",
+    meta: `${questionsTotal} ${pluralQuestion(questionsTotal)}`,
+    cta: resuming ? "Продолжить" : "Начать",
+    action: resuming ? "resume" : "start",
+    actionData: { topic: "all" },
+  };
+};
+
+export const buildHomeModel = ({
+  lectures = [],
+  blocks = [],
+  due = 0,
+  draft = null,
+  progress = null,
+  questionsByLecture = {},
+  questionsTotal = 0,
+} = {}) => {
+  const normalizedLectures = lectures.map((lecture) => normalizeLecture(lecture, questionsByLecture));
+  const normalizedBlocks = blocks.map(normalizeBlock);
+  const blockDone = normalizedBlocks.find((block) => block.status === "done") || null;
+  const currentLecture =
+    normalizedLectures.find((lecture) => lecture.unlocked && !lecture.complete) || null;
+  const attempts = progress ? Number(progress.attempts) || 0 : 0;
+  const correct = progress ? Number(progress.correct) || 0 : 0;
+
+  return {
+    stats: {
+      lecturesDone: normalizedLectures.filter((lecture) => lecture.complete).length,
+      lecturesTotal: normalizedLectures.length,
+      questionsTotal: Number(questionsTotal) || 0,
+      accuracy: attempts > 0 ? Math.round((correct / attempts) * 100) : null,
+    },
+    lectures: normalizedLectures,
+    blocks: normalizedBlocks,
+    blockDone,
+    currentLectureId: currentLecture ? currentLecture.id : null,
+    hero: heroFor({
+      lectures: normalizedLectures,
+      blocks: normalizedBlocks,
+      blockDone,
+      due: Number(due) || 0,
+      draft,
+      questionsTotal: Number(questionsTotal) || 0,
+    }),
+  };
+};
+
+const heroAttrs = (hero) => {
+  let attrs = `data-action="${hero.action}"`;
+  const data = hero.actionData || {};
+  if (data.lecture !== undefined) attrs += ` data-lecture="${data.lecture}"`;
+  if (data.block !== undefined) attrs += ` data-block="${data.block}"`;
+  if (data.state !== undefined) attrs += ` data-state="${data.state}"`;
+  if (data.topic !== undefined) attrs += ` data-topic="${data.topic}"`;
+  return attrs;
+};
+
+const segments = (lecture) => {
+  let firstOpen = true;
+  const marks = lecture.steps
+    .map((done) => {
+      if (done) return '<i class="is-done"></i>';
+      const mark = firstOpen ? '<i class="is-now"></i>' : "<i></i>";
+      firstOpen = false;
+      return mark;
+    })
+    .join("");
+  return `<span class="route-row__seg" aria-hidden="true">${marks}</span>`;
+};
+
+const routeRow = (lecture, currentLectureId) => {
   const classes = [
-    "lecture-card",
-    "lecture-card--block",
-    locked ? "is-locked" : "",
-    block.status === "done" || accepted ? "is-done" : "",
-    accepted ? "has-optional" : "",
-    block.status === "in-progress" ? "has-progress" : "",
+    "route-row",
+    lecture.id === currentLectureId ? "is-now" : "",
+    lecture.unlocked ? "" : "is-locked",
   ]
     .filter(Boolean)
     .join(" ");
-  const requiredPercent = block.requiredTotal
-    ? Math.round((block.requiredSolved / block.requiredTotal) * 100)
-    : block.allSolved
-      ? 100
-      : 0;
-  const steps = locked
-    ? ""
-    : step(block.requiredTotal > 0 && block.requiredSolved === block.requiredTotal, `обязательные ${block.requiredSolved}/${block.requiredTotal}`) +
-      (block.optionalTotal ? step(block.optionalSolved === block.optionalTotal, `необязательные ${block.optionalSolved}/${block.optionalTotal}`) : "");
-  const aria = locked
-    ? "Первая практика, закрыта, откроется после экзамена лекции 4, порог 75 процентов, открыть условия"
-    : `Первая практика, ${BLOCK_STATUS[block.status]}, обязательные ${block.requiredSolved} из ${block.requiredTotal}${
-        block.optionalRemaining > 0 ? `, осталось ${block.optionalRemaining} необязательных` : ""
-      }, открыть практику`;
+  const practice =
+    lecture.practiceTotal > 0 ? ` · ${lecture.practiceSolved} / ${lecture.practiceTotal} практики` : "";
+  const meta = `${lecture.topicsTotal} ${pluralTopic(lecture.topicsTotal)} · ${lecture.questions} ${pluralQuestion(
+    lecture.questions
+  )}${practice}`;
 
   return `
-    <button class="${classes}" data-action="open-practice-block" data-block="${block.id}" data-state="${block.status}"${
-      accepted ? ' data-focus="optional"' : ""
-    } type="button" aria-label="${escapeHtml(aria)}">
-      <span class="lecture-card__num"><b class="lecture-card__icon">${practiceIcon(18)}</b><span>практика · после лекции 4</span></span>
-      <span class="lecture-card__status">${BLOCK_STATUS[block.status]}</span>
-      <span class="lecture-card__title">${escapeHtml(block.title)}</span>
-      <span class="lecture-card__desc">${escapeHtml(block.subtitle)}</span>
-      <span class="lecture-card__meta">${block.total} ${plural(block.total, "задача", "задачи", "задач")} · ${block.requiredTotal} обязательных · ${block.optionalTotal} необязательных</span>
-      ${locked ? "" : `<span class="lecture-card__steps">${steps}</span>`}
-      <span class="lecture-card__optional${locked ? " is-locked" : ""}">${blockOptionalLine(block)}</span>
-      ${locked ? "" : `<span class="lecture-card__bar"><span style="--w:${requiredPercent}%"></span></span>`}
-      <span class="lecture-card__cta">${BLOCK_CTA[block.status]} →</span>
+    <button class="${classes}" data-action="open-lecture" data-lecture="${lecture.id}" type="button">
+      <span class="route-row__num">${String(lecture.id + 1).padStart(2, "0")}</span>
+      <span class="route-row__body">
+        <span class="route-row__title">${escapeHtml(lecture.title)}</span>
+        <span class="route-row__meta">${meta}</span>
+        ${lecture.reason ? `<span class="route-row__reason">${escapeHtml(lecture.reason)}</span>` : ""}
+        ${lecture.unlocked ? segments(lecture) : ""}
+      </span>
+      <span class="route-row__status">${lecture.status}</span>
     </button>`;
 };
 
-/* Карточка «Объяснение кода» — не практика и не обязательный шаг.
-   Стоит сразу после карточки «Первая практика»: порядок навсегда
-   лекция 4 → блок → разбор (при появлении лекции 5 она будет после разбора).
-   До экзамена лекции 4 карточки нет в разметке — никаких locked-тизеров. */
-const EXPLANATION_STATUS = { new: "новое", "in-progress": "в процессе", done: "пройдено" };
-const EXPLANATION_CTA = { new: "открыть", "in-progress": "продолжить", done: "повторить" };
+const blockRow = (block) => `
+    <button class="block-row" data-action="open-practice-block" data-block="${block.id}" data-state="${block.status}"${
+      block.focus ? ` data-focus="${block.focus}"` : ""
+    } type="button">
+      <span class="block-row__body">
+        <span class="block-row__title">${escapeHtml(block.title)}</span>
+        <span class="block-row__meta">${block.total} ${pluralTask(block.total)} · ${block.requiredTotal} обязательных · ${block.optionalTotal} необязательных</span>
+        <span class="block-row__reason">${escapeHtml(block.reason)}</span>
+      </span>
+      <span class="block-row__status">${BLOCK_STATUS[block.status] || ""}</span>
+    </button>`;
 
-const explanationCard = (model) => {
-  const terms = model.terms;
-  const code = model.code;
-  const phrases = model.phrases;
-  const total = terms.total + code.total + phrases.total;
-  const mastered = terms.mastered + code.mastered + phrases.mastered;
-  const complete = terms.mastered === terms.total && code.mastered === code.total && phrases.mastered === phrases.total;
-  const status = complete ? "done" : mastered === 0 ? "new" : "in-progress";
-  const percent = total ? Math.round((mastered / total) * 100) : 0;
-  const sets = EXPLANATION_SETS.length;
-  const meta = `${sets} ${plural(sets, "набор", "набора", "наборов")} · ${code.total} ${plural(code.total, "разбор", "разбора", "разборов")} · ${phrases.unitsCount} ${plural(phrases.unitsCount, "порция", "порции", "порций")}`;
-  const counters = `Термины ${terms.mastered}/${terms.total} · Код ${code.mastered}/${code.total} · Фразы ${phrases.mastered}/${phrases.total}`;
-  const aria = `Объяснение кода, ${sets} ${plural(sets, "набор", "набора", "наборов")}, ${terms.total} терминов, ${code.total} разборов кода, ${phrases.total} фраз, ${EXPLANATION_STATUS[status]}, прогресс ${mastered} из ${total}, ${EXPLANATION_CTA[status]} разбор`;
+const reviewRow = (due, draft) => {
+  const resuming = Boolean(draft && draft.topicId === "review");
+  const right = resuming
+    ? `продолжить ${draft.index + 1}/${draft.queue.length}`
+    : due
+      ? `${due} сегодня`
+      : "всё сделано";
+  const meta = due
+    ? `Пора повторить: ${due}. Интервалы 1 → 3 → 7 → 21 день.`
+    : "На сегодня всё повторено — возвращайся завтра.";
 
   return `
-    <button class="lecture-card lecture-card--explanation${status === "done" ? " is-done" : ""}"
-      data-action="open-explanation" data-state="${status}" type="button" aria-label="${escapeHtml(aria)}">
-      <span class="lecture-card__num"><b class="lecture-card__icon">${explanationIcon(18)}</b><span>дополнительно · после лекции ${EXPLANATION_AFTER_LECTURE_ID + 1}</span></span>
-      <span class="lecture-card__status">${EXPLANATION_STATUS[status]}</span>
-      <span class="lecture-card__title">Объяснение кода</span>
-      <span class="lecture-card__desc">Термины, разбор кода и фразы для ответов на собеседовании</span>
-      <span class="lecture-card__meta">${meta}</span>
-      <span class="lecture-card__optional">${counters}</span>
-      <span class="lecture-card__bar"><span style="--w:${percent}%"></span></span>
-      <span class="lecture-card__cta">${EXPLANATION_CTA[status]} →</span>
+    <button class="train-row" data-action="${resuming ? "resume" : "review"}" data-topic="review" type="button">
+      <span class="train-row__body">
+        <span class="train-row__title">Повторение</span>
+        <span class="train-row__meta">${meta}</span>
+      </span>
+      <span class="train-row__status">${right}</span>
     </button>`;
+};
+
+const allRow = (questionsTotal, draft) => {
+  const resuming = Boolean(draft && draft.topicId === "all");
+  return `
+    <button class="train-row" data-action="${resuming ? "resume" : "start"}" data-topic="all" type="button">
+      <span class="train-row__body">
+        <span class="train-row__title">Все темы подряд</span>
+        <span class="train-row__meta">Случайные вопросы из всех лекций — проверка перед зачётом.</span>
+      </span>
+      <span class="train-row__status">${questionsTotal} ${pluralQuestion(questionsTotal)}</span>
+    </button>`;
+};
+
+const heroBlock = (hero) => {
+  const meter = hero.meter
+    ? `<div class="meter" aria-hidden="true"><span class="meter__fill" style="--w:${hero.meter.value}%"></span><span class="meter__goal"></span></div>
+      <div class="meter-row"><span>${hero.meterRow.left}</span><span>${hero.meterRow.right}</span></div>`
+    : "";
+
+  return `
+    <p class="home-kicker">${hero.kicker}</p>
+    <section class="home-hero">
+      <h1 class="home-hero__title" tabindex="-1" data-screen-focus>${escapeHtml(hero.title)}</h1>
+      <p class="home-hero__meta">${escapeHtml(hero.meta)}</p>
+      ${meter}
+      <button class="btn btn--primary home-hero__cta" type="button" ${heroAttrs(hero)}>${hero.cta}</button>
+    </section>`;
 };
 
 export const renderHome = ({ app }) => {
-  const progress = loadProgress();
-  const allBest = progress.topics.all ? progress.topics.all.best : null;
-  const dueCount = dueEntries().length;
-  const draft = loadDraft();
   const lectures = lectureStates();
   const blocks = blockStates();
-  const done = completedLectures();
-  const explanation = explanationUnlocked(loadExamBest()) ? explanationHubModel() : null;
-  const questions = ALL_QUESTIONS.length;
-
-
-  const reviewResume = draft && draft.topicId === "review" ? draft : null;
-  const reviewCard = `
-    <button class="topic-card topic-card--review${reviewResume ? " topic-card--resume" : ""}" data-action="${reviewResume ? "resume" : "review"}" data-topic="review">
-      <span class="topic-card__head">
-        <span class="topic-card__icon">${checkIcon("review")}</span>
-        <span class="topic-card__title">Повторение</span>
-        <span class="topic-card__percent">${dueCount || 0}</span>
-      </span>
-      <span class="topic-card__desc">${
-        dueCount ? `Пора повторить: ${dueCount}. Интервалы 1 → 3 → 7 → 21 день.` : "На сегодня всё повторено — возвращайся завтра."
-      }</span>
-      <span class="topic-card__foot">
-        <span class="topic-card__meta">${reviewResume ? `продолжить ${reviewResume.index + 1}/${reviewResume.queue.length}` : dueCount ? `${dueCount} сегодня` : "всё сделано"}</span>
-        <span class="topic-card__action">${reviewResume ? "продолжить" : dueCount ? "повторить" : "завтра"} →</span>
-      </span>
-    </button>`;
-
-  const allResume = draft && draft.topicId === "all" ? draft : null;
-  const allCard = `
-    <button class="topic-card topic-card--all${allResume ? " topic-card--resume" : ""}${allBest === 100 ? " is-done" : ""}" data-action="${allResume ? "resume" : "start"}" data-topic="all">
-      <span class="topic-card__head">
-        <span class="topic-card__icon">${checkIcon("all")}</span>
-        <span class="topic-card__title">Все темы подряд</span>
-        <span class="topic-card__percent">${allBest === null ? "—" : `${allBest}%`}</span>
-      </span>
-      <span class="topic-card__desc">Случайные вопросы из всех лекций — проверка перед зачётом.</span>
-      <span class="topic-card__foot">
-        <span class="topic-card__meta">${questions} вопросов</span>
-        <span class="topic-card__action">${allResume ? `продолжить ${allResume.index + 1}/${allResume.queue.length}` : allBest ? "повторить" : "начать"} →</span>
-      </span>
-    </button>`;
+  const due = dueEntries().length;
+  const draft = loadDraft();
+  const progress = loadProgress();
+  const questionsByLecture = {};
+  TOPICS.forEach((topic) => {
+    questionsByLecture[topic.lesson] = (questionsByLecture[topic.lesson] || 0) + topic.questions.length;
+  });
+  const model = buildHomeModel({
+    lectures,
+    blocks,
+    due,
+    draft,
+    progress,
+    questionsByLecture,
+    questionsTotal: ALL_QUESTIONS.length,
+  });
+  const { hero, stats } = model;
+  const accuracy = stats.accuracy === null ? "—" : `${stats.accuracy}%`;
 
   app.innerHTML = `
-    <section class="home-head">
-      <div class="chips">
-        <span class="chip"><b>${done} / ${LESSONS.length}</b> лекций</span>
-        <span class="chip"><b>${questions}</b> ${plural(questions, "вопрос", "вопроса", "вопросов")}</span>
-        <span class="chip"><b>${progress.attempts ? `${Math.round((progress.correct / progress.attempts) * 100)}%` : "—"}</b> точность</span>
-      </div>
-    </section>
+    ${heroBlock(hero)}
+    <div class="stat-strip">
+      <div class="stat-strip__cell"><span class="stat-strip__value">${stats.lecturesDone} / ${stats.lecturesTotal}</span><span class="stat-strip__label">лекций</span></div>
+      <div class="stat-strip__cell"><span class="stat-strip__value">${stats.questionsTotal}</span><span class="stat-strip__label">${pluralQuestion(stats.questionsTotal)}</span></div>
+      <div class="stat-strip__cell"><span class="stat-strip__value">${accuracy}</span><span class="stat-strip__label">точность</span></div>
+    </div>
 
-    ${dueCount ? `<button class="review-banner" data-action="review"><span class="review-banner__icon">${checkIcon("review")}</span><span class="review-banner__text"><strong>Пора повторить: ${dueCount}</strong><span>${plural(dueCount, "вопрос", "вопроса", "вопросов")} по интервальному повторению</span></span><span class="review-banner__cta">Начать →</span></button>` : ""}
+    <div class="sec-head"><h2>Обучение</h2><span class="sec-head__count">порог ${PASS_PERCENT}%</span></div>
+    <div class="rows">${model.lectures.map((lecture) => routeRow(lecture, model.currentLectureId)).join("")}</div>
 
-    <h2 class="section-title"><span>Обучение</span><span>порог ${PASS_PERCENT}%</span></h2>
-    <div class="lecture-list">${lectures
-      .map(
-        (lecture) =>
-          lectureCard(lecture) +
-          blocks.filter((block) => block.afterLectureId === lecture.id).map(blockCard).join("") +
-          (explanation && lecture.id === EXPLANATION_AFTER_LECTURE_ID ? explanationCard(explanation) : "")
-      )
-      .join("")}</div>
+    <div class="sec-head"><h2>Практика</h2><span class="sec-head__count">после лекции 4</span></div>
+    ${model.blocks.map(blockRow).join("")}
 
-    <h2 class="section-title"><span>Проверка</span></h2>
-    <div class="topics">${dueCount ? "" : reviewCard}${allCard}</div>
+    <div class="sec-head"><h2>Тренировка</h2><span class="sec-head__count">${stats.questionsTotal} ${pluralQuestion(stats.questionsTotal)}</span></div>
+    ${reviewRow(due, draft)}
+    ${allRow(stats.questionsTotal, draft)}
   `;
 };

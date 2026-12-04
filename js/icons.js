@@ -30,8 +30,9 @@ export const topicIcon = (key, size = 20) =>
 
 export const practiceIcon = (size = 18) => use("nav-practice", size);
 
-/* «Разбор»: Lucide message-square-code (речевое облако с </>) из sprite. */
-export const explanationIcon = (size = 18) => use("nav-explanation", size);
+/* «Разбор»: Lucide message-square-code (речевое облако с </>) из sprite.
+   Живёт только в 4-й вкладке дока — класс иконки дока обязателен. */
+export const explanationIcon = (size = 18) => use("nav-explanation", size, "app-nav__icon");
 
 export const checkIcon = (key, size = 20) =>
   use(CHECK_KEYS.has(key) ? `check-${key}` : "check-all", size);

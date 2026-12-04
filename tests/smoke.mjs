@@ -184,15 +184,15 @@ try {
   await evaluate("localStorage.clear(); location.reload()");
   await sleep(1200);
 
-  await check("страница отрисована", () => evaluate("!!document.querySelector('.home-head')"));
+  await check("страница отрисована", () => evaluate("!!document.querySelector('.home-hero')"));
   await check("карточки лекций", async () => {
-    const cards = await evaluate("document.querySelectorAll('.lecture-card[data-lecture]').length");
+    const cards = await evaluate("document.querySelectorAll('.route-row[data-lecture]').length");
     const expected = await evaluate("import('/js/data.js').then(m => m.LESSONS.length)");
-    const blocks = await evaluate("document.querySelectorAll('.lecture-card--block').length");
+    const blocks = await evaluate("document.querySelectorAll('.block-row').length");
     return { ok: cards === expected && blocks === 1, value: `лекции ${cards} = ${expected}, блоков ${blocks}` };
   });
   await check("вторая лекция закрыта", () =>
-    evaluate("document.querySelector(\".lecture-card[data-lecture='1']\")?.classList.contains('is-locked') === true")
+    evaluate("document.querySelector(\".route-row[data-lecture='1']\")?.classList.contains('is-locked') === true")
   );
 
   await check("разбор: до экзамена 4 вкладки нет", async () => {
@@ -203,21 +203,20 @@ try {
     return { ok: tabs === 3 && !nav && !card && !text, value: `tabs=${tabs}, nav=${nav}, card=${card}, text=${text}` };
   });
 
-  await check("практика: карточка после лекции 4", async () => {
-    const after = await evaluate(
-      "document.querySelector(\".lecture-card[data-lecture='3']\").nextElementSibling?.classList.contains('lecture-card--block') === true"
-    );
-    const state = await evaluate("document.querySelector('.lecture-card--block')?.dataset.state");
-    const text = await evaluate("document.querySelector('.lecture-card--block')?.textContent || ''");
+  await check("практика: строка блока после маршрута", async () => {
+    const rows = await evaluate("document.querySelectorAll('.route-row').length");
+    const exists = await evaluate("!!document.querySelector('.block-row')");
+    const state = await evaluate("document.querySelector('.block-row')?.dataset.state");
+    const text = await evaluate("document.querySelector('.block-row')?.textContent || ''");
     const noLectureFive = !/Лекция\s*5/.test(text) && !/\b05\b/.test(text);
     const bodyNoLectureFive = await evaluate("!/Лекция\\s*5/.test(document.body.textContent)");
-    return { ok: after && state === "locked" && noLectureFive && bodyNoLectureFive && text.includes("порог 75%"), value: `${after}, ${state}, ${noLectureFive}` };
+    return { ok: rows === 4 && exists && state === "locked" && noLectureFive && bodyNoLectureFive && text.includes("порог 75%"), value: `${rows}, ${exists}, ${state}, ${noLectureFive}` };
   });
   await check("практика: locked-карточка не приглушена", () =>
-    evaluate("getComputedStyle(document.querySelector('.lecture-card--block')).opacity === '1'")
+    evaluate("getComputedStyle(document.querySelector('.block-row')).opacity === '1'")
   );
 
-  await evaluate("document.querySelector('.lecture-card--block').click()");
+  await evaluate("document.querySelector('.block-row').click()");
   await sleep(500);
   await check("практика: locked-экран блока", async () => {
     const locked = await evaluate("!!document.querySelector('.block-screen .lecture-locked')");
@@ -228,9 +227,9 @@ try {
   });
   await evaluate("document.getElementById('topbar-back').click()");
   await sleep(400);
-  await check("практика: locked-экран возвращает на главную", () => evaluate("!!document.querySelector('.home-head')"));
+  await check("практика: locked-экран возвращает на главную", () => evaluate("!!document.querySelector('.home-hero')"));
 
-  await evaluate("document.querySelector(\".lecture-card[data-lecture='0']\").click()");
+  await evaluate("document.querySelector(\".route-row[data-lecture='0']\").click()");
   await sleep(300);
   await check("лекция открывается", () => evaluate("!!document.querySelector('.lecture-screen')"));
   await check("шапка: возврат на месте", () =>
@@ -299,7 +298,7 @@ try {
     location.reload();
   })()`);
   await sleep(1500);
-  await evaluate("document.querySelector(\".lecture-card[data-lecture='0']\").click()");
+  await evaluate("document.querySelector(\".route-row[data-lecture='0']\").click()");
   await sleep(500);
   await evaluate("document.querySelector('[data-action=lecture-exam]').click()");
   await sleep(500);
@@ -387,7 +386,7 @@ try {
     location.reload();
   })()`);
   await sleep(1500);
-  await evaluate("document.querySelector(\".lecture-card[data-lecture='2']\").click()");
+  await evaluate("document.querySelector(\".route-row[data-lecture='2']\").click()");
   await sleep(500);
   await evaluate("document.querySelector('.lecture-practice-card').click()");
   await sleep(500);
@@ -418,12 +417,12 @@ try {
   })()`);
   await sleep(1500);
   await check("практика: открыта после экзамена 75", async () => {
-    const state = await evaluate("document.querySelector('.lecture-card--block')?.dataset.state");
-    const text = await evaluate("document.querySelector('.lecture-card--block')?.textContent || ''");
-    return { ok: state === "available" && text.includes("начать"), value: `${state}` };
+    const state = await evaluate("document.querySelector('.block-row')?.dataset.state");
+    const text = await evaluate("document.querySelector('.block-row')?.textContent || ''");
+    return { ok: state === "available" && text.includes("открыта") && text.includes("Блок закроют 6 обязательных задач"), value: `${state}` };
   });
 
-  await evaluate("document.querySelector('.lecture-card--block').click()");
+  await evaluate("document.querySelector('.block-row').click()");
   await sleep(500);
   await check("практика: экран блока", async () => {
     const kicker = await evaluate("document.querySelector('.block-screen .lecture-kicker')?.textContent || ''");
@@ -477,14 +476,14 @@ try {
   })()`);
   await sleep(1500);
   await check("практика: засчитана при 6/6 обязательных", async () => {
-    const state = await evaluate("document.querySelector('.lecture-card--block')?.dataset.state");
-    const line = await evaluate("document.querySelector('.lecture-card__optional')?.textContent || ''");
-    const visible = await evaluate("(() => { const el = document.querySelector('.lecture-card__optional'); return !!el && getComputedStyle(el).display !== 'none' && el.offsetParent !== null; })()");
-    const opacity = await evaluate("getComputedStyle(document.querySelector('.lecture-card--block')).opacity");
+    const state = await evaluate("document.querySelector('.block-row')?.dataset.state");
+    const line = await evaluate("document.querySelector('.block-row__reason')?.textContent || ''");
+    const visible = await evaluate("(() => { const el = document.querySelector('.block-row__reason'); return !!el && getComputedStyle(el).display !== 'none' && el.offsetParent !== null; })()");
+    const opacity = await evaluate("getComputedStyle(document.querySelector('.block-row')).opacity");
     return { ok: state === "accepted" && line.includes("осталось 4 необязательных") && visible && opacity === "1", value: `${state} / ${line.trim()}` };
   });
 
-  await evaluate("document.querySelector('.lecture-card--block').click()");
+  await evaluate("document.querySelector('.block-row').click()");
   await sleep(500);
   await check("практика: блок засчитан, необязательные подсвечены", async () => {
     const note = await evaluate("document.querySelector('.block-note--accepted')?.textContent || ''");
@@ -503,17 +502,11 @@ try {
     return { ok: tabs === 4 && label === "Разбор" && dot, value: `tabs=${tabs}, label=${label}, dot=${dot}` };
   });
 
-  await check("разбор: карточка сразу после «Первой практики»", async () => {
-    const after = await evaluate("document.querySelector('.lecture-card--block')?.nextElementSibling?.classList.contains('lecture-card--explanation') === true");
-    const state = await evaluate("document.querySelector('.lecture-card--explanation')?.dataset.state");
-    const title = await evaluate("document.querySelector('.lecture-card--explanation .lecture-card__title')?.textContent || ''");
-    const meta = await evaluate("document.querySelector('.lecture-card--explanation .lecture-card__meta')?.textContent || ''");
-    const note = await evaluate("document.querySelector('.lecture-card--explanation .lecture-card__optional')?.textContent || ''");
-    const bar = await evaluate("getComputedStyle(document.querySelector('.lecture-card--explanation .lecture-card__bar')).display !== 'none'");
-    return {
-      ok: after && state === "new" && title === "Объяснение кода" && meta.includes("10 наборов") && meta.includes("15 разборов") && meta.includes("7 порций") && note.includes("Термины 0/95") && note.includes("Код 0/15") && note.includes("Фразы 0/59") && bar,
-      value: `${after}, ${state}, ${meta.trim()}, bar=${bar}`,
-    };
+  await check("разбор: на главной карточки «Объяснение кода» нет", async () => {
+    const card = await evaluate("!!document.querySelector('[data-action=open-explanation]')");
+    const text = await evaluate("document.body.textContent.includes('Объяснение кода')");
+    const tab = await evaluate("!!document.querySelector('[data-action=nav-explanation]')");
+    return { ok: !card && !text && tab, value: `card=${card}, text=${text}, tab=${tab}` };
   });
 
   await evaluate("document.querySelector('[data-action=nav-explanation]').click()");
@@ -940,7 +933,7 @@ try {
   await sleep(1500);
   await check("reload на hub: hub восстановлен, не главная", async () => {
     const hub = await evaluate("!!document.querySelector('.explanation-hub')");
-    const home = await evaluate("!!document.querySelector('.home-head')");
+    const home = await evaluate("!!document.querySelector('.home-hero')");
     const state = await evaluate("history.state");
     return { ok: hub && !home && state.screen === "explanation", value: `hub=${hub}, home=${home}, state=${JSON.stringify(state)}` };
   });
@@ -1026,7 +1019,7 @@ try {
     const light = await evaluate("(document.documentElement.dataset.theme = 'light', getComputedStyle(document.documentElement).getPropertyValue('--bg').trim())");
     const dark = await evaluate("(document.documentElement.dataset.theme = 'dark', getComputedStyle(document.documentElement).getPropertyValue('--bg').trim())");
     await evaluate("document.documentElement.dataset.theme = 'auto'");
-    return { ok: light === "#f4f6f8" && dark === "#0b0f14", value: `light=${light}, dark=${dark}` };
+    return { ok: light === "#f3f1ec" && dark === "#0d0f12", value: `light=${light}, dark=${dark}` };
   });
 
   await evaluate("document.querySelector('[data-action=open-explanation-section][data-section=terms]').click()");
@@ -1092,18 +1085,18 @@ try {
   await evaluate("['java-quiz.explanation.v1','java-quiz.explanation-code.v1','java-quiz.explanation-phrase.v2'].forEach((key) => localStorage.removeItem(key))");
   await evaluate("document.querySelector('[data-action=nav-home]').click()");
   await sleep(400);
-  await check("разбор 320: 4 вкладки, точка «новое» и карточка", async () => {
+  await check("разбор 320: 4 вкладки и точка «новое»", async () => {
     const noScroll = await evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth === false");
     const tabs = await evaluate("document.querySelectorAll('.app-nav__item').length");
     const fits = await evaluate("[...document.querySelectorAll('.app-nav__item')].every((item) => item.getBoundingClientRect().right <= document.getElementById('app-nav').getBoundingClientRect().right + 1)");
     const dot = await evaluate("(() => { const el = document.querySelector('[data-action=nav-explanation] .app-nav__new'); return !!el && !el.hidden && getComputedStyle(el).display !== 'none'; })()");
-    const card = await evaluate("document.querySelector('.lecture-card--explanation')?.dataset.state");
-    return { ok: noScroll && tabs === 4 && fits && dot && card === "new", value: `scroll=${!noScroll}, tabs=${tabs}, fits=${fits}, dot=${dot}, card=${card}` };
+    const card = await evaluate("!!document.querySelector('[data-action=open-explanation]')");
+    return { ok: noScroll && tabs === 4 && fits && dot && !card, value: `scroll=${!noScroll}, tabs=${tabs}, fits=${fits}, dot=${dot}, card=${card}` };
   });
 
   await evaluate("location.reload()");
   await sleep(1500);
-  await check("разбор: перезагрузка открывает главную", () => evaluate("!!document.querySelector('.home-head')"));
+  await check("разбор: перезагрузка открывает главную", () => evaluate("!!document.querySelector('.home-hero')"));
 
   await evaluate("import('/js/storage.js').then((m) => { localStorage.setItem('java-quiz.explanation-phrase.v1', JSON.stringify({ v: 1, phrases: { 'phrase-001': { ok: 2 } } })); m.clearAll(); location.reload(); })");
   await sleep(1500);
@@ -1137,9 +1130,9 @@ try {
   await send("Network.emulateNetworkConditions", { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
   await send("Page.reload", { ignoreCache: false });
   await sleep(1500);
-  await check("офлайн: страница отрисована", () => evaluate("!!document.querySelector('.home-head')"));
+  await check("офлайн: страница отрисована", () => evaluate("!!document.querySelector('.home-hero')"));
   await check("офлайн: лекция открывается", async () => {
-    await evaluate("document.querySelector(\".lecture-card[data-lecture='0']\").click()");
+    await evaluate("document.querySelector(\".route-row[data-lecture='0']\").click()");
     await sleep(500);
     return evaluate("!!document.querySelector('.lecture-screen')");
   });

@@ -1,6 +1,8 @@
 /* Интеграция с Telegram Mini Apps: viewport, системная кнопка «назад»,
    подтверждение закрытия, вибрация. В браузере все функции — пустышки. */
 
+import { themeColor } from "./theme.js?v=0.171";
+
 const webApp = () => (typeof window !== "undefined" && window.Telegram && window.Telegram.WebApp) || null;
 
 const safely = (fn) => {
@@ -53,9 +55,11 @@ export const setupTelegram = ({ onBack } = {}) => {
   safely(() => app.ready && app.ready());
   safely(() => app.expand && app.expand());
   safely(() => app.disableVerticalSwipes && app.disableVerticalSwipes());
-  safely(() => app.setHeaderColor && app.setHeaderColor("#0b0f14"));
-  safely(() => app.setBackgroundColor && app.setBackgroundColor("#0b0f14"));
-  safely(() => app.setBottomBarColor && app.setBottomBarColor("#0b0f14"));
+  /* Цвет хрома — из того же helper, что meta[theme-color] (AC-14). */
+  const hex = themeColor();
+  safely(() => app.setHeaderColor && app.setHeaderColor(hex));
+  safely(() => app.setBackgroundColor && app.setBackgroundColor(hex));
+  safely(() => app.setBottomBarColor && app.setBottomBarColor(hex));
 
   applyViewport();
   ["viewportChanged", "safeAreaChanged", "contentSafeAreaChanged", "fullscreenChanged"].forEach((event) =>

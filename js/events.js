@@ -1,6 +1,6 @@
 /* События приложения: клики, клавиатура, input кода, история. */
 
-import { toast, closeModal, isModalOpen } from "./ui.js?v=0.170";
+import { toast, closeModal, isModalOpen } from "./ui.js?v=0.171";
 import {
   saveTaskCode,
   saveDraft,
@@ -10,9 +10,40 @@ import {
   markReset,
   markLectureRead,
   snapshot,
-} from "./storage.js?v=0.170";
-import { scheduleSave } from "./cloud.js?v=0.170";
-import { isTelegram } from "./telegram.js?v=0.170";
+} from "./storage.js?v=0.171";
+import { scheduleSave } from "./cloud.js?v=0.171";
+import { isTelegram } from "./telegram.js?v=0.171";
+
+/* Guard от повторного перехода: второй клик по тому же действию и тем же
+   данным после перерисовки игнорируется — история не растёт дважды (AC-23). */
+const NAV_GUARD_ACTIONS = new Set([
+  "open-lecture",
+  "open-lecture-practice",
+  "open-summary",
+  "open-practice-block",
+  "lecture-exam",
+  "review",
+  "resume",
+  "start",
+]);
+const NAV_GUARD_MS = 350;
+let lastNavigation = { key: "", at: 0 };
+
+const navigationKey = (target) => {
+  const data = { ...target.dataset };
+  delete data.action;
+  return `${target.dataset.action}|${JSON.stringify(data)}`;
+};
+
+const isRepeatedNavigation = (target) => {
+  if (!NAV_GUARD_ACTIONS.has(target.dataset.action)) return false;
+  if (!target.isConnected) return true;
+  const key = navigationKey(target);
+  const now = Date.now();
+  if (key === lastNavigation.key && now - lastNavigation.at < NAV_GUARD_MS) return true;
+  lastNavigation = { key, at: now };
+  return false;
+};
 
 export const setupEvents = (deps) => {
   const {
@@ -97,6 +128,7 @@ export const setupEvents = (deps) => {
 document.addEventListener("click", (event) => {
   const target = event.target.closest("[data-action]");
   if (!target) return;
+  if (isRepeatedNavigation(target)) return;
 
   switch (target.dataset.action) {
     case "start":

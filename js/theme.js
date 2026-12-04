@@ -5,6 +5,9 @@ const ORDER = ["auto", "light", "dark"];
 
 const media = () => window.matchMedia("(prefers-color-scheme: light)");
 
+/* Единственный helper цвета: meta[theme-color] и хром Telegram берут hex здесь. */
+const THEME_HEX = { dark: "#0d0f12", light: "#f3f1ec" };
+
 export const themePref = () => {
   try {
     const saved = localStorage.getItem(KEY);
@@ -20,19 +23,23 @@ export const currentTheme = () => {
   return media().matches ? "light" : "dark";
 };
 
+export const themeColor = (theme = currentTheme()) => THEME_HEX[theme] || THEME_HEX.dark;
+
 const apply = () => {
   const theme = currentTheme();
+  const hex = themeColor(theme);
   document.documentElement.dataset.theme = theme;
   document.documentElement.style.colorScheme = theme;
 
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.content = theme === "light" ? "#f4f6f8" : "#0b0f14";
+  if (meta) meta.content = hex;
 
   const app = window.Telegram && window.Telegram.WebApp;
-  if (app && app.setHeaderColor) {
+  if (app) {
     try {
-      app.setHeaderColor(theme === "light" ? "#f4f6f8" : "#0b0f14");
-      app.setBackgroundColor(theme === "light" ? "#f4f6f8" : "#0b0f14");
+      if (app.setHeaderColor) app.setHeaderColor(hex);
+      if (app.setBackgroundColor) app.setBackgroundColor(hex);
+      if (app.setBottomBarColor) app.setBottomBarColor(hex);
     } catch (error) {
       /* старый клиент */
     }

@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Java Time — тренажёр по основам Java: 4 лекции, 132 вопроса, 26 задач практики и 10 задач «Первой практики»",
   "scripts": {
-    "test": "node tests/data.test.mjs && node tests/content.test.mjs && node tests/check.test.mjs && node tests/srs.test.mjs && node tests/share.test.mjs && node tests/cloud.test.mjs && node tests/storage.test.mjs && node tests/lecture.test.mjs && node tests/navigation.test.mjs && node tests/practice-block.test.mjs && node tests/explanation.test.mjs && node tests/explanation-code.test.mjs && node tests/explanation-phrase.test.mjs && node tests/explanation-mixed.test.mjs && node tests/explanation-srs.test.mjs && node tests/content-source.test.mjs && node tests/worker.test.mjs",
+    "test": "node tests/data.test.mjs && node tests/content.test.mjs && node tests/check.test.mjs && node tests/srs.test.mjs && node tests/share.test.mjs && node tests/cloud.test.mjs && node tests/storage.test.mjs && node tests/lecture.test.mjs && node tests/navigation.test.mjs && node tests/practice-block.test.mjs && node tests/explanation.test.mjs && node tests/explanation-code.test.mjs && node tests/explanation-phrase.test.mjs && node tests/explanation-mixed.test.mjs && node tests/explanation-srs.test.mjs && node tests/content-source.test.mjs && node tests/worker.test.mjs && node tests/tokens.test.mjs && node tests/home-hero.test.mjs && node tests/shell.test.mjs",
     "smoke": "node tests/smoke.mjs",
     "release": "node tools/release.mjs"
   }
