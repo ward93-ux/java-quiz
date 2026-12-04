@@ -2,7 +2,7 @@
    Версия в формате 0.68. Запуск: node tools/bump.mjs 0.68 */
 
 import { readFileSync, writeFileSync, readdirSync } from "node:fs";
-import { join, dirname } from "node:path";
+import { join, dirname, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -35,7 +35,33 @@ for (const path of walkJs(jsDir)) {
   }
 }
 
-const htmlFiles = ["index.html"];
+/* Автообнаружение app-страниц. Админка и docs живут отдельными релизами,
+   поэтому их HTML не трогаем. Новую страницу достаточно просто добавить
+   в репозиторий — bump подхватит её сам. */
+const SKIP_HTML_DIRS = new Set([
+  "admin",
+  "docs",
+  "node_modules",
+  ".git",
+  ".github",
+  ".agents",
+  ".chrome-tmp",
+  "content-source",
+]);
+
+const findHtmlFiles = (dir, result = []) => {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.isDirectory()) {
+      if (SKIP_HTML_DIRS.has(entry.name) || entry.name.startsWith(".")) continue;
+      findHtmlFiles(join(dir, entry.name), result);
+    } else if (entry.isFile() && entry.name.endsWith(".html")) {
+      result.push(relative(ROOT, join(dir, entry.name)));
+    }
+  }
+  return result;
+};
+
+const htmlFiles = findHtmlFiles(ROOT);
 
 for (const file of htmlFiles) {
   const htmlPath = join(ROOT, file);
@@ -46,7 +72,7 @@ for (const file of htmlFiles) {
     continue;
   }
   const updatedHtml = html.replace(
-    /(href|src)="((?:\.\.\/)?(?:css|js)\/[^"?]+\.(?:css|js)|admin\.(?:css|js))(\?v=[\d.]+)?"/g,
+    /(href|src)="((?:\.\.\/)*(?:css|js)\/[^"?]+\.(?:css|js))(\?v=[\d.]+)?"/g,
     (_match, attr, target) => `${attr}="${target}${suffix}"`
   );
   if (updatedHtml !== html) {
