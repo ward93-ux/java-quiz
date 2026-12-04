@@ -1,8 +1,8 @@
 /* Оболочка приложения: тема, шапка, service worker, обновление «пора повторить». */
 
-import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.169";
-import { dueEntries } from "./storage.js?v=0.169";
-import { showUpdateBar, isModalOpen } from "./ui.js?v=0.169";
+import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.170";
+import { dueEntries } from "./storage.js?v=0.170";
+import { showUpdateBar, isModalOpen } from "./ui.js?v=0.170";
 
 export const setupShell = ({ state, render }) => {
 const setupTheme = () => {
@@ -22,10 +22,19 @@ const setupTheme = () => {
     if (text) text.textContent = short[pref];
   };
 
+  /* подпись режима показывается на секунду после клика и сворачивается */
+  let revealTimer = 0;
+  const reveal = () => {
+    button.classList.add("is-reveal");
+    clearTimeout(revealTimer);
+    revealTimer = setTimeout(() => button.classList.remove("is-reveal"), 1000);
+  };
+
   label();
   button.addEventListener("click", () => {
     cycleTheme();
     label();
+    reveal();
   });
 };
 

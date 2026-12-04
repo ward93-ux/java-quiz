@@ -4,16 +4,16 @@
 
 import {
   EXPLANATION_CODE_SETS,
-} from "../explanation-code-content.js?v=0.169";
+} from "../explanation-code-content.js?v=0.170";
 import {
   explanationCodeNextSetId,
   explanationCodeProgress,
   explanationCodeSet,
   explanationCodeSummary,
-} from "../explanation-code-state.js?v=0.169";
-import { loadExplanationCode } from "../storage.js?v=0.169";
-import { escapeHtml, plural } from "../util.js?v=0.169";
-import { isExplanationPreview } from "../explanation-state.js?v=0.169";
+} from "../explanation-code-state.js?v=0.170";
+import { loadExplanationCode } from "../storage.js?v=0.170";
+import { escapeHtml, plural } from "../util.js?v=0.170";
+import { isExplanationPreview } from "../explanation-state.js?v=0.170";
 
 const LETTERS = ["A", "B", "C", "D"];
 

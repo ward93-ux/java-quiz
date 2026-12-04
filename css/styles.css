@@ -3164,7 +3164,7 @@ button.lecture-block:hover { background: var(--card-hover); border-color: var(--
 }
 
 /* Шапка: один визуальный ритм для иконок, облака и темы. */
-.topbar__right { gap: 8px; }
+.topbar__right { gap: 0; }
 .icon-btn {
   width: 38px;
   height: 38px;
@@ -3184,30 +3184,11 @@ button.lecture-block:hover { background: var(--card-hover); border-color: var(--
 }
 .cloud-badge__icon { width: 17px; height: 17px; }
 .pill { padding: 5px 10px; font-size: 12px; }
-.theme-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  width: auto;
-  min-width: 38px;
-  padding: 0 9px;
-}
-.theme-btn svg { flex: 0 0 auto; }
-.theme-btn__text {
-  color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: 8px;
-  letter-spacing: 0.06em;
-  line-height: 1;
-}
-.theme-btn[data-pref="auto"] .theme-btn__text { color: var(--accent-on-soft); }
+/* кнопка темы описана ниже, в блоке «иконки шапки» */
 @media (max-width: 380px) {
-  .topbar__right { gap: 6px; }
+  .topbar__right { gap: 0; }
   .icon-btn { width: 36px; height: 36px; }
   .cloud-badge { min-width: 36px; height: 36px; }
-  .theme-btn { width: auto; padding: 0 7px; gap: 4px; }
-  .theme-btn__text { font-size: 7.5px; }
 }
 /* ============================================================================
    Java Time — иконки шапки в стиле C «Курсор». Handoff к #64.
@@ -3230,12 +3211,18 @@ button.lecture-block:hover { background: var(--card-hover); border-color: var(--
 }
 
 /* 1. Кнопка темы: три иконки, без плитки ----------------------------------- */
+/* В покое — только иконка, кнопка 44×44. Клик: иконка меняется крест-фейдом,
+   кнопка раздвигается влево, подпись держится 1 с и сворачивается. */
 .theme-btn {
-  display: inline-flex;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  display: inline-grid;
+  grid-template-columns: auto auto;
   align-items: center;
-  gap: 5px;
+  justify-content: center;
+  column-gap: 0;
   height: var(--icon-hit);
-  padding: 0 6px;
+  min-width: var(--icon-hit);
+  padding: 0 14px;
   border: 0;
   border-radius: 8px;
   background: none;
@@ -3244,8 +3231,12 @@ button.lecture-block:hover { background: var(--card-hover); border-color: var(--
   font-size: 8px;
   letter-spacing: 0.06em;
   cursor: pointer;
-  transition: background-color 0.16s ease, color 0.16s ease;
+  transition:
+    background-color 0.16s ease,
+    color 0.16s ease,
+    column-gap 0.18s var(--ease) 70ms;
 }
+.theme-btn.is-reveal { column-gap: 6px; }
 @media (hover: hover) and (pointer: fine) {
   .theme-btn:hover { background: var(--btn-hover); color: var(--text); }
 }
@@ -3260,17 +3251,42 @@ button.lecture-block:hover { background: var(--card-hover); border-color: var(--
   transform: translateY(1px);
 }
 
-/* Показ нужной иконки по текущему режиму */
-.theme-btn [data-theme-icon] { display: none; }
+/* Три иконки лежат стопкой в одной ячейке: смена — крест-фейд, а не рывок */
+.theme-btn [data-theme-icon] {
+  display: grid;
+  grid-area: 1 / 1;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
 .theme-btn[data-pref="auto"]  [data-theme-icon="auto"],
 .theme-btn[data-pref="light"] [data-theme-icon="light"],
-.theme-btn[data-pref="dark"]  [data-theme-icon="dark"] { display: inline-flex; }
+.theme-btn[data-pref="dark"]  [data-theme-icon="dark"] { opacity: 1; }
 
 .theme-btn [data-theme-icon] svg {
   display: block;
   width: var(--icon-size);
   height: var(--icon-size);
 }
+
+/* Подпись режима: свёрнута в покое, раскрывается после клика */
+.theme-btn__text {
+  grid-area: 1 / 2;
+  min-width: 0;
+  max-width: 0;
+  overflow: hidden;
+  opacity: 0;
+  transform: translateX(-4px);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  transition:
+    max-width 0.18s var(--ease) 70ms,
+    opacity 0.12s ease 60ms,
+    transform 0.18s var(--ease) 60ms;
+}
+.theme-btn.is-reveal .theme-btn__text { max-width: 46px; opacity: 1; transform: none; }
 
 /* Авто-режим видно по янтарной подписи — как в текущем UI */
 .theme-btn[data-pref="auto"] .theme-btn__text { color: var(--accent-on-soft); }
@@ -3308,13 +3324,16 @@ button.lecture-block:hover { background: var(--card-hover); border-color: var(--
 /* 3. Узкий экран: подпись режима остаётся видимой (счётчика в шапке нет) --- */
 @media (max-width: 380px) {
   .topbar__inner { gap: 8px; }
-  .topbar__right { gap: 4px; }
-  .theme-btn { padding: 0 4px; gap: 3px; font-size: 7.5px; }
+  .topbar__right { gap: 0; }
+  .theme-btn { padding: 0 12px; }
+  .theme-btn__text { font-size: 7.5px; }
 }
 
 /* 4. reduced motion -------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
-  .theme-btn { transition: none; }
+  .theme-btn,
+  .theme-btn__text,
+  .theme-btn [data-theme-icon] { transition: none; }
   .theme-btn:active { transform: none; }
 }
 
