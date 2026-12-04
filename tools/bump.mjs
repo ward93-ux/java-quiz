@@ -35,7 +35,7 @@ for (const path of walkJs(jsDir)) {
   }
 }
 
-const htmlFiles = ["index.html", "admin/index.html"];
+const htmlFiles = ["index.html"];
 
 for (const file of htmlFiles) {
   const htmlPath = join(ROOT, file);
