@@ -804,6 +804,16 @@ const handleBacklog = async (request, env, ctx) => {
       });
     }
 
+    if (body.action === "count") {
+      const cached = await loadBacklogCache(env, repo);
+      return json({
+        ok: true,
+        count: cached ? cached.issues.length : 0,
+        bytes: cached ? JSON.stringify(cached).length : 0,
+        syncedAt: cached ? cached.syncedAt : 0,
+      });
+    }
+
     if (body.action === "sync") {
       const synced = await syncBacklog(env, repo);
       return json({
