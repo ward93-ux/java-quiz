@@ -1,10 +1,10 @@
 /* Хранилище: прогресс, расписание SRS, черновики, фильтр лекций. */
-import { TOPICS, LESSONS } from "./data.js?v=0.148";
-import { EXPLANATION_SETS, EXPLANATION_TERMS } from "./explanation-content.js?v=0.148";
+import { TOPICS, LESSONS } from "./data.js?v=0.149";
+import { EXPLANATION_SETS, EXPLANATION_TERMS } from "./explanation-content.js?v=0.149";
 import {
   EXPLANATION_CODE_EXERCISES,
   EXPLANATION_CODE_SETS,
-} from "./explanation-code-content.js?v=0.148";
+} from "./explanation-code-content.js?v=0.149";
 
 const UPDATED_KEY = "java-quiz.updated.v1";
 const SCHEMA_KEY = "java-quiz.schema.v1";

@@ -3,14 +3,14 @@
    explanation-code.v1; пропуск ok/bad не пишет. Все три сессии открыты:
    новых порогов и блокировок нет, вход ограничен общим гейтом «Разбора». */
 
-import { EXPLANATION_CODE_SETS } from "./explanation-code-content.js?v=0.148";
+import { EXPLANATION_CODE_SETS } from "./explanation-code-content.js?v=0.149";
 import {
   explanationCodeNextSetId,
   explanationCodeSetQueue,
   explanationCodeSummary,
-} from "./explanation-code-state.js?v=0.148";
-import { explanationUnlockedNow } from "./explanation-state.js?v=0.148";
-import { explanationCodeLastSet, explanationCodeRecord } from "./storage.js?v=0.148";
+} from "./explanation-code-state.js?v=0.149";
+import { explanationUnlockedNow, isExplanationPreview } from "./explanation-state.js?v=0.149";
+import { explanationCodeLastSet, explanationCodeRecord } from "./storage.js?v=0.149";
 
 const focusQuestion = () => {
   window.requestAnimationFrame(() => {
@@ -57,7 +57,7 @@ export const createExplanationCodeFlow = ({ state, render, announce }) => {
       return;
     }
 
-    explanationCodeLastSet(setId);
+    if (!isExplanationPreview()) explanationCodeLastSet(setId);
 
     state.screen = "explanation-code-session";
     state.explanationTab = "code";
@@ -95,7 +95,7 @@ export const createExplanationCodeFlow = ({ state, render, announce }) => {
     const ok = state.explanationCodeSelected === current.correctIndex;
     state.explanationCodeAnswers[state.explanationCodeIndex] = { ok, selected: state.explanationCodeSelected };
     state.explanationCodeChecked = true;
-    explanationCodeRecord(current.exerciseId, ok);
+    if (!isExplanationPreview()) explanationCodeRecord(current.exerciseId, ok);
     announce(ok ? "Верно" : "Неверно");
     render();
   };

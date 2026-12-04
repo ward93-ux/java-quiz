@@ -6,19 +6,25 @@ import {
   EXPLANATION_AFTER_LECTURE_ID,
   EXPLANATION_SETS,
   EXPLANATION_TERMS,
-} from "../explanation-content.js?v=0.148";
+} from "../explanation-content.js?v=0.149";
 import {
   explanationNextSetId,
   explanationProgress,
   explanationSet,
   explanationSummary,
-} from "../explanation-state.js?v=0.148";
-import { EXPLANATION_CODE_EXERCISES } from "../explanation-code-content.js?v=0.148";
-import { loadExplanation } from "../storage.js?v=0.148";
-import { escapeHtml, plural } from "../util.js?v=0.148";
-import { progressBar, renderExplanationCodePanel } from "./explanation-code.js?v=0.148";
+  isExplanationPreview,
+} from "../explanation-state.js?v=0.149";
+import { EXPLANATION_CODE_EXERCISES } from "../explanation-code-content.js?v=0.149";
+import { loadExplanation } from "../storage.js?v=0.149";
+import { escapeHtml, plural } from "../util.js?v=0.149";
+import { progressBar, renderExplanationCodePanel } from "./explanation-code.js?v=0.149";
 
 const LETTERS = ["A", "B", "C", "D"];
+
+const previewNote = () =>
+  isExplanationPreview()
+    ? '<p class="preview-note" role="note">Режим просмотра: ответы и прогресс не сохраняются.</p>'
+    : "";
 
 const SET_STATUS = { none: "не начат", progress: "в процессе", done: "пройден" };
 
@@ -96,6 +102,7 @@ export const renderExplanationHub = ({ app, state }) => {
         </div>
       </header>
 
+      ${previewNote()}
       ${tabsHtml(tab)}
       ${tab === "code" ? renderExplanationCodePanel() : termsPanel(progress, total)}
     </section>`;
@@ -161,6 +168,7 @@ const renderSessionSummary = ({ app, state }) => {
         </div>
       </header>
 
+      ${previewNote()}
       ${progressBar(summary.correct, summary.total, "Верно", complete ? " block-progress--complete" : "")}
       <p class="block-note${allDone ? " block-note--done" : ""}" role="note">${
         allDone
@@ -219,6 +227,7 @@ export const renderExplanationSession = ({ app, state }) => {
 
   app.innerHTML = `
     <section class="explanation-session">
+      ${previewNote()}
       <div class="quiz-progress">
         <div class="progress"><div class="progress__fill" style="--w:${percent}%"></div></div>
         <span class="quiz-progress__label">Термин ${state.explanationIndex + 1} из ${total}</span>

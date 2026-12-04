@@ -4,17 +4,23 @@
 
 import {
   EXPLANATION_CODE_SETS,
-} from "../explanation-code-content.js?v=0.148";
+} from "../explanation-code-content.js?v=0.149";
 import {
   explanationCodeNextSetId,
   explanationCodeProgress,
   explanationCodeSet,
   explanationCodeSummary,
-} from "../explanation-code-state.js?v=0.148";
-import { loadExplanationCode } from "../storage.js?v=0.148";
-import { escapeHtml, plural } from "../util.js?v=0.148";
+} from "../explanation-code-state.js?v=0.149";
+import { loadExplanationCode } from "../storage.js?v=0.149";
+import { escapeHtml, plural } from "../util.js?v=0.149";
+import { isExplanationPreview } from "../explanation-state.js?v=0.149";
 
 const LETTERS = ["A", "B", "C", "D"];
+
+const previewNote = () =>
+  isExplanationPreview()
+    ? '<p class="preview-note" role="note">Режим просмотра: ответы и прогресс не сохраняются.</p>'
+    : "";
 
 const SET_STATUS = { none: "не начат", progress: "в процессе", done: "пройден" };
 
@@ -59,6 +65,7 @@ export const renderExplanationCodePanel = () => {
 
   return `
     <section class="explanation-panel explanation-code-panel" role="tabpanel" id="explanation-panel-code" aria-labelledby="explanation-tab-code">
+      ${previewNote()}
       ${progressBar(progress.overall, total, "Код", complete ? " block-progress--complete" : "")}
       <p class="block-note" role="note">Свободный режим: все три сессии открыты, ошибки ничего не блокируют. Прогресс хранится на этом устройстве.</p>
 
@@ -153,6 +160,7 @@ const renderSessionSummary = ({ app, state }) => {
         </div>
       </header>
 
+      ${previewNote()}
       ${progressBar(summary.correct, summary.total, "Верно", complete ? " block-progress--complete" : "")}
       <p class="block-note${allDone ? " block-note--done" : ""}" role="note">${
         allDone
@@ -212,6 +220,7 @@ export const renderExplanationCodeSession = ({ app, state }) => {
 
   app.innerHTML = `
     <section class="explanation-session explanation-code-session">
+      ${previewNote()}
       <div class="quiz-progress">
         <div class="progress"><div class="progress__fill" style="--w:${percent}%"></div></div>
         <span class="quiz-progress__label">Код ${state.explanationCodeIndex + 1} из ${total}</span>

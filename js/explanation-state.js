@@ -3,13 +3,13 @@
    только расчёты. Источник истины — exams.v1 для доступа и отдельный
    explanation.v1 для прогресса терминов (см. storage.js). */
 
-import { PASS_PERCENT } from "./lecture-state.js?v=0.148";
+import { PASS_PERCENT } from "./lecture-state.js?v=0.149";
 import {
   EXPLANATION_AFTER_LECTURE_ID,
   EXPLANATION_SETS,
   EXPLANATION_TERMS,
-} from "./explanation-content.js?v=0.148";
-import { loadExplanation, loadExamBest } from "./storage.js?v=0.148";
+} from "./explanation-content.js?v=0.149";
+import { loadExplanation, loadExamBest } from "./storage.js?v=0.149";
 
 const OPTION_COUNT = 4;
 const MIXED_SESSION_SIZE = 10;
@@ -25,7 +25,18 @@ const SET_BY_ID = new Map(EXPLANATION_SETS.map((set) => [set.id, set]));
 export const explanationUnlocked = (exams) =>
   Number(exams && exams[String(EXPLANATION_AFTER_LECTURE_ID)]) >= PASS_PERCENT;
 
-export const explanationUnlockedNow = () => explanationUnlocked(loadExamBest());
+/* Preview-режим (?preview=razbor|code): открывает блок без экзамена,
+   но не пишет прогресс. Флаг живёт только в памяти страницы. */
+let previewExplanation = false;
+
+export const setExplanationPreview = (value) => {
+  previewExplanation = Boolean(value);
+};
+
+export const isExplanationPreview = () => previewExplanation;
+
+export const explanationUnlockedNow = () =>
+  previewExplanation || explanationUnlocked(loadExamBest());
 
 /* ---------- Доступ к контенту ---------- */
 
