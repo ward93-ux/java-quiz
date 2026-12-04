@@ -786,24 +786,11 @@ const handleBacklog = async (request, env, ctx) => {
     if (body.action === "list") {
       let cached = await loadBacklogCache(env, repo);
 
+      /* list — только чтение кэша. Никакого GitHub-синка в этом запросе:
+         иначе список висит десятки секунд. Обновление кэша делает cron и
+         отдельный sync-backlog workflow. */
       if (!cached) {
-        /* Не держим запрос на полном GitHub-синке: первый список отдаём
-           пустым, клиент показывает снимок, а кэш прогревается в фоне. */
-        if (ctx && ctx.waitUntil) {
-          ctx.waitUntil(syncBacklog(env, repo).catch(() => {}));
-          return json({ ok: true, issues: [], labels: [], syncedAt: 0, syncing: true });
-        }
-        try {
-          cached = await syncBacklog(env, repo);
-        } catch (error) {
-          const status = Number(error.status) || 0;
-          if (status === 401 || status === 403) return json({ error: "github-forbidden" }, 403);
-          if (status === 404) return json({ error: "github-not-found" }, 404);
-          if (status === 0) return json({ error: "github-not-configured" }, 503);
-          return json({ error: "github-error" }, 502);
-        }
-      } else if (ctx && Date.now() - cached.syncedAt > BACKLOG_TTL) {
-        ctx.waitUntil(syncBacklog(env, repo).catch(() => {}));
+        return json({ ok: true, issues: [], labels: [], syncedAt: 0, syncing: true });
       }
 
       return json({
@@ -811,6 +798,16 @@ const handleBacklog = async (request, env, ctx) => {
         issues: cached.issues.map(previewIssue),
         labels: cached.labels,
         syncedAt: cached.syncedAt,
+      });
+    }
+
+    if (body.action === "sync") {
+      const synced = await syncBacklog(env, repo);
+      return json({
+        ok: true,
+        issues: synced.issues.map(previewIssue),
+        labels: synced.labels,
+        syncedAt: synced.syncedAt,
       });
     }
 

@@ -789,11 +789,14 @@ await test("backlog: подделанный токен — 401", async () => {
   assert(response.status === 401, `статус ${response.status}`);
 });
 
-await test("backlog: с токеном отдаёт issues и labels", async () => {
+await test("backlog: sync наполняет кэш, list читает его", async () => {
   const envValue = await adminEnv();
   const { data } = await loginAdmin(envValue);
+  const empty = await postAdmin(envValue, "/api/backlog", { action: "list" }, data.token);
+  const emptyPayload = await empty.json();
+  assert(emptyPayload.issues.length === 0 && emptyPayload.syncing === true, "пустой кэш не отдал syncing");
   await withGithubFetch(async () => {
-    const response = await postAdmin(envValue, "/api/backlog", { action: "list" }, data.token);
+    const response = await postAdmin(envValue, "/api/backlog", { action: "sync" }, data.token);
     const payload = await response.json();
     assert(response.status === 200, `статус ${response.status}`);
     assert(payload.issues.length === 2, `issues: ${payload.issues.length}`);
@@ -803,12 +806,12 @@ await test("backlog: с токеном отдаёт issues и labels", async () 
   });
 });
 
-await test("backlog: второй list без GitHub (D1-кэш)", async () => {
+await test("backlog: list после sync читает D1 без GitHub", async () => {
   const envValue = await adminEnv();
   const { data } = await loginAdmin(envValue);
 
   await withGithubFetch(async () => {
-    const first = await postAdmin(envValue, "/api/backlog", { action: "list" }, data.token);
+    const first = await postAdmin(envValue, "/api/backlog", { action: "sync" }, data.token);
     assert(first.status === 200, `первый статус ${first.status}`);
   });
 
