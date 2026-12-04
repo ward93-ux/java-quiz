@@ -1,10 +1,11 @@
 /* Чистые контексты навигации: что показать в шапке и какой экран вернуть. */
 
-import { LECTURES } from "./lectures.js?v=0.150";
-import { blockById } from "./practice-blocks.js?v=0.150";
-import { EXPLANATION_SETS } from "./explanation-content.js?v=0.150";
-import { EXPLANATION_CODE_SETS } from "./explanation-code-content.js?v=0.150";
-import { EXPLANATION_PHRASE_SETS } from "./explanation-phrase-content.js?v=0.150";
+import { LECTURES } from "./lectures.js?v=0.151";
+import { blockById } from "./practice-blocks.js?v=0.151";
+import { EXPLANATION_SETS } from "./explanation-content.js?v=0.151";
+import { EXPLANATION_CODE_SETS } from "./explanation-code-content.js?v=0.151";
+import { EXPLANATION_PHRASE_SETS } from "./explanation-phrase-content.js?v=0.151";
+import { explanationPhraseModeTitle } from "./explanation-phrase-state.js?v=0.151";
 
 const lectureTitle = (id) => {
   const content = LECTURES.find((item) => item.id === Number(id));
@@ -121,10 +122,11 @@ export const navigationContext = (state) => {
 
   if (state.screen === "explanation-phrase-session") {
     const set = EXPLANATION_PHRASE_SETS.find((item) => item.id === state.explanationPhraseSet);
+    const mode = explanationPhraseModeTitle(state.explanationPhraseMode);
     return {
       kind: "explanation-phrase-session",
-      text: `Фразы · ${set ? set.title : "Сессия"}`,
-      aria: "Вернуться к разбору",
+      text: `Фразы · ${mode}`,
+      aria: `Вернуться к разбору: ${mode}${set ? `, ${set.title}` : ""}`,
     };
   }
 

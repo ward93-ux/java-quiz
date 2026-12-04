@@ -6,20 +6,20 @@ import {
   EXPLANATION_AFTER_LECTURE_ID,
   EXPLANATION_SETS,
   EXPLANATION_TERMS,
-} from "../explanation-content.js?v=0.150";
+} from "../explanation-content.js?v=0.151";
 import {
   explanationNextSetId,
   explanationProgress,
   explanationSet,
   explanationSummary,
   isExplanationPreview,
-} from "../explanation-state.js?v=0.150";
-import { EXPLANATION_CODE_EXERCISES } from "../explanation-code-content.js?v=0.150";
-import { EXPLANATION_PHRASES } from "../explanation-phrase-content.js?v=0.150";
-import { loadExplanation } from "../storage.js?v=0.150";
-import { escapeHtml, plural } from "../util.js?v=0.150";
-import { progressBar, renderExplanationCodePanel } from "./explanation-code.js?v=0.150";
-import { renderExplanationPhrasePanel } from "./explanation-phrase.js?v=0.150";
+} from "../explanation-state.js?v=0.151";
+import { EXPLANATION_CODE_EXERCISES } from "../explanation-code-content.js?v=0.151";
+import { EXPLANATION_PHRASES } from "../explanation-phrase-content.js?v=0.151";
+import { loadExplanation } from "../storage.js?v=0.151";
+import { escapeHtml, plural } from "../util.js?v=0.151";
+import { progressBar, renderExplanationCodePanel } from "./explanation-code.js?v=0.151";
+import { renderExplanationPhrasePanel } from "./explanation-phrase.js?v=0.151";
 
 const LETTERS = ["A", "B", "C", "D"];
 
@@ -117,7 +117,7 @@ export const renderExplanationHub = ({ app, state }) => {
       ${tabsHtml(tab)}
       ${
         tab === "phrases"
-          ? renderExplanationPhrasePanel()
+          ? renderExplanationPhrasePanel(state)
           : tab === "code"
             ? renderExplanationCodePanel()
             : termsPanel(progress, total)

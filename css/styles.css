@@ -2729,3 +2729,145 @@ button.lecture-block:hover { background: var(--card-hover); border-color: var(--
 /* Фидбэк: две карточки — фраза и группа; вторая без нижнего отступа. */
 .explanation-phrase-session .feedback__answer:last-child { margin-bottom: 0; }
 .explanation-phrase-session .feedback__answer p { overflow-wrap: anywhere; }
+
+/* ---------- Фразы: режимы, ситуации, карточки ---------- */
+
+/* Переключатель режимов: три строки на существующих токенах; активный режим
+   подсвечен акцентом, цели не меньше 44 px и переносятся на 320 px. */
+.phrase-modes { display: flex; flex-direction: column; gap: 8px; }
+
+.phrase-mode {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.phrase-mode:hover { border-color: var(--border-strong); background: var(--card-hover); }
+.phrase-mode:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.phrase-mode.is-active { border-color: rgba(var(--accent-rgb), 0.45); background: var(--accent-soft); }
+
+.phrase-mode__icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--bg-soft);
+  color: var(--muted);
+}
+.phrase-mode__icon .icon { display: block; }
+.phrase-mode.is-active .phrase-mode__icon { color: var(--accent-on-soft); border-color: rgba(var(--accent-rgb), 0.45); }
+
+.phrase-mode__body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.phrase-mode__title { font-size: var(--fs-sm); font-weight: 650; letter-spacing: -0.01em; }
+.phrase-mode__desc {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.phrase-mode__arrow { color: var(--muted); font-size: 16px; line-height: 1; }
+.phrase-mode.is-active .phrase-mode__arrow { color: var(--accent-on-soft); }
+
+/* Сессия: надстрочный лейбл режима над полосой вопроса. */
+.phrase-session__kicker {
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+/* Карточки: ситуация на фронте, эталон после «Показать эталон». */
+.phrase-card__stage {
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.phrase-card {
+  padding: 18px 16px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--card);
+}
+
+.phrase-card__tag {
+  display: block;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.phrase-card__situation {
+  margin: 8px 0 0;
+  color: var(--text);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.phrase-card__situation:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+
+.phrase-card__divider { display: block; height: 1px; margin: 16px 0; background: var(--border); }
+
+.phrase-card__phrase {
+  margin: 8px 0 0;
+  color: var(--accent-on-soft);
+  font-size: var(--fs-md);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.phrase-card__group {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.phrase-card__hint {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+}
+
+/* Самооценка: «Знал» — зелёный контур, «Ещё раз» — нейтральный. */
+.phrase-card__known { color: var(--ok); border-color: rgba(var(--ok-rgb), 0.4); }
+.phrase-card__known:hover { background: var(--ok-soft); }
+
+.explanation-phrase-cards__actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.explanation-phrase-cards__actions .btn { width: 100%; min-height: 46px; }
+
+@media (max-width: 26em) {
+  .phrase-mode { grid-template-columns: 32px minmax(0, 1fr) auto; gap: 10px; padding: 11px 12px; }
+  .phrase-mode__icon { width: 32px; height: 32px; }
+}
+
+/* Одиночная кнопка в карточках занимает всю ширину, две — по половине. */
+.explanation-phrase-cards__actions .btn:only-child { grid-column: 1 / -1; }

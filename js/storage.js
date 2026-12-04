@@ -1,14 +1,14 @@
 /* Хранилище: прогресс, расписание SRS, черновики, фильтр лекций. */
-import { TOPICS, LESSONS } from "./data.js?v=0.150";
-import { EXPLANATION_SETS, EXPLANATION_TERMS } from "./explanation-content.js?v=0.150";
+import { TOPICS, LESSONS } from "./data.js?v=0.151";
+import { EXPLANATION_SETS, EXPLANATION_TERMS } from "./explanation-content.js?v=0.151";
 import {
   EXPLANATION_CODE_EXERCISES,
   EXPLANATION_CODE_SETS,
-} from "./explanation-code-content.js?v=0.150";
+} from "./explanation-code-content.js?v=0.151";
 import {
   EXPLANATION_PHRASES,
   EXPLANATION_PHRASE_SETS,
-} from "./explanation-phrase-content.js?v=0.150";
+} from "./explanation-phrase-content.js?v=0.151";
 
 const UPDATED_KEY = "java-quiz.updated.v1";
 const SCHEMA_KEY = "java-quiz.schema.v1";
@@ -34,9 +34,13 @@ const EXPLANATION_SET_IDS = new Set(EXPLANATION_SETS.map((set) => set.id));
 const EXPLANATION_CODE_KEY = "java-quiz.explanation-code.v1";
 const EXPLANATION_CODE_EXERCISE_IDS = new Set(EXPLANATION_CODE_EXERCISES.map((exercise) => exercise.id));
 const EXPLANATION_CODE_SET_IDS = new Set(EXPLANATION_CODE_SETS.map((set) => set.id));
-/* Вкладка «Фразы»: отдельный локальный прогресс. Ключ, как и предыдущие два,
-   не входит в snapshot/applySnapshot/mergeSnapshots/share/worker. */
-const EXPLANATION_PHRASE_KEY = "java-quiz.explanation-phrase.v1";
+/* Вкладка «Фразы»: отдельный локальный прогресс. Ключи, как и предыдущие два,
+   не входят в snapshot/applySnapshot/mergeSnapshots/share/worker. v2 хранит
+   три независимых бакета: ситуации (mastery), карточки (самооценка) и
+   разминку (только точность). Старый v1 читается один раз при миграции
+   и не удаляется — вкладка 0.150 продолжает писать туда без потери v2. */
+const EXPLANATION_PHRASE_LEGACY_KEY = "java-quiz.explanation-phrase.v1";
+const EXPLANATION_PHRASE_KEY = "java-quiz.explanation-phrase.v2";
 const EXPLANATION_PHRASE_IDS = new Set(EXPLANATION_PHRASES.map((phrase) => phrase.id));
 const EXPLANATION_PHRASE_SET_IDS = new Set(EXPLANATION_PHRASE_SETS.map((set) => set.id));
 
@@ -719,50 +723,102 @@ const clearExplanationCode = () => {
   }
 };
 
-/* ---------- Прогресс вкладки «Фразы» (отдельный ключ) ---------- */
+/* ---------- Прогресс вкладки «Фразы» (отдельный ключ v2) ---------- */
 
-const emptyExplanationPhrase = () => ({ v: 1, phrases: {}, lastSetId: null, updatedAt: 0 });
+const emptyExplanationPhrase = () => ({
+  v: 2,
+  situations: {},
+  cards: {},
+  warmup: {},
+  lastSetId: null,
+  updatedAt: 0,
+});
+
+/* Счётчики ситуаций и разминки: ok/bad; карточек: known/again. */
+const sanitizePhraseBucket = (bucket, fields) => {
+  const result = {};
+  for (const [id, record] of Object.entries(bucket || {})) {
+    if (!EXPLANATION_PHRASE_IDS.has(id)) continue;
+    const cleaned = {};
+    let empty = true;
+    for (const field of fields) {
+      const value = explanationCount(record && record[field]);
+      cleaned[field] = value;
+      if (value) empty = false;
+    }
+    if (empty) continue;
+    cleaned.lastAt = Math.max(0, Number(record && record.lastAt) || 0);
+    result[id] = cleaned;
+  }
+  return result;
+};
 
 const sanitizeExplanationPhrase = (data) => {
   const source = data && typeof data === "object" ? data : {};
-  const phrases = {};
-
-  for (const [id, record] of Object.entries(source.phrases || {})) {
-    if (!EXPLANATION_PHRASE_IDS.has(id)) continue;
-    const ok = explanationCount(record && record.ok);
-    const bad = explanationCount(record && record.bad);
-    if (!ok && !bad) continue;
-    phrases[id] = {
-      ok,
-      bad,
-      lastAt: Math.max(0, Number(record && record.lastAt) || 0),
-    };
-  }
-
   return {
-    v: 1,
-    phrases,
+    v: 2,
+    situations: sanitizePhraseBucket(source.situations, ["ok", "bad"]),
+    cards: sanitizePhraseBucket(source.cards, ["known", "again"]),
+    warmup: sanitizePhraseBucket(source.warmup, ["ok", "bad"]),
     lastSetId: EXPLANATION_PHRASE_SET_IDS.has(source.lastSetId) ? source.lastSetId : null,
     updatedAt: Math.max(0, Number(source.updatedAt) || 0) || Date.now(),
   };
 };
 
-/* Битый JSON, чужой v и неизвестные phraseId не валят приложение:
-   возвращается пустой прогресс, мусор вычищается при следующей записи. */
-const loadExplanationPhrase = () => {
+/* Однократная миграция 0.150: phrases → situations, lastSetId сохраняется.
+   Старый ключ не удаляем — устаревшая вкладка может продолжать в него писать,
+   не затирая новые бакеты. Функция ничего не пишет: migration выполняется
+   на первой настоящей записи, поэтому preview-режим не создаёт ключ. */
+const migrateExplanationPhraseV1 = () => {
   try {
-    const raw = localStorage.getItem(EXPLANATION_PHRASE_KEY);
-    if (!raw) return emptyExplanationPhrase();
+    const raw = localStorage.getItem(EXPLANATION_PHRASE_LEGACY_KEY);
+    if (!raw) return null;
     const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object" || parsed.v !== 1) return emptyExplanationPhrase();
-    return sanitizeExplanationPhrase(parsed);
+    if (!parsed || typeof parsed !== "object" || parsed.v !== 1) return null;
+    const situations = {};
+    for (const [id, record] of Object.entries(parsed.phrases || {})) {
+      if (!EXPLANATION_PHRASE_IDS.has(id)) continue;
+      const ok = explanationCount(record && record.ok);
+      const bad = explanationCount(record && record.bad);
+      if (!ok && !bad) continue;
+      situations[id] = {
+        ok,
+        bad,
+        lastAt: Math.max(0, Number(record && record.lastAt) || 0),
+      };
+    }
+    return sanitizeExplanationPhrase({
+      v: 2,
+      situations,
+      lastSetId: parsed.lastSetId,
+      updatedAt: parsed.updatedAt,
+    });
   } catch (error) {
-    return emptyExplanationPhrase();
+    return null;
   }
 };
 
+/* Битый JSON, чужой v и неизвестные phraseId не валят приложение:
+   возвращается пустой прогресс, мусор вычищается при следующей записи.
+   Если v2 ещё нет, но есть старый v1 — отдаём миграцию, не записывая её. */
+const loadExplanationPhrase = () => {
+  try {
+    const raw = localStorage.getItem(EXPLANATION_PHRASE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object" && parsed.v === 2) {
+        return sanitizeExplanationPhrase(parsed);
+      }
+    }
+  } catch (error) {
+    /* fallback на миграцию или пустой прогресс */
+  }
+  return migrateExplanationPhraseV1() || emptyExplanationPhrase();
+};
+
 /* Пишем напрямую, без notifyChange: облако, SRS, daily и «Мой прогресс»
-   не должны реагировать на локальный прогресс фраз. */
+   не должны реагировать на локальный прогресс фраз. Пишем только v2; v1
+   не трогаем, чтобы старая вкладка не теряла свой прогресс. */
 const saveExplanationPhrase = (data) => {
   const payload = sanitizeExplanationPhrase(data);
   try {
@@ -773,17 +829,29 @@ const saveExplanationPhrase = (data) => {
   return payload;
 };
 
-const explanationPhraseRecord = (phraseId, ok) => {
+const explanationPhraseCountRecord = (bucket, phraseId, fields, field) => {
   if (!EXPLANATION_PHRASE_IDS.has(phraseId)) return loadExplanationPhrase();
   const data = loadExplanationPhrase();
-  const record = data.phrases[phraseId] || { ok: 0, bad: 0, lastAt: 0 };
-  const field = ok ? "ok" : "bad";
+  const records = data[bucket] && typeof data[bucket] === "object" ? data[bucket] : {};
+  const record = records[phraseId] || { ...Object.fromEntries(fields.map((name) => [name, 0])), lastAt: 0 };
   record[field] = explanationCount(record[field] + 1);
   record.lastAt = Date.now();
-  data.phrases[phraseId] = record;
+  data[bucket] = { ...records, [phraseId]: record };
   data.updatedAt = Date.now();
   return saveExplanationPhrase(data);
 };
+
+/* Ситуации: единственный режим, который начисляет mastery (ok > 0). */
+const explanationPhraseSituationRecord = (phraseId, ok) =>
+  explanationPhraseCountRecord("situations", phraseId, ["ok", "bad"], ok ? "ok" : "bad");
+
+/* Карточки: самооценка «знал / ещё раз». */
+const explanationPhraseCardRecord = (phraseId, known) =>
+  explanationPhraseCountRecord("cards", phraseId, ["known", "again"], known ? "known" : "again");
+
+/* Разминка: только точность, mastery не начисляет. */
+const explanationPhraseWarmupRecord = (phraseId, ok) =>
+  explanationPhraseCountRecord("warmup", phraseId, ["ok", "bad"], ok ? "ok" : "bad");
 
 const explanationPhraseLastSet = (setId) => {
   const data = loadExplanationPhrase();
@@ -795,6 +863,7 @@ const explanationPhraseLastSet = (setId) => {
 
 const clearExplanationPhrase = () => {
   try {
+    localStorage.removeItem(EXPLANATION_PHRASE_LEGACY_KEY);
     localStorage.removeItem(EXPLANATION_PHRASE_KEY);
   } catch (error) {
     /* ignore */
@@ -908,6 +977,7 @@ const clearAll = () => {
     localStorage.removeItem(PRACTICE_KEY);
     localStorage.removeItem(EXPLANATION_KEY);
     localStorage.removeItem(EXPLANATION_CODE_KEY);
+    localStorage.removeItem(EXPLANATION_PHRASE_LEGACY_KEY);
     localStorage.removeItem(EXPLANATION_PHRASE_KEY);
     localStorage.removeItem(UPDATED_KEY);
   } catch (error) {
@@ -951,7 +1021,9 @@ export {
   clearExplanationCode,
   loadExplanationPhrase,
   saveExplanationPhrase,
-  explanationPhraseRecord,
+  explanationPhraseSituationRecord,
+  explanationPhraseCardRecord,
+  explanationPhraseWarmupRecord,
   explanationPhraseLastSet,
   clearExplanationPhrase,
   dayKey,

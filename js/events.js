@@ -1,6 +1,6 @@
 /* События приложения: клики, клавиатура, input кода, история. */
 
-import { toast, closeModal, isModalOpen } from "./ui.js?v=0.150";
+import { toast, closeModal, isModalOpen } from "./ui.js?v=0.151";
 import {
   saveTaskCode,
   saveDraft,
@@ -10,9 +10,9 @@ import {
   markReset,
   markLectureRead,
   snapshot,
-} from "./storage.js?v=0.150";
-import { scheduleSave } from "./cloud.js?v=0.150";
-import { isTelegram } from "./telegram.js?v=0.150";
+} from "./storage.js?v=0.151";
+import { scheduleSave } from "./cloud.js?v=0.151";
+import { isTelegram } from "./telegram.js?v=0.151";
 
 export const setupEvents = (deps) => {
   const {
@@ -64,8 +64,12 @@ export const setupEvents = (deps) => {
     nextExplanationCodeSet,
     backToExplanationCodeHub,
     openExplanationPhraseSet,
+    setExplanationPhraseMode,
     selectExplanationPhraseOption,
     checkExplanationPhraseAnswer,
+    revealExplanationPhraseCard,
+    knownExplanationPhraseCard,
+    againExplanationPhraseCard,
     skipExplanationPhrase,
     nextExplanationPhrase,
     retryExplanationPhrase,
@@ -164,8 +168,20 @@ document.addEventListener("click", (event) => {
     case "open-explanation-phrase-set":
       openExplanationPhraseSet(target.dataset.set);
       break;
+    case "explanation-phrase-mode":
+      setExplanationPhraseMode(target.dataset.mode);
+      break;
     case "explanation-phrase-select":
       selectExplanationPhraseOption(Number(target.dataset.index));
+      break;
+    case "explanation-phrase-reveal":
+      revealExplanationPhraseCard();
+      break;
+    case "explanation-phrase-known":
+      knownExplanationPhraseCard();
+      break;
+    case "explanation-phrase-again":
+      againExplanationPhraseCard();
       break;
     case "explanation-phrase-check":
       checkExplanationPhraseAnswer();
