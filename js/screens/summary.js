@@ -1,8 +1,8 @@
 /* Конспект лекции: отдельный экран с понятным возвратом. */
 
-import { LECTURES } from "../lectures.js?v=0.165";
-import { escapeHtml, plural } from "../util.js?v=0.165";
-import { lectureState } from "../lecture-state.js?v=0.165";
+import { LECTURES } from "../lectures.js?v=0.166";
+import { escapeHtml, plural } from "../util.js?v=0.166";
+import { lectureState } from "../lecture-state.js?v=0.166";
 
 export const renderSummary = ({ app, state }) => {
   const lecture = lectureState(state.lectureId);

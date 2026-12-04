@@ -1,6 +1,6 @@
-import { TOPICS } from "./data.js?v=0.165";
-import { LECTURES } from "./lectures.js?v=0.165";
-import { escapeHtml, shuffle } from "./util.js?v=0.165";
+import { TOPICS } from "./data.js?v=0.166";
+import { LECTURES } from "./lectures.js?v=0.166";
+import { escapeHtml, shuffle } from "./util.js?v=0.166";
 import {
   loadProgress,
   saveProgress,
@@ -11,67 +11,67 @@ import {
   loadExamBest,
   loadExplanation,
   migrateStorage,
-} from "./storage.js?v=0.165";
+} from "./storage.js?v=0.166";
 import {
   encodeProgress,
   decodeProgress,
   mergeProgress,
-} from "./share.js?v=0.165";
-import { PRACTICE_TASKS } from "./practice.js?v=0.165";
-import { ALL_PRACTICE_TASKS, BLOCK_TASKS, blockById } from "./practice-blocks.js?v=0.165";
-import { blockState } from "./practice-state.js?v=0.165";
+} from "./share.js?v=0.166";
+import { PRACTICE_TASKS } from "./practice.js?v=0.166";
+import { ALL_PRACTICE_TASKS, BLOCK_TASKS, blockById } from "./practice-blocks.js?v=0.166";
+import { blockState } from "./practice-state.js?v=0.166";
 import {
   showModal,
   toast,
   copyText,
   clearHash,
-} from "./ui.js?v=0.165";
+} from "./ui.js?v=0.166";
 import {
   isTelegram,
   setBackButton,
   setClosingConfirmation,
-} from "./telegram.js?v=0.165";
-import { getReminders, setReminders } from "./cloud.js?v=0.165";
-import { renderProgress as renderProgressScreen } from "./screens/progress.js?v=0.165";
-import { renderHome as renderHomeScreen } from "./screens/home.js?v=0.165";
-import { renderBlock as renderBlockScreen } from "./screens/block.js?v=0.165";
-import { renderLecture as renderLectureScreen } from "./screens/lecture.js?v=0.165";
-import { renderSummary as renderSummaryScreen } from "./screens/summary.js?v=0.165";
-import { renderQuiz as renderQuizScreen, renderResult as renderResultScreen } from "./screens/quiz.js?v=0.165";
-import { createQuizFlow } from "./screens/quiz-flow.js?v=0.165";
-import { setupShell } from "./app-shell.js?v=0.165";
-import { createCloudSetup } from "./cloud-setup.js?v=0.165";
-import { setupEvents } from "./events.js?v=0.165";
-import { createTopbar } from "./topbar.js?v=0.165";
-import { navigationContext } from "./navigation.js?v=0.165";
-import { explanationIcon } from "./icons.js?v=0.165";
+} from "./telegram.js?v=0.166";
+import { getReminders, setReminders } from "./cloud.js?v=0.166";
+import { renderProgress as renderProgressScreen } from "./screens/progress.js?v=0.166";
+import { renderHome as renderHomeScreen } from "./screens/home.js?v=0.166";
+import { renderBlock as renderBlockScreen } from "./screens/block.js?v=0.166";
+import { renderLecture as renderLectureScreen } from "./screens/lecture.js?v=0.166";
+import { renderSummary as renderSummaryScreen } from "./screens/summary.js?v=0.166";
+import { renderQuiz as renderQuizScreen, renderResult as renderResultScreen } from "./screens/quiz.js?v=0.166";
+import { createQuizFlow } from "./screens/quiz-flow.js?v=0.166";
+import { setupShell } from "./app-shell.js?v=0.166";
+import { createCloudSetup } from "./cloud-setup.js?v=0.166";
+import { setupEvents } from "./events.js?v=0.166";
+import { createTopbar } from "./topbar.js?v=0.166";
+import { navigationContext } from "./navigation.js?v=0.166";
+import { explanationIcon } from "./icons.js?v=0.166";
 import {
   explanationProgress,
   explanationUnlockedNow,
   setExplanationPreview,
-} from "./explanation-state.js?v=0.165";
-import { normalizeExplanationSection } from "./explanation-hub.js?v=0.165";
-import { normalizeExplanationPhraseMode } from "./explanation-phrase-state.js?v=0.165";
-import { createExplanationFlow } from "./explanation-flow.js?v=0.165";
-import { createExplanationCodeFlow } from "./explanation-code-flow.js?v=0.165";
-import { createExplanationPhraseFlow } from "./explanation-phrase-flow.js?v=0.165";
-import { createExplanationMixedFlow } from "./explanation-mixed-flow.js?v=0.165";
-import { createExplanationSrsFlow } from "./explanation-srs-flow.js?v=0.165";
+} from "./explanation-state.js?v=0.166";
+import { normalizeExplanationSection } from "./explanation-hub.js?v=0.166";
+import { normalizeExplanationPhraseMode } from "./explanation-phrase-state.js?v=0.166";
+import { createExplanationFlow } from "./explanation-flow.js?v=0.166";
+import { createExplanationCodeFlow } from "./explanation-code-flow.js?v=0.166";
+import { createExplanationPhraseFlow } from "./explanation-phrase-flow.js?v=0.166";
+import { createExplanationMixedFlow } from "./explanation-mixed-flow.js?v=0.166";
+import { createExplanationSrsFlow } from "./explanation-srs-flow.js?v=0.166";
 import {
   renderExplanationHub,
   renderExplanationSection,
   renderExplanationSession,
-} from "./screens/explanation.js?v=0.165";
-import { renderExplanationCodeSession } from "./screens/explanation-code.js?v=0.165";
-import { renderExplanationPhraseSession } from "./screens/explanation-phrase.js?v=0.165";
-import { renderExplanationMixedSession } from "./screens/explanation-mixed.js?v=0.165";
-import { renderExplanationSrsSession } from "./screens/explanation-srs.js?v=0.165";
+} from "./screens/explanation.js?v=0.166";
+import { renderExplanationCodeSession } from "./screens/explanation-code.js?v=0.166";
+import { renderExplanationPhraseSession } from "./screens/explanation-phrase.js?v=0.166";
+import { renderExplanationMixedSession } from "./screens/explanation-mixed.js?v=0.166";
+import { renderExplanationSrsSession } from "./screens/explanation-srs.js?v=0.166";
 import {
   taskById,
   renderPractice as renderPracticeScreen,
   renderTask as renderTaskScreen,
   runTaskCheck as runTaskCheckScreen,
-} from "./screens/practice.js?v=0.165";
+} from "./screens/practice.js?v=0.166";
 
 (() => {
   "use strict";
@@ -87,7 +87,6 @@ import {
   const topbarBackLabel = document.querySelector(".topbar__back-label");
   const topbarUi = createTopbar({ root: topbar, back: topbarBack, label: topbarBackLabel });
   const totalPill = document.getElementById("total-pill");
-  const resetBtn = document.getElementById("reset-btn");
   const appNav = document.getElementById("app-nav");
   const cloudBadge = document.getElementById("cloud-badge");
 
@@ -1135,7 +1134,6 @@ import {
     runTaskCheck,
     taskById,
     stopTimer,
-    resetBtn,
     shareLink,
     toggleReminders,
     setCloudBadge,

@@ -1,6 +1,6 @@
 /* События приложения: клики, клавиатура, input кода, история. */
 
-import { toast, closeModal, isModalOpen } from "./ui.js?v=0.165";
+import { toast, closeModal, isModalOpen } from "./ui.js?v=0.166";
 import {
   saveTaskCode,
   saveDraft,
@@ -10,9 +10,9 @@ import {
   markReset,
   markLectureRead,
   snapshot,
-} from "./storage.js?v=0.165";
-import { scheduleSave } from "./cloud.js?v=0.165";
-import { isTelegram } from "./telegram.js?v=0.165";
+} from "./storage.js?v=0.166";
+import { scheduleSave } from "./cloud.js?v=0.166";
+import { isTelegram } from "./telegram.js?v=0.166";
 
 export const setupEvents = (deps) => {
   const {
@@ -40,7 +40,6 @@ export const setupEvents = (deps) => {
     runTaskCheck,
     taskById,
     stopTimer,
-    resetBtn,
     shareLink,
     toggleReminders,
     setCloudBadge,
@@ -611,18 +610,6 @@ window.addEventListener("popstate", () => {
   state.topicId = null;
   state.queue = [];
   state.answers = [];
-  render();
-});
-
-resetBtn.addEventListener("click", () => {
-  const confirmed = window.confirm("Сбросить весь прогресс и статистику? Это действие необратимо.");
-  if (!confirmed) return;
-  try {
-    clearAll();
-  } catch (error) {
-    /* ignore */
-  }
-  state.screen = "home";
   render();
 });
 

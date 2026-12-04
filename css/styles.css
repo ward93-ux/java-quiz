@@ -1150,9 +1150,6 @@ body.is-telegram.is-tg-expanded .app {
   padding-top: 8px;
 }
 
-/* в браузере сброс живёт в шапке */
-body:not(.is-telegram) .btn--reset { display: none; }
-
 body.is-telegram .update-bar {
   top: calc(8px + env(safe-area-inset-top));
 }
@@ -3154,4 +3151,14 @@ button.lecture-block:hover { background: var(--card-hover); border-color: var(--
   border-left: 2px solid var(--accent);
   background: var(--accent-soft);
   color: var(--text);
+}
+
+/* Сброс прогресса — только на экране «Прогресс», не в шапке. */
+.btn--reset {
+  color: var(--bad);
+  border-color: rgba(var(--bad-rgb), 0.35);
+}
+.btn--reset:hover:not(:disabled) {
+  background: rgba(var(--bad-rgb), 0.1);
+  border-color: rgba(var(--bad-rgb), 0.55);
 }
