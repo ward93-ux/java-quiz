@@ -1,19 +1,6 @@
 {
   "issues": [
     {
-      "number": 59,
-      "title": "TMP admin refresh 1796396215556",
-      "state": "open",
-      "labels": [
-        "status:development"
-      ],
-      "updatedAt": "2026-12-04T14:59:36Z",
-      "url": "https://github.com/ward93-ux/java-quiz/issues/59",
-      "body": "temporary test",
-      "preview": "temporary test",
-      "comments": []
-    },
-    {
       "number": 20,
       "title": "Сделать экспорт и бэкап данных из D1",
       "state": "open",
