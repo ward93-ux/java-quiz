@@ -106,6 +106,24 @@ API-list; перемещения оптимистичные, лежат в `pend
   не меняется);
 - Worker — GitHub Action `deploy-worker.yml` при изменениях `worker/src/**`.
 
+## Шапка, бренд и бот
+
+Шапка — концепция **C «Курсор»** (`>_`), без квадратной плитки и без чипа
+«50 вопросов». Логотип — инлайн SVG, знак 28 px (24 compact). На телефоне
+подпись «тренажёр по Java» скрыта; на широкой шапке — видна. Высота 68/54 px.
+
+Тема: `auto` (полукруг), `light` (солнце), `dark` (месяц); подписи
+`авто/свет/тьма`, переход по клику. Hover включается только на
+`hover: hover and pointer: fine`, чтобы не залипал на тач-экранах.
+
+Облако: `synced / saving / offline / error / initial`; смысл читается формой,
+цвет — усиление. `offline` и `initial` эмитятся из `js/cloud-setup.js`.
+
+Бот: welcome `docs/welcome.png` 1200×630 (Worker `?v=4`), аватар
+`docs/bot-avatar.png` 512×512. Аватар в Telegram ставится через BotFather
+`/setuserpic`; файл также можно отправить в чат через
+`/api/telegram/send-file`.
+
 ## Тесты и состояние
 
 `npm test` — **324 проверки**, `npm run smoke` — **105**. CI: `tests.yml`,
