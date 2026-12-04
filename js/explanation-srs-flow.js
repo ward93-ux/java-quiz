@@ -1,14 +1,14 @@
 /* Поток SRS-повторения «Разбора»: hub → очередь просроченных → сводка.
    Ответы обновляют обычный прогресс и расписание SRS; preview не пишет. */
 
-import { explanationUnlockedNow, isExplanationPreview } from "./explanation-state.js?v=0.166";
-import { explanationSrsQueue, explanationSrsSummary } from "./explanation-srs-state.js?v=0.166";
+import { explanationUnlockedNow, isExplanationPreview } from "./explanation-state.js?v=0.167";
+import { explanationSrsQueue, explanationSrsSummary } from "./explanation-srs-state.js?v=0.167";
 import {
   explanationRecord,
   explanationCodeRecord,
   explanationPhraseSituationRecord,
   explanationSrsRecord,
-} from "./storage.js?v=0.166";
+} from "./storage.js?v=0.167";
 
 const focusQuestion = () => {
   window.requestAnimationFrame(() => {

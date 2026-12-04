@@ -1,8 +1,8 @@
 /* Оболочка приложения: тема, шапка, service worker, обновление «пора повторить». */
 
-import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.166";
-import { dueEntries } from "./storage.js?v=0.166";
-import { showUpdateBar, isModalOpen } from "./ui.js?v=0.166";
+import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.167";
+import { dueEntries } from "./storage.js?v=0.167";
+import { showUpdateBar, isModalOpen } from "./ui.js?v=0.167";
 
 export const setupShell = ({ state, render }) => {
 const setupTheme = () => {
@@ -12,8 +12,14 @@ const setupTheme = () => {
   if (!button) return;
 
   const label = () => {
-    const names = { auto: "авто", light: "светлая", dark: "тёмная" };
-    button.title = `Тема: ${names[themePref()]}`;
+    const names = { auto: "Авто", light: "Светлая", dark: "Тёмная" };
+    const short = { auto: "авто", light: "свет", dark: "тьма" };
+    const pref = themePref();
+    button.dataset.pref = pref;
+    button.title = `Тема: ${names[pref]}. Нажми, чтобы переключить`;
+    button.setAttribute("aria-label", `Тема: ${names[pref]}. Переключить тему`);
+    const text = button.querySelector(".theme-btn__text");
+    if (text) text.textContent = short[pref];
   };
 
   label();
