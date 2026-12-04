@@ -755,8 +755,11 @@ const syncBacklog = async (env, repo) => {
 };
 
 const previewIssue = (issue) => {
-  const { body, ...rest } = issue;
-  return { ...rest, preview: (body || "").replace(/\s+/g, " ").trim().slice(0, 140) };
+  const { body, comments, ...rest } = issue;
+  return {
+    ...rest,
+    preview: (body || "").replace(/\s+/g, " ").trim().slice(0, 140),
+  };
 };
 
 const updateBacklogCache = async (env, repo, updater) => {
