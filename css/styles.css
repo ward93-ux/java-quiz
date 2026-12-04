@@ -2556,9 +2556,138 @@ button.lecture-block:hover { background: var(--card-hover); border-color: var(--
   }
 }
 
-/* Хаб наборов */
+/* Хаб «Разбора»: hero «5 минут», карточки разделов и тихая подсказка. */
 .explanation-hub,
+.explanation-section,
 .explanation-session { display: flex; flex-direction: column; gap: 20px; padding-bottom: 24px; }
+
+.explanation-hero { display: flex; flex-direction: column; gap: 10px; }
+
+.explanation-hero__title {
+  margin: 0;
+  font-size: clamp(28px, 7.5vw, 42px);
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+
+.explanation-hero__card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 14px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--card);
+}
+
+.explanation-hero__body { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+
+.explanation-hero__tag {
+  margin: 0;
+  color: var(--accent-on-soft);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.explanation-hero__desc {
+  margin: 0;
+  max-width: 44ch;
+  color: var(--text);
+  font-size: var(--fs-md);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.explanation-hero__meta {
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.explanation-hero__action .btn { min-height: 46px; }
+
+.explanation-section-cards { display: grid; gap: 8px; }
+
+.section-card {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--card);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.section-card:hover { border-color: var(--border-strong); background: var(--card-hover); }
+.section-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.section-card__icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  background: var(--bg-soft);
+  color: var(--muted);
+}
+
+.section-card__body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+
+.section-card__head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.section-card__title { font-size: var(--fs-md); font-weight: 650; letter-spacing: -0.01em; }
+.section-card__arrow { color: var(--muted); font-size: 15px; line-height: 1; }
+
+.section-card__meta {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.section-card__bar {
+  display: block;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--tint-strong);
+  overflow: hidden;
+}
+.section-card__bar > span {
+  display: block;
+  height: 100%;
+  width: var(--w, 0%);
+  background: var(--accent);
+  border-radius: inherit;
+}
+
+.explanation-guide { display: flex; flex-direction: column; gap: 6px; }
+.explanation-guide p { margin: 0; }
+.explanation-guide__steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  color: var(--text-soft);
+  font-size: var(--fs-xs);
+}
+.explanation-guide__steps span[aria-hidden="true"] { color: var(--muted); }
+
+@media (max-width: 26em) {
+  .explanation-hero__card { grid-template-columns: minmax(0, 1fr); }
+  .explanation-hero__action .btn { width: 100%; }
+}
 
 .explanation-primary { display: flex; }
 .explanation-primary .btn { width: 100%; }
@@ -2588,43 +2717,7 @@ button.lecture-block:hover { background: var(--card-hover); border-color: var(--
 
 .explanation-summary__actions .btn { width: 100%; min-height: 46px; }
 
-/* ---------- Разбор: вкладка «Код» ---------- */
-
-/* Вкладки хаба: три равноправные вкладки — термины, код, фразы. */
-.explanation-tabs {
-  display: flex;
-  gap: 4px;
-  border-bottom: 1px solid var(--border);
-}
-
-.explanation-tab {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  margin-bottom: -1px;
-  padding: 8px 14px;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  border-radius: 6px 6px 0 0;
-  background: none;
-  color: var(--muted);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 550;
-  cursor: pointer;
-  transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
-}
-
-.explanation-tab:hover { color: var(--text); background: var(--tint-soft); }
-
-.explanation-tab.is-active {
-  color: var(--accent-on-soft);
-  border-bottom-color: var(--accent);
-}
-
-.explanation-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-
-.explanation-panel { display: flex; flex-direction: column; gap: 20px; }
+/* ---------- Разбор: раздел «Код» ---------- */
 
 /* Сессия кода: тонкая полоса освоения внутри строки набора. */
 .task-row__bar {
@@ -2781,6 +2874,42 @@ button.lecture-block:hover { background: var(--card-hover); border-color: var(--
 }
 .phrase-mode__arrow { color: var(--muted); font-size: 16px; line-height: 1; }
 .phrase-mode.is-active .phrase-mode__arrow { color: var(--accent-on-soft); }
+
+.phrase-mode__progress {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.phrase-mode.is-active .phrase-mode__progress { color: var(--accent-on-soft); }
+
+/* ---------- Разбор: смешанная мини-сессия ---------- */
+
+/* Разбивка сводки по видам: строки на общей линии, без карточек. */
+.explanation-mixed__breakdown {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--border);
+}
+
+.explanation-mixed__kind {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-soft);
+  font-size: var(--fs-sm);
+}
+.explanation-mixed__kind span:last-child {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
 
 /* Сессия: надстрочный лейбл режима над полосой вопроса. */
 .phrase-session__kicker {

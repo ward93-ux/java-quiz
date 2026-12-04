@@ -1,6 +1,6 @@
 /* События приложения: клики, клавиатура, input кода, история. */
 
-import { toast, closeModal, isModalOpen } from "./ui.js?v=0.151";
+import { toast, closeModal, isModalOpen } from "./ui.js?v=0.152";
 import {
   saveTaskCode,
   saveDraft,
@@ -10,9 +10,9 @@ import {
   markReset,
   markLectureRead,
   snapshot,
-} from "./storage.js?v=0.151";
-import { scheduleSave } from "./cloud.js?v=0.151";
-import { isTelegram } from "./telegram.js?v=0.151";
+} from "./storage.js?v=0.152";
+import { scheduleSave } from "./cloud.js?v=0.152";
+import { isTelegram } from "./telegram.js?v=0.152";
 
 export const setupEvents = (deps) => {
   const {
@@ -45,9 +45,10 @@ export const setupEvents = (deps) => {
     toggleReminders,
     setCloudBadge,
     openExplanation,
+    openExplanationSection,
+    openExplanationMixed,
     openExplanationSet,
     openExplanationAll,
-    setExplanationTab,
     openExplanationCodeSet,
     selectExplanationOption,
     checkExplanationAnswer,
@@ -55,14 +56,14 @@ export const setupEvents = (deps) => {
     nextExplanation,
     retryExplanation,
     nextExplanationSet,
-    backToExplanationHub,
+    backToExplanationTermsSection,
     selectExplanationCodeOption,
     checkExplanationCodeAnswer,
     skipExplanationCode,
     nextExplanationCode,
     retryExplanationCode,
     nextExplanationCodeSet,
-    backToExplanationCodeHub,
+    backToExplanationCodeSection,
     openExplanationPhraseSet,
     setExplanationPhraseMode,
     selectExplanationPhraseOption,
@@ -74,7 +75,15 @@ export const setupEvents = (deps) => {
     nextExplanationPhrase,
     retryExplanationPhrase,
     nextExplanationPhraseSet,
-    backToExplanationPhraseHub,
+    backToExplanationPhraseSection,
+    selectExplanationMixedOption,
+    checkExplanationMixedAnswer,
+    skipExplanationMixed,
+    nextExplanationMixed,
+    retryExplanationMixed,
+    backToExplanationMixedHub,
+    goHomeFromExplanationMixed,
+    backToExplanationHub,
     restoreExplanation,
   } = deps;
 
@@ -135,8 +144,32 @@ document.addEventListener("click", (event) => {
     case "open-explanation":
       openExplanation();
       break;
-    case "explanation-tab":
-      setExplanationTab(target.dataset.tab);
+    case "open-explanation-section":
+      openExplanationSection(target.dataset.section);
+      break;
+    case "open-explanation-mixed":
+      openExplanationMixed();
+      break;
+    case "explanation-mixed-select":
+      selectExplanationMixedOption(Number(target.dataset.index));
+      break;
+    case "explanation-mixed-check":
+      checkExplanationMixedAnswer();
+      break;
+    case "explanation-mixed-skip":
+      skipExplanationMixed();
+      break;
+    case "explanation-mixed-next":
+      nextExplanationMixed();
+      break;
+    case "explanation-mixed-retry":
+      retryExplanationMixed();
+      break;
+    case "explanation-mixed-hub":
+      backToExplanationMixedHub();
+      break;
+    case "explanation-mixed-home":
+      goHomeFromExplanationMixed();
       break;
     case "open-explanation-set":
       openExplanationSet(target.dataset.set);
@@ -163,7 +196,7 @@ document.addEventListener("click", (event) => {
       nextExplanationCodeSet();
       break;
     case "explanation-code-hub":
-      backToExplanationCodeHub();
+      backToExplanationCodeSection();
       break;
     case "open-explanation-phrase-set":
       openExplanationPhraseSet(target.dataset.set);
@@ -199,7 +232,7 @@ document.addEventListener("click", (event) => {
       nextExplanationPhraseSet();
       break;
     case "explanation-phrase-hub":
-      backToExplanationPhraseHub();
+      backToExplanationPhraseSection();
       break;
     case "open-explanation-all":
       openExplanationAll();
@@ -223,7 +256,7 @@ document.addEventListener("click", (event) => {
       nextExplanationSet();
       break;
     case "explanation-hub":
-      backToExplanationHub();
+      backToExplanationTermsSection();
       break;
     case "exit-progress":
       if (history.state && history.state.screen === "progress") history.back();
@@ -401,23 +434,39 @@ document.addEventListener("keydown", (event) => {
   }
 
   /* В «Разборе» клавиши 1–4/Enter не перехватываем: шорткаты остаются за
-     квизом. Escape возвращает из сессии в хаб на её вкладку. */
-  if (state.screen === "explanation-session" && event.key === "Escape") {
-    event.preventDefault();
-    backToExplanationHub();
-    return;
-  }
-
-  if (state.screen === "explanation-code-session" && event.key === "Escape") {
-    event.preventDefault();
-    backToExplanationCodeHub();
-    return;
-  }
-
-  if (state.screen === "explanation-phrase-session" && event.key === "Escape") {
-    event.preventDefault();
-    backToExplanationPhraseHub();
-    return;
+     квизом. Escape работает как back: сессия → свой раздел, раздел → hub,
+     hub → главная. */
+  if (event.key === "Escape") {
+    if (state.screen === "explanation-mixed-session") {
+      event.preventDefault();
+      backToExplanationMixedHub();
+      return;
+    }
+    if (state.screen === "explanation-session") {
+      event.preventDefault();
+      backToExplanationTermsSection();
+      return;
+    }
+    if (state.screen === "explanation-code-session") {
+      event.preventDefault();
+      backToExplanationCodeSection();
+      return;
+    }
+    if (state.screen === "explanation-phrase-session") {
+      event.preventDefault();
+      backToExplanationPhraseSection();
+      return;
+    }
+    if (state.screen === "explanation-section") {
+      event.preventDefault();
+      backToExplanationHub();
+      return;
+    }
+    if (state.screen === "explanation") {
+      event.preventDefault();
+      goHome();
+      return;
+    }
   }
 
   if (state.screen !== "quiz") return;
@@ -456,9 +505,11 @@ window.addEventListener("popstate", () => {
 
   if (
     target === "explanation" ||
+    target === "explanation-section" ||
     target === "explanation-session" ||
     target === "explanation-code-session" ||
-    target === "explanation-phrase-session"
+    target === "explanation-phrase-session" ||
+    target === "explanation-mixed-session"
   ) {
     restoreExplanation(target, history.state || {});
     return;

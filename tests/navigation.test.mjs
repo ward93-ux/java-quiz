@@ -84,30 +84,61 @@ test("хаб «Разбора» без контекста — как верхн�
   assert(navigationContext({ screen: "explanation" }) === null, "у хаба появился контекст");
 });
 
-test("сессия «Разбора» ведёт в хаб", () => {
+test("раздел «Разбора» ведёт в хаб", () => {
+  const terms = navigationContext({ screen: "explanation-section", explanationSection: "terms" });
+  assert(terms.kind === "explanation-section", terms.kind);
+  assert(terms.text === "Разбор · Термины", terms.text);
+  assert(terms.aria === "Вернуться в разбор", terms.aria);
+
+  const phrases = navigationContext({ screen: "explanation-section", explanationSection: "phrases" });
+  assert(phrases.text === "Разбор · Фразы", phrases.text);
+
+  const broken = navigationContext({ screen: "explanation-section", explanationSection: "nope" });
+  assert(broken.text === "Разбор", broken.text);
+});
+
+test("сессия «Разбора» ведёт в свой раздел", () => {
   const context = navigationContext({ screen: "explanation-session", explanationSet: "set-3" });
   assert(context.kind === "explanation-session", context.kind);
   assert(context.text.includes("Термины"), context.text);
   assert(context.text.includes("Параметры и аргументы"), context.text);
-  assert(context.aria === "Вернуться к разбору", context.aria);
+  assert(context.aria === "Вернуться к терминам", context.aria);
 });
 
-test("смешанная сессия «Разбора» подписана «Все термины»", () => {
+test("сессия «Все термины» подписана «Все термины»", () => {
   const context = navigationContext({ screen: "explanation-session", explanationSet: "all" });
   assert(context.text === "Термины · Все термины", context.text);
 });
 
-test("сессия вкладки «Код» ведёт в хаб", () => {
+test("сессия раздела «Код» ведёт в раздел", () => {
   const context = navigationContext({ screen: "explanation-code-session", explanationCodeSet: "code-set-2" });
   assert(context.kind === "explanation-code-session", context.kind);
   assert(context.text === "Код · Q6–Q10", context.text);
-  assert(context.aria === "Вернуться к разбору", context.aria);
+  assert(context.aria === "Вернуться к разбору кода", context.aria);
 });
 
 test("сессия «Кода» с потерянным набором не падает", () => {
   const context = navigationContext({ screen: "explanation-code-session", explanationCodeSet: null });
   assert(context.kind === "explanation-code-session", context.kind);
   assert(context.text === "Код · Сессия", context.text);
+});
+
+test("сессия «Фраз» ведёт в раздел с режимом", () => {
+  const context = navigationContext({
+    screen: "explanation-phrase-session",
+    explanationPhraseSet: "phrase-set-2",
+    explanationPhraseMode: "cards",
+  });
+  assert(context.kind === "explanation-phrase-session", context.kind);
+  assert(context.text === "Фразы · Карточки", context.text);
+  assert(context.aria.includes("Вернуться к фразам"), context.aria);
+});
+
+test("смешанная мини-сессия ведёт в хаб", () => {
+  const context = navigationContext({ screen: "explanation-mixed-session" });
+  assert(context.kind === "explanation-mixed-session", context.kind);
+  assert(context.text === "Разбор · Смешанная тренировка", context.text);
+  assert(context.aria === "Вернуться в разбор", context.aria);
 });
 
 console.log(`\n${passed} / ${passed + failed} проверок прошло`);

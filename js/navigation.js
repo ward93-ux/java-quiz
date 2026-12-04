@@ -1,11 +1,12 @@
 /* Чистые контексты навигации: что показать в шапке и какой экран вернуть. */
 
-import { LECTURES } from "./lectures.js?v=0.151";
-import { blockById } from "./practice-blocks.js?v=0.151";
-import { EXPLANATION_SETS } from "./explanation-content.js?v=0.151";
-import { EXPLANATION_CODE_SETS } from "./explanation-code-content.js?v=0.151";
-import { EXPLANATION_PHRASE_SETS } from "./explanation-phrase-content.js?v=0.151";
-import { explanationPhraseModeTitle } from "./explanation-phrase-state.js?v=0.151";
+import { LECTURES } from "./lectures.js?v=0.152";
+import { blockById } from "./practice-blocks.js?v=0.152";
+import { EXPLANATION_SETS } from "./explanation-content.js?v=0.152";
+import { EXPLANATION_CODE_SETS } from "./explanation-code-content.js?v=0.152";
+import { EXPLANATION_PHRASE_SETS } from "./explanation-phrase-content.js?v=0.152";
+import { explanationPhraseModeTitle } from "./explanation-phrase-state.js?v=0.152";
+import { explanationSection } from "./explanation-hub.js?v=0.152";
 
 const lectureTitle = (id) => {
   const content = LECTURES.find((item) => item.id === Number(id));
@@ -102,12 +103,29 @@ export const navigationContext = (state) => {
     };
   }
 
+  if (state.screen === "explanation-section") {
+    const section = explanationSection(state.explanationSection);
+    return {
+      kind: "explanation-section",
+      text: section ? `Разбор · ${section.title}` : "Разбор",
+      aria: "Вернуться в разбор",
+    };
+  }
+
+  if (state.screen === "explanation-mixed-session") {
+    return {
+      kind: "explanation-mixed-session",
+      text: "Разбор · Смешанная тренировка",
+      aria: "Вернуться в разбор",
+    };
+  }
+
   if (state.screen === "explanation-session") {
     const set = EXPLANATION_SETS.find((item) => item.id === state.explanationSet);
     return {
       kind: "explanation-session",
       text: `Термины · ${state.explanationSet === "all" ? "Все термины" : set ? set.title : "Набор"}`,
-      aria: "Вернуться к разбору",
+      aria: "Вернуться к терминам",
     };
   }
 
@@ -116,7 +134,7 @@ export const navigationContext = (state) => {
     return {
       kind: "explanation-code-session",
       text: `Код · ${set ? set.title : "Сессия"}`,
-      aria: "Вернуться к разбору",
+      aria: "Вернуться к разбору кода",
     };
   }
 
@@ -126,7 +144,7 @@ export const navigationContext = (state) => {
     return {
       kind: "explanation-phrase-session",
       text: `Фразы · ${mode}`,
-      aria: `Вернуться к разбору: ${mode}${set ? `, ${set.title}` : ""}`,
+      aria: `Вернуться к фразам${set ? `: ${set.title}` : ""}`,
     };
   }
 

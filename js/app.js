@@ -1,6 +1,6 @@
-import { TOPICS } from "./data.js?v=0.151";
-import { LECTURES } from "./lectures.js?v=0.151";
-import { escapeHtml, shuffle } from "./util.js?v=0.151";
+import { TOPICS } from "./data.js?v=0.152";
+import { LECTURES } from "./lectures.js?v=0.152";
+import { escapeHtml, shuffle } from "./util.js?v=0.152";
 import {
   loadProgress,
   saveProgress,
@@ -11,57 +11,65 @@ import {
   loadExamBest,
   loadExplanation,
   migrateStorage,
-} from "./storage.js?v=0.151";
+} from "./storage.js?v=0.152";
 import {
   encodeProgress,
   decodeProgress,
   mergeProgress,
-} from "./share.js?v=0.151";
-import { PRACTICE_TASKS } from "./practice.js?v=0.151";
-import { ALL_PRACTICE_TASKS, BLOCK_TASKS, blockById } from "./practice-blocks.js?v=0.151";
-import { blockState } from "./practice-state.js?v=0.151";
+} from "./share.js?v=0.152";
+import { PRACTICE_TASKS } from "./practice.js?v=0.152";
+import { ALL_PRACTICE_TASKS, BLOCK_TASKS, blockById } from "./practice-blocks.js?v=0.152";
+import { blockState } from "./practice-state.js?v=0.152";
 import {
   showModal,
   toast,
   copyText,
   clearHash,
-} from "./ui.js?v=0.151";
+} from "./ui.js?v=0.152";
 import {
   isTelegram,
   setBackButton,
   setClosingConfirmation,
-} from "./telegram.js?v=0.151";
-import { getReminders, setReminders } from "./cloud.js?v=0.151";
-import { renderProgress as renderProgressScreen } from "./screens/progress.js?v=0.151";
-import { renderHome as renderHomeScreen } from "./screens/home.js?v=0.151";
-import { renderBlock as renderBlockScreen } from "./screens/block.js?v=0.151";
-import { renderLecture as renderLectureScreen } from "./screens/lecture.js?v=0.151";
-import { renderSummary as renderSummaryScreen } from "./screens/summary.js?v=0.151";
-import { renderQuiz as renderQuizScreen, renderResult as renderResultScreen } from "./screens/quiz.js?v=0.151";
-import { createQuizFlow } from "./screens/quiz-flow.js?v=0.151";
-import { setupShell } from "./app-shell.js?v=0.151";
-import { createCloudSetup } from "./cloud-setup.js?v=0.151";
-import { setupEvents } from "./events.js?v=0.151";
-import { createTopbar } from "./topbar.js?v=0.151";
-import { navigationContext } from "./navigation.js?v=0.151";
-import { explanationIcon } from "./icons.js?v=0.151";
+} from "./telegram.js?v=0.152";
+import { getReminders, setReminders } from "./cloud.js?v=0.152";
+import { renderProgress as renderProgressScreen } from "./screens/progress.js?v=0.152";
+import { renderHome as renderHomeScreen } from "./screens/home.js?v=0.152";
+import { renderBlock as renderBlockScreen } from "./screens/block.js?v=0.152";
+import { renderLecture as renderLectureScreen } from "./screens/lecture.js?v=0.152";
+import { renderSummary as renderSummaryScreen } from "./screens/summary.js?v=0.152";
+import { renderQuiz as renderQuizScreen, renderResult as renderResultScreen } from "./screens/quiz.js?v=0.152";
+import { createQuizFlow } from "./screens/quiz-flow.js?v=0.152";
+import { setupShell } from "./app-shell.js?v=0.152";
+import { createCloudSetup } from "./cloud-setup.js?v=0.152";
+import { setupEvents } from "./events.js?v=0.152";
+import { createTopbar } from "./topbar.js?v=0.152";
+import { navigationContext } from "./navigation.js?v=0.152";
+import { explanationIcon } from "./icons.js?v=0.152";
 import {
   explanationProgress,
   explanationUnlockedNow,
   setExplanationPreview,
-} from "./explanation-state.js?v=0.151";
-import { createExplanationFlow } from "./explanation-flow.js?v=0.151";
-import { createExplanationCodeFlow } from "./explanation-code-flow.js?v=0.151";
-import { createExplanationPhraseFlow } from "./explanation-phrase-flow.js?v=0.151";
-import { renderExplanationHub, renderExplanationSession } from "./screens/explanation.js?v=0.151";
-import { renderExplanationCodeSession } from "./screens/explanation-code.js?v=0.151";
-import { renderExplanationPhraseSession } from "./screens/explanation-phrase.js?v=0.151";
+} from "./explanation-state.js?v=0.152";
+import { normalizeExplanationSection } from "./explanation-hub.js?v=0.152";
+import { normalizeExplanationPhraseMode } from "./explanation-phrase-state.js?v=0.152";
+import { createExplanationFlow } from "./explanation-flow.js?v=0.152";
+import { createExplanationCodeFlow } from "./explanation-code-flow.js?v=0.152";
+import { createExplanationPhraseFlow } from "./explanation-phrase-flow.js?v=0.152";
+import { createExplanationMixedFlow } from "./explanation-mixed-flow.js?v=0.152";
+import {
+  renderExplanationHub,
+  renderExplanationSection,
+  renderExplanationSession,
+} from "./screens/explanation.js?v=0.152";
+import { renderExplanationCodeSession } from "./screens/explanation-code.js?v=0.152";
+import { renderExplanationPhraseSession } from "./screens/explanation-phrase.js?v=0.152";
+import { renderExplanationMixedSession } from "./screens/explanation-mixed.js?v=0.152";
 import {
   taskById,
   renderPractice as renderPracticeScreen,
   renderTask as renderTaskScreen,
   runTaskCheck as runTaskCheckScreen,
-} from "./screens/practice.js?v=0.151";
+} from "./screens/practice.js?v=0.152";
 
 (() => {
   "use strict";
@@ -125,7 +133,7 @@ import {
     explanationChecked: false,
     explanationSkipped: false,
     explanationFinished: false,
-    explanationTab: "terms",
+    explanationSection: null,
     explanationCodeSet: null,
     explanationCodeQueue: [],
     explanationCodeIndex: 0,
@@ -144,6 +152,14 @@ import {
     explanationPhraseFinished: false,
     explanationPhraseMode: "situations",
     explanationPhraseRevealed: false,
+    explanationMixedQueue: [],
+    explanationMixedIndex: 0,
+    explanationMixedAnswers: [],
+    explanationMixedSelected: null,
+    explanationMixedChecked: false,
+    explanationMixedSkipped: false,
+    explanationMixedFinished: false,
+    explanationMixedDone: 0,
   };
 
   const LECTURE_PRACTICE_IDS = new Set(PRACTICE_TASKS.map((task) => task.id));
@@ -370,16 +386,32 @@ import {
 
   const renderExplanation = () => renderExplanationHub({ app, state, announce });
 
+  const renderExplanationSectionScreen = () => renderExplanationSection({ app, state, announce });
+
   const renderExplanationSessionScreen = () => renderExplanationSession({ app, state, announce });
 
   const renderExplanationCodeSessionScreen = () => renderExplanationCodeSession({ app, state, announce });
 
   const renderExplanationPhraseSessionScreen = () => renderExplanationPhraseSession({ app, state, announce });
 
+  const renderExplanationMixedSessionScreen = () => renderExplanationMixedSession({ app, state, announce });
+
   const runTaskCheck = () => runTaskCheckScreen({ app, state, announce });
 
-  /* explanation — полноценная вкладка дока; explanation-session — без дока. */
+  /* explanation — хаб с нижним доком; разделы и сессии — без дока. */
   const NAV_SCREENS = ["home", "practice", "progress", "explanation"];
+
+  const EXPLANATION_SESSION_SCREENS = [
+    "explanation-session",
+    "explanation-code-session",
+    "explanation-phrase-session",
+    "explanation-mixed-session",
+  ];
+
+  const IS_EXPLANATION_SCREEN = (screen) =>
+    screen === "explanation" ||
+    screen === "explanation-section" ||
+    EXPLANATION_SESSION_SCREENS.includes(screen);
 
   const resetExplanationCodeSession = () => {
     state.explanationCodeSet = null;
@@ -404,6 +436,16 @@ import {
     state.explanationPhraseRevealed = false;
   };
 
+  const resetExplanationMixedSession = () => {
+    state.explanationMixedQueue = [];
+    state.explanationMixedIndex = 0;
+    state.explanationMixedAnswers = [];
+    state.explanationMixedSelected = null;
+    state.explanationMixedChecked = false;
+    state.explanationMixedSkipped = false;
+    state.explanationMixedFinished = false;
+  };
+
   const resetExplanationState = () => {
     state.explanationSet = null;
     state.explanationQueue = [];
@@ -413,9 +455,10 @@ import {
     state.explanationChecked = false;
     state.explanationSkipped = false;
     state.explanationFinished = false;
-    state.explanationTab = "terms";
+    state.explanationSection = null;
     resetExplanationCodeSession();
     resetExplanationPhraseSession();
+    resetExplanationMixedSession();
   };
 
   const resetBlockState = () => {
@@ -437,16 +480,7 @@ import {
     resetBlockState();
     resetExplanationState();
     if (screen === "home") state.hintsShown = 0;
-    history[method](
-      screen === "explanation"
-        ? {
-            screen,
-            tab: state.explanationTab,
-            phraseMode: state.explanationPhraseMode,
-          }
-        : { screen },
-      ""
-    );
+    history[method]({ screen }, "");
     render();
   };
 
@@ -533,36 +567,15 @@ import {
   const goHome = () => {
     const target = history.state && history.state.screen;
 
-    /* из сессии «Разбора» — в хаб, из хаба — на главную (как у верхних вкладок) */
-    if (target === "explanation-phrase-session") {
-      resetExplanationState();
-      state.screen = "explanation";
-      state.explanationTab = "phrases";
-      history.replaceState(
-        { screen: "explanation", tab: "phrases", phraseMode: state.explanationPhraseMode },
-        ""
-      );
-      render();
-      return;
-    }
-    if (target === "explanation-code-session") {
-      resetExplanationState();
-      state.screen = "explanation";
-      state.explanationTab = "code";
-      history.replaceState({ screen: "explanation", tab: "code" }, "");
-      render();
-      return;
-    }
-    if (target === "explanation-session") {
-      resetExplanationState();
-      state.screen = "explanation";
-      history.replaceState({ screen: "explanation", tab: state.explanationTab }, "");
-      render();
-      return;
-    }
-    if (target === "explanation") {
+    /* Любой экран «Разбора» ведёт на главную: разделы и сессии выходят в свой
+       раздел через back в шапке/Escape, а не через goHome. */
+    if (IS_EXPLANATION_SCREEN(target)) {
       resetExplanationState();
       state.screen = "home";
+      state.practiceId = null;
+      state.returnLecture = null;
+      state.practiceLecture = null;
+      resetBlockState();
       history.replaceState({ screen: "home" }, "");
       render();
       return;
@@ -677,9 +690,11 @@ import {
       }
     },
     block: () => goHome(),
-    "explanation-session": () => explanationFlow.backToHub(),
-    "explanation-code-session": () => explanationCodeFlow.backToHub(),
-    "explanation-phrase-session": () => explanationPhraseFlow.backToHub(),
+    "explanation-section": () => backToExplanationHub(),
+    "explanation-session": () => explanationFlow.backToSection(),
+    "explanation-code-session": () => explanationCodeFlow.backToSection(),
+    "explanation-phrase-session": () => explanationPhraseFlow.backToSection(),
+    "explanation-mixed-session": () => explanationMixedFlow.backToHub(),
     "task-block": () => {
       if (history.state && history.state.screen === "task") history.back();
       else {
@@ -708,15 +723,25 @@ import {
 
   let lastScreen = "home";
 
+  /* После смены экрана фокус уходит на его заголовок: у сессий это заголовок
+     вопроса (data-question-focus), у хаба и разделов — h1. */
+  const focusScreenHeading = () => {
+    window.requestAnimationFrame(() => {
+      const target =
+        app.querySelector("[data-question-focus]") || app.querySelector("[data-screen-focus]");
+      if (target && typeof target.focus === "function") {
+        try {
+          target.focus({ preventScroll: true });
+        } catch (error) {
+          target.focus();
+        }
+      }
+    });
+  };
+
   const render = () => {
-    /* guard: «Разбор» и сессия закрываются вместе с гейтом (сброс, история). */
-    if (
-      (state.screen === "explanation" ||
-        state.screen === "explanation-session" ||
-        state.screen === "explanation-code-session" ||
-        state.screen === "explanation-phrase-session") &&
-      !explanationUnlockedNow()
-    ) {
+    /* guard: все экраны «Разбора» закрываются вместе с гейтом (сброс, история). */
+    if (IS_EXPLANATION_SCREEN(state.screen) && !explanationUnlockedNow()) {
       resetExplanationState();
       state.screen = "home";
       history.replaceState({ screen: "home" }, "");
@@ -731,9 +756,11 @@ import {
     else if (state.screen === "practice") renderPractice();
     else if (state.screen === "block") renderBlock();
     else if (state.screen === "explanation") renderExplanation();
+    else if (state.screen === "explanation-section") renderExplanationSectionScreen();
     else if (state.screen === "explanation-session") renderExplanationSessionScreen();
     else if (state.screen === "explanation-code-session") renderExplanationCodeSessionScreen();
     else if (state.screen === "explanation-phrase-session") renderExplanationPhraseSessionScreen();
+    else if (state.screen === "explanation-mixed-session") renderExplanationMixedSessionScreen();
     else if (state.screen === "task") {
       /* guard: задача закрытого блока не открывается через историю/состояние */
       const block = state.practiceBlock ? blockById(state.practiceBlock) : null;
@@ -757,6 +784,7 @@ import {
     if (state.screen !== lastScreen) {
       lastScreen = state.screen;
       window.scrollTo(0, 0);
+      focusScreenHeading();
     }
   };
 
@@ -804,7 +832,7 @@ import {
     next: nextExplanation,
     retry: retryExplanation,
     nextSet: nextExplanationSet,
-    backToHub: backToExplanationHub,
+    backToSection: backToExplanationTermsSection,
   } = explanationFlow;
 
   const explanationCodeFlow = createExplanationCodeFlow({
@@ -821,7 +849,7 @@ import {
     next: nextExplanationCode,
     retry: retryExplanationCode,
     nextSet: nextExplanationCodeSet,
-    backToHub: backToExplanationCodeHub,
+    backToSection: backToExplanationCodeSection,
   } = explanationCodeFlow;
 
   const explanationPhraseFlow = createExplanationPhraseFlow({
@@ -842,18 +870,80 @@ import {
     next: nextExplanationPhrase,
     retry: retryExplanationPhrase,
     nextSet: nextExplanationPhraseSet,
-    backToHub: backToExplanationPhraseHub,
+    backToSection: backToExplanationPhraseSection,
   } = explanationPhraseFlow;
 
+  const explanationMixedFlow = createExplanationMixedFlow({
+    state,
+    render,
+    announce,
+  });
+
+  const {
+    startSession: startExplanationMixedSession,
+    selectOption: selectExplanationMixedOption,
+    checkAnswer: checkExplanationMixedAnswer,
+    skip: skipExplanationMixed,
+    next: nextExplanationMixed,
+    retry: retryExplanationMixed,
+    backToHub: backToExplanationMixedHub,
+    goHome: goHomeFromExplanationMixed,
+  } = explanationMixedFlow;
+
   /* Точка входа с главной кладёт запись в историю, чтобы системный back
-     вернул на главную; верхняя вкладка использует обычный контракт
-     navigateTo (replace на nav-экране). */
-  const openExplanation = () => {
-    state.explanationTab = "terms";
-    showExplanationHub({ push: true });
-    if (state.screen === "explanation") {
-      history.replaceState({ screen: "explanation", tab: state.explanationTab }, "");
+     вернул на главную; нижний док ведёт в хаб через navigateTo/replace. */
+  const openExplanation = () => showExplanationHub({ push: true });
+
+  /* Из хаба в раздел — углубление: pushState. */
+  const openExplanationSection = (sectionId) => {
+    if (!explanationUnlockedNow()) {
+      state.screen = "home";
+      history.replaceState({ screen: "home" }, "");
+      render();
+      return;
     }
+    const section = normalizeExplanationSection(sectionId);
+    if (!section) {
+      showExplanationHub();
+      return;
+    }
+    resetExplanationState();
+    state.screen = "explanation-section";
+    state.explanationSection = section;
+    if (section === "phrases") {
+      state.explanationPhraseMode = state.explanationPhraseMode === "cards" ? "cards" : "situations";
+    }
+    history.pushState(
+      {
+        screen: "explanation-section",
+        section,
+        ...(section === "phrases" ? { mode: state.explanationPhraseMode } : {}),
+        parent: "explanation",
+      },
+      ""
+    );
+    render();
+  };
+
+  const openExplanationMixed = () => startExplanationMixedSession();
+
+  /* Раздел → hub: если раздел был открыт из хаба, шагаем назад по истории,
+     иначе (preview/deep link) заменяем запись. */
+  const backToExplanationHub = () => {
+    if (
+      history.state &&
+      history.state.screen === "explanation-section" &&
+      history.state.parent === "explanation" &&
+      history.length > 1
+    ) {
+      history.back();
+      return;
+    }
+    resetExplanationState();
+    state.screen = "explanation";
+    state.explanationSection = null;
+    history.replaceState({ screen: "explanation" }, "");
+    render();
   };
 
   const openExplanationSet = (setId) => startExplanationSession(setId);
@@ -865,29 +955,13 @@ import {
   const openExplanationPhraseSet = (setId) =>
     startExplanationPhraseSession(setId, state.explanationPhraseMode);
 
-  /* Переключение вкладок хаба: только replaceState, без новой записи истории. */
-  const setExplanationTab = (tab) => {
-    if (state.screen !== "explanation") return;
-    const value = tab === "code" ? "code" : tab === "phrases" ? "phrases" : "terms";
-    if (value === state.explanationTab) return;
-    state.explanationTab = value;
-    history.replaceState(
-      {
-        screen: "explanation",
-        tab: value,
-        phraseMode: state.explanationPhraseMode,
-      },
-      ""
-    );
-    render();
-  };
-
   /* Переключение режима «Фраз»: только память и replaceState. Прогресс
      и записи истории не трогаются. */
   const setExplanationPhraseMode = (mode) => setExplanationPhraseModeFlow(mode);
 
   /* popstate/reload-ветка: экран восстанавливается по history.state,
-     очередь сессии строится заново — незаконченная сессия ничего не блокирует. */
+     очередь сессии строится заново — незаконченная сессия ничего не блокирует.
+     Неизвестный раздел/набор/режим даёт фолбэк, а не пустой экран. */
   const restoreExplanation = (screen, historyState) => {
     if (!explanationUnlockedNow()) {
       resetExplanationState();
@@ -911,34 +985,53 @@ import {
       startExplanationSession(historyState && historyState.set ? historyState.set : null);
       return;
     }
+    if (screen === "explanation-mixed-session") {
+      startExplanationMixedSession({ restore: true });
+      return;
+    }
+    if (screen === "explanation-section") {
+      resetExplanationState();
+      state.explanationSection = normalizeExplanationSection(historyState && historyState.section);
+      if (!state.explanationSection) {
+        state.screen = "explanation";
+        history.replaceState({ screen: "explanation" }, "");
+        render();
+        return;
+      }
+      state.screen = "explanation-section";
+      if (state.explanationSection === "phrases") {
+        state.explanationPhraseMode = normalizeExplanationPhraseMode(
+          historyState && historyState.mode
+        );
+      }
+      render();
+      return;
+    }
     resetExplanationState();
-    state.explanationTab =
-      historyState && historyState.tab === "code"
-        ? "code"
-        : historyState && historyState.tab === "phrases"
-          ? "phrases"
-          : "terms";
-    state.explanationPhraseMode =
-      historyState && historyState.phraseMode === "cards"
-        ? "cards"
-        : historyState && historyState.phraseMode === "warmup"
-          ? "warmup"
-          : "situations";
     state.screen = "explanation";
     render();
   };
 
-  /* Telegram BackButton: сессия → хаб, хаб → главная, приложение не закрываем. */
+  /* Telegram BackButton/Escape: сессия → свой раздел, раздел → hub, hub →
+     главная. Приложение не закрываем. */
   const handleShellBack = () => {
+    if (state.screen === "explanation-mixed-session") {
+      backToExplanationMixedHub();
+      return;
+    }
     if (state.screen === "explanation-phrase-session") {
-      backToExplanationPhraseHub();
+      backToExplanationPhraseSection();
       return;
     }
     if (state.screen === "explanation-code-session") {
-      backToExplanationCodeHub();
+      backToExplanationCodeSection();
       return;
     }
     if (state.screen === "explanation-session") {
+      backToExplanationTermsSection();
+      return;
+    }
+    if (state.screen === "explanation-section") {
       backToExplanationHub();
       return;
     }
@@ -990,9 +1083,10 @@ import {
     toggleReminders,
     setCloudBadge,
     openExplanation,
+    openExplanationSection,
+    openExplanationMixed,
     openExplanationSet,
     openExplanationAll,
-    setExplanationTab,
     openExplanationCodeSet,
     selectExplanationOption,
     checkExplanationAnswer,
@@ -1000,14 +1094,14 @@ import {
     nextExplanation,
     retryExplanation,
     nextExplanationSet,
-    backToExplanationHub,
+    backToExplanationTermsSection,
     selectExplanationCodeOption,
     checkExplanationCodeAnswer,
     skipExplanationCode,
     nextExplanationCode,
     retryExplanationCode,
     nextExplanationCodeSet,
-    backToExplanationCodeHub,
+    backToExplanationCodeSection,
     openExplanationPhraseSet,
     setExplanationPhraseMode,
     selectExplanationPhraseOption,
@@ -1019,7 +1113,15 @@ import {
     nextExplanationPhrase,
     retryExplanationPhrase,
     nextExplanationPhraseSet,
-    backToExplanationPhraseHub,
+    backToExplanationPhraseSection,
+    selectExplanationMixedOption,
+    checkExplanationMixedAnswer,
+    skipExplanationMixed,
+    nextExplanationMixed,
+    retryExplanationMixed,
+    backToExplanationMixedHub,
+    goHomeFromExplanationMixed,
+    backToExplanationHub,
     restoreExplanation,
   });
 
@@ -1032,13 +1134,32 @@ import {
       history.replaceState({ screen: "block", block: preview }, "");
     } else if (preview === "razbor" || preview === "code" || preview === "phrases") {
       setExplanationPreview(true);
-      state.screen = "explanation";
-      state.explanationTab = preview === "code" ? "code" : preview === "phrases" ? "phrases" : "terms";
-      state.explanationPhraseMode = "situations";
-      history.replaceState(
-        { screen: "explanation", tab: state.explanationTab, phraseMode: state.explanationPhraseMode },
-        ""
-      );
+      const previous = history.state || {};
+      if (preview === "code") {
+        state.screen = "explanation-section";
+        state.explanationSection = "code";
+        history.replaceState({ screen: "explanation-section", section: "code" }, "");
+      } else if (preview === "phrases") {
+        state.screen = "explanation-section";
+        state.explanationSection = "phrases";
+        state.explanationPhraseMode = normalizeExplanationPhraseMode(
+          previous.screen === "explanation-section" && previous.section === "phrases"
+            ? previous.mode
+            : null
+        );
+        history.replaceState(
+          {
+            screen: "explanation-section",
+            section: "phrases",
+            mode: state.explanationPhraseMode,
+          },
+          ""
+        );
+      } else {
+        state.screen = "explanation";
+        state.explanationSection = null;
+        history.replaceState({ screen: "explanation" }, "");
+      }
     }
   } catch (error) {
     /* некорректный query — обычный запуск */
@@ -1049,6 +1170,15 @@ import {
 
   state.lecture = loadLectureFilter();
   render();
+
+  /* Reload на экране «Разбора» восстанавливает экран по history.state:
+     сессии и mixed пересобирают очередь (ответы не сохраняются), раздел и
+     режим «Фраз» возвращаются как были. */
+  const startScreen = history.state && history.state.screen;
+  if (startScreen && IS_EXPLANATION_SCREEN(startScreen)) {
+    restoreExplanation(startScreen, history.state);
+  }
+
   setupCloud();
 
   if (location.hash.startsWith("#p=")) {

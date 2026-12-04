@@ -1,19 +1,19 @@
-/* Вкладка «Код» и экран сессии: панель хаба и разбор сниппета.
+/* Экран раздела «Код» и экран сессии: разбор сниппета.
    Переиспользует компоненты и токены тем «Разбора»/квиза: progressBar,
    option, feedback, code-block. Код, output и lines экранируются. */
 
 import {
   EXPLANATION_CODE_SETS,
-} from "../explanation-code-content.js?v=0.151";
+} from "../explanation-code-content.js?v=0.152";
 import {
   explanationCodeNextSetId,
   explanationCodeProgress,
   explanationCodeSet,
   explanationCodeSummary,
-} from "../explanation-code-state.js?v=0.151";
-import { loadExplanationCode } from "../storage.js?v=0.151";
-import { escapeHtml, plural } from "../util.js?v=0.151";
-import { isExplanationPreview } from "../explanation-state.js?v=0.151";
+} from "../explanation-code-state.js?v=0.152";
+import { loadExplanationCode } from "../storage.js?v=0.152";
+import { escapeHtml, plural } from "../util.js?v=0.152";
+import { isExplanationPreview } from "../explanation-state.js?v=0.152";
 
 const LETTERS = ["A", "B", "C", "D"];
 
@@ -38,7 +38,7 @@ export const progressBar = (value, total, label, extraClass = "") => {
     </div>`;
 };
 
-/* ---------- Панель вкладки «Код» ---------- */
+/* ---------- Экран раздела «Код» ---------- */
 
 const setRow = (set, index) => {
   const percent = set.total > 0 ? Math.round((set.mastered / set.total) * 100) : 0;
@@ -56,16 +56,22 @@ const setRow = (set, index) => {
   </button>`;
 };
 
-export const renderExplanationCodePanel = () => {
+export const renderExplanationCodeSection = ({ app }) => {
   const progress = explanationCodeProgress(loadExplanationCode());
   const total = progress.total;
   const complete = progress.overall === total;
   const continueSet = progress.sets.find((set) => set.id === progress.continueSetId) || progress.sets[0];
   const verb = progress.overall === 0 ? "Начать" : complete ? "Повторить" : "Продолжить";
 
-  return `
-    <section class="explanation-panel explanation-code-panel" role="tabpanel" id="explanation-panel-code" aria-labelledby="explanation-tab-code">
+  app.innerHTML = `
+    <section class="explanation-section explanation-code-panel">
       ${previewNote()}
+      <header class="lecture-head">
+        <p class="lecture-kicker">Разбор · раздел</p>
+        <h1 class="lecture-title" tabindex="-1" data-screen-focus>Код</h1>
+        <p class="lecture-desc">${total} ${plural(total, "сниппет", "сниппета", "сниппетов")} в ${EXPLANATION_CODE_SETS.length} ${plural(EXPLANATION_CODE_SETS.length, "сессии", "сессиях", "сессий")}: что выведет программа и почему.</p>
+      </header>
+
       ${progressBar(progress.overall, total, "Код", complete ? " block-progress--complete" : "")}
       <p class="block-note" role="note">Свободный режим: все три сессии открыты, ошибки ничего не блокируют. Прогресс хранится на этом устройстве.</p>
 
@@ -229,7 +235,7 @@ export const renderExplanationCodeSession = ({ app, state }) => {
       <section class="question">
         <div class="question__tag">Код</div>
         <pre class="code-block"><code>${escapeHtml(question.code)}</code></pre>
-        <h2 class="question__text" tabindex="-1">${escapeHtml(question.prompt)}</h2>
+        <h2 class="question__text" tabindex="-1" data-question-focus>${escapeHtml(question.prompt)}</h2>
         ${reviewNote(question)}
         <div class="options">${options}</div>
         ${feedbackHtml(state, question)}

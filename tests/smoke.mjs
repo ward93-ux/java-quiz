@@ -518,213 +518,259 @@ try {
   await evaluate("document.querySelector('[data-action=nav-explanation]').click()");
   await sleep(500);
 
-  await check("разбор: хаб с 10 наборами и 95 терминами", async () => {
-    const kicker = await evaluate("document.querySelector('.explanation-hub .lecture-kicker')?.textContent || ''");
-    const title = await evaluate("document.querySelector('.explanation-hub .lecture-title')?.textContent || ''");
-    const rows = await evaluate("document.querySelectorAll('.explanation-hub .task-row').length");
-    const sizes = await evaluate("[...document.querySelectorAll('.explanation-hub .task-row__meta')].map((el) => Number(el.textContent.trim().split(' ')[0]))");
-    const progress = await evaluate("document.querySelector('.explanation-hub .block-progress__value')?.textContent || ''");
-    const primary = await evaluate("document.querySelector('.explanation-primary .btn')?.textContent.trim() || ''");
-    const all = await evaluate("!!document.querySelector('[data-action=open-explanation-all]')");
-    const sum = sizes.reduce((total, size) => total + size, 0);
-    return {
-      ok: kicker.includes("Дополнительно · после лекции 4") && title === "Объяснение кода" && rows === 10 && sizes.every((size) => size >= 9 && size <= 10) && sum === 95 && progress.includes("0 / 95") && primary.startsWith("Начать:") && all,
-      value: `${rows} наборов, сумма ${sum}, ${progress.trim()}, ${primary.trim()}`,
-    };
-  });
-
-  await check("разбор: ровно три вкладки «Термины», «Код» и «Фразы»", async () => {
-    const labels = await evaluate("[...document.querySelectorAll('.explanation-hub .explanation-tab')].map((el) => el.textContent.trim())");
-    const selected = await evaluate("document.querySelector('.explanation-hub .explanation-tab[aria-selected=true]')?.textContent.trim() || ''");
-    const phrases = await evaluate("document.querySelector('.explanation-hub').textContent.includes('Фразы')");
-    const role = await evaluate("document.querySelector('.explanation-hub [role=tablist]')?.getAttribute('aria-label') || ''");
-    const panels = await evaluate("[...document.querySelectorAll('.explanation-hub [role=tabpanel]')].map((el) => el.id)");
-    const parts = [
-      labels.join(",") === "Термины,Код,Фразы",
-      selected === "Термины",
-      phrases,
-      role === "Разбор",
-      panels.join(",") === "explanation-panel-terms",
-    ];
-    return {
-      ok: parts.every(Boolean),
-      value: `${labels.join(" / ")} | выбрано ${selected} | role=${role} | панель ${panels.join(",")}`,
-    };
-  });
-
-  await check("разбор: мета хаба упоминает 59 фраз", async () => {
-    const meta = await evaluate("document.querySelector('.explanation-hub .lecture-meta')?.textContent || ''");
+  await check("разбор: hub без вкладок — hero «5 минут сегодня» и три карточки разделов", async () => {
+    const tablist = await evaluate("document.querySelector('.explanation-hub [role=tablist]') !== null");
     const tabs = await evaluate("document.querySelectorAll('.explanation-hub .explanation-tab').length");
-    return { ok: meta.includes("59 фраз") && tabs === 3, value: `${meta.trim()} · вкладок ${tabs}` };
-  });
-
-  await check("разбор: подписи про свободный режим и локальный прогресс", async () => {
-    const note = await evaluate("document.querySelector('.explanation-hub .block-note')?.textContent || ''");
-    const rowsNote = await evaluate("document.querySelector('.explanation-hub .task-list__note')?.textContent || ''");
-    return {
-      ok: note.includes("Свободный режим") && note.includes("ошибки ничего не блокируют") && note.includes("на этом устройстве") && rowsNote.includes("ошибки не блокируют"),
-      value: note.slice(0, 60),
-    };
+    const title = await evaluate("document.querySelector('.explanation-hero__title')?.textContent.trim() || ''");
+    const tag = await evaluate("document.querySelector('.explanation-hero__tag')?.textContent.trim() || ''");
+    const desc = await evaluate("document.querySelector('.explanation-hero__desc')?.textContent || ''");
+    const meta = await evaluate("document.querySelector('.explanation-hero__meta')?.textContent || ''");
+    const primary = await evaluate("document.querySelector('.explanation-hero__action .btn')?.textContent.trim() || ''");
+    const cards = await evaluate("[...document.querySelectorAll('.explanation-section-cards .section-card')].map((el) => el.dataset.section)");
+    const metaTexts = await evaluate("[...document.querySelectorAll('.section-card__meta')].map((el) => el.textContent.trim())");
+    const guide = await evaluate("document.querySelector('.explanation-guide')?.textContent || ''");
+    const dock = await evaluate("document.getElementById('app-nav').hidden === false");
+    const current = await evaluate("document.querySelector('[data-action=nav-explanation]')?.getAttribute('aria-current')");
+    const back = await evaluate("document.getElementById('topbar-back').hidden === true");
+    const focus = await evaluate("document.activeElement?.textContent.trim() || ''");
+    const parts = [
+      !tablist,
+      tabs === 0,
+      title === "5 минут сегодня",
+      tag === "Смешанная тренировка",
+      desc.includes("3 термина") && desc.includes("1 разбор кода") && desc.includes("3 ситуации") && desc.includes("Всё понемногу"),
+      meta.includes("~5 минут") && meta.includes("0 / 7"),
+      primary === "Начать",
+      cards.join(",") === "terms,code,phrases",
+      metaTexts[0].includes("0 из 95") && metaTexts[0].includes("10 наборов"),
+      metaTexts[1].includes("0 из 15") && metaTexts[1].includes("3 сессии"),
+      metaTexts[2].includes("0 из 59") && metaTexts[2].includes("7 порций"),
+      guide.includes("Свободный режим") && guide.includes("термины") && guide.includes("код") && guide.includes("фразы") && guide.includes("повторение"),
+      dock,
+      current === "page",
+      back,
+      focus === "5 минут сегодня",
+    ];
+    return { ok: parts.every(Boolean), value: `${title}, ${cards.join("/")}, focus=${focus}` };
   });
 
   await evaluate("window.__exBefore = ['java-quiz.v1','java-quiz.srs.v1','java-quiz.daily.v1','java-quiz.quizdaily.v1','java-quiz.exams.v1','java-quiz.lectures.v1','java-quiz.practice.v1','java-quiz.updated.v1'].map((key) => [key, localStorage.getItem(key)])");
+  await evaluate("window.__phraseKeyBefore = localStorage.getItem('java-quiz.explanation-phrase.v2')");
+  await evaluate("window.__termsKeyBefore = localStorage.getItem('java-quiz.explanation.v1')");
+  await evaluate("window.__codeKeyBefore = localStorage.getItem('java-quiz.explanation-code.v1')");
 
-  await evaluate("document.querySelector('.explanation-hub .task-row').click()");
+  /* ---------- Смешанная мини-сессия ---------- */
+  await evaluate("document.querySelector('[data-action=open-explanation-mixed]').click()");
   await sleep(500);
-
-  await check("разбор: сессия набора — вопрос и 4 варианта", async () => {
-    const label = await evaluate("document.querySelector('.quiz-progress__label')?.textContent || ''");
-    const options = await evaluate("document.querySelectorAll('.explanation-session .option').length");
-    const tag = await evaluate("document.querySelector('.explanation-session .question__tag')?.textContent || ''");
-    const prompt = await evaluate("document.querySelector('.explanation-session .question__text')?.textContent || ''");
+  await check("mixed: шаг 1 из 7, тег «Термин», без дока и с back", async () => {
+    const screen = await evaluate("!!document.querySelector('.explanation-mixed-session')");
+    const label = await evaluate("document.querySelector('.explanation-mixed-session .quiz-progress__label')?.textContent || ''");
+    const tag = await evaluate("document.querySelector('.explanation-mixed-session .question__tag')?.textContent.trim() || ''");
+    const options = await evaluate("document.querySelectorAll('.explanation-mixed-session .option').length");
     const hiddenNav = await evaluate("document.getElementById('app-nav').hidden === true");
+    const back = await evaluate("document.querySelector('.topbar__back-label')?.textContent || ''");
+    const kicker = await evaluate("document.querySelector('.explanation-mixed-session .phrase-session__kicker')?.textContent || ''");
+    const focus = await evaluate("document.activeElement?.classList.contains('question__text') === true");
     return {
-      ok: label === "Термин 1 из 9" && options === 4 && tag === "Термин" && prompt.startsWith("Что означает:") && hiddenNav,
-      value: `${label}, вариантов ${options}, dock=${hiddenNav}`,
+      ok: screen && label === "Шаг 1 из 7" && tag === "Термин" && options === 4 && hiddenNav && back.includes("Смешанная") && kicker.includes("Смешанная тренировка") && focus,
+      value: `${label}, ${tag}, options=${options}, dock=${hiddenNav}, focus=${focus}`,
     };
   });
 
-  await evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: '1', bubbles: true }))");
-  await check("разбор: клавиши 1–4 не перехватываются", async () => {
-    const selected = await evaluate("document.querySelectorAll('.explanation-session .option.is-selected').length");
-    const checked = await evaluate("!!document.querySelector('.explanation-session .feedback')");
-    return { ok: selected === 0 && !checked, value: `selected=${selected}, feedback=${checked}` };
+  await evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
+  await sleep(400);
+  await check("mixed: Escape возвращает в хаб, счётчик 0 / 7 и док", async () => {
+    const hub = await evaluate("!!document.querySelector('.explanation-hub')");
+    const meta = await evaluate("document.querySelector('.explanation-hero__meta')?.textContent || ''");
+    const dock = await evaluate("document.getElementById('app-nav').hidden === false");
+    return { ok: hub && meta.includes("0 / 7") && dock, value: `${meta.trim()}, hub=${hub}, dock=${dock}` };
   });
 
-  await evaluate("document.querySelector('.explanation-session .option').click()");
-  await evaluate("document.querySelector('[data-action=explanation-check]').click()");
-  await sleep(300);
+  await evaluate("document.querySelector('[data-action=open-explanation-mixed]').click()");
+  await sleep(400);
+  await evaluate(`(async () => {
+    const content = await import('/js/explanation-content.js');
+    const codeContent = await import('/js/explanation-code-content.js');
+    const phraseContent = await import('/js/explanation-phrase-content.js');
+    const termByTitle = new Map(content.EXPLANATION_TERMS.map((term) => [term.title, term]));
+    const codeBySource = new Map(codeContent.EXPLANATION_CODE_EXERCISES.map((exercise) => [exercise.code, exercise]));
+    const phraseById = new Map(phraseContent.EXPLANATION_PHRASES.map((phrase) => [phrase.id, phrase]));
+    const situationToPhrase = new Map(phraseContent.EXPLANATION_PHRASE_SITUATIONS.map((entry) => [entry.situation, entry.phraseId]));
+    const text = (value) => String(value || '').replace(/\s+/g, ' ').trim();
+    for (let step = 0; step < 7; step += 1) {
+      if (document.querySelector('.explanation-summary')) break;
+      const session = document.querySelector('.explanation-mixed-session');
+      if (!session) break;
+      const tag = session.querySelector('.question__tag')?.textContent.trim() || '';
+      let correct = '';
+      if (tag === 'Термин') {
+        const prompt = session.querySelector('.question__text')?.textContent || '';
+        const title = prompt.slice(prompt.indexOf('«') + 1, prompt.lastIndexOf('»'));
+        correct = (termByTitle.get(title) || {}).definition || '';
+      } else if (tag === 'Код') {
+        const shown = text(session.querySelector('.code-block')?.textContent || '');
+        const exercise = [...codeBySource.entries()].find(([source]) => text(source) === shown);
+        correct = exercise ? exercise[1].output : '';
+      } else {
+        const situation = session.querySelector('.question__text')?.textContent || '';
+        const phraseId = situationToPhrase.get(situation);
+        correct = (phraseById.get(phraseId) || {}).text || '';
+      }
+      const options = [...session.querySelectorAll('.option:not([disabled])')];
+      const target = correct
+        ? options.find((button) => text(button.querySelector('.option__text')?.textContent) === text(correct))
+        : options[0];
+      if (!target) break;
+      target.click();
+      const check = document.querySelector('[data-action=explanation-mixed-check]');
+      if (check && !check.disabled) check.click();
+      const next = document.querySelector('[data-action=explanation-mixed-next]');
+      if (next) next.click();
+    }
+    return true;
+  })()`);
+  await sleep(500);
 
-  await check("разбор: фидбэк и запись в отдельный ключ", async () => {
+  await check("mixed: сводка «Верно 7 из 7», разбивка и три действия", async () => {
+    const kicker = await evaluate("document.querySelector('.explanation-summary .lecture-kicker')?.textContent || ''");
+    const title = await evaluate("document.querySelector('.explanation-summary .lecture-title')?.textContent.trim() || ''");
+    const breakdown = await evaluate("[...document.querySelectorAll('.explanation-mixed__kind')].map((el) => el.textContent.trim())");
+    const buttons = await evaluate("[...document.querySelectorAll('.explanation-summary__actions .btn')].map((el) => el.textContent.trim())");
+    return {
+      ok: kicker.includes("Смешанная тренировка пройдена") && title === "Верно 7 из 7" && breakdown.length === 3 && breakdown[0].includes("термины") && breakdown[0].includes("3 / 3") && breakdown[1].includes("код") && breakdown[1].includes("1 / 1") && breakdown[2].includes("ситуации") && breakdown[2].includes("3 / 3") && buttons.includes("Ещё 5 минут") && buttons.includes("К разделам") && buttons.includes("На главную"),
+      value: `${title}; ${breakdown.join(" | ")}`,
+    };
+  });
+
+  await check("mixed: ни один ключ прогресса не изменился", async () => {
+    const termsSame = await evaluate("localStorage.getItem('java-quiz.explanation.v1') === window.__termsKeyBefore");
+    const codeSame = await evaluate("localStorage.getItem('java-quiz.explanation-code.v1') === window.__codeKeyBefore");
+    const phraseSame = await evaluate("localStorage.getItem('java-quiz.explanation-phrase.v2') === window.__phraseKeyBefore");
+    const othersSame = await evaluate("window.__exBefore.every(([key, value]) => localStorage.getItem(key) === value)");
+    const legacy = await evaluate("localStorage.getItem('java-quiz.explanation-phrase.v1')");
+    return { ok: termsSame && codeSame && phraseSame && othersSame && legacy === null, value: `terms=${termsSame}, code=${codeSame}, phrase=${phraseSame}, keys=${othersSame}, legacy=${legacy}` };
+  });
+
+  await evaluate("[...document.querySelectorAll('.explanation-summary__actions .btn')].find((button) => button.textContent.includes('К разделам')).click()");
+  await sleep(500);
+  await check("mixed: «К разделам» возвращает hub со счётчиком 7 / 7", async () => {
+    const hub = await evaluate("!!document.querySelector('.explanation-hub')");
+    const meta = await evaluate("document.querySelector('.explanation-hero__meta')?.textContent || ''");
+    const dock = await evaluate("document.getElementById('app-nav').hidden === false");
+    return { ok: hub && meta.includes("7 / 7") && dock, value: `${meta.trim()}, dock=${dock}` };
+  });
+
+  /* ---------- Раздел «Термины» ---------- */
+  await evaluate("document.querySelector('[data-action=open-explanation-section][data-section=terms]').click()");
+  await sleep(500);
+  await check("термины: раздел 0 / 95, primary, 10 наборов и «Все термины»", async () => {
+    const screen = await evaluate("!!document.querySelector('.explanation-section.explanation-terms-section')");
+    const hiddenNav = await evaluate("document.getElementById('app-nav').hidden === true");
+    const back = await evaluate("document.querySelector('.topbar__back-label')?.textContent || ''");
+    const title = await evaluate("document.querySelector('.explanation-terms-section .lecture-title')?.textContent.trim() || ''");
+    const progress = await evaluate("document.querySelector('.explanation-terms-section .block-progress__value')?.textContent || ''");
+    const primary = await evaluate("document.querySelector('.explanation-terms-section .explanation-primary .btn')?.textContent.trim() || ''");
+    const rows = await evaluate("document.querySelectorAll('.explanation-terms-section .task-row').length");
+    const all = await evaluate("!!document.querySelector('.explanation-terms-section [data-action=open-explanation-all]')");
+    const tabs = await evaluate("document.querySelectorAll('.explanation-hub, .explanation-terms-section [role=tablist]').length");
+    const focus = await evaluate("document.activeElement?.textContent.trim() || ''");
+    return {
+      ok: screen && hiddenNav && back === "Разбор · Термины" && title === "Термины" && progress.includes("0 / 95") && primary.startsWith("Продолжить:") && rows === 10 && all && tabs === 0 && focus === "Термины",
+      value: `${back.trim()}, ${progress.trim()}, rows=${rows}, focus=${focus}`,
+    };
+  });
+
+  await evaluate("document.querySelector('.explanation-terms-section .task-row').click()");
+  await sleep(500);
+  await check("термины: сессия набора — вопрос, 4 варианта, без дока", async () => {
+    const label = await evaluate("document.querySelector('.explanation-session .quiz-progress__label')?.textContent || ''");
+    const options = await evaluate("document.querySelectorAll('.explanation-session .option').length");
+    const hiddenNav = await evaluate("document.getElementById('app-nav').hidden === true");
+    const back = await evaluate("document.querySelector('.topbar__back-label')?.textContent || ''");
+    const tag = await evaluate("document.querySelector('.explanation-session .question__tag')?.textContent.trim() || ''");
+    const focus = await evaluate("document.activeElement?.classList.contains('question__text') === true");
+    return { ok: label === "Термин 1 из 9" && options === 4 && hiddenNav && back.includes("Термины") && tag === "Термин" && focus, value: `${label}, back=${back.trim()}, focus=${focus}` };
+  });
+
+  await evaluate(`(async () => {
+    const content = await import('/js/explanation-content.js');
+    const session = document.querySelector('.explanation-session');
+    const prompt = session.querySelector('.question__text')?.textContent || '';
+    const title = prompt.slice(prompt.indexOf('«') + 1, prompt.lastIndexOf('»'));
+    const term = content.EXPLANATION_TERMS.find((item) => item.title === title);
+    const options = [...session.querySelectorAll('.option')];
+    const target = term ? options.find((button) => button.querySelector('.option__text').textContent.trim() === term.definition) : options[0];
+    if (target) target.click();
+    const check = document.querySelector('[data-action=explanation-check]');
+    if (check && !check.disabled) check.click();
+    return true;
+  })()`);
+  await sleep(300);
+  await check("термины: ответ пишет свой ключ и показывает фидбэк", async () => {
     const feedback = await evaluate("document.querySelector('.explanation-session .feedback')?.textContent || ''");
-    const definition = await evaluate("document.querySelector('.explanation-session .feedback__answer p')?.textContent || ''");
     const key = await evaluate("JSON.parse(localStorage.getItem('java-quiz.explanation.v1') || '{}')");
     const terms = key.terms ? Object.keys(key.terms).length : 0;
-    const lastSet = key.lastSetId;
-    return {
-      ok: feedback.length > 10 && definition.length > 10 && terms === 1 && lastSet === "set-1",
-      value: `${feedback.trim().slice(0, 24)}…, terms=${terms}, lastSet=${lastSet}`,
-    };
+    const codeSame = await evaluate("localStorage.getItem('java-quiz.explanation-code.v1') === window.__codeKeyBefore");
+    return { ok: feedback.includes("Верно") && terms === 1 && key.lastSetId === "set-1" && codeSame, value: `terms=${terms}, lastSet=${key.lastSetId}, code=${codeSame}` };
   });
 
-  /* Детерминированные ответы: берём верное определение из контента, иначе
-     прогресс хаба зависит от случайного порядка вариантов. */
-  await evaluate("import('/js/explanation-content.js').then((m) => { window.__termsContent = m.EXPLANATION_TERMS; return true; })");
-  await evaluate(`(() => {
-    for (let step = 0; step < 40; step += 1) {
-      if (document.querySelector('.explanation-summary')) break;
-      const next = document.querySelector('[data-action=explanation-next]');
-      if (next) { next.click(); continue; }
-      const check = document.querySelector('[data-action=explanation-check]');
-      if (check && !check.disabled) { check.click(); continue; }
-      const text = document.querySelector('.explanation-session .question__text')?.textContent || '';
-      const title = text.slice(text.indexOf('«') + 1, text.lastIndexOf('»'));
-      const term = (window.__termsContent || []).find((item) => item.title === title);
-      const options = [...document.querySelectorAll('.explanation-session .option:not([disabled])')];
-      const option = term
-        ? options.find((button) => button.querySelector('.option__text').textContent.trim() === term.definition)
-        : options[0];
-      if (option) { option.click(); continue; }
-      break;
-    }
-  })()`);
+  await evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
   await sleep(400);
-
-  await check("разбор: сводка сессии", async () => {
-    const kicker = await evaluate("document.querySelector('.explanation-summary .lecture-kicker')?.textContent || ''");
-    const title = await evaluate("document.querySelector('.explanation-summary .lecture-title')?.textContent || ''");
-    const meta = await evaluate("document.querySelector('.explanation-summary .lecture-meta')?.textContent || ''");
-    const actions = await evaluate("document.querySelectorAll('.explanation-summary__actions .btn').length");
-    return {
-      ok: kicker.includes("Набор пройден") && /^Верно \d+ из 9$/.test(title.trim()) && meta.includes("верно") && meta.includes("ошибок") && meta.includes("пропущено") && actions === 3,
-      value: `${title.trim()}, actions=${actions}`,
-    };
-  });
-
-  await evaluate("[...document.querySelectorAll('.explanation-summary__actions .btn')].find((button) => button.textContent.includes('К наборам')).click()");
-  await sleep(500);
-
-  await check("разбор: прогресс хаба после сессии", async () => {
-    const value = await evaluate("document.querySelector('.explanation-hub .block-progress__value')?.textContent || ''");
-    const primary = await evaluate("document.querySelector('.explanation-primary .btn')?.textContent.trim() || ''");
-    const firstRow = await evaluate("document.querySelector('.explanation-hub .task-row__meta')?.textContent || ''");
-    const dot = await evaluate("(() => { const el = document.querySelector('[data-action=nav-explanation] .app-nav__new'); return !!el && !el.hidden; })()");
-    const mastered = Number(value.trim().split(' / ')[0]);
-    return {
-      ok: mastered > 0 && primary.startsWith("Продолжить:") && !firstRow.includes("не начат") && !dot,
-      value: `${value.trim()}, ${primary.trim()}`,
-    };
+  await check("термины: Escape из сессии ведёт в свой раздел с прогрессом", async () => {
+    const section = await evaluate("!!document.querySelector('.explanation-terms-section')");
+    const progress = await evaluate("document.querySelector('.explanation-terms-section .block-progress__value')?.textContent || ''");
+    const back = await evaluate("document.querySelector('.topbar__back-label')?.textContent || ''");
+    const focus = await evaluate("document.activeElement?.textContent.trim() || ''");
+    return { ok: section && progress.includes("1 / 95") && back === "Разбор · Термины" && focus === "Термины", value: `${progress.trim()}, back=${back.trim()}, focus=${focus}` };
   });
 
   await evaluate("document.querySelector('[data-action=open-explanation-all]').click()");
   await sleep(400);
-  await check("разбор: «Все термины» — 10 из 95", async () => {
+  await check("термины: «Все термины» — 10 из 95", async () => {
     const label = await evaluate("document.querySelector('.quiz-progress__label')?.textContent || ''");
     return { ok: label === "Термин 1 из 10", value: label };
   });
   await evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
   await sleep(400);
-  await check("разбор: Escape из сессии ведёт в хаб", async () => {
+  await evaluate("document.getElementById('topbar-back').click()");
+  await sleep(400);
+  await check("термины: topbar-back из раздела ведёт в hub", async () => {
     const hub = await evaluate("!!document.querySelector('.explanation-hub')");
-    const lastSet = await evaluate("JSON.parse(localStorage.getItem('java-quiz.explanation.v1') || '{}').lastSetId");
-    return { ok: hub && lastSet === "set-1", value: `hub=${hub}, lastSet=${lastSet}` };
+    const meta = await evaluate("[...document.querySelectorAll('.section-card__meta')][0]?.textContent.trim() || ''");
+    const dock = await evaluate("document.getElementById('app-nav').hidden === false");
+    return { ok: hub && meta.includes("1 из 95") && dock, value: `${meta}, dock=${dock}` };
   });
 
-  /* ---------- Вкладка «Код» ---------- */
-  await evaluate("window.__termsAfter = localStorage.getItem('java-quiz.explanation.v1')");
-  await evaluate("document.querySelector('[data-action=explanation-tab][data-tab=code]').click()");
-  await sleep(400);
-
-  await check("код: вкладка — 3 сессии по 5 и 0 / 15", async () => {
-    const selected = await evaluate("document.querySelector('.explanation-hub .explanation-tab[aria-selected=true]')?.textContent.trim() || ''");
-    const rows = await evaluate("document.querySelectorAll('.explanation-code-panel .task-row').length");
-    const sizes = await evaluate("[...document.querySelectorAll('.explanation-code-panel .task-row__meta')].map((el) => Number(el.textContent.trim().split(' ')[0]))");
+  /* ---------- Раздел «Код» ---------- */
+  await evaluate("window.__termsAfterTerms = localStorage.getItem('java-quiz.explanation.v1')");
+  await evaluate("document.querySelector('[data-action=open-explanation-section][data-section=code]').click()");
+  await sleep(500);
+  await check("код: раздел 0 / 15, 3 сессии и back", async () => {
+    const screen = await evaluate("!!document.querySelector('.explanation-section.explanation-code-panel')");
+    const hiddenNav = await evaluate("document.getElementById('app-nav').hidden === true");
+    const back = await evaluate("document.querySelector('.topbar__back-label')?.textContent || ''");
     const progress = await evaluate("document.querySelector('.explanation-code-panel .block-progress__value')?.textContent || ''");
+    const rows = await evaluate("document.querySelectorAll('.explanation-code-panel .task-row').length");
+    const titles = await evaluate("[...document.querySelectorAll('.explanation-code-panel .task-row__title')].map((el) => el.textContent.trim())");
     const primary = await evaluate("document.querySelector('.explanation-code-panel .explanation-primary .btn')?.textContent.trim() || ''");
     const note = await evaluate("document.querySelector('.explanation-code-panel .block-note')?.textContent || ''");
-    const termsPanel = await evaluate("!!document.querySelector('.explanation-panel-terms, #explanation-panel-terms')");
-    const titles = await evaluate("[...document.querySelectorAll('.explanation-code-panel .task-row__title')].map((el) => el.textContent.trim())");
     return {
-      ok: selected === "Код" && rows === 3 && sizes.every((size) => size === 5) && progress.includes("0 / 15") && primary.startsWith("Начать:") && note.includes("Свободный режим") && !termsPanel && titles.join(",") === "Q1–Q5,Q6–Q10,Q11–Q15",
-      value: `${selected}, ${rows} сессии, ${progress.trim()}, ${primary.trim()}`,
+      ok: screen && hiddenNav && back === "Разбор · Код" && progress.includes("0 / 15") && rows === 3 && titles.join(",") === "Q1–Q5,Q6–Q10,Q11–Q15" && primary.startsWith("Начать:") && note.includes("Свободный режим"),
+      value: `${back.trim()}, ${progress.trim()}, ${titles.join("/")}`,
     };
   });
 
   await evaluate("document.querySelector('.explanation-code-panel .task-row').click()");
   await sleep(500);
-
-  await check("код: сессия Q1–Q5 показывает код и вопрос", async () => {
+  await check("код: сессия Q1–Q5 показывает код, вопрос и 4 варианта", async () => {
     const label = await evaluate("document.querySelector('.quiz-progress__label')?.textContent || ''");
     const code = await evaluate("document.querySelector('.explanation-code-session .code-block')?.textContent || ''");
     const options = await evaluate("document.querySelectorAll('.explanation-code-session .option').length");
-    const tag = await evaluate("document.querySelector('.explanation-code-session .question__tag')?.textContent || ''");
-    const prompt = await evaluate("document.querySelector('.explanation-code-session .question__text')?.textContent || ''");
     const hiddenNav = await evaluate("document.getElementById('app-nav').hidden === true");
-    const review = await evaluate("!!document.querySelector('.explanation-code-session .explanation-code-review')");
-    const points = await evaluate("[...document.querySelectorAll('.explanation-code-session .option__text')].map((el) => el.textContent)");
-    return {
-      ok: label === "Код 1 из 5" && code.includes("public class Q1") && options === 4 && tag === "Код" && prompt === "Что выведет этот код?" && hiddenNav && !review && points.includes("Hello"),
-      value: `${label}, вариантов ${options}, dock=${hiddenNav}`,
-    };
+    const back = await evaluate("document.querySelector('.topbar__back-label')?.textContent || ''");
+    return { ok: label === "Код 1 из 5" && code.includes("public class Q1") && options === 4 && hiddenNav && back === "Код · Q1–Q5", value: `${label}, back=${back.trim()}` };
   });
 
-  await evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: '1', bubbles: true }))");
-  await check("код: клавиши 1–4 не перехватываются", async () => {
-    const selected = await evaluate("document.querySelectorAll('.explanation-code-session .option.is-selected').length");
-    const checked = await evaluate("!!document.querySelector('.explanation-code-session .feedback')");
-    return { ok: selected === 0 && !checked, value: `selected=${selected}, feedback=${checked}` };
-  });
-
-  await evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
-  await sleep(400);
-  await check("код: Escape из сессии ведёт в хаб на вкладку «Код»", async () => {
-    const selected = await evaluate("document.querySelector('.explanation-hub .explanation-tab[aria-selected=true]')?.textContent.trim() || ''");
-    const rows = await evaluate("document.querySelectorAll('.explanation-code-panel .task-row').length");
-    return { ok: selected === "Код" && rows === 3, value: `${selected}, rows=${rows}` };
-  });
-
-  await evaluate("document.querySelector('.explanation-code-panel .task-row').click()");
-  await sleep(400);
   await evaluate(`(() => {
     const options = [...document.querySelectorAll('.explanation-code-session .option')];
     const target = options.find((button) => button.querySelector('.option__text').textContent.trim() === "Hello");
@@ -733,493 +779,315 @@ try {
     if (check && !check.disabled) check.click();
   })()`);
   await sleep(300);
-
   await check("код: после ответа — вывод, разбор по строкам и запись", async () => {
     const feedback = await evaluate("document.querySelector('.explanation-code-session .feedback')?.textContent || ''");
     const output = await evaluate("document.querySelector('.explanation-code-session .feedback__pre')?.textContent || ''");
     const lines = await evaluate("document.querySelectorAll('.explanation-code-session .explanation-code-lines li').length");
     const key = await evaluate("JSON.parse(localStorage.getItem('java-quiz.explanation-code.v1') || '{}')");
     const records = key.exercises ? Object.keys(key.exercises).length : 0;
-    const termsSame = await evaluate("localStorage.getItem('java-quiz.explanation.v1') === window.__termsAfter");
-    return {
-      ok: feedback.includes("Верно") && output === "Hello" && lines >= 5 && records === 1 && key.lastSetId === "code-set-1" && termsSame,
-      value: `вывод=${JSON.stringify(output)}, строк=${lines}, записей=${records}, terms=${termsSame}`,
-    };
-  });
-
-  await evaluate(`(() => {
-    const outputs = ${JSON.stringify(["Hello", "Local\nField", "10", "5", "14"])};
-    for (let step = 1; step < 5; step += 1) {
-      const advance = document.querySelector('[data-action=explanation-code-next]');
-      if (advance) advance.click();
-      const options = [...document.querySelectorAll('.explanation-code-session .option')];
-      const target = options.find((button) => button.querySelector('.option__text').textContent.trim() === outputs[step]);
-      if (target) target.click();
-      const check = document.querySelector('[data-action=explanation-code-check]');
-      if (check && !check.disabled) check.click();
-    }
-    const finish = document.querySelector('[data-action=explanation-code-next]');
-    if (finish) finish.click();
-  })()`);
-  await sleep(400);
-
-  await check("код: сводка сессии", async () => {
-    const kicker = await evaluate("document.querySelector('.explanation-summary .lecture-kicker')?.textContent || ''");
-    const title = await evaluate("document.querySelector('.explanation-summary .lecture-title')?.textContent || ''");
-    const meta = await evaluate("document.querySelector('.explanation-summary .lecture-meta')?.textContent || ''");
-    const actions = await evaluate("document.querySelectorAll('.explanation-summary__actions .btn').length");
-    return {
-      ok: kicker.includes("Сессия пройдена") && kicker.includes("Q1–Q5") && /^Верно 5 из 5$/.test(title.trim()) && meta.includes("верно") && meta.includes("ошибок") && meta.includes("пропущено") && actions === 3,
-      value: `${title.trim()}, actions=${actions}`,
-    };
-  });
-
-  await evaluate("[...document.querySelectorAll('.explanation-summary__actions .btn')].find((button) => button.textContent.includes('К сессиям')).click()");
-  await sleep(500);
-
-  await check("код: прогресс вкладки после сессии", async () => {
-    const selected = await evaluate("document.querySelector('.explanation-hub .explanation-tab[aria-selected=true]')?.textContent.trim() || ''");
-    const value = await evaluate("document.querySelector('.explanation-code-panel .block-progress__value')?.textContent || ''");
-    const primary = await evaluate("document.querySelector('.explanation-code-panel .explanation-primary .btn')?.textContent.trim() || ''");
-    const firstRow = await evaluate("document.querySelector('.explanation-code-panel .task-row__meta')?.textContent || ''");
-    return {
-      ok: selected === "Код" && value.includes("5 / 15") && primary === "Продолжить: Q6–Q10" && firstRow.includes("5 / 5") && firstRow.includes("пройден"),
-      value: `${value.trim()}, ${primary.trim()}, ${firstRow.trim()}`,
-    };
-  });
-
-  await evaluate("[...document.querySelectorAll('.explanation-code-panel .task-row')][1].click()");
-  await sleep(400);
-  await check("код: первая сессия Q6–Q10", async () => {
-    const label = await evaluate("document.querySelector('.quiz-progress__label')?.textContent || ''");
-    const code = await evaluate("document.querySelector('.explanation-code-session .code-block')?.textContent || ''");
-    return { ok: label === "Код 1 из 5" && code.includes("public class Q6"), value: `${label}, Q6=${code.includes("public class Q6")}` };
-  });
-
-  await evaluate("document.querySelector('[data-action=explanation-code-skip]').click()");
-  await sleep(200);
-  await check("код: пропуск показывает вывод и разбор", async () => {
-    const feedback = await evaluate("document.querySelector('.explanation-code-session .feedback')?.textContent || ''");
-    const output = await evaluate("document.querySelector('.explanation-code-session .feedback__pre')?.textContent || ''");
-    const lines = await evaluate("document.querySelectorAll('.explanation-code-session .explanation-code-lines li').length");
-    return { ok: feedback.includes("Пропущено") && output === "2" && lines >= 5, value: `вывод=${JSON.stringify(output)}, строк=${lines}` };
-  });
-
-  await evaluate("document.querySelector('[data-action=explanation-code-next]').click()");
-  await sleep(200);
-  await check("код: многострочный вывод не схлопывается", async () => {
-    const code = await evaluate("document.querySelector('.explanation-code-session .code-block')?.textContent || ''");
-    const multiline = await evaluate("[...document.querySelectorAll('.explanation-code-session .option__text')].some((el) => el.textContent.includes('\\n'))");
-    const whiteSpace = await evaluate("getComputedStyle(document.querySelector('.explanation-code-session .option__text')).whiteSpace");
-    return { ok: code.includes("public class Q7") && multiline && whiteSpace === "pre-line", value: `multiline=${multiline}, white-space=${whiteSpace}` };
-  });
-
-  await evaluate("document.querySelector('[data-action=explanation-code-skip]').click()");
-  await evaluate("document.querySelector('[data-action=explanation-code-next]').click()");
-  await sleep(200);
-  await check("код: пометка needsReview видна", async () => {
-    const code = await evaluate("document.querySelector('.explanation-code-session .code-block')?.textContent || ''");
-    const review = await evaluate("document.querySelector('.explanation-code-session .explanation-code-review')?.textContent || ''");
-    const display = await evaluate("(() => { const el = document.querySelector('.explanation-code-session .explanation-code-review'); return !!el && getComputedStyle(el).display !== 'none'; })()");
-    return {
-      ok: code.includes("public class Q8") && review.includes("закомментированные строки") && review.includes("не выполняются") && display,
-      value: review.slice(0, 50),
-    };
+    const termsSame = await evaluate("localStorage.getItem('java-quiz.explanation.v1') === window.__termsAfterTerms");
+    return { ok: feedback.includes("Верно") && output === "Hello" && lines >= 5 && records === 1 && key.lastSetId === "code-set-1" && termsSame, value: `вывод=${JSON.stringify(output)}, строк=${lines}, terms=${termsSame}` };
   });
 
   await evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
   await sleep(400);
-  await check("код: возврат из Q8 в хаб на вкладку «Код»", async () => {
-    const selected = await evaluate("document.querySelector('.explanation-hub .explanation-tab[aria-selected=true]')?.textContent.trim() || ''");
+  await check("код: Escape из сессии ведёт в раздел «Код» с прогрессом", async () => {
+    const section = await evaluate("!!document.querySelector('.explanation-code-panel')");
     const progress = await evaluate("document.querySelector('.explanation-code-panel .block-progress__value')?.textContent || ''");
-    return { ok: selected === "Код" && progress.includes("5 / 15"), value: `${selected}, ${progress.trim()}` };
+    const back = await evaluate("document.querySelector('.topbar__back-label')?.textContent || ''");
+    return { ok: section && progress.includes("1 / 15") && back === "Разбор · Код", value: `${progress.trim()}, back=${back.trim()}` };
   });
-
-  await check("код: изоляция прогресса и облачного снимка", async () => {
-    const termsSame = await evaluate("localStorage.getItem('java-quiz.explanation.v1') === window.__termsAfter");
-    const codeKey = await evaluate("localStorage.getItem('java-quiz.explanation-code.v1')");
-    const otherKeys = await evaluate("window.__exBefore.every(([key, value]) => localStorage.getItem(key) === value)");
-    const snapshotSafe = await evaluate("import('/js/storage.js').then((m) => !JSON.stringify(m.snapshot()).includes('code-0'))");
-    return {
-      ok: termsSame && Boolean(codeKey) && otherKeys && snapshotSafe,
-      value: `terms=${termsSame}, code=${Boolean(codeKey)}, keys=${otherKeys}, snapshot=${snapshotSafe}`,
-    };
-  });
-
-  /* ---------- Вкладка «Фразы» ---------- */
-  await evaluate("window.__termsAfterPhrase = localStorage.getItem('java-quiz.explanation.v1')");
-  await evaluate("window.__codeAfterPhrase = localStorage.getItem('java-quiz.explanation-code.v1')");
-  await evaluate("document.querySelector('[data-action=explanation-tab][data-tab=phrases]').click()");
+  await evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
   await sleep(400);
+  await check("код: hub показывает 1 из 15", async () => {
+    const meta = await evaluate("[...document.querySelectorAll('.section-card__meta')][1]?.textContent.trim() || ''");
+    const dock = await evaluate("document.getElementById('app-nav').hidden === false");
+    return { ok: meta.includes("1 из 15") && meta.includes("3 сессии") && dock, value: `${meta}, dock=${dock}` };
+  });
 
-  await check("фразы: хаб — «Ситуации» по умолчанию, 7 сессий и 0 / 59", async () => {
-    const selected = await evaluate("document.querySelector('.explanation-hub .explanation-tab[aria-selected=true]')?.textContent.trim() || ''");
+  /* ---------- Раздел «Фразы» ---------- */
+  await evaluate("window.__termsAfterCode = localStorage.getItem('java-quiz.explanation.v1')");
+  await evaluate("window.__codeAfterCode = localStorage.getItem('java-quiz.explanation-code.v1')");
+  await evaluate("document.querySelector('[data-action=open-explanation-section][data-section=phrases]').click()");
+  await sleep(500);
+  await check("фразы: раздел 0 / 59, ровно 2 режима, без разминки и списка 7 сессий", async () => {
+    const screen = await evaluate("!!document.querySelector('.explanation-section.explanation-phrase-panel')");
+    const hiddenNav = await evaluate("document.getElementById('app-nav').hidden === true");
+    const back = await evaluate("document.querySelector('.topbar__back-label')?.textContent || ''");
+    const progress = await evaluate("document.querySelector('.explanation-phrase-panel .block-progress__value')?.textContent || ''");
     const modes = await evaluate("[...document.querySelectorAll('.explanation-phrase-panel .phrase-mode__title')].map((el) => el.textContent.trim())");
     const active = await evaluate("document.querySelector('.explanation-phrase-panel .phrase-mode[aria-pressed=true] .phrase-mode__title')?.textContent.trim() || ''");
-    const rows = await evaluate("document.querySelectorAll('.explanation-phrase-panel .task-row').length");
-    const sizes = await evaluate("[...document.querySelectorAll('.explanation-phrase-panel .task-row__meta')].map((el) => Number(el.textContent.trim().split(' ')[0]))");
-    const progress = await evaluate("document.querySelector('.explanation-phrase-panel .block-progress__value')?.textContent || ''");
     const primary = await evaluate("document.querySelector('.explanation-phrase-panel .explanation-primary .btn')?.textContent.trim() || ''");
     const note = await evaluate("document.querySelector('.explanation-phrase-panel .block-note')?.textContent || ''");
-    const titles = await evaluate("[...document.querySelectorAll('.explanation-phrase-panel .task-row__title')].map((el) => el.textContent.trim())");
-    const bars = await evaluate("document.querySelectorAll('.explanation-phrase-panel .task-row__bar').length");
-    const termsPanel = await evaluate("!!document.querySelector('#explanation-panel-terms')");
+    const rows = await evaluate("document.querySelectorAll('.explanation-phrase-panel .task-row').length");
+    const hasWarmup = await evaluate("document.querySelector('.explanation-phrase-panel').textContent.includes('Разминка')");
+    const modeProgress = await evaluate("[...document.querySelectorAll('.explanation-phrase-panel .phrase-mode__progress')].map((el) => el.textContent.trim())");
+    const targets = await evaluate("[...document.querySelectorAll('.explanation-phrase-panel .phrase-mode')].every((el) => el.getBoundingClientRect().height >= 44)");
     return {
-      ok: selected === "Фразы" && modes.join(",") === "Ситуации,Карточки,Разминка" && active === "Ситуации" && rows === 7 && sizes.join(",") === "9,9,9,8,8,8,8" && progress.includes("0 / 59") && primary === "Начать: Ситуации" && note.includes("Свободный режим") && titles.join(",") === "Сессия 1,Сессия 2,Сессия 3,Сессия 4,Сессия 5,Сессия 6,Сессия 7" && bars === 7 && !termsPanel,
-      value: `${active}, ${rows} сессии, ${progress.trim()}, ${primary}`,
+      ok: screen && hiddenNav && back === "Разбор · Фразы" && progress.includes("0 / 59") && modes.join(",") === "Ситуации,Карточки" && active === "Ситуации" && primary === "Продолжить: Ситуации" && note.includes("порции по 8–9 фраз") && note.includes("ошибки не блокируют") && rows === 0 && !hasWarmup && modeProgress[0].includes("0 из 59") && modeProgress[1].includes("0 из 59") && targets,
+      value: `${back.trim()}, ${modes.join("/")}, ${primary}, rows=${rows}, warmup=${hasWarmup}`,
     };
   });
 
-  await check("фразы: переключение режима — без записи истории и прогресса", async () => {
+  await check("фразы: переключение режима — replaceState, без записи и новой истории", async () => {
     const before = await evaluate("window.__phraseHistory = history.length");
-    const wrote = await evaluate("localStorage.getItem('java-quiz.explanation-phrase.v2')");
+    const keyBefore = await evaluate("localStorage.getItem('java-quiz.explanation-phrase.v2')");
     await evaluate("document.querySelector('[data-action=explanation-phrase-mode][data-mode=cards]').click()");
     await sleep(250);
     const after = await evaluate("history.length");
     const active = await evaluate("document.querySelector('.explanation-phrase-panel .phrase-mode[aria-pressed=true] .phrase-mode__title')?.textContent.trim() || ''");
-    const label = await evaluate("document.querySelector('.explanation-phrase-panel .block-progress__label')?.textContent || ''");
     const primary = await evaluate("document.querySelector('.explanation-phrase-panel .explanation-primary .btn')?.textContent.trim() || ''");
-    const meta = await evaluate("document.querySelector('.explanation-phrase-panel .task-row__meta')?.textContent || ''");
-    const key = await evaluate("localStorage.getItem('java-quiz.explanation-phrase.v2')");
+    const cardsProgress = await evaluate("[...document.querySelectorAll('.explanation-phrase-panel .phrase-mode__progress')].map((el) => el.textContent.trim())");
+    const state = await evaluate("history.state");
+    const keyAfter = await evaluate("localStorage.getItem('java-quiz.explanation-phrase.v2')");
     return {
-      ok: after === before && active === "Карточки" && label === "Просмотрено" && primary === "Начать: Карточки" && meta.includes("просмотрено 0 / 9") && meta.includes("знал 0") && wrote === key,
-      value: `history ${before}→${after}, ${active}, ${primary}, ${meta.trim()}`,
+      ok: after === before && active === "Карточки" && primary === "Продолжить: Карточки" && cardsProgress[1].includes("0 из 59") && cardsProgress[1].includes("знал 0") && state.screen === "explanation-section" && state.section === "phrases" && state.mode === "cards" && keyAfter === keyBefore,
+      value: `history ${before}→${after}, ${active}, ${primary}, state=${JSON.stringify(state)}`,
     };
   });
 
-  await evaluate("document.querySelector('[data-action=explanation-phrase-mode][data-mode=warmup]').click()");
-  await sleep(200);
-  await check("фразы: разминка в хабе — точность и отвечено", async () => {
-    const active = await evaluate("document.querySelector('.explanation-phrase-panel .phrase-mode[aria-pressed=true] .phrase-mode__title')?.textContent.trim() || ''");
-    const label = await evaluate("document.querySelector('.explanation-phrase-panel .block-progress__label')?.textContent || ''");
-    const primary = await evaluate("document.querySelector('.explanation-phrase-panel .explanation-primary .btn')?.textContent.trim() || ''");
-    const meta = await evaluate("document.querySelector('.explanation-phrase-panel .task-row__meta')?.textContent || ''");
-    const solved = await evaluate("document.querySelectorAll('.explanation-phrase-panel .task-row--solved').length");
-    return {
-      ok: active === "Разминка" && label === "Разминка" && primary === "Начать: Разминка" && meta.includes("точность —") && meta.includes("отвечено 0 / 9") && solved === 0,
-      value: `${active}, ${meta.trim()}`,
-    };
-  });
-
-  /* «Ситуации» — основной режим: ситуация → 4 фразы. */
-  await evaluate("document.querySelector('[data-action=explanation-phrase-mode][data-mode=situations]').click()");
-  await sleep(200);
-  await evaluate("document.querySelector('.explanation-phrase-panel .task-row').click()");
+  await evaluate("document.querySelector('.explanation-phrase-panel .explanation-primary .btn').click()");
   await sleep(500);
-
-  await check("ситуации: «Ситуация 1 из 9», ситуация и 4 фразы", async () => {
+  await check("карточки: «Карточка 1 из 9», эталон и самооценка", async () => {
     const label = await evaluate("document.querySelector('.quiz-progress__label')?.textContent || ''");
-    const options = await evaluate("document.querySelectorAll('.explanation-phrase-session .option').length");
-    const tag = await evaluate("document.querySelector('.explanation-phrase-session .question__tag')?.textContent || ''");
-    const text = await evaluate("document.querySelector('.explanation-phrase-session .question__text')?.textContent || ''");
-    const prompt = await evaluate("document.querySelector('.explanation-phrase-prompt')?.textContent || ''");
-    const kicker = await evaluate("document.querySelector('.phrase-session__kicker')?.textContent || ''");
-    const hiddenNav = await evaluate("document.getElementById('app-nav').hidden === true");
-    const back = await evaluate("document.querySelector('.topbar__back-label')?.textContent || ''");
-    const buttons = await evaluate("[...document.querySelectorAll('.explanation-phrase-session [data-action]')].map((el) => el.dataset.action)");
-    return {
-      ok: label === "Ситуация 1 из 9" && options === 4 && tag === "Ситуация" && text === "Нужно начать объявление нового класса и назвать его." && prompt === "Какая фраза подходит к ситуации?" && kicker.includes("Сессия 1") && hiddenNav && back.includes("Фразы") && back.includes("Ситуации") && buttons.includes("explanation-phrase-skip") && buttons.includes("explanation-phrase-check"),
-      value: `${label}, вариантов ${options}, back=${back.trim()}`,
-    };
-  });
-
-  await evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: '1', bubbles: true }))");
-  await check("ситуации: клавиши 1–4 не перехватываются", async () => {
-    const selected = await evaluate("document.querySelectorAll('.explanation-phrase-session .option.is-selected').length");
-    const checked = await evaluate("!!document.querySelector('.explanation-phrase-session .feedback')");
-    return { ok: selected === 0 && !checked, value: `selected=${selected}, feedback=${checked}` };
-  });
-
-  await evaluate(`(() => {
-    const options = [...document.querySelectorAll('.explanation-phrase-session .option')];
-    const target = options.find((button) => button.querySelector('.option__text').textContent.trim() === "Я создаю новый класс с именем …");
-    if (target) target.click();
-    const check = document.querySelector('[data-action=explanation-phrase-check]');
-    if (check && !check.disabled) check.click();
-  })()`);
-  await sleep(300);
-
-  await check("ситуации: после ответа — фраза, группа и запись в situations", async () => {
-    const feedback = await evaluate("document.querySelector('.explanation-phrase-session .feedback')?.textContent || ''");
-    const labels = await evaluate("[...document.querySelectorAll('.explanation-phrase-session .feedback__label')].map((el) => el.textContent.trim())");
-    const values = await evaluate("[...document.querySelectorAll('.explanation-phrase-session .feedback__answer p')].map((el) => el.textContent)");
-    const key = await evaluate("JSON.parse(localStorage.getItem('java-quiz.explanation-phrase.v2') || '{}')");
-    const legacy = await evaluate("localStorage.getItem('java-quiz.explanation-phrase.v1')");
-    const records = key.situations ? Object.keys(key.situations).length : 0;
-    const termsSame = await evaluate("localStorage.getItem('java-quiz.explanation.v1') === window.__termsAfterPhrase");
-    const codeSame = await evaluate("localStorage.getItem('java-quiz.explanation-code.v1') === window.__codeAfterPhrase");
-    return {
-      ok: labels.join(",") === "Фраза,Группа" && values[0] === "Я создаю новый класс с именем …" && values[1] === "Начало программы" && feedback.includes("Верно") && key.v === 2 && records === 1 && key.situations["phrase-001"].ok === 1 && key.lastSetId === "phrase-set-1" && (!key.cards || Object.keys(key.cards).length === 0) && (!key.warmup || Object.keys(key.warmup).length === 0) && legacy === null && termsSame && codeSame,
-      value: `v=${key.v}, ситуаций=${records}, lastSet=${key.lastSetId}, legacy=${legacy}`,
-    };
-  });
-
-  await evaluate("window.__phraseAfterAnswer = localStorage.getItem('java-quiz.explanation-phrase.v2')");
-  await evaluate("document.querySelector('[data-action=explanation-phrase-next]').click()");
-  await sleep(200);
-  await evaluate("document.querySelector('[data-action=explanation-phrase-skip]').click()");
-  await sleep(200);
-  await check("ситуации: пропуск не пишет прогресс", async () => {
-    const same = await evaluate("localStorage.getItem('java-quiz.explanation-phrase.v2') === window.__phraseAfterAnswer");
-    const feedback = await evaluate("document.querySelector('.explanation-phrase-session .feedback')?.textContent || ''");
-    return { ok: same && feedback.includes("Пропущено"), value: `key=${same}, ${feedback.trim().slice(0, 20)}` };
-  });
-
-  await evaluate(`(() => {
-    for (let step = 0; step < 40; step += 1) {
-      if (document.querySelector('.explanation-summary')) break;
-      const next = document.querySelector('[data-action=explanation-phrase-next]');
-      if (next) { next.click(); continue; }
-      const skip = document.querySelector('[data-action=explanation-phrase-skip]');
-      if (skip) { skip.click(); continue; }
-      break;
-    }
-  })()`);
-  await sleep(400);
-
-  await check("ситуации: сводка сессии", async () => {
-    const kicker = await evaluate("document.querySelector('.explanation-summary .lecture-kicker')?.textContent || ''");
-    const title = await evaluate("document.querySelector('.explanation-summary .lecture-title')?.textContent || ''");
-    const meta = await evaluate("document.querySelector('.explanation-summary .lecture-meta')?.textContent || ''");
-    const actions = await evaluate("document.querySelectorAll('.explanation-summary__actions .btn').length");
-    const buttons = await evaluate("[...document.querySelectorAll('.explanation-summary__actions .btn')].map((el) => el.textContent.trim())");
-    return {
-      ok: kicker.includes("Сессия пройдена") && /^Верно 1 из 9$/.test(title.trim()) && meta.includes("верно") && meta.includes("ошибок") && meta.includes("пропущено") && actions === 3 && buttons.some((text) => text.includes("Ещё раз")) && buttons.some((text) => text.includes("Следующая сессия")) && buttons.some((text) => text.includes("К сессиям")),
-      value: `${title.trim()}, ${buttons.length} действия`,
-    };
-  });
-
-  await evaluate("[...document.querySelectorAll('.explanation-summary__actions .btn')].find((button) => button.textContent.includes('К сессиям')).click()");
-  await sleep(500);
-
-  await check("ситуации: mastery и статус сессии в хабе", async () => {
-    const active = await evaluate("document.querySelector('.explanation-phrase-panel .phrase-mode[aria-pressed=true] .phrase-mode__title')?.textContent.trim() || ''");
-    const value = await evaluate("document.querySelector('.explanation-phrase-panel .block-progress__value')?.textContent || ''");
-    const primary = await evaluate("document.querySelector('.explanation-phrase-panel .explanation-primary .btn')?.textContent.trim() || ''");
-    const firstRow = await evaluate("document.querySelector('.explanation-phrase-panel .task-row__meta')?.textContent || ''");
-    const rows = await evaluate("document.querySelectorAll('.explanation-phrase-panel .task-row').length");
-    return {
-      ok: active === "Ситуации" && value.includes("1 / 59") && primary === "Продолжить: Ситуации" && firstRow.includes("1 / 9") && firstRow.includes("в процессе") && rows === 7,
-      value: `${value.trim()}, ${primary}, ${firstRow.trim()}`,
-    };
-  });
-
-  /* «Карточки»: ситуация → эталон → Знал/Ещё раз. */
-  await evaluate("document.querySelector('[data-action=explanation-phrase-mode][data-mode=cards]').click()");
-  await sleep(250);
-  await evaluate("window.__situationsBeforeCards = JSON.stringify(JSON.parse(localStorage.getItem('java-quiz.explanation-phrase.v2')).situations)");
-  await evaluate("document.querySelector('.explanation-phrase-panel .task-row').click()");
-  await sleep(500);
-
-  await check("карточки: «Карточка 1 из 9» и ситуация без эталона", async () => {
-    const label = await evaluate("document.querySelector('.quiz-progress__label')?.textContent || ''");
-    const stage = await evaluate("document.querySelector('.phrase-card__stage')?.textContent || ''");
     const situation = await evaluate("document.querySelector('.phrase-card__situation')?.textContent || ''");
-    const phraseShown = await evaluate("!!document.querySelector('.phrase-card__phrase')");
-    const options = await evaluate("document.querySelectorAll('.explanation-phrase-session .option').length");
-    const skip = await evaluate("!!document.querySelector('[data-action=explanation-phrase-skip]')");
+    const phraseHidden = await evaluate("!document.querySelector('.phrase-card__phrase')");
     const reveal = await evaluate("!!document.querySelector('[data-action=explanation-phrase-reveal]')");
-    return {
-      ok: label === "Карточка 1 из 9" && stage === "Проговори вслух" && situation === "Нужно начать объявление нового класса и назвать его." && !phraseShown && options === 0 && !skip && reveal,
-      value: `${label}, ${stage}, options=${options}`,
-    };
+    return { ok: label === "Карточка 1 из 9" && situation.length > 10 && phraseHidden && reveal, value: `${label}, reveal=${reveal}` };
   });
-
   await evaluate("document.querySelector('[data-action=explanation-phrase-reveal]').click()");
-  await sleep(250);
-  await check("карточки: эталон — фраза и группа, reveal не пишет", async () => {
-    const phrase = await evaluate("document.querySelector('.phrase-card__phrase')?.textContent || ''");
-    const group = await evaluate("document.querySelector('.phrase-card__group')?.textContent || ''");
-    const known = await evaluate("!!document.querySelector('[data-action=explanation-phrase-known]')");
-    const again = await evaluate("!!document.querySelector('[data-action=explanation-phrase-again]')");
-    const key = await evaluate("localStorage.getItem('java-quiz.explanation-phrase.v2')");
-    const situationsSame = await evaluate("JSON.stringify(JSON.parse(localStorage.getItem('java-quiz.explanation-phrase.v2')).situations) === window.__situationsBeforeCards");
-    const cardsEmpty = await evaluate("(() => { const data = JSON.parse(localStorage.getItem('java-quiz.explanation-phrase.v2')); return !data.cards || Object.keys(data.cards).length === 0; })()");
-    return {
-      ok: phrase.includes("Я создаю новый класс с именем …") && group.includes("Начало программы") && known && again && situationsSame && cardsEmpty,
-      value: `${phrase.trim().slice(0, 30)}, ${group.trim()}`,
-    };
-  });
-
+  await sleep(200);
   await evaluate("document.querySelector('[data-action=explanation-phrase-known]').click()");
   await sleep(250);
   await check("карточки: «Знал» пишет cards и не трогает situations", async () => {
-    const key = await evaluate("JSON.parse(localStorage.getItem('java-quiz.explanation-phrase.v2'))");
+    const key = await evaluate("JSON.parse(localStorage.getItem('java-quiz.explanation-phrase.v2') || '{}')");
     const known = key.cards && key.cards["phrase-001"] ? key.cards["phrase-001"].known : 0;
-    const situationsSame = await evaluate("JSON.stringify(JSON.parse(localStorage.getItem('java-quiz.explanation-phrase.v2')).situations) === window.__situationsBeforeCards");
-    const next = await evaluate("!!document.querySelector('[data-action=explanation-phrase-next]')");
+    const situationsEmpty = await evaluate("(() => { const data = JSON.parse(localStorage.getItem('java-quiz.explanation-phrase.v2')); return !data.situations || Object.keys(data.situations).length === 0; })()");
     const warmupEmpty = await evaluate("(() => { const data = JSON.parse(localStorage.getItem('java-quiz.explanation-phrase.v2')); return !data.warmup || Object.keys(data.warmup).length === 0; })()");
-    return {
-      ok: known === 1 && situationsSame && next && warmupEmpty,
-      value: `known=${known}, situations=${situationsSame}`,
-    };
+    return { ok: known === 1 && situationsEmpty && warmupEmpty, value: `known=${known}, situations=${situationsEmpty}, warmup=${warmupEmpty}` };
   });
-
-  await evaluate(`(() => {
-    for (let step = 0; step < 80; step += 1) {
-      if (document.querySelector('.explanation-summary')) break;
-      const next = document.querySelector('[data-action=explanation-phrase-next]');
-      if (next) { next.click(); continue; }
-      const reveal = document.querySelector('[data-action=explanation-phrase-reveal]');
-      if (reveal) { reveal.click(); continue; }
-      const known = document.querySelector('[data-action=explanation-phrase-known]');
-      if (known) { known.click(); continue; }
-      break;
-    }
-  })()`);
+  await evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
   await sleep(400);
-
-  await check("карточки: сводка «Знал X из 9»", async () => {
-    const kicker = await evaluate("document.querySelector('.explanation-summary .lecture-kicker')?.textContent || ''");
-    const title = await evaluate("document.querySelector('.explanation-summary .lecture-title')?.textContent || ''");
-    const meta = await evaluate("document.querySelector('.explanation-summary .lecture-meta')?.textContent || ''");
-    const actions = await evaluate("document.querySelectorAll('.explanation-summary__actions .btn').length");
-    return {
-      ok: kicker.includes("Карточки") && /^Знал \d+ из 9$/.test(title.trim()) && meta.includes("знал") && meta.includes("ещё раз") && actions === 3,
-      value: `${title.trim()}, ${meta.trim()}`,
-    };
-  });
-
-  await evaluate("[...document.querySelectorAll('.explanation-summary__actions .btn')].find((button) => button.textContent.includes('К сессиям')).click()");
+  await evaluate("document.querySelector('[data-action=explanation-phrase-mode][data-mode=situations]').click()");
+  await sleep(200);
+  await evaluate("document.querySelector('.explanation-phrase-panel .explanation-primary .btn').click()");
   await sleep(500);
-  await check("карточки: прогресс самооценки в хабе", async () => {
-    const active = await evaluate("document.querySelector('.explanation-phrase-panel .phrase-mode[aria-pressed=true] .phrase-mode__title')?.textContent.trim() || ''");
-    const label = await evaluate("document.querySelector('.explanation-phrase-panel .block-progress__label')?.textContent || ''");
-    const value = await evaluate("document.querySelector('.explanation-phrase-panel .block-progress__value')?.textContent || ''");
-    const meta = await evaluate("document.querySelector('.explanation-phrase-panel .task-row__meta')?.textContent || ''");
-    return {
-      ok: active === "Карточки" && label === "Просмотрено" && value.includes("9 / 59") && meta.includes("просмотрено 9 / 9") && meta.includes("знал"),
-      value: `${label}: ${value.trim()}, ${meta.trim()}`,
-    };
-  });
-
-  /* «Разминка»: прежний формат фраза → группа, только точность. */
-  await evaluate("document.querySelector('[data-action=explanation-phrase-mode][data-mode=warmup]').click()");
-  await sleep(250);
-  await evaluate("window.__situationsBeforeWarmup = JSON.stringify(JSON.parse(localStorage.getItem('java-quiz.explanation-phrase.v2')).situations)");
-  await evaluate("document.querySelector('.explanation-phrase-panel .task-row').click()");
-  await sleep(500);
-  await check("разминка: «Фраза 1 из 9», текст фразы и 4 группы", async () => {
+  await check("ситуации: «Ситуация 1 из 9» и подпись «Порция 1»", async () => {
     const label = await evaluate("document.querySelector('.quiz-progress__label')?.textContent || ''");
     const options = await evaluate("document.querySelectorAll('.explanation-phrase-session .option').length");
-    const tag = await evaluate("document.querySelector('.explanation-phrase-session .question__tag')?.textContent || ''");
-    const text = await evaluate("document.querySelector('.explanation-phrase-session .question__text')?.textContent || ''");
-    const prompt = await evaluate("document.querySelector('.explanation-phrase-prompt')?.textContent || ''");
+    const tag = await evaluate("document.querySelector('.explanation-phrase-session .question__tag')?.textContent.trim() || ''");
+    const kicker = await evaluate("document.querySelector('.phrase-session__kicker')?.textContent || ''");
+    const hiddenNav = await evaluate("document.getElementById('app-nav').hidden === true");
     const back = await evaluate("document.querySelector('.topbar__back-label')?.textContent || ''");
-    return {
-      ok: label === "Фраза 1 из 9" && options === 4 && tag === "Фраза" && text === "Я создаю новый класс с именем …" && prompt === "К какой группе относится фраза?" && back.includes("Разминка"),
-      value: `${label}, вариантов ${options}, back=${back.trim()}`,
-    };
+    return { ok: label === "Ситуация 1 из 9" && options === 4 && tag === "Ситуация" && kicker.includes("Порция 1") && hiddenNav && back === "Фразы · Ситуации", value: `${label}, kicker=${kicker.trim()}, back=${back.trim()}` };
   });
 
-  await evaluate(`(() => {
-    const options = [...document.querySelectorAll('.explanation-phrase-session .option')];
-    const target = options.find((button) => button.querySelector('.option__text').textContent.trim() === "Начало программы");
+  await evaluate(`(async () => {
+    const content = await import('/js/explanation-phrase-content.js');
+    const session = document.querySelector('.explanation-phrase-session');
+    const situationText = session.querySelector('.question__text')?.textContent || '';
+    const entry = content.EXPLANATION_PHRASE_SITUATIONS.find((item) => item.situation === situationText);
+    const phrase = entry ? content.EXPLANATION_PHRASES.find((item) => item.id === entry.phraseId) : null;
+    const options = [...session.querySelectorAll('.option')];
+    const target = phrase ? options.find((button) => button.querySelector('.option__text').textContent.trim() === phrase.text) : options[0];
     if (target) target.click();
     const check = document.querySelector('[data-action=explanation-phrase-check]');
     if (check && !check.disabled) check.click();
+    return true;
   })()`);
   await sleep(300);
-  await check("разминка: ответ пишет warmup и не трогает situations", async () => {
-    const key = await evaluate("JSON.parse(localStorage.getItem('java-quiz.explanation-phrase.v2'))");
-    const warmup = key.warmup && key.warmup["phrase-001"] ? key.warmup["phrase-001"].ok : 0;
-    const situationsSame = await evaluate("JSON.stringify(JSON.parse(localStorage.getItem('java-quiz.explanation-phrase.v2')).situations) === window.__situationsBeforeWarmup");
+  await check("ситуации: фидбэк, запись в situations и изоляция", async () => {
+    const labels = await evaluate("[...document.querySelectorAll('.explanation-phrase-session .feedback__label')].map((el) => el.textContent.trim())");
     const feedback = await evaluate("document.querySelector('.explanation-phrase-session .feedback')?.textContent || ''");
-    return { ok: warmup === 1 && situationsSame && feedback.includes("Верно"), value: `warmup.ok=${warmup}, situations=${situationsSame}` };
-  });
-
-  await evaluate(`(() => {
-    for (let step = 0; step < 40; step += 1) {
-      if (document.querySelector('.explanation-summary')) break;
-      const next = document.querySelector('[data-action=explanation-phrase-next]');
-      if (next) { next.click(); continue; }
-      const skip = document.querySelector('[data-action=explanation-phrase-skip]');
-      if (skip) { skip.click(); continue; }
-      break;
-    }
-  })()`);
-  await sleep(400);
-  await check("разминка: сводка — только точность", async () => {
-    const kicker = await evaluate("document.querySelector('.explanation-summary .lecture-kicker')?.textContent || ''");
-    const title = await evaluate("document.querySelector('.explanation-summary .lecture-title')?.textContent || ''");
-    const meta = await evaluate("document.querySelector('.explanation-summary .lecture-meta')?.textContent || ''");
-    const note = await evaluate("document.querySelector('.explanation-summary .block-note')?.textContent || ''");
+    const key = await evaluate("JSON.parse(localStorage.getItem('java-quiz.explanation-phrase.v2') || '{}')");
+    const records = key.situations ? Object.keys(key.situations).length : 0;
+    const termsSame = await evaluate("localStorage.getItem('java-quiz.explanation.v1') === window.__termsAfterCode");
+    const codeSame = await evaluate("localStorage.getItem('java-quiz.explanation-code.v1') === window.__codeAfterCode");
+    const warmupEmpty = await evaluate("(() => { const data = JSON.parse(localStorage.getItem('java-quiz.explanation-phrase.v2')); return !data.warmup || Object.keys(data.warmup).length === 0; })()");
     return {
-      ok: kicker.includes("Разминка") && /^Точность 100%$/.test(title.trim()) && meta.includes("верно") && meta.includes("ошибок") && meta.includes("пропущено") && note.includes("не влияет на освоение"),
-      value: `${title.trim()}, ${meta.trim()}`,
+      ok: labels.join(",") === "Фраза,Группа" && feedback.includes("Верно") && key.v === 2 && records === 1 && key.lastSetId === "phrase-set-1" && termsSame && codeSame && warmupEmpty,
+      value: `v=${key.v}, situations=${records}, lastSet=${key.lastSetId}, terms=${termsSame}, code=${codeSame}`,
     };
   });
 
-  await evaluate("[...document.querySelectorAll('.explanation-summary__actions .btn')].find((button) => button.textContent.includes('К сессиям')).click()");
-  await sleep(500);
-  await check("разминка: в хабе точность, без mastery-статуса", async () => {
-    const active = await evaluate("document.querySelector('.explanation-phrase-panel .phrase-mode[aria-pressed=true] .phrase-mode__title')?.textContent.trim() || ''");
-    const meta = await evaluate("document.querySelector('.explanation-phrase-panel .task-row__meta')?.textContent || ''");
-    const solved = await evaluate("document.querySelectorAll('.explanation-phrase-panel .task-row--solved').length");
-    const note = await evaluate("document.querySelector('.explanation-phrase-panel .block-note')?.textContent || ''");
-    return {
-      ok: active === "Разминка" && meta.includes("точность 100%") && meta.includes("отвечено 1 / 9") && !meta.includes("освоено") && solved === 0 && note.includes("не влияет на освоение"),
-      value: `${meta.trim()}, solved=${solved}`,
-    };
-  });
-
-  await evaluate("document.querySelector('.explanation-phrase-panel .task-row').click()");
-  await sleep(400);
   await evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
   await sleep(400);
-  await check("фразы: Escape из сессии ведёт в хаб с тем же режимом", async () => {
-    const selected = await evaluate("document.querySelector('.explanation-hub .explanation-tab[aria-selected=true]')?.textContent.trim() || ''");
+  await check("фразы: Escape из сессии ведёт в раздел с режимом и прогрессом", async () => {
+    const section = await evaluate("!!document.querySelector('.explanation-phrase-panel')");
+    const progress = await evaluate("document.querySelector('.explanation-phrase-panel .block-progress__value')?.textContent || ''");
     const active = await evaluate("document.querySelector('.explanation-phrase-panel .phrase-mode[aria-pressed=true] .phrase-mode__title')?.textContent.trim() || ''");
-    const rows = await evaluate("document.querySelectorAll('.explanation-phrase-panel .task-row').length");
-    return { ok: selected === "Фразы" && active === "Разминка" && rows === 7, value: `${selected}, ${active}, rows=${rows}` };
+    const back = await evaluate("document.querySelector('.topbar__back-label')?.textContent || ''");
+    return { ok: section && progress.includes("1 / 59") && active === "Ситуации" && back === "Разбор · Фразы", value: `${progress.trim()}, ${active}, back=${back.trim()}` };
   });
-
-  await check("фразы: изоляция — только свой ключ v2, снимок и схема", async () => {
-    const termsSame = await evaluate("localStorage.getItem('java-quiz.explanation.v1') === window.__termsAfterPhrase");
-    const codeSame = await evaluate("localStorage.getItem('java-quiz.explanation-code.v1') === window.__codeAfterPhrase");
-    const phraseKey = await evaluate("localStorage.getItem('java-quiz.explanation-phrase.v2')");
-    const legacyKey = await evaluate("localStorage.getItem('java-quiz.explanation-phrase.v1')");
-    const otherKeys = await evaluate("window.__exBefore.every(([key, value]) => localStorage.getItem(key) === value)");
-    const storage = await evaluate("import('/js/storage.js').then((m) => ({ version: m.SCHEMA_VERSION, keys: Object.keys(m.snapshot()), text: JSON.stringify(m.snapshot()) }))");
-    return {
-      ok: termsSame && codeSame && Boolean(phraseKey) && legacyKey === null && otherKeys && storage.version === 3 && storage.keys.length === 9 && !storage.text.includes("phrase-0") && !storage.text.includes("Я создаю новый класс"),
-      value: `terms=${termsSame}, code=${codeSame}, keys=${otherKeys}, version=${storage.version}`,
-    };
+  await evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
+  await sleep(400);
+  await check("фразы: hub показывает 1 из 59 · 7 порций", async () => {
+    const meta = await evaluate("[...document.querySelectorAll('.section-card__meta')][2]?.textContent.trim() || ''");
+    return { ok: meta.includes("1 из 59") && meta.includes("7 порций"), value: meta };
   });
-
-  await evaluate("document.querySelector('[data-action=explanation-tab][data-tab=code]').click()");
-  await sleep(300);
 
   await check("разбор: другие ключи и облачный снимок не изменились", async () => {
     const same = await evaluate("window.__exBefore.every(([key, value]) => localStorage.getItem(key) === value)");
-    const snapshotSafe = await evaluate("import('/js/storage.js').then((m) => !JSON.stringify(m.snapshot()).includes('term-'))");
+    const snapshotSafe = await evaluate("import('/js/storage.js').then((m) => !JSON.stringify(m.snapshot()).includes('term-') && !JSON.stringify(m.snapshot()).includes('code-0') && !JSON.stringify(m.snapshot()).includes('phrase-0'))");
     return { ok: same && snapshotSafe, value: `keys=${same}, snapshot=${snapshotSafe}` };
   });
 
+  /* ---------- Reload восстанавливает экран по history.state ---------- */
+  await evaluate("location.reload()");
+  await sleep(1500);
+  await check("reload на hub: hub восстановлен, не главная", async () => {
+    const hub = await evaluate("!!document.querySelector('.explanation-hub')");
+    const home = await evaluate("!!document.querySelector('.home-head')");
+    const state = await evaluate("history.state");
+    return { ok: hub && !home && state.screen === "explanation", value: `hub=${hub}, home=${home}, state=${JSON.stringify(state)}` };
+  });
+
+  await evaluate("document.querySelector('[data-action=open-explanation-section][data-section=terms]').click()");
+  await sleep(400);
+  await evaluate("location.reload()");
+  await sleep(1500);
+  await check("reload на разделе: раздел «Термины» и прогресс восстановлены", async () => {
+    const section = await evaluate("!!document.querySelector('.explanation-terms-section')");
+    const progress = await evaluate("document.querySelector('.explanation-terms-section .block-progress__value')?.textContent || ''");
+    const state = await evaluate("history.state");
+    const back = await evaluate("document.querySelector('.topbar__back-label')?.textContent || ''");
+    return { ok: section && progress.includes("1 / 95") && state.section === "terms" && back === "Разбор · Термины", value: `${progress.trim()}, state=${JSON.stringify(state)}, back=${back.trim()}` };
+  });
+
+  await evaluate("document.querySelector('.explanation-terms-section .task-row').click()");
+  await sleep(400);
+  await evaluate("location.reload()");
+  await sleep(1500);
+  await check("reload на сессии терминов: сессия пересобрана", async () => {
+    const label = await evaluate("document.querySelector('.quiz-progress__label')?.textContent || ''");
+    const back = await evaluate("document.querySelector('.topbar__back-label')?.textContent || ''");
+    const state = await evaluate("history.state");
+    return { ok: label === "Термин 1 из 9" && back.includes("Термины") && state.section === "terms", value: `${label}, state=${JSON.stringify(state)}` };
+  });
+  await evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
+  await sleep(400);
+  await evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
+  await sleep(400);
+
+  await evaluate("document.querySelector('[data-action=open-explanation-mixed]').click()");
+  await sleep(400);
+  await evaluate("location.reload()");
+  await sleep(1500);
+  await check("reload на mixed: очередь пересобрана, счётчик 0 / 7", async () => {
+    const screen = await evaluate("!!document.querySelector('.explanation-mixed-session')");
+    const label = await evaluate("document.querySelector('.explanation-mixed-session .quiz-progress__label')?.textContent || ''");
+    const meta = await evaluate("document.querySelector('.explanation-hero__meta')?.textContent || ''");
+    const state = await evaluate("history.state");
+    return { ok: screen && label === "Шаг 1 из 7" && state.screen === "explanation-mixed-session", value: `${label}, state=${JSON.stringify(state)}` };
+  });
+  await evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
+  await sleep(400);
+
+  await evaluate("document.querySelector('[data-action=open-explanation-section][data-section=phrases]').click()");
+  await sleep(400);
+  await evaluate("location.reload()");
+  await sleep(1500);
+  await check("reload на разделе «Фразы»: режим сохранён", async () => {
+    const section = await evaluate("!!document.querySelector('.explanation-phrase-panel')");
+    const active = await evaluate("document.querySelector('.explanation-phrase-panel .phrase-mode[aria-pressed=true] .phrase-mode__title')?.textContent.trim() || ''");
+    const state = await evaluate("history.state");
+    return { ok: section && active === "Ситуации" && state.section === "phrases" && state.mode === "situations", value: `${active}, state=${JSON.stringify(state)}` };
+  });
+  await evaluate("document.querySelector('.explanation-phrase-panel .explanation-primary .btn').click()");
+  await sleep(400);
+  await evaluate("location.reload()");
+  await sleep(1500);
+  await check("reload на сессии фраз: «Ситуация 1 из 9» восстановлена", async () => {
+    const label = await evaluate("document.querySelector('.quiz-progress__label')?.textContent || ''");
+    const state = await evaluate("history.state");
+    return { ok: label === "Ситуация 1 из 9" && state.section === "phrases" && state.mode === "situations", value: `${label}, state=${JSON.stringify(state)}` };
+  });
+  await evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
+  await sleep(400);
+  await evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
+  await sleep(400);
+
+  /* ---------- 390 и темы ---------- */
   await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
   await sleep(400);
-  await check("разбор 390: хаб без горизонтального скролла", async () => {
+  await check("390: hub без горизонтального скролла, док и aria-current", async () => {
     const noScroll = await evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth === false");
     const tabs = await evaluate("document.querySelectorAll('.app-nav__item').length");
     const fits = await evaluate("[...document.querySelectorAll('.app-nav__item')].every((item) => item.getBoundingClientRect().right <= document.getElementById('app-nav').getBoundingClientRect().right + 1)");
-    const codeTab = await evaluate("document.querySelector('.explanation-hub .explanation-tab[aria-selected=true]')?.textContent.trim() || ''");
-
-    await evaluate("document.querySelector('[data-action=explanation-tab][data-tab=phrases]').click()");
-    await sleep(200);
-    const phraseScroll = await evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth === false");
-    const phraseRows = await evaluate("document.querySelectorAll('.explanation-phrase-panel .task-row').length");
-    await evaluate("document.querySelector('[data-action=explanation-tab][data-tab=code]').click()");
-    await sleep(200);
-
-    return { ok: noScroll && tabs === 4 && fits && codeTab === "Код" && phraseScroll && phraseRows === 7, value: `scroll=${!noScroll}, tabs=${tabs}, fits=${fits}, фразы=${phraseRows}` };
+    const current = await evaluate("document.querySelector('[data-action=nav-explanation]')?.getAttribute('aria-current')");
+    const cardsFit = await evaluate("[...document.querySelectorAll('.section-card')].every((el) => el.getBoundingClientRect().right <= window.innerWidth + 1)");
+    return { ok: noScroll && tabs === 4 && fits && current === "page" && cardsFit, value: `scroll=${!noScroll}, tabs=${tabs}, fits=${fits}, current=${current}` };
   });
+
+  await check("темы: light/dark переключают токены без новых цветов", async () => {
+    const light = await evaluate("(document.documentElement.dataset.theme = 'light', getComputedStyle(document.documentElement).getPropertyValue('--bg').trim())");
+    const dark = await evaluate("(document.documentElement.dataset.theme = 'dark', getComputedStyle(document.documentElement).getPropertyValue('--bg').trim())");
+    await evaluate("document.documentElement.dataset.theme = 'auto'");
+    return { ok: light === "#f4f6f8" && dark === "#0b0f14", value: `light=${light}, dark=${dark}` };
+  });
+
+  await evaluate("document.querySelector('[data-action=open-explanation-section][data-section=terms]').click()");
+  await sleep(400);
+  await check("390: раздел без горизонтального скролла и без дока", async () => {
+    const noScroll = await evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth === false");
+    const hidden = await evaluate("document.getElementById('app-nav').hidden === true");
+    const back = await evaluate("document.querySelector('.topbar__back-label')?.textContent || ''");
+    return { ok: noScroll && hidden && back === "Разбор · Термины", value: `scroll=${!noScroll}, dock=${hidden}, back=${back.trim()}` };
+  });
+  await evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
+  await sleep(300);
+
+  /* ---------- 320 ---------- */
+  await send("Emulation.setDeviceMetricsOverride", { width: 320, height: 700, deviceScaleFactor: 2, mobile: true });
+  await sleep(400);
+  await check("320: hub без горизонтального скролла", async () => {
+    const noScroll = await evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth === false");
+    const cardsFit = await evaluate("[...document.querySelectorAll('.section-card')].every((el) => el.getBoundingClientRect().right <= window.innerWidth + 1)");
+    const heroFit = await evaluate("(() => { const el = document.querySelector('.explanation-hero__title'); return !!el && el.getBoundingClientRect().right <= window.innerWidth + 1; })()");
+    const targets = await evaluate("[...document.querySelectorAll('.section-card')].every((el) => el.getBoundingClientRect().height >= 44)");
+    return { ok: noScroll && cardsFit && heroFit && targets, value: `scroll=${!noScroll}, cards=${cardsFit}, hero=${heroFit}, targets=${targets}` };
+  });
+
+  await evaluate("document.querySelector('[data-action=open-explanation-section][data-section=phrases]').click()");
+  await sleep(400);
+  await check("320: раздел «Фразы» — 2 режима без скролла", async () => {
+    const noScroll = await evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth === false");
+    const modes = await evaluate("document.querySelectorAll('.explanation-phrase-panel .phrase-mode').length");
+    const fits = await evaluate("[...document.querySelectorAll('.explanation-phrase-panel .phrase-mode')].every((el) => el.getBoundingClientRect().right <= window.innerWidth + 1)");
+    const rows = await evaluate("document.querySelectorAll('.explanation-phrase-panel .task-row').length");
+    return { ok: noScroll && modes === 2 && fits && rows === 0, value: `scroll=${!noScroll}, modes=${modes}, fits=${fits}, rows=${rows}` };
+  });
+  await evaluate("document.querySelector('[data-action=explanation-phrase-mode][data-mode=situations]').click()");
+  await sleep(200);
+  await evaluate("document.querySelector('.explanation-phrase-panel .explanation-primary .btn').click()");
+  await sleep(400);
+  await check("320: ситуация и 4 варианта без горизонтального скролла", async () => {
+    const noScroll = await evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth === false");
+    const hidden = await evaluate("document.getElementById('app-nav').hidden === true");
+    const textFits = await evaluate("(() => { const el = document.querySelector('.explanation-phrase-session .question__text'); return !!el && el.getBoundingClientRect().right <= window.innerWidth + 1; })()");
+    const optionsFit = await evaluate("[...document.querySelectorAll('.explanation-phrase-session .option')].every((el) => el.getBoundingClientRect().right <= window.innerWidth + 1)");
+    return { ok: noScroll && hidden && textFits && optionsFit, value: `scroll=${!noScroll}, dock=${hidden}, fits=${textFits}/${optionsFit}` };
+  });
+  await evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
+  await sleep(300);
+  await evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
+  await sleep(300);
+
+  await evaluate("document.querySelector('[data-action=open-explanation-mixed]').click()");
+  await sleep(400);
+  await check("320: mixed без горизонтального скролла, без дока", async () => {
+    const noScroll = await evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth === false");
+    const hidden = await evaluate("document.getElementById('app-nav').hidden === true");
+    const back = await evaluate("document.querySelector('.topbar__back-label')?.textContent || ''");
+    return { ok: noScroll && hidden && back.includes("Смешанная"), value: `scroll=${!noScroll}, dock=${hidden}, back=${back.trim()}` };
+  });
+  await evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
+  await sleep(300);
 
   /* Возвращаем состояние «новый пользователь при открытом гейте»: чистим
      только прогресс терминов, экзамены остаются — вкладка и точка на месте. */
   await evaluate("localStorage.removeItem('java-quiz.explanation.v1')");
   await evaluate("document.querySelector('[data-action=nav-home]').click()");
-  await sleep(400);
-  await send("Emulation.setDeviceMetricsOverride", { width: 320, height: 700, deviceScaleFactor: 2, mobile: true });
   await sleep(400);
   await check("разбор 320: 4 вкладки, точка «новое» и карточка", async () => {
     const noScroll = await evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth === false");
@@ -1228,80 +1096,6 @@ try {
     const dot = await evaluate("(() => { const el = document.querySelector('[data-action=nav-explanation] .app-nav__new'); return !!el && !el.hidden && getComputedStyle(el).display !== 'none'; })()");
     const card = await evaluate("document.querySelector('.lecture-card--explanation')?.dataset.state");
     return { ok: noScroll && tabs === 4 && fits && dot && card === "new", value: `scroll=${!noScroll}, tabs=${tabs}, fits=${fits}, dot=${dot}, card=${card}` };
-  });
-
-  await evaluate("document.querySelector('[data-action=nav-explanation]').click()");
-  await sleep(400);
-  await check("разбор 320: хаб без горизонтального скролла", async () => {
-    const noScroll = await evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth === false");
-    const rows = await evaluate("document.querySelectorAll('.explanation-hub .task-row').length");
-    return { ok: noScroll && rows === 10, value: `scroll=${!noScroll}, rows=${rows}` };
-  });
-
-  await evaluate("document.querySelector('.explanation-hub .task-row').click()");
-  await sleep(400);
-  await check("разбор 320: сессия без горизонтального скролла", async () => {
-    const noScroll = await evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth === false");
-    const hidden = await evaluate("document.getElementById('app-nav').hidden === true");
-    const back = await evaluate("document.querySelector('.topbar__back-label')?.textContent || ''");
-    return { ok: noScroll && hidden && back.includes("Термины"), value: `scroll=${!noScroll}, dock=${hidden}, back=${back.trim()}` };
-  });
-
-  await evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
-  await sleep(400);
-  await evaluate("document.querySelector('[data-action=explanation-tab][data-tab=code]').click()");
-  await sleep(300);
-  await evaluate("document.querySelector('.explanation-code-panel .task-row').click()");
-  await sleep(400);
-  await check("код 320: сессия без горизонтального скролла", async () => {
-    const noScroll = await evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth === false");
-    const hidden = await evaluate("document.getElementById('app-nav').hidden === true");
-    const back = await evaluate("document.querySelector('.topbar__back-label')?.textContent || ''");
-    const fits = await evaluate("(() => { const el = document.querySelector('.explanation-code-session .code-block'); return !!el && el.getBoundingClientRect().right <= window.innerWidth + 1; })()");
-    return { ok: noScroll && hidden && back.includes("Код") && fits, value: `scroll=${!noScroll}, dock=${hidden}, back=${back.trim()}, fits=${fits}` };
-  });
-
-  await evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
-  await sleep(400);
-  await evaluate("document.querySelector('[data-action=explanation-tab][data-tab=phrases]').click()");
-  await sleep(300);
-  await check("фразы 320: хаб, режимы и ситуации без горизонтального скролла", async () => {
-    const noScroll = () => evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth === false");
-    const hubScroll = await noScroll();
-    const rows = await evaluate("document.querySelectorAll('.explanation-phrase-panel .task-row').length");
-    const modeFit = await evaluate("[...document.querySelectorAll('.explanation-phrase-panel .phrase-mode')].every((el) => el.getBoundingClientRect().right <= window.innerWidth + 1)");
-    const modeTargets = await evaluate("[...document.querySelectorAll('.explanation-phrase-panel .phrase-mode')].every((el) => el.getBoundingClientRect().height >= 44)");
-    await evaluate("document.querySelector('[data-action=explanation-phrase-mode][data-mode=situations]').click()");
-    await sleep(200);
-    await evaluate("document.querySelector('.explanation-phrase-panel .task-row').click()");
-    await sleep(400);
-    const sessionScroll = await noScroll();
-    const hidden = await evaluate("document.getElementById('app-nav').hidden === true");
-    const back = await evaluate("document.querySelector('.topbar__back-label')?.textContent || ''");
-    const options = await evaluate("document.querySelectorAll('.explanation-phrase-session .option').length");
-    const textFits = await evaluate("(() => { const el = document.querySelector('.explanation-phrase-session .question__text'); return !!el && el.getBoundingClientRect().right <= window.innerWidth + 1; })()");
-    const optionsFit = await evaluate("[...document.querySelectorAll('.explanation-phrase-session .option')].every((el) => el.getBoundingClientRect().right <= window.innerWidth + 1)");
-    await evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
-    await sleep(300);
-    return { ok: hubScroll && rows === 7 && modeFit && modeTargets && sessionScroll && hidden && back.includes("Фразы") && back.includes("Ситуации") && options === 4 && textFits && optionsFit, value: `hub=${!hubScroll}, modes=${modeFit}/${modeTargets}, session=${!sessionScroll}, rows=${rows}` };
-  });
-
-  await check("фразы 320: карточки без горизонтального скролла", async () => {
-    const noScroll = () => evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth === false");
-    await evaluate("document.querySelector('[data-action=explanation-phrase-mode][data-mode=cards]').click()");
-    await sleep(200);
-    await evaluate("document.querySelector('.explanation-phrase-panel .task-row').click()");
-    await sleep(400);
-    const sessionScroll = await noScroll();
-    const hidden = await evaluate("document.getElementById('app-nav').hidden === true");
-    const back = await evaluate("document.querySelector('.topbar__back-label')?.textContent || ''");
-    const situationFits = await evaluate("(() => { const el = document.querySelector('.phrase-card__situation'); return !!el && el.getBoundingClientRect().right <= window.innerWidth + 1; })()");
-    await evaluate("document.querySelector('[data-action=explanation-phrase-reveal]').click()");
-    await sleep(200);
-    const phraseFits = await evaluate("(() => { const el = document.querySelector('.phrase-card__phrase'); return !!el && el.getBoundingClientRect().right <= window.innerWidth + 1; })()");
-    await evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
-    await sleep(300);
-    return { ok: sessionScroll && hidden && back.includes("Карточки") && situationFits && phraseFits, value: `session=${!sessionScroll}, back=${back.trim()}, fits=${situationFits}/${phraseFits}` };
   });
 
   await evaluate("location.reload()");
@@ -1329,7 +1123,7 @@ try {
   );
   await check("офлайн-кэш: модули экранов и спрайт", async () => {
     const found = await evaluate(`(async () => {
-      const paths = ["js/screens/home.js", "js/screens/practice.js", "js/screens/block.js", "js/screens/explanation.js", "js/screens/explanation-code.js", "js/screens/explanation-phrase.js", "js/practice-blocks.js", "js/practice-state.js", "js/explanation-content.js", "js/explanation-state.js", "js/explanation-flow.js", "js/explanation-code-content.js", "js/explanation-code-state.js", "js/explanation-code-flow.js", "js/explanation-phrase-content.js", "js/explanation-phrase-state.js", "js/explanation-phrase-flow.js", "js/events.js", "icons/sprite.svg"];
+      const paths = ["js/screens/home.js", "js/screens/practice.js", "js/screens/block.js", "js/screens/explanation.js", "js/screens/explanation-code.js", "js/screens/explanation-phrase.js", "js/practice-blocks.js", "js/practice-state.js", "js/explanation-content.js", "js/explanation-state.js", "js/explanation-flow.js", "js/explanation-code-content.js", "js/explanation-code-state.js", "js/explanation-code-flow.js", "js/explanation-phrase-content.js", "js/explanation-phrase-state.js", "js/explanation-phrase-flow.js", "js/explanation-hub.js", "js/explanation-mixed-state.js", "js/explanation-mixed-flow.js", "js/screens/explanation-mixed.js", "js/events.js", "icons/sprite.svg"];
       const version = new URL(document.querySelector('script[type=module]').src).search;
       const urls = paths.map((path) => new URL(path + (path.endsWith(".js") ? version : ""), location.href).href);
       return Promise.all(urls.map((url) => caches.match(url).then(Boolean)));
@@ -1352,100 +1146,139 @@ try {
   /* ---------- Preview «Разбора» ---------- */
   await send("Page.navigate", { url: `${BASE}/?preview=phrases` });
   await sleep(1200);
-  await check("preview phrases: «Ситуации» по умолчанию, ключей нет", async () => {
+  await check("preview phrases: раздел «Фразы», ситуации, preview-note и ни одного ключа", async () => {
+    const section = await evaluate("!!document.querySelector('.explanation-phrase-panel')");
     const hub = await evaluate("!!document.querySelector('.explanation-hub')");
-    const selected = await evaluate("document.querySelector('.explanation-hub .explanation-tab[aria-selected=true]')?.textContent.trim() || ''");
+    const note = await evaluate("document.querySelector('.preview-note')?.textContent || ''");
     const active = await evaluate("document.querySelector('.explanation-phrase-panel .phrase-mode[aria-pressed=true] .phrase-mode__title')?.textContent.trim() || ''");
-    const phraseMode = await evaluate("history.state && history.state.phraseMode");
+    const state = await evaluate("history.state");
     const key = await evaluate("localStorage.getItem('java-quiz.explanation-phrase.v2')");
     const legacy = await evaluate("localStorage.getItem('java-quiz.explanation-phrase.v1')");
     const exam = await evaluate("localStorage.getItem('java-quiz.exams.v1')");
-    return { ok: hub && selected === "Фразы" && active === "Ситуации" && phraseMode === "situations" && key === null && legacy === null && exam === null, value: `hub=${hub}, tab=${selected}, mode=${active}, key=${key}, exams=${exam}` };
+    const dock = await evaluate("document.getElementById('app-nav').hidden === true");
+    return { ok: section && !hub && note.includes("Режим просмотра") && active === "Ситуации" && state.screen === "explanation-section" && state.section === "phrases" && state.mode === "situations" && dock && key === null && legacy === null && exam === null, value: `active=${active}, state=${JSON.stringify(state)}, key=${key}, legacy=${legacy}, exams=${exam}` };
   });
 
-  await evaluate("document.querySelector('.explanation-phrase-panel .task-row').click()");
+  await evaluate("document.querySelector('.explanation-phrase-panel .explanation-primary .btn').click()");
   await sleep(500);
-  await evaluate(`(() => {
-    const options = [...document.querySelectorAll('.explanation-phrase-session .option')];
-    const target = options.find((button) => button.querySelector('.option__text').textContent.trim() === "Я создаю новый класс с именем …");
+  await evaluate(`(async () => {
+    const content = await import('/js/explanation-phrase-content.js');
+    const session = document.querySelector('.explanation-phrase-session');
+    const situationText = session.querySelector('.question__text')?.textContent || '';
+    const entry = content.EXPLANATION_PHRASE_SITUATIONS.find((item) => item.situation === situationText);
+    const phrase = entry ? content.EXPLANATION_PHRASES.find((item) => item.id === entry.phraseId) : null;
+    const options = [...session.querySelectorAll('.option')];
+    const target = phrase ? options.find((button) => button.querySelector('.option__text').textContent.trim() === phrase.text) : options[0];
     if (target) target.click();
     const check = document.querySelector('[data-action=explanation-phrase-check]');
     if (check && !check.disabled) check.click();
+    return true;
   })()`);
   await sleep(300);
-  await check("preview phrases: ситуации не пишут ключ", async () => {
+  await check("preview phrases: ситуация отвечена, но ключ не создан", async () => {
     const feedback = await evaluate("document.querySelector('.explanation-phrase-session .feedback')?.textContent || ''");
+    const label = await evaluate("document.querySelector('.quiz-progress__label')?.textContent || ''");
     const key = await evaluate("localStorage.getItem('java-quiz.explanation-phrase.v2')");
     const legacy = await evaluate("localStorage.getItem('java-quiz.explanation-phrase.v1')");
-    const label = await evaluate("document.querySelector('.quiz-progress__label')?.textContent || ''");
-    return { ok: feedback.includes("Верно") && key === null && legacy === null && label === "Ситуация 1 из 9", value: `${label}, key=${key}, legacy=${legacy}` };
+    return { ok: feedback.includes("Верно") && label === "Ситуация 1 из 9" && key === null && legacy === null, value: `${label}, key=${key}, legacy=${legacy}` };
   });
 
   await evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
   await sleep(400);
   await evaluate("document.querySelector('[data-action=explanation-phrase-mode][data-mode=cards]').click()");
-  await sleep(200);
-  await evaluate("document.querySelector('.explanation-phrase-panel .task-row').click()");
+  await sleep(250);
+  await check("preview phrases: режим «Карточки» — replaceState и без записи", async () => {
+    const active = await evaluate("document.querySelector('.explanation-phrase-panel .phrase-mode[aria-pressed=true] .phrase-mode__title')?.textContent.trim() || ''");
+    const state = await evaluate("history.state");
+    const key = await evaluate("localStorage.getItem('java-quiz.explanation-phrase.v2')");
+    const primary = await evaluate("document.querySelector('.explanation-phrase-panel .explanation-primary .btn')?.textContent.trim() || ''");
+    return { ok: active === "Карточки" && state.mode === "cards" && key === null && primary === "Продолжить: Карточки", value: `${active}, state=${JSON.stringify(state)}, key=${key}` };
+  });
+
+  await evaluate("document.querySelector('.explanation-phrase-panel .explanation-primary .btn').click()");
   await sleep(400);
   await evaluate("document.querySelector('[data-action=explanation-phrase-reveal]').click()");
   await sleep(200);
   await evaluate("document.querySelector('[data-action=explanation-phrase-known]').click()");
   await sleep(250);
-  await check("preview phrases: карточки не пишут ключ", async () => {
+  await check("preview phrases: «Знал» в карточках не создаёт ключ", async () => {
     const key = await evaluate("localStorage.getItem('java-quiz.explanation-phrase.v2')");
     const legacy = await evaluate("localStorage.getItem('java-quiz.explanation-phrase.v1')");
     const label = await evaluate("document.querySelector('.quiz-progress__label')?.textContent || ''");
-    const phrase = await evaluate("document.querySelector('.phrase-card__phrase')?.textContent || ''");
-    return { ok: key === null && legacy === null && label === "Карточка 1 из 9" && phrase.includes("Я создаю новый класс"), value: `${label}, key=${key}` };
+    return { ok: key === null && legacy === null && label === "Карточка 1 из 9", value: `${label}, key=${key}, legacy=${legacy}` };
   });
-
   await evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
   await sleep(400);
-  await evaluate("document.querySelector('[data-action=explanation-phrase-mode][data-mode=warmup]').click()");
-  await sleep(200);
-  await evaluate("document.querySelector('.explanation-phrase-panel .task-row').click()");
-  await sleep(400);
-  await evaluate(`(() => {
-    const options = [...document.querySelectorAll('.explanation-phrase-session .option')];
-    const target = options.find((button) => button.querySelector('.option__text').textContent.trim() === "Начало программы");
-    if (target) target.click();
-    const check = document.querySelector('[data-action=explanation-phrase-check]');
-    if (check && !check.disabled) check.click();
-  })()`);
-  await sleep(250);
-  await check("preview phrases: разминка не пишет ключ", async () => {
-    const key = await evaluate("localStorage.getItem('java-quiz.explanation-phrase.v2')");
-    const legacy = await evaluate("localStorage.getItem('java-quiz.explanation-phrase.v1')");
-    const label = await evaluate("document.querySelector('.quiz-progress__label')?.textContent || ''");
-    const feedback = await evaluate("document.querySelector('.explanation-phrase-session .feedback')?.textContent || ''");
-    return { ok: key === null && legacy === null && label === "Фраза 1 из 9" && feedback.includes("Верно"), value: `${label}, key=${key}` };
-  });
 
-  await evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
-  await sleep(400);
-  await check("preview phrases: возврат в хаб сохраняет режим", async () => {
-    const selected = await evaluate("document.querySelector('.explanation-hub .explanation-tab[aria-selected=true]')?.textContent.trim() || ''");
+  await evaluate("location.reload()");
+  await sleep(1500);
+  await check("preview phrases: reload сохраняет раздел и режим «Карточки» без записи", async () => {
+    const section = await evaluate("!!document.querySelector('.explanation-phrase-panel')");
     const active = await evaluate("document.querySelector('.explanation-phrase-panel .phrase-mode[aria-pressed=true] .phrase-mode__title')?.textContent.trim() || ''");
+    const state = await evaluate("history.state");
     const key = await evaluate("localStorage.getItem('java-quiz.explanation-phrase.v2')");
-    return { ok: selected === "Фразы" && active === "Разминка" && key === null, value: `${selected}, ${active}, key=${key}` };
+    const legacy = await evaluate("localStorage.getItem('java-quiz.explanation-phrase.v1')");
+    return { ok: section && active === "Карточки" && state.section === "phrases" && state.mode === "cards" && key === null && legacy === null, value: `${active}, state=${JSON.stringify(state)}, key=${key}` };
   });
 
   await send("Page.navigate", { url: `${BASE}/?preview=razbor` });
   await sleep(1000);
-  await check("preview razbor: по-прежнему вкладка «Термины»", async () => {
-    const selected = await evaluate("document.querySelector('.explanation-hub .explanation-tab[aria-selected=true]')?.textContent.trim() || ''");
-    const key = await evaluate("localStorage.getItem('java-quiz.explanation-phrase.v2')");
-    const legacy = await evaluate("localStorage.getItem('java-quiz.explanation-phrase.v1')");
-    return { ok: selected === "Термины" && key === null && legacy === null, value: `${selected}, key=${key}, legacy=${legacy}` };
+  await check("preview razbor: hub без вкладок, hero «5 минут», preview-note", async () => {
+    const hub = await evaluate("!!document.querySelector('.explanation-hub')");
+    const tablist = await evaluate("document.querySelector('.explanation-hub [role=tablist]') !== null");
+    const title = await evaluate("document.querySelector('.explanation-hero__title')?.textContent.trim() || ''");
+    const note = await evaluate("document.querySelector('.preview-note')?.textContent || ''");
+    const state = await evaluate("history.state");
+    const key = await evaluate("localStorage.getItem('java-quiz.explanation.v1')");
+    const codeKey = await evaluate("localStorage.getItem('java-quiz.explanation-code.v1')");
+    const phraseKey = await evaluate("localStorage.getItem('java-quiz.explanation-phrase.v2')");
+    return { ok: hub && !tablist && title === "5 минут сегодня" && note.includes("Режим просмотра") && state.screen === "explanation" && key === null && codeKey === null && phraseKey === null, value: `title=${title}, state=${JSON.stringify(state)}, keys=${key}/${codeKey}/${phraseKey}` };
+  });
+
+  await evaluate("document.querySelector('[data-action=open-explanation-mixed]').click()");
+  await sleep(400);
+  await evaluate(`(() => {
+    for (let step = 0; step < 7; step += 1) {
+      if (document.querySelector('.explanation-summary')) break;
+      const skip = document.querySelector('[data-action=explanation-mixed-skip]');
+      if (skip) skip.click();
+      const next = document.querySelector('[data-action=explanation-mixed-next]');
+      if (next) next.click();
+    }
+    return true;
+  })()`);
+  await sleep(400);
+  await check("preview mixed: 7 шагов и сводка, ключей нет", async () => {
+    const summary = await evaluate("document.querySelector('.explanation-summary .lecture-title')?.textContent.trim() || ''");
+    const key = await evaluate("localStorage.getItem('java-quiz.explanation.v1')");
+    const codeKey = await evaluate("localStorage.getItem('java-quiz.explanation-code.v1')");
+    const phraseKey = await evaluate("localStorage.getItem('java-quiz.explanation-phrase.v2')");
+    const updated = await evaluate("localStorage.getItem('java-quiz.updated.v1')");
+    return { ok: /^Верно \d+ из 7$/.test(summary) && key === null && codeKey === null && phraseKey === null && updated === null, value: `${summary}, keys=${key}/${codeKey}/${phraseKey}, updated=${updated}` };
+  });
+
+  await evaluate("[...document.querySelectorAll('.explanation-summary__actions .btn')].find((button) => button.textContent.includes('Ещё 5 минут')).click()");
+  await sleep(400);
+  await check("preview mixed: «Ещё 5 минут» пересобирает очередь и не пишет", async () => {
+    const label = await evaluate("document.querySelector('.explanation-mixed-session .quiz-progress__label')?.textContent || ''");
+    const state = await evaluate("history.state");
+    const key = await evaluate("localStorage.getItem('java-quiz.explanation.v1')");
+    const phraseKey = await evaluate("localStorage.getItem('java-quiz.explanation-phrase.v2')");
+    const updated = await evaluate("localStorage.getItem('java-quiz.updated.v1')");
+    return { ok: label === "Шаг 1 из 7" && state.screen === "explanation-mixed-session" && key === null && phraseKey === null && updated === null, value: `${label}, state=${JSON.stringify(state)}, keys=${key}/${phraseKey}` };
   });
 
   await send("Page.navigate", { url: `${BASE}/?preview=code` });
   await sleep(1000);
-  await check("preview code: по-прежнему вкладка «Код»", async () => {
-    const selected = await evaluate("document.querySelector('.explanation-hub .explanation-tab[aria-selected=true]')?.textContent.trim() || ''");
-    const key = await evaluate("localStorage.getItem('java-quiz.explanation-phrase.v2')");
-    const legacy = await evaluate("localStorage.getItem('java-quiz.explanation-phrase.v1')");
-    return { ok: selected === "Код" && key === null && legacy === null, value: `${selected}, key=${key}, legacy=${legacy}` };
+  await check("preview code: раздел «Код», preview-note, без записи", async () => {
+    const section = await evaluate("!!document.querySelector('.explanation-code-panel')");
+    const note = await evaluate("document.querySelector('.preview-note')?.textContent || ''");
+    const state = await evaluate("history.state");
+    const progress = await evaluate("document.querySelector('.explanation-code-panel .block-progress__value')?.textContent || ''");
+    const key = await evaluate("localStorage.getItem('java-quiz.explanation-code.v1')");
+    const phraseKey = await evaluate("localStorage.getItem('java-quiz.explanation-phrase.v2')");
+    const dock = await evaluate("document.getElementById('app-nav').hidden === true");
+    return { ok: section && note.includes("Режим просмотра") && state.screen === "explanation-section" && state.section === "code" && progress.includes("0 / 15") && key === null && phraseKey === null && dock, value: `state=${JSON.stringify(state)}, ${progress.trim()}, key=${key}` };
   });
 
   await send("Page.navigate", { url: `${BASE}/admin/` });

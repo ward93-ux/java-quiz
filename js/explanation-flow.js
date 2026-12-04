@@ -1,8 +1,8 @@
-/* Поток «Разбора»: хаб → сессия набора → сводка → хаб.
+/* Поток «Разбора»: hub → сессия набора → сводка → раздел «Термины».
    Прогресс пишется сразу после «Ответить» в отдельный ключ explanation.v1;
    пропуск ok/bad не пишет. Выход свободный: confirm и блокировок нет. */
 
-import { EXPLANATION_SETS } from "./explanation-content.js?v=0.151";
+import { EXPLANATION_SETS } from "./explanation-content.js?v=0.152";
 import {
   explanationMixedQueue,
   explanationNextSetId,
@@ -10,8 +10,8 @@ import {
   explanationSummary,
   explanationUnlockedNow,
   isExplanationPreview,
-} from "./explanation-state.js?v=0.151";
-import { explanationLastSet, loadExplanation, explanationRecord } from "./storage.js?v=0.151";
+} from "./explanation-state.js?v=0.152";
+import { explanationLastSet, loadExplanation, explanationRecord } from "./storage.js?v=0.152";
 
 const focusQuestion = () => {
   window.requestAnimationFrame(() => {
@@ -32,6 +32,29 @@ export const createExplanationFlow = ({ state, render, announce }) => {
     state.explanationFinished = false;
   };
 
+  /* Возврат в свой раздел: сначала история, если сессия была открыта из него,
+     иначе замена записи. Пустой экран невозможен. */
+  const gotoSection = () => {
+    resetSession();
+    state.screen = "explanation-section";
+    state.explanationSection = "terms";
+    history.replaceState({ screen: "explanation-section", section: "terms" }, "");
+    render();
+  };
+
+  const backToSection = () => {
+    if (
+      history.state &&
+      history.state.screen === "explanation-session" &&
+      history.state.parent === "explanation-section" &&
+      history.length > 1
+    ) {
+      history.back();
+      return;
+    }
+    gotoSection();
+  };
+
   const showHub = ({ push = false } = {}) => {
     if (!explanationUnlockedNow()) {
       state.screen = "home";
@@ -39,11 +62,10 @@ export const createExplanationFlow = ({ state, render, announce }) => {
       render();
       return;
     }
-    const method =
-      push || !(history.state && history.state.screen === "explanation") ? "pushState" : "replaceState";
     resetSession();
     state.screen = "explanation";
-    history[method]({ screen: "explanation", tab: state.explanationTab || "terms" }, "");
+    state.explanationSection = null;
+    history[push ? "pushState" : "replaceState"]({ screen: "explanation" }, "");
     render();
   };
 
@@ -55,19 +77,24 @@ export const createExplanationFlow = ({ state, render, announce }) => {
       render();
       return;
     }
-    /* Битый/потерянный набор из history.state: возвращаемся в хаб, а не
-       оставляем пустой экран сессии. */
+    /* Битый/потерянный набор: возвращаемся в раздел, а не оставляем пустую
+       сессию. */
     if (setId !== "all" && !EXPLANATION_SETS.some((set) => set.id === setId)) {
-      state.screen = "explanation";
-      history.replaceState({ screen: "explanation" }, "");
-      render();
+      gotoSection();
       return;
     }
 
     const progress = loadExplanation();
     if (setId !== "all" && !isExplanationPreview()) explanationLastSet(setId);
 
+    const previous = history.state || {};
+    const parent =
+      previous.screen === "explanation-section"
+        ? "explanation-section"
+        : previous.parent || null;
+
     state.screen = "explanation-session";
+    state.explanationSection = "terms";
     state.explanationSet = setId;
     state.explanationQueue =
       setId === "all" ? explanationMixedQueue(progress) : explanationSetQueue(setId, progress);
@@ -78,9 +105,22 @@ export const createExplanationFlow = ({ state, render, announce }) => {
     state.explanationSkipped = false;
     state.explanationFinished = false;
 
+    if (!state.explanationQueue.length) {
+      gotoSection();
+      return;
+    }
+
     const method =
-      history.state && history.state.screen === "explanation-session" ? "replaceState" : "pushState";
-    history[method]({ screen: "explanation-session", set: setId }, "");
+      previous.screen === "explanation-session" ? "replaceState" : "pushState";
+    history[method](
+      {
+        screen: "explanation-session",
+        set: setId,
+        section: "terms",
+        ...(parent ? { parent } : {}),
+      },
+      ""
+    );
     render();
   };
 
@@ -141,17 +181,6 @@ export const createExplanationFlow = ({ state, render, announce }) => {
 
   const nextSet = () => startSession(explanationNextSetId(state.explanationSet));
 
-  const backToHub = () => {
-    if (history.state && history.state.screen === "explanation-session" && history.length > 1) {
-      history.back();
-      return;
-    }
-    resetSession();
-    state.screen = "explanation";
-    history.replaceState({ screen: "explanation", tab: state.explanationTab || "terms" }, "");
-    render();
-  };
-
   const summary = () => explanationSummary(state.explanationAnswers);
 
   /* Сброс всего прогресса: экран закрывается вместе с гейтом. */
@@ -171,7 +200,7 @@ export const createExplanationFlow = ({ state, render, announce }) => {
     next,
     retry,
     nextSet,
-    backToHub,
+    backToSection,
     summary,
     resetSession,
     close,

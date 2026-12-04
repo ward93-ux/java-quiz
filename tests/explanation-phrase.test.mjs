@@ -257,18 +257,19 @@ test("контент: тексты и названия групп уникаль
 
 /* ---------- Режимы ---------- */
 
-test("режимы: три штуки, «Ситуации» по умолчанию", () => {
-  assert(EXPLANATION_PHRASE_MODES.length === 3, `режимов ${EXPLANATION_PHRASE_MODES.length}`);
+test("режимы: два UI-режима, «Ситуации» по умолчанию, legacy warmup → situations", () => {
+  assert(EXPLANATION_PHRASE_MODES.length === 2, `режимов ${EXPLANATION_PHRASE_MODES.length}`);
   assert(
-    EXPLANATION_PHRASE_MODES.map((mode) => mode.id).join(",") === "situations,cards,warmup",
+    EXPLANATION_PHRASE_MODES.map((mode) => mode.id).join(",") === "situations,cards",
     "id режимов"
   );
   assert(
-    EXPLANATION_PHRASE_MODES.map((mode) => mode.title).join(",") === "Ситуации,Карточки,Разминка",
+    EXPLANATION_PHRASE_MODES.map((mode) => mode.title).join(",") === "Ситуации,Карточки",
     "названия"
   );
+  assert(!EXPLANATION_PHRASE_MODES.some((mode) => mode.id === "warmup"), "warmup остался в UI");
   assert(normalizeExplanationPhraseMode("cards") === "cards", "cards");
-  assert(normalizeExplanationPhraseMode("warmup") === "warmup", "warmup");
+  assert(normalizeExplanationPhraseMode("warmup") === "situations", "legacy warmup");
   assert(normalizeExplanationPhraseMode("unknown") === "situations", "fallback");
   assert(normalizeExplanationPhraseMode(undefined) === "situations", "undefined");
   assert(explanationPhraseModeTitle("cards") === "Карточки", "title cards");
@@ -515,8 +516,10 @@ test("прогресс по режиму: выбор калькулятора и
   };
   assert(explanationPhraseProgressByMode("situations", data).overall === 1, "situations");
   assert(explanationPhraseProgressByMode("cards", data).viewed === 1, "cards");
-  assert(explanationPhraseProgressByMode("warmup", data).answered === 1, "warmup");
+  assert(explanationPhraseProgressByMode("warmup", data).overall === 1, "legacy warmup → situations");
   assert(explanationPhraseProgressByMode("unknown", data).overall === 1, "fallback");
+  /* Legacy-бакет разминки остаётся данными, но UI-калькулятор его не отдаёт. */
+  assert(explanationPhraseWarmupProgress(data).answered === 1, "warmup progress");
   assert(explanationPhraseProgressByMode("cards", data).lastSetId === "phrase-set-2", "lastSetId");
 });
 
@@ -782,10 +785,14 @@ const flowHarness = () => {
       this.calls.push({ method: "replaceState", state });
     },
     back() {
-      this.state = { screen: "explanation", tab: "phrases", phraseMode: "situations" };
+      this.state = { screen: "explanation-section", section: "phrases", mode: "situations" };
     },
   };
-  const state = { explanationTab: "phrases", explanationPhraseMode: "situations" };
+  const state = {
+    screen: "explanation-section",
+    explanationSection: "phrases",
+    explanationPhraseMode: "situations",
+  };
   const flow = createExplanationPhraseFlow({
     state,
     render: () => {},
@@ -800,7 +807,7 @@ const teardownFlow = () => {
   delete globalThis.history;
 };
 
-test("flow: режимы — сессии ситуаций, карточек и разминки пишут свой бакет", () => {
+test("flow: ситуации и карточки пишут свой бакет, warmup через UI недоступен", () => {
   reset();
   local.set(EXAMS_KEY, JSON.stringify({ 3: 75 }));
   setExplanationPreview(false);
@@ -808,6 +815,7 @@ test("flow: режимы — сессии ситуаций, карточек и 
   try {
     flow.startSession("phrase-set-1", "situations");
     assert(state.screen === "explanation-phrase-session", "экран сессии");
+    assert(state.explanationSection === "phrases", "раздел сессии");
     assert(state.explanationPhraseQueue[0].mode === "situations", "очередь ситуаций");
     flow.selectOption(0);
     flow.selectOption(state.explanationPhraseQueue[0].correctIndex);
@@ -821,14 +829,12 @@ test("flow: режимы — сессии ситуаций, карточек и 
     flow.cardKnown();
     assert(loadExplanationPhrase().cards["phrase-001"].known === 1, "cards не записаны");
     assert(loadExplanationPhrase().situations["phrase-001"].ok === 1, "cards тронули situations");
+    assert(!loadExplanationPhrase().warmup || !loadExplanationPhrase().warmup["phrase-001"], "UI записал warmup");
 
+    /* legacy-режим нормализуется в ситуации, а не открывает разминку */
     flow.startSession("phrase-set-1", "warmup");
-    assert(state.explanationPhraseQueue[0].mode === "warmup", "очередь разминки");
-    flow.selectOption(state.explanationPhraseQueue[0].correctIndex);
-    flow.checkAnswer();
-    assert(loadExplanationPhrase().warmup["phrase-001"].ok === 1, "warmup не записан");
-    assert(loadExplanationPhrase().situations["phrase-001"].ok === 1, "warmup тронул situations");
-    assert(loadExplanationPhrase().cards["phrase-001"].known === 1, "warmup тронул cards");
+    assert(state.explanationPhraseMode === "situations", "warmup не нормализован");
+    assert(state.explanationPhraseQueue[0].mode === "situations", "открылась разминка");
   } finally {
     teardownFlow();
   }
@@ -840,14 +846,15 @@ test("flow: переключение режима — только replaceState"
   setExplanationPreview(false);
   const { state, flow } = flowHarness();
   try {
-    state.screen = "explanation";
-    state.explanationTab = "phrases";
-    globalThis.history.state = { screen: "explanation", tab: "phrases", phraseMode: "situations" };
+    state.screen = "explanation-section";
+    state.explanationSection = "phrases";
+    globalThis.history.state = { screen: "explanation-section", section: "phrases", mode: "situations" };
     flow.setMode("cards");
     assert(state.explanationPhraseMode === "cards", "режим не переключился");
     const last = globalThis.history.calls[globalThis.history.calls.length - 1];
     assert(last.method === "replaceState", `метод ${last.method}`);
-    assert(last.state.phraseMode === "cards", "phraseMode в history");
+    assert(last.state.screen === "explanation-section" && last.state.section === "phrases", "раздел в history");
+    assert(last.state.mode === "cards", "mode в history");
     assert(local.get(PHRASE_KEY) === undefined, "переключение создало ключ");
     flow.setMode("unknown");
     assert(state.explanationPhraseMode === "situations", "fallback режима");
@@ -874,9 +881,11 @@ test("flow: preview не создаёт v1/v2 ни в одном режиме", 
     flow.cardAgain();
     assert(local.get(PHRASE_KEY) === undefined, "cards создали ключ");
 
+    /* legacy warmup не открывает отдельный режим и не создаёт warmup-бакет */
     flow.startSession("phrase-set-1", "warmup");
     flow.selectOption(state.explanationPhraseQueue[0].correctIndex);
     flow.checkAnswer();
+    assert(state.explanationPhraseMode === "situations", "warmup не нормализован");
     assert(local.get(PHRASE_KEY) === undefined, "warmup создали ключ");
     assert(loadExplanationPhrase().lastSetId === null, "lastSetId записан в preview");
   } finally {

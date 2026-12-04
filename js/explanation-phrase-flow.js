@@ -1,30 +1,28 @@
-/* Поток вкладки «Фразы»: хаб с тремя режимами → сессия → сводка.
-   «Ситуации» — основной режим с mastery (ok > 0), «Карточки» — самооценка
-   known/again без mastery, «Разминка» — старый формат фраза → группа, только
-   точность. Прогресс пишется в локальный ключ explanation-phrase.v2 сразу
-   после действия; пропуск ничего не пишет. В preview (?preview=phrases) ни
-   одно действие не создаёт ключ — единственная точка гарда ниже. Все семь
-   сессий открыты: новых порогов и блокировок нет, вход ограничен общим
-   гейтом «Разбора». */
+/* Поток раздела «Фразы»: экран раздела с двумя режимами → сессия порции →
+   сводка. «Ситуации» — основной режим с mastery (ok > 0), «Карточки» —
+   самооценка known/again без mastery. Legacy-«Разминка» из UI убрана: бакет
+   warmup остаётся в storage, но новый интерфейс его не читает и не пишет.
+   Прогресс пишется в локальный ключ explanation-phrase.v2 сразу после
+   действия; пропуск ничего не пишет. В preview (?preview=phrases) ни одно
+   действие не создаёт ключ — единственная точка гарда ниже. Все семь порций
+   открыты: новых порогов и блокировок нет. */
 
-import { EXPLANATION_PHRASE_SETS } from "./explanation-phrase-content.js?v=0.151";
+import { EXPLANATION_PHRASE_SETS } from "./explanation-phrase-content.js?v=0.152";
 import {
   EXPLANATION_PHRASE_MODES,
   explanationPhraseCardQueue,
   explanationPhraseCardSummary,
   explanationPhraseNextSetId,
   explanationPhraseSetSituationQueue,
-  explanationPhraseSetQueue,
   explanationPhraseSummary,
   normalizeExplanationPhraseMode,
-} from "./explanation-phrase-state.js?v=0.151";
-import { explanationUnlockedNow, isExplanationPreview } from "./explanation-state.js?v=0.151";
+} from "./explanation-phrase-state.js?v=0.152";
+import { explanationUnlockedNow, isExplanationPreview } from "./explanation-state.js?v=0.152";
 import {
   explanationPhraseCardRecord,
   explanationPhraseLastSet,
   explanationPhraseSituationRecord,
-  explanationPhraseWarmupRecord,
-} from "./storage.js?v=0.151";
+} from "./storage.js?v=0.152";
 
 const SET_IDS = new Set(EXPLANATION_PHRASE_SETS.map((set) => set.id));
 
@@ -35,14 +33,17 @@ const focusQuestion = () => {
   });
 };
 
-const buildQueue = (setId, mode) => {
-  if (mode === "cards") return explanationPhraseCardQueue(setId);
-  if (mode === "warmup") return explanationPhraseSetQueue(setId);
-  return explanationPhraseSetSituationQueue(setId);
-};
+const buildQueue = (setId, mode) =>
+  mode === "cards"
+    ? explanationPhraseCardQueue(setId)
+    : explanationPhraseSetSituationQueue(setId);
 
 export const createExplanationPhraseFlow = ({ state, render, announce }) => {
-  const hubHistory = (mode) => ({ screen: "explanation", tab: "phrases", phraseMode: mode });
+  const sectionHistory = (mode) => ({
+    screen: "explanation-section",
+    section: "phrases",
+    mode,
+  });
 
   const resetSession = () => {
     state.explanationPhraseSet = null;
@@ -56,28 +57,38 @@ export const createExplanationPhraseFlow = ({ state, render, announce }) => {
     state.explanationPhraseRevealed = false;
   };
 
-  /* Битый/потерянный набор из history.state или ручного вызова возвращает
-     в хаб на вкладку «Фразы» с текущим режимом, а не оставляет пустой экран. */
-  const backToHub = () => {
-    if (history.state && history.state.screen === "explanation-phrase-session" && history.length > 1) {
-      history.back();
-      return;
-    }
+  const gotoSection = (mode = state.explanationPhraseMode) => {
     resetSession();
-    state.screen = "explanation";
-    state.explanationTab = "phrases";
-    history.replaceState(hubHistory(state.explanationPhraseMode), "");
+    state.screen = "explanation-section";
+    state.explanationSection = "phrases";
+    state.explanationPhraseMode = normalizeExplanationPhraseMode(mode);
+    history.replaceState(sectionHistory(state.explanationPhraseMode), "");
     render();
   };
 
-  /* Переключение режима в хабе: только replaceState и память, без записи
-     прогресса и без новой записи истории. */
+  /* Битый/потерянный набор из history.state или ручного вызова возвращает
+     в раздел «Фразы» с текущим режимом, а не оставляет пустой экран. */
+  const backToSection = () => {
+    if (
+      history.state &&
+      history.state.screen === "explanation-phrase-session" &&
+      history.state.parent === "explanation-section" &&
+      history.length > 1
+    ) {
+      history.back();
+      return;
+    }
+    gotoSection(state.explanationPhraseMode);
+  };
+
+  /* Переключение режима на экране раздела: только replaceState и память,
+     без записи прогресса и без новой записи истории. */
   const setMode = (mode) => {
-    if (state.screen !== "explanation" || state.explanationTab !== "phrases") return;
+    if (state.screen !== "explanation-section" || state.explanationSection !== "phrases") return;
     const value = normalizeExplanationPhraseMode(mode);
     if (value === state.explanationPhraseMode) return;
     state.explanationPhraseMode = value;
-    history.replaceState(hubHistory(value), "");
+    history.replaceState(sectionHistory(value), "");
     render();
   };
 
@@ -90,21 +101,27 @@ export const createExplanationPhraseFlow = ({ state, render, announce }) => {
     }
     const value = normalizeExplanationPhraseMode(mode);
     if (!SET_IDS.has(setId)) {
-      backToHub();
+      gotoSection(value);
       return;
     }
 
     const queue = buildQueue(setId, value);
     if (!queue.length) {
-      backToHub();
+      gotoSection(value);
       return;
     }
 
     /* Единственная точка записи lastSetId; в preview ключ не создаётся. */
     if (!isExplanationPreview()) explanationPhraseLastSet(setId);
 
+    const previous = history.state || {};
+    const parent =
+      previous.screen === "explanation-section"
+        ? "explanation-section"
+        : previous.parent || null;
+
     state.screen = "explanation-phrase-session";
-    state.explanationTab = "phrases";
+    state.explanationSection = "phrases";
     state.explanationPhraseMode = value;
     state.explanationPhraseSet = setId;
     state.explanationPhraseQueue = queue;
@@ -117,11 +134,15 @@ export const createExplanationPhraseFlow = ({ state, render, announce }) => {
     state.explanationPhraseRevealed = false;
 
     const method =
-      history.state && history.state.screen === "explanation-phrase-session"
-        ? "replaceState"
-        : "pushState";
+      previous.screen === "explanation-phrase-session" ? "replaceState" : "pushState";
     history[method](
-      { screen: "explanation-phrase-session", set: setId, mode: value, tab: "phrases" },
+      {
+        screen: "explanation-phrase-session",
+        set: setId,
+        mode: value,
+        section: "phrases",
+        ...(parent ? { parent } : {}),
+      },
       ""
     );
     render();
@@ -138,7 +159,7 @@ export const createExplanationPhraseFlow = ({ state, render, announce }) => {
     render();
   };
 
-  /* Ситуации и разминка: ответ пишет свой бакет. */
+  /* Ситуации: ответ пишет свой бакет. */
   const checkAnswer = () => {
     if (state.screen !== "explanation-phrase-session" || state.explanationPhraseFinished) return;
     if (state.explanationPhraseMode === "cards") return;
@@ -152,13 +173,7 @@ export const createExplanationPhraseFlow = ({ state, render, announce }) => {
       selected: state.explanationPhraseSelected,
     };
     state.explanationPhraseChecked = true;
-    if (!isExplanationPreview()) {
-      if (state.explanationPhraseMode === "warmup") {
-        explanationPhraseWarmupRecord(question.phraseId, ok);
-      } else {
-        explanationPhraseSituationRecord(question.phraseId, ok);
-      }
-    }
+    if (!isExplanationPreview()) explanationPhraseSituationRecord(question.phraseId, ok);
     announce(ok ? "Верно" : "Неверно");
     render();
   };
@@ -247,7 +262,7 @@ export const createExplanationPhraseFlow = ({ state, render, announce }) => {
     next,
     retry,
     nextSet,
-    backToHub,
+    backToSection,
     summary,
     resetSession,
   };

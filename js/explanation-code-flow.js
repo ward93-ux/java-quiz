@@ -1,16 +1,16 @@
-/* Поток вкладки «Код»: хаб (вкладка «Код») → сессия из 5 сниппетов → сводка.
+/* Поток раздела «Код»: экран раздела → сессия из 5 сниппетов → сводка.
    Прогресс пишется сразу после «Ответить» в отдельный ключ
    explanation-code.v1; пропуск ok/bad не пишет. Все три сессии открыты:
    новых порогов и блокировок нет, вход ограничен общим гейтом «Разбора». */
 
-import { EXPLANATION_CODE_SETS } from "./explanation-code-content.js?v=0.151";
+import { EXPLANATION_CODE_SETS } from "./explanation-code-content.js?v=0.152";
 import {
   explanationCodeNextSetId,
   explanationCodeSetQueue,
   explanationCodeSummary,
-} from "./explanation-code-state.js?v=0.151";
-import { explanationUnlockedNow, isExplanationPreview } from "./explanation-state.js?v=0.151";
-import { explanationCodeLastSet, explanationCodeRecord } from "./storage.js?v=0.151";
+} from "./explanation-code-state.js?v=0.152";
+import { explanationUnlockedNow, isExplanationPreview } from "./explanation-state.js?v=0.152";
+import { explanationCodeLastSet, explanationCodeRecord } from "./storage.js?v=0.152";
 
 const focusQuestion = () => {
   window.requestAnimationFrame(() => {
@@ -31,18 +31,27 @@ export const createExplanationCodeFlow = ({ state, render, announce }) => {
     state.explanationCodeFinished = false;
   };
 
+  const gotoSection = () => {
+    resetSession();
+    state.screen = "explanation-section";
+    state.explanationSection = "code";
+    history.replaceState({ screen: "explanation-section", section: "code" }, "");
+    render();
+  };
+
   /* Битый/потерянный набор из history.state или ручного вызова возвращает
-     в хаб на вкладку «Код», а не оставляет пустой экран. */
-  const backToHub = () => {
-    if (history.state && history.state.screen === "explanation-code-session" && history.length > 1) {
+     в раздел «Код», а не оставляет пустой экран. */
+  const backToSection = () => {
+    if (
+      history.state &&
+      history.state.screen === "explanation-code-session" &&
+      history.state.parent === "explanation-section" &&
+      history.length > 1
+    ) {
       history.back();
       return;
     }
-    resetSession();
-    state.screen = "explanation";
-    state.explanationTab = "code";
-    history.replaceState({ screen: "explanation", tab: "code" }, "");
-    render();
+    gotoSection();
   };
 
   const startSession = (setId) => {
@@ -53,14 +62,20 @@ export const createExplanationCodeFlow = ({ state, render, announce }) => {
       return;
     }
     if (!EXPLANATION_CODE_SETS.some((set) => set.id === setId)) {
-      backToHub();
+      gotoSection();
       return;
     }
 
     if (!isExplanationPreview()) explanationCodeLastSet(setId);
 
+    const previous = history.state || {};
+    const parent =
+      previous.screen === "explanation-section"
+        ? "explanation-section"
+        : previous.parent || null;
+
     state.screen = "explanation-code-session";
-    state.explanationTab = "code";
+    state.explanationSection = "code";
     state.explanationCodeSet = setId;
     state.explanationCodeQueue = explanationCodeSetQueue(setId);
     state.explanationCodeIndex = 0;
@@ -70,9 +85,22 @@ export const createExplanationCodeFlow = ({ state, render, announce }) => {
     state.explanationCodeSkipped = false;
     state.explanationCodeFinished = false;
 
+    if (!state.explanationCodeQueue.length) {
+      gotoSection();
+      return;
+    }
+
     const method =
-      history.state && history.state.screen === "explanation-code-session" ? "replaceState" : "pushState";
-    history[method]({ screen: "explanation-code-session", set: setId, tab: "code" }, "");
+      previous.screen === "explanation-code-session" ? "replaceState" : "pushState";
+    history[method](
+      {
+        screen: "explanation-code-session",
+        set: setId,
+        section: "code",
+        ...(parent ? { parent } : {}),
+      },
+      ""
+    );
     render();
     focusQuestion();
   };
@@ -145,7 +173,7 @@ export const createExplanationCodeFlow = ({ state, render, announce }) => {
     next,
     retry,
     nextSet,
-    backToHub,
+    backToSection,
     summary,
     resetSession,
   };

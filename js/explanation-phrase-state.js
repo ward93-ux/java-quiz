@@ -1,14 +1,14 @@
-/* Правила вкладки «Фразы»: вопрос по ситуации, карточки, разминка,
-   фиксированные очереди сессий и прогресс трёх режимов. Модуль чистый:
-   состояние читается в снимок, дальше только расчёты. Источник истины для
-   прогресса — отдельный локальный ключ explanation-phrase.v2 (см. storage.js). */
+/* Правила раздела «Фразы»: вопрос по ситуации, карточки, фиксированные
+   очереди порций и прогресс режимов. Модуль чистый: состояние читается в
+   снимок, дальше только расчёты. Источник истины для прогресса — отдельный
+   локальный ключ explanation-phrase.v2 (см. storage.js). */
 
 import {
   EXPLANATION_PHRASE_GROUPS,
   EXPLANATION_PHRASES,
   EXPLANATION_PHRASE_SETS,
   EXPLANATION_PHRASE_SITUATIONS,
-} from "./explanation-phrase-content.js?v=0.151";
+} from "./explanation-phrase-content.js?v=0.152";
 
 const OPTION_COUNT = 4;
 
@@ -19,8 +19,10 @@ const SITUATION_BY_ID = new Map(
   EXPLANATION_PHRASE_SITUATIONS.map((entry) => [entry.phraseId, entry])
 );
 
-/* Режимы вкладки: «Ситуации» — основной и единственный с mastery.
-   «Карточки» — самооценка без mastery, «Разминка» — только точность. */
+/* Режимы раздела: «Ситуации» — основной и единственный с mastery,
+   «Карточки» — самооценка без mastery. Legacy-режим «Разминка» убран из UI:
+   его бакет и правила остаются в storage/state для совместимости, но новые
+   экраны его не показывают. */
 export const EXPLANATION_PHRASE_MODES = [
   {
     id: "situations",
@@ -31,11 +33,6 @@ export const EXPLANATION_PHRASE_MODES = [
     id: "cards",
     title: "Карточки",
     description: "Проговори фразу по ситуации, затем открой эталон.",
-  },
-  {
-    id: "warmup",
-    title: "Разминка",
-    description: "Определи группу фразы. Коротко, 2–3 вопроса.",
   },
 ];
 

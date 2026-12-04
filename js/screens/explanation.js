@@ -1,27 +1,29 @@
-/* Экраны «Разбора»: хаб с вкладками «Термины»/«Код»/«Фразы», сессия
-   терминов и сводка. Вкладки «Код» и «Фразы» — отдельные панели из
-   screens/explanation-code.js и screens/explanation-phrase.js. */
+/* Экраны «Разбора»: hub без вкладок, экран раздела и сессия терминов.
+   Разделы «Код» и «Фразы» — отдельные панели из screens/explanation-code.js
+   и screens/explanation-phrase.js; экран раздела выбирает нужную. */
 
-import {
-  EXPLANATION_AFTER_LECTURE_ID,
-  EXPLANATION_SETS,
-  EXPLANATION_TERMS,
-} from "../explanation-content.js?v=0.151";
+import { EXPLANATION_SETS, EXPLANATION_TERMS } from "../explanation-content.js?v=0.152";
 import {
   explanationNextSetId,
   explanationProgress,
   explanationSet,
   explanationSummary,
   isExplanationPreview,
-} from "../explanation-state.js?v=0.151";
-import { EXPLANATION_CODE_EXERCISES } from "../explanation-code-content.js?v=0.151";
-import { EXPLANATION_PHRASES } from "../explanation-phrase-content.js?v=0.151";
-import { loadExplanation } from "../storage.js?v=0.151";
-import { escapeHtml, plural } from "../util.js?v=0.151";
-import { progressBar, renderExplanationCodePanel } from "./explanation-code.js?v=0.151";
-import { renderExplanationPhrasePanel } from "./explanation-phrase.js?v=0.151";
+} from "../explanation-state.js?v=0.152";
+import {
+  EXPLANATION_SECTIONS,
+  explanationHubModel,
+  explanationSection,
+  normalizeExplanationSection,
+} from "../explanation-hub.js?v=0.152";
+import { loadExplanation } from "../storage.js?v=0.152";
+import { escapeHtml, plural } from "../util.js?v=0.152";
+import { checkIcon } from "../icons.js?v=0.152";
+import { progressBar, renderExplanationCodeSection } from "./explanation-code.js?v=0.152";
+import { renderExplanationPhraseSection } from "./explanation-phrase.js?v=0.152";
 
 const LETTERS = ["A", "B", "C", "D"];
+const MIXED_SIZE = 7;
 
 const previewNote = () =>
   isExplanationPreview()
@@ -33,20 +35,69 @@ const SET_STATUS = { none: "не начат", progress: "в процессе", d
 const sessionLabel = (setId) =>
   setId === "all" ? "Все термины" : (explanationSet(setId) || EXPLANATION_SETS[0]).title;
 
-const tabsHtml = (tab) => `
-  <div class="explanation-tabs" role="tablist" aria-label="Разбор">
-    <button class="explanation-tab${tab === "terms" ? " is-active" : ""}" role="tab" type="button"
-      id="explanation-tab-terms" data-action="explanation-tab" data-tab="terms"
-      aria-selected="${tab === "terms"}" aria-controls="explanation-panel-terms">Термины</button>
-    <button class="explanation-tab${tab === "code" ? " is-active" : ""}" role="tab" type="button"
-      id="explanation-tab-code" data-action="explanation-tab" data-tab="code"
-      aria-selected="${tab === "code"}" aria-controls="explanation-panel-code">Код</button>
-    <button class="explanation-tab${tab === "phrases" ? " is-active" : ""}" role="tab" type="button"
-      id="explanation-tab-phrases" data-action="explanation-tab" data-tab="phrases"
-      aria-selected="${tab === "phrases"}" aria-controls="explanation-panel-phrases">Фразы</button>
-  </div>`;
+/* ---------- Hub ---------- */
 
-/* ---------- Хаб ---------- */
+const sectionCard = (section, entry) => {
+  const mastered = section.progressFn(entry);
+  const percent = entry.total > 0 ? Math.round((mastered / entry.total) * 100) : 0;
+  const units = plural(entry.unitsCount, ...section.unitForms);
+  const aria = `${section.title}: ${mastered} из ${entry.total}, ${entry.unitsCount} ${units}, открыть раздел`;
+
+  return `
+    <button class="section-card" data-action="open-explanation-section" data-section="${section.id}"
+      type="button" aria-label="${escapeHtml(aria)}">
+      <span class="section-card__icon" aria-hidden="true">${checkIcon(section.icon, 18)}</span>
+      <span class="section-card__body">
+        <span class="section-card__head">
+          <span class="section-card__title">${escapeHtml(section.title)}</span>
+          <span class="section-card__arrow" aria-hidden="true">→</span>
+        </span>
+        <span class="section-card__meta">${mastered} из ${entry.total} · ${entry.unitsCount} ${units}</span>
+        <span class="section-card__bar" aria-hidden="true"><span style="--w:${percent}%"></span></span>
+      </span>
+    </button>`;
+};
+
+export const renderExplanationHub = ({ app, state }) => {
+  const model = explanationHubModel();
+  const done = Math.max(0, Math.min(MIXED_SIZE, Number(state && state.explanationMixedDone) || 0));
+
+  app.innerHTML = `
+    <section class="explanation-hub">
+      ${previewNote()}
+      <header class="explanation-hero">
+        <p class="lecture-kicker">Разбор · свободный доступ</p>
+        <h1 class="explanation-hero__title" tabindex="-1" data-screen-focus>5 минут сегодня</h1>
+        <div class="explanation-hero__card">
+          <div class="explanation-hero__body">
+            <p class="explanation-hero__tag">Смешанная тренировка</p>
+            <p class="explanation-hero__desc">3 термина · 1 разбор кода · 3 ситуации. Всё понемногу</p>
+            <p class="explanation-hero__meta">~5 минут · ${done} / ${MIXED_SIZE}</p>
+          </div>
+          <div class="explanation-hero__action">
+            <button class="btn btn--primary" data-action="open-explanation-mixed" type="button"
+              aria-label="Начать смешанную тренировку">Начать</button>
+          </div>
+        </div>
+      </header>
+
+      <section class="block-group">
+        <h2 class="section-title section-title--solo"><span>Разделы</span><span>свободный доступ</span></h2>
+        <div class="explanation-section-cards">
+          ${EXPLANATION_SECTIONS.map((section) => sectionCard(section, model[section.id])).join("")}
+        </div>
+      </section>
+
+      <div class="explanation-guide block-note" role="note">
+        <p class="explanation-guide__text">Свободный режим: все разделы открыты, ошибки ничего не блокируют. Прогресс хранится на этом устройстве.</p>
+        <p class="explanation-guide__steps">
+          <span>термины</span><span aria-hidden="true">→</span><span>код</span><span aria-hidden="true">→</span><span>фразы</span><span aria-hidden="true">→</span><span>повторение</span>
+        </p>
+      </div>
+    </section>`;
+};
+
+/* ---------- Экран раздела ---------- */
 
 const setRow = (set, index) => `
   <button class="task-row${set.status === "done" ? " task-row--solved" : ""}"
@@ -60,72 +111,58 @@ const setRow = (set, index) => `
     <span class="task-row__arrow">→</span>
   </button>`;
 
-const termsPanel = (progress, total) => {
-  const continueSet = progress.sets.find((set) => set.id === progress.continueSetId) || progress.sets[0];
-  const verb = progress.overall === 0 ? "Начать" : progress.overall === total ? "Повторить" : "Продолжить";
-
-  return `
-  <section class="explanation-panel" role="tabpanel" id="explanation-panel-terms" aria-labelledby="explanation-tab-terms">
-    ${progressBar(progress.overall, total, "Термины", progress.overall === total ? " block-progress--complete" : "")}
-    <p class="block-note" role="note">Свободный режим: все наборы открыты, ошибки ничего не блокируют. Прогресс хранится на этом устройстве.</p>
-
-    <div class="explanation-primary">
-      <button class="btn btn--primary" data-action="open-explanation-set" data-set="${continueSet.id}" type="button">
-        ${verb}: ${escapeHtml(continueSet.title)}
-      </button>
-    </div>
-
-    <section class="block-group">
-      <h2 class="section-title section-title--solo"><span>Наборы</span><span>свободный доступ</span></h2>
-      <p class="task-list__note">Набор пройден, когда все его термины отвечены верно хотя бы раз; ошибки не блокируют.</p>
-      <section class="task-list">${progress.sets.map(setRow).join("")}</section>
-    </section>
-
-    <div class="explanation-all">
-      <button class="btn" data-action="open-explanation-all" type="button">Все термины</button>
-      <p class="task-list__note">10 случайных из ${total}, можно повторять.</p>
-    </div>
-  </section>`;
-};
-
-export const renderExplanationHub = ({ app, state }) => {
-  const tab =
-    state && state.explanationTab === "code"
-      ? "code"
-      : state && state.explanationTab === "phrases"
-        ? "phrases"
-        : "terms";
+const renderTermsSection = ({ app }) => {
   const progress = explanationProgress(loadExplanation());
   const total = EXPLANATION_TERMS.length;
-  const sets = EXPLANATION_SETS.length;
+  const section = explanationSection("terms");
+  const continueSet = progress.sets.find((set) => set.id === progress.continueSetId) || progress.sets[0];
 
   app.innerHTML = `
-    <section class="explanation-hub">
+    <section class="explanation-section explanation-terms-section">
+      ${previewNote()}
       <header class="lecture-head">
-        <p class="lecture-kicker">Дополнительно · после лекции ${EXPLANATION_AFTER_LECTURE_ID + 1}</p>
-        <h1 class="lecture-title">Объяснение кода</h1>
-        <p class="lecture-desc">Как называть вещи в коде и понимать чужие примеры.</p>
-        <div class="lecture-meta">
-          <span>${total} ${plural(total, "термин", "термина", "терминов")}</span>
-          <span>${sets} ${plural(sets, "набор", "набора", "наборов")}</span>
-          <span>${EXPLANATION_CODE_EXERCISES.length} ${plural(EXPLANATION_CODE_EXERCISES.length, "сниппет", "сниппета", "сниппетов")}</span>
-          <span>${EXPLANATION_PHRASES.length} ${plural(EXPLANATION_PHRASES.length, "фраза", "фразы", "фраз")}</span>
-        </div>
+        <p class="lecture-kicker">Разбор · раздел</p>
+        <h1 class="lecture-title" tabindex="-1" data-screen-focus>Термины</h1>
+        <p class="lecture-desc">${total} ${plural(total, "термин", "термина", "терминов")} в ${section.count} ${plural(section.count, ...section.unitForms)}: как называть вещи в коде.</p>
       </header>
 
-      ${previewNote()}
-      ${tabsHtml(tab)}
-      ${
-        tab === "phrases"
-          ? renderExplanationPhrasePanel(state)
-          : tab === "code"
-            ? renderExplanationCodePanel()
-            : termsPanel(progress, total)
-      }
+      ${progressBar(progress.overall, total, "Термины", progress.overall === total ? " block-progress--complete" : "")}
+      <p class="block-note" role="note">Свободный режим: все наборы открыты, ошибки ничего не блокируют. Прогресс хранится на этом устройстве.</p>
+
+      <div class="explanation-primary">
+        <button class="btn btn--primary" data-action="open-explanation-set" data-set="${continueSet.id}" type="button">
+          Продолжить: ${escapeHtml(continueSet.title)}
+        </button>
+      </div>
+
+      <section class="block-group">
+        <h2 class="section-title section-title--solo"><span>Наборы</span><span>свободный доступ</span></h2>
+        <p class="task-list__note">Набор пройден, когда все его термины отвечены верно хотя бы раз; ошибки не блокируют.</p>
+        <section class="task-list">${progress.sets.map(setRow).join("")}</section>
+      </section>
+
+      <div class="explanation-all">
+        <button class="btn" data-action="open-explanation-all" type="button">Все термины</button>
+        <p class="task-list__note">10 случайных из ${total}, можно повторять.</p>
+      </div>
     </section>`;
 };
 
-/* ---------- Сессия ---------- */
+export const renderExplanationSection = ({ app, state }) => {
+  const section =
+    normalizeExplanationSection(state && state.explanationSection) || "terms";
+  if (section === "code") {
+    renderExplanationCodeSection({ app });
+    return;
+  }
+  if (section === "phrases") {
+    renderExplanationPhraseSection({ app, state });
+    return;
+  }
+  renderTermsSection({ app });
+};
+
+/* ---------- Сессия терминов ---------- */
 
 const optionClass = (state, option, index) => {
   const classes = ["option"];
@@ -252,7 +289,7 @@ export const renderExplanationSession = ({ app, state }) => {
 
       <section class="question">
         <div class="question__tag">Термин</div>
-        <h2 class="question__text" tabindex="-1">${escapeHtml(question.prompt)}</h2>
+        <h2 class="question__text" tabindex="-1" data-question-focus>${escapeHtml(question.prompt)}</h2>
         <div class="options">${options}</div>
         ${feedbackHtml(state, question)}
       </section>
