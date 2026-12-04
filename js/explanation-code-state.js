@@ -6,7 +6,7 @@
 import {
   EXPLANATION_CODE_EXERCISES,
   EXPLANATION_CODE_SETS,
-} from "./explanation-code-content.js?v=0.159";
+} from "./explanation-code-content.js?v=0.160";
 
 const OPTION_COUNT = 4;
 
@@ -91,6 +91,65 @@ export const explanationCodeQuestion = (exercise, pool, random = Math.random) =>
   };
 };
 
+/* Вопрос по строке: показываем код с одной выделенной строкой и просим
+   выбрать её объяснение. Дистракторы — реальные строки других сниппетов,
+   без синтетики. */
+const lineEntries = (exercise) =>
+  explanationCodeLines(exercise).filter(
+    (line) => line.code && findCodeLineIndex(exercise, line.code) >= 0
+  );
+
+const allLinePool = (() => {
+  const pool = [];
+  for (const exercise of EXPLANATION_CODE_EXERCISES) {
+    for (const line of explanationCodeLines(exercise)) {
+      if (line.code && line.text) pool.push({ code: line.code, text: line.text });
+    }
+  }
+  return pool;
+})();
+
+const findCodeLineIndex = (exercise, code) => {
+  const raw = String(exercise.code || "").split("\n");
+  const needle = String(code || "").trim();
+  return raw.findIndex((line) => line.trim() === needle);
+};
+
+export const explanationCodeLineQuestion = (exercise, random = Math.random) => {
+  const lines = lineEntries(exercise);
+  if (!lines.length) return null;
+  const correct = lines[Math.floor(random() * lines.length)] || lines[0];
+  const highlightIndex = findCodeLineIndex(exercise, correct.code);
+  const capitalize = (text) => {
+    const value = String(text || "");
+    return value ? value[0].toUpperCase() + value.slice(1) : value;
+  };
+  const options = [];
+  const seen = new Set([capitalize(correct.text)]);
+  for (const item of shuffleWith(allLinePool, random)) {
+    const text = capitalize(item.text);
+    if (seen.has(text)) continue;
+    seen.add(text);
+    options.push({ text, ok: false });
+    if (options.length === OPTION_COUNT - 1) break;
+  }
+  const all = shuffleWith([{ text: capitalize(correct.text), ok: true }, ...options], random);
+  return {
+    variant: "lines",
+    exerciseId: exercise.id,
+    title: exercise.title,
+    prompt: "Что делает выделенная строка?",
+    code: exercise.code,
+    highlightIndex,
+    highlightCode: correct.code,
+    output: exercise.output,
+    lines: explanationCodeLines(exercise),
+    needsReview: Boolean(exercise.needsReview),
+    options: all,
+    correctIndex: all.findIndex((option) => option.ok),
+  };
+};
+
 /* ---------- Очереди сессий ---------- */
 
 /* Очередь фиксированная: 5 сниппетов набора по sourceIndex, без
@@ -100,6 +159,13 @@ export const explanationCodeSetQueue = (setId) => {
   return exercises.map((exercise) =>
     explanationCodeQuestion(exercise, EXPLANATION_CODE_EXERCISES)
   );
+};
+
+export const explanationCodeLineSetQueue = (setId) => {
+  const exercises = explanationCodeSetExercises(setId);
+  return exercises
+    .map((exercise) => explanationCodeLineQuestion(exercise))
+    .filter(Boolean);
 };
 
 /* ---------- Прогресс ---------- */

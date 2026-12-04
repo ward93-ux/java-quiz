@@ -8,6 +8,8 @@ import {
 import {
   explanationCodeContinueSetId,
   explanationCodeLine,
+  explanationCodeLineQuestion,
+  explanationCodeLineSetQueue,
   explanationCodeOptions,
   explanationCodeProgress,
   explanationCodeQuestion,
@@ -346,6 +348,24 @@ test("storage: числа клэмпятся, пустые записи вычи
   assert(data.exercises["code-01"].ok === 1000000, `ok=${data.exercises["code-01"].ok}`);
   assert(data.exercises["code-01"].bad === 0, `bad=${data.exercises["code-01"].bad}`);
   assert(!data.exercises["code-02"], "пустая запись не вычищена");
+});
+
+test("вопросы по строкам: 15 вопросов, 4 варианта, выделенная строка", () => {
+  const questions = EXPLANATION_CODE_EXERCISES
+    .map((exercise) => explanationCodeLineQuestion(exercise))
+    .filter(Boolean);
+  assert(questions.length === 15, `вопросов ${questions.length}`);
+  for (const question of questions) {
+    assert(question.variant === "lines", `${question.exerciseId}: variant`);
+    assert(question.options.length === 4, `${question.exerciseId}: options`);
+    assert(question.options.some((option) => option.ok), `${question.exerciseId}: нет верного`);
+    assert(question.correctIndex >= 0, `${question.exerciseId}: correctIndex`);
+    assert(question.highlightIndex >= 0, `${question.exerciseId}: highlightIndex`);
+    assert(question.highlightCode, `${question.exerciseId}: highlightCode`);
+  }
+  const lineQueue = explanationCodeLineSetQueue("code-set-1");
+  assert(lineQueue.length === 5, `очередь строк ${lineQueue.length}`);
+  assert(new Set([...EXPLANATION_CODE_EXERCISES.map((exercise) => explanationCodeQuestion(exercise, EXPLANATION_CODE_EXERCISES).prompt), ...questions.map((question) => question.prompt)]).size === 2, "не два типа вопросов");
 });
 
 test("storage: схема 3, код входит в облачный снимок", () => {

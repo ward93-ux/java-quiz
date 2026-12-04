@@ -3,14 +3,15 @@
    explanation-code.v1; пропуск ok/bad не пишет. Все три сессии открыты:
    новых порогов и блокировок нет, вход ограничен общим гейтом «Разбора». */
 
-import { EXPLANATION_CODE_SETS } from "./explanation-code-content.js?v=0.159";
+import { EXPLANATION_CODE_SETS } from "./explanation-code-content.js?v=0.160";
 import {
   explanationCodeNextSetId,
   explanationCodeSetQueue,
+  explanationCodeLineSetQueue,
   explanationCodeSummary,
-} from "./explanation-code-state.js?v=0.159";
-import { explanationUnlockedNow, isExplanationPreview } from "./explanation-state.js?v=0.159";
-import { explanationCodeLastSet, explanationCodeRecord, explanationSrsRecord } from "./storage.js?v=0.159";
+} from "./explanation-code-state.js?v=0.160";
+import { explanationUnlockedNow, isExplanationPreview } from "./explanation-state.js?v=0.160";
+import { explanationCodeLastSet, explanationCodeRecord, explanationSrsRecord } from "./storage.js?v=0.160";
 
 const focusQuestion = () => {
   window.requestAnimationFrame(() => {
@@ -54,7 +55,7 @@ export const createExplanationCodeFlow = ({ state, render, announce }) => {
     gotoSection();
   };
 
-  const startSession = (setId) => {
+  const startSession = (setId, variant = "output") => {
     if (!explanationUnlockedNow()) {
       state.screen = "home";
       history.replaceState({ screen: "home" }, "");
@@ -77,7 +78,11 @@ export const createExplanationCodeFlow = ({ state, render, announce }) => {
     state.screen = "explanation-code-session";
     state.explanationSection = "code";
     state.explanationCodeSet = setId;
-    state.explanationCodeQueue = explanationCodeSetQueue(setId);
+    state.explanationCodeVariant = variant === "lines" ? "lines" : "output";
+    state.explanationCodeQueue =
+      state.explanationCodeVariant === "lines"
+        ? explanationCodeLineSetQueue(setId)
+        : explanationCodeSetQueue(setId);
     state.explanationCodeIndex = 0;
     state.explanationCodeAnswers = new Array(state.explanationCodeQueue.length).fill(null);
     state.explanationCodeSelected = null;
@@ -96,6 +101,7 @@ export const createExplanationCodeFlow = ({ state, render, announce }) => {
       {
         screen: "explanation-code-session",
         set: setId,
+        variant: state.explanationCodeVariant,
         section: "code",
         ...(parent ? { parent } : {}),
       },
@@ -162,9 +168,10 @@ export const createExplanationCodeFlow = ({ state, render, announce }) => {
   };
 
   /* Пересборка очереди на «Ещё раз» не плодит записи истории. */
-  const retry = () => startSession(state.explanationCodeSet);
+  const retry = () => startSession(state.explanationCodeSet, state.explanationCodeVariant || "output");
 
-  const nextSet = () => startSession(explanationCodeNextSetId(state.explanationCodeSet));
+  const nextSet = () =>
+    startSession(explanationCodeNextSetId(state.explanationCodeSet), state.explanationCodeVariant || "output");
 
   const summary = () => explanationCodeSummary(state.explanationCodeAnswers);
 

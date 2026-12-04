@@ -4,16 +4,16 @@
 
 import {
   EXPLANATION_CODE_SETS,
-} from "../explanation-code-content.js?v=0.159";
+} from "../explanation-code-content.js?v=0.160";
 import {
   explanationCodeNextSetId,
   explanationCodeProgress,
   explanationCodeSet,
   explanationCodeSummary,
-} from "../explanation-code-state.js?v=0.159";
-import { loadExplanationCode } from "../storage.js?v=0.159";
-import { escapeHtml, plural } from "../util.js?v=0.159";
-import { isExplanationPreview } from "../explanation-state.js?v=0.159";
+} from "../explanation-code-state.js?v=0.160";
+import { loadExplanationCode } from "../storage.js?v=0.160";
+import { escapeHtml, plural } from "../util.js?v=0.160";
+import { isExplanationPreview } from "../explanation-state.js?v=0.160";
 
 const LETTERS = ["A", "B", "C", "D"];
 
@@ -79,6 +79,9 @@ export const renderExplanationCodeSection = ({ app }) => {
         <button class="btn btn--primary" data-action="open-explanation-code-set" data-set="${continueSet.id}" type="button">
           ${verb}: ${escapeHtml(continueSet.title)}
         </button>
+        <button class="btn" data-action="open-explanation-code-lines" data-set="${continueSet.id}" type="button">
+          Разбор по строкам →
+        </button>
       </div>
 
       <section class="block-group">
@@ -129,6 +132,22 @@ const feedbackHtml = (state, question) => {
   const status = skipped ? "Пропущено" : ok ? "Верно" : "Неверно";
   const modifier = skipped ? "" : ok ? " is-ok" : " is-bad";
 
+  if (question.variant === "lines") {
+    return `
+      <div class="feedback${modifier}">
+        <div class="feedback__head"><span class="feedback__status">${status}</span></div>
+        <div class="feedback__answer">
+          <span class="feedback__label">Выделенная строка</span>
+          <pre class="feedback__pre">${escapeHtml(question.highlightCode || "")}</pre>
+        </div>
+        <div class="feedback__answer">
+          <span class="feedback__label">Что она делает</span>
+          <p>${escapeHtml((correctOption(question) || {}).text || "")}</p>
+        </div>
+        ${linesHtml(question)}
+      </div>`;
+  }
+
   return `
     <div class="feedback${modifier}">
       <div class="feedback__head"><span class="feedback__status">${status}</span></div>
@@ -138,6 +157,24 @@ const feedbackHtml = (state, question) => {
       </div>
       ${linesHtml(question)}
     </div>`;
+};
+
+const correctOption = (question) =>
+  question.options[question.correctIndex] || question.options.find((option) => option.ok) || null;
+
+const codeWithHighlight = (question) => {
+  if (question.variant !== "lines" || question.highlightIndex < 0) {
+    return `<pre class="code-block"><code>${escapeHtml(question.code)}</code></pre>`;
+  }
+  const lines = String(question.code || "").split("\n");
+  const html = lines
+    .map((line, index) =>
+      index === question.highlightIndex
+        ? `<mark class="code-line-mark">${escapeHtml(line)}</mark>`
+        : escapeHtml(line)
+    )
+    .join("\n");
+  return `<pre class="code-block code-block--lines"><code>${html}</code></pre>`;
 };
 
 const reviewNote = (question) =>
@@ -157,7 +194,7 @@ const renderSessionSummary = ({ app, state }) => {
   app.innerHTML = `
     <section class="explanation-session explanation-code-session explanation-summary">
       <header class="lecture-head">
-        <p class="lecture-kicker">Сессия пройдена · ${escapeHtml(label)}</p>
+        <p class="lecture-kicker">${state.explanationCodeVariant === "lines" ? "Разбор по строкам" : "Сессия пройдена"} · ${escapeHtml(label)}</p>
         <h1 class="lecture-title">Верно ${summary.correct} из ${summary.total}</h1>
         <div class="lecture-meta">
           <span>верно ${summary.correct}</span>
@@ -233,8 +270,8 @@ export const renderExplanationCodeSession = ({ app, state }) => {
       </div>
 
       <section class="question">
-        <div class="question__tag">Код</div>
-        <pre class="code-block"><code>${escapeHtml(question.code)}</code></pre>
+        <div class="question__tag">${question.variant === "lines" ? "Строка кода" : "Код"}</div>
+        ${codeWithHighlight(question)}
         <h2 class="question__text" tabindex="-1" data-question-focus>${escapeHtml(question.prompt)}</h2>
         ${reviewNote(question)}
         <div class="options">${options}</div>

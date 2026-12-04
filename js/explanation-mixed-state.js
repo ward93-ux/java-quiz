@@ -3,15 +3,15 @@
    читает из storage. Никаких writers здесь нет и быть не должно — сессия не
    пишет прогресс ни в один бакет. */
 
-import { EXPLANATION_TERMS } from "./explanation-content.js?v=0.159";
-import { EXPLANATION_CODE_EXERCISES } from "./explanation-code-content.js?v=0.159";
+import { EXPLANATION_TERMS } from "./explanation-content.js?v=0.160";
+import { EXPLANATION_CODE_EXERCISES } from "./explanation-code-content.js?v=0.160";
 import {
   EXPLANATION_PHRASES,
   EXPLANATION_PHRASE_SITUATIONS,
-} from "./explanation-phrase-content.js?v=0.159";
-import { explanationQuestion } from "./explanation-state.js?v=0.159";
-import { explanationCodeQuestion } from "./explanation-code-state.js?v=0.159";
-import { explanationPhraseSituationQuestion } from "./explanation-phrase-state.js?v=0.159";
+} from "./explanation-phrase-content.js?v=0.160";
+import { explanationQuestion } from "./explanation-state.js?v=0.160";
+import { explanationCodeQuestion } from "./explanation-code-state.js?v=0.160";
+import { explanationPhraseSituationQuestion } from "./explanation-phrase-state.js?v=0.160";
 
 export const EXPLANATION_MIXED_TERMS = 3;
 export const EXPLANATION_MIXED_CODE = 1;

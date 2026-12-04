@@ -3143,3 +3143,15 @@ button.lecture-block:hover { background: var(--card-hover); border-color: var(--
 
 /* SRS «Разбора»: пояснение следующего повтора. */
 .explanation-srs__next { margin: 8px 0 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
+
+/* Код: режим «По строкам». */
+.explanation-code-panel .explanation-primary { flex-direction: column; gap: 6px; align-items: stretch; }
+.code-block--lines { padding-left: 10px; }
+.code-line-mark {
+  display: block;
+  margin: 0 -10px;
+  padding: 1px 10px;
+  border-left: 2px solid var(--accent);
+  background: var(--accent-soft);
+  color: var(--text);
+}
