@@ -1,12 +1,12 @@
 /* Чистые контексты навигации: что показать в шапке и какой экран вернуть. */
 
-import { LECTURES } from "./lectures.js?v=0.153";
-import { blockById } from "./practice-blocks.js?v=0.153";
-import { EXPLANATION_SETS } from "./explanation-content.js?v=0.153";
-import { EXPLANATION_CODE_SETS } from "./explanation-code-content.js?v=0.153";
-import { EXPLANATION_PHRASE_SETS } from "./explanation-phrase-content.js?v=0.153";
-import { explanationPhraseModeTitle } from "./explanation-phrase-state.js?v=0.153";
-import { explanationSection } from "./explanation-hub.js?v=0.153";
+import { LECTURES } from "./lectures.js?v=0.154";
+import { blockById } from "./practice-blocks.js?v=0.154";
+import { EXPLANATION_SETS } from "./explanation-content.js?v=0.154";
+import { EXPLANATION_CODE_SETS } from "./explanation-code-content.js?v=0.154";
+import { EXPLANATION_PHRASE_SETS } from "./explanation-phrase-content.js?v=0.154";
+import { explanationPhraseModeTitle } from "./explanation-phrase-state.js?v=0.154";
+import { explanationSection } from "./explanation-hub.js?v=0.154";
 
 const lectureTitle = (id) => {
   const content = LECTURES.find((item) => item.id === Number(id));

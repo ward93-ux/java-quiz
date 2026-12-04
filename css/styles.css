@@ -3084,3 +3084,23 @@ button.lecture-block:hover { background: var(--card-hover); border-color: var(--
 .phrase-mode__arrow { font-size: 14px; }
 .explanation-phrase-panel .explanation-primary { margin-top: 1px; }
 .explanation-phrase-panel .block-note { margin-top: 0; font-size: 9.5px; }
+
+/* Карточка «Разбора» на главной: A-прогресс по трём разделам. */
+@media (max-width: 52em) {
+  .lecture-card--explanation {
+    grid-template-areas:
+      "num title status"
+      "num meta cta"
+      "optional optional optional"
+      "bar bar bar";
+  }
+  .lecture-card--explanation .lecture-card__optional {
+    margin-top: 5px;
+    font-size: 10px;
+    line-height: 1.45;
+  }
+  .lecture-card--explanation .lecture-card__bar {
+    display: block;
+    margin-top: 6px;
+  }
+}

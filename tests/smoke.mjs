@@ -509,9 +509,10 @@ try {
     const title = await evaluate("document.querySelector('.lecture-card--explanation .lecture-card__title')?.textContent || ''");
     const meta = await evaluate("document.querySelector('.lecture-card--explanation .lecture-card__meta')?.textContent || ''");
     const note = await evaluate("document.querySelector('.lecture-card--explanation .lecture-card__optional')?.textContent || ''");
+    const bar = await evaluate("getComputedStyle(document.querySelector('.lecture-card--explanation .lecture-card__bar')).display !== 'none'");
     return {
-      ok: after && state === "new" && title === "Объяснение кода" && meta.includes("10 наборов") && meta.includes("95") && note.includes("прогресс хранится на этом устройстве"),
-      value: `${after}, ${state}, ${meta.trim()}`,
+      ok: after && state === "new" && title === "Объяснение кода" && meta.includes("10 наборов") && meta.includes("15 разборов") && meta.includes("7 порций") && note.includes("Термины 0/95") && note.includes("Код 0/15") && note.includes("Фразы 0/59") && bar,
+      value: `${after}, ${state}, ${meta.trim()}, bar=${bar}`,
     };
   });
 
@@ -1088,7 +1089,7 @@ try {
 
   /* Возвращаем состояние «новый пользователь при открытом гейте»: чистим
      только прогресс терминов, экзамены остаются — вкладка и точка на месте. */
-  await evaluate("localStorage.removeItem('java-quiz.explanation.v1')");
+  await evaluate("['java-quiz.explanation.v1','java-quiz.explanation-code.v1','java-quiz.explanation-phrase.v2'].forEach((key) => localStorage.removeItem(key))");
   await evaluate("document.querySelector('[data-action=nav-home]').click()");
   await sleep(400);
   await check("разбор 320: 4 вкладки, точка «новое» и карточка", async () => {

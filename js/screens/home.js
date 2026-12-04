@@ -1,24 +1,24 @@
 /* Главный экран: лекции как маршрут, ниже — повторение и общий прогон. */
 
-import { LESSONS, TOPICS, ALL_QUESTIONS } from "../data.js?v=0.153";
-import { LECTURES } from "../lectures.js?v=0.153";
-import { checkIcon, explanationIcon, practiceIcon } from "../icons.js?v=0.153";
-import { escapeHtml, plural } from "../util.js?v=0.153";
+import { LESSONS, TOPICS, ALL_QUESTIONS } from "../data.js?v=0.154";
+import { LECTURES } from "../lectures.js?v=0.154";
+import { checkIcon, explanationIcon, practiceIcon } from "../icons.js?v=0.154";
+import { escapeHtml, plural } from "../util.js?v=0.154";
 import {
   loadProgress,
   loadDraft,
   dueEntries,
   loadExamBest,
-  loadExplanation,
-} from "../storage.js?v=0.153";
-import { lectureStates, completedLectures, PASS_PERCENT } from "../lecture-state.js?v=0.153";
-import { blockStates } from "../practice-state.js?v=0.153";
+} from "../storage.js?v=0.154";
+import { lectureStates, completedLectures, PASS_PERCENT } from "../lecture-state.js?v=0.154";
+import { blockStates } from "../practice-state.js?v=0.154";
 import {
   EXPLANATION_AFTER_LECTURE_ID,
   EXPLANATION_SETS,
   EXPLANATION_TERMS,
-} from "../explanation-content.js?v=0.153";
-import { explanationProgress, explanationUnlocked } from "../explanation-state.js?v=0.153";
+} from "../explanation-content.js?v=0.154";
+import { explanationUnlocked } from "../explanation-state.js?v=0.154";
+import { explanationHubModel } from "../explanation-hub.js?v=0.154";
 
 const step = (done, label) =>
   `<span class="lecture-step${done ? " is-done" : ""}"><i></i>${label}</span>`;
@@ -144,12 +144,19 @@ const blockCard = (block) => {
 const EXPLANATION_STATUS = { new: "новое", "in-progress": "в процессе", done: "пройдено" };
 const EXPLANATION_CTA = { new: "открыть", "in-progress": "продолжить", done: "повторить" };
 
-const explanationCard = (progress) => {
-  const total = EXPLANATION_TERMS.length;
+const explanationCard = (model) => {
+  const terms = model.terms;
+  const code = model.code;
+  const phrases = model.phrases;
+  const total = terms.total + code.total + phrases.total;
+  const mastered = terms.mastered + code.mastered + phrases.mastered;
+  const complete = terms.mastered === terms.total && code.mastered === code.total && phrases.mastered === phrases.total;
+  const status = complete ? "done" : mastered === 0 ? "new" : "in-progress";
+  const percent = total ? Math.round((mastered / total) * 100) : 0;
   const sets = EXPLANATION_SETS.length;
-  const status = progress.overall === total ? "done" : progress.overall === 0 && !progress.lastSetId ? "new" : "in-progress";
-  const percent = total ? Math.round((progress.overall / total) * 100) : 0;
-  const aria = `Объяснение кода, ${sets} ${plural(sets, "набор", "набора", "наборов")}, ${total} терминов, ${EXPLANATION_STATUS[status]}, прогресс ${progress.overall} из ${total}, ${EXPLANATION_CTA[status]} разбор`;
+  const meta = `${sets} ${plural(sets, "набор", "набора", "наборов")} · ${code.total} ${plural(code.total, "разбор", "разбора", "разборов")} · ${phrases.unitsCount} ${plural(phrases.unitsCount, "порция", "порции", "порций")}`;
+  const counters = `Термины ${terms.mastered}/${terms.total} · Код ${code.mastered}/${code.total} · Фразы ${phrases.mastered}/${phrases.total}`;
+  const aria = `Объяснение кода, ${sets} ${plural(sets, "набор", "набора", "наборов")}, ${terms.total} терминов, ${code.total} разборов кода, ${phrases.total} фраз, ${EXPLANATION_STATUS[status]}, прогресс ${mastered} из ${total}, ${EXPLANATION_CTA[status]} разбор`;
 
   return `
     <button class="lecture-card lecture-card--explanation${status === "done" ? " is-done" : ""}"
@@ -157,9 +164,9 @@ const explanationCard = (progress) => {
       <span class="lecture-card__num"><b class="lecture-card__icon">${explanationIcon(18)}</b><span>дополнительно · после лекции ${EXPLANATION_AFTER_LECTURE_ID + 1}</span></span>
       <span class="lecture-card__status">${EXPLANATION_STATUS[status]}</span>
       <span class="lecture-card__title">Объяснение кода</span>
-      <span class="lecture-card__desc">${total} терминов: как называть вещи в коде и понимать чужие примеры</span>
-      <span class="lecture-card__meta">${sets} ${plural(sets, "набор", "набора", "наборов")} · ${total} ${plural(total, "термин", "термина", "терминов")}</span>
-      <span class="lecture-card__optional">${progress.overall} / ${total} · прогресс хранится на этом устройстве</span>
+      <span class="lecture-card__desc">Термины, разбор кода и фразы для ответов на собеседовании</span>
+      <span class="lecture-card__meta">${meta}</span>
+      <span class="lecture-card__optional">${counters}</span>
       <span class="lecture-card__bar"><span style="--w:${percent}%"></span></span>
       <span class="lecture-card__cta">${EXPLANATION_CTA[status]} →</span>
     </button>`;
@@ -173,7 +180,7 @@ export const renderHome = ({ app, totalPill }) => {
   const lectures = lectureStates();
   const blocks = blockStates();
   const done = completedLectures();
-  const explanation = explanationUnlocked(loadExamBest()) ? explanationProgress(loadExplanation()) : null;
+  const explanation = explanationUnlocked(loadExamBest()) ? explanationHubModel() : null;
   const questions = ALL_QUESTIONS.length;
 
   totalPill.textContent = `${questions} ${plural(questions, "вопрос", "вопроса", "вопросов")}`;

@@ -7,7 +7,7 @@ import {
   resetTimestamp,
   clearExplanationCode,
   clearExplanationPhrase,
-} from "./storage.js?v=0.153";
+} from "./storage.js?v=0.154";
 import {
   loadCloud,
   mergeSnapshots,
@@ -15,9 +15,9 @@ import {
   scheduleSave,
   flushCloud,
   hasPending,
-} from "./cloud.js?v=0.153";
-import { setupTelegram } from "./telegram.js?v=0.153";
-import { syncIcon } from "./icons.js?v=0.153";
+} from "./cloud.js?v=0.154";
+import { setupTelegram } from "./telegram.js?v=0.154";
+import { syncIcon } from "./icons.js?v=0.154";
 
 export const createCloudSetup = ({ cloudBadge, isTelegram, onBack, render }) => {
   let lastCloudError = "";
