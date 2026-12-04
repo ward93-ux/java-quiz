@@ -210,6 +210,21 @@ crons = ["0 * * * *"]
 После этого: Actions → **deploy-worker** → **Run workflow**. Дальше любой пуш
 в `worker/src/**` деплоит автоматически.
 
+### Восстановление базы
+
+D1 Time Travel включён всегда и бесплатен: откат на любую минуту за последние
+7 дней (Workers Free) или 30 дней (Workers Paid). Отдельные бэкапы не нужны.
+
+```bash
+cd worker
+npx wrangler d1 time-travel info DB                      # текущий букмарк
+npx wrangler d1 time-travel restore DB --timestamp=<unix|RFC3339>
+```
+
+Восстановление перезаписывает базу на месте и печатает предыдущий букмарк —
+им можно откатить сам откат. Нужен архив дольше окна — экспорт в R2 через
+Workflows: https://developers.cloudflare.com/workflows/examples/backup-d1/
+
 Токен живёт в двух местах: в секретах GitHub (деплой) и в `~/.dsh/.env`
 (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `D1_DATABASE_ID`) — чтобы
 агент мог читать D1 запросами. При перевыпуске обновить оба, потом удалить
