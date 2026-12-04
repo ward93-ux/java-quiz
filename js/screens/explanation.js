@@ -5,15 +5,15 @@ import {
   EXPLANATION_AFTER_LECTURE_ID,
   EXPLANATION_SETS,
   EXPLANATION_TERMS,
-} from "../explanation-content.js?v=0.146";
+} from "../explanation-content.js?v=0.147";
 import {
   explanationNextSetId,
   explanationProgress,
   explanationSet,
   explanationSummary,
-} from "../explanation-state.js?v=0.146";
-import { loadExplanation } from "../storage.js?v=0.146";
-import { escapeHtml, plural } from "../util.js?v=0.146";
+} from "../explanation-state.js?v=0.147";
+import { loadExplanation } from "../storage.js?v=0.147";
+import { escapeHtml, plural } from "../util.js?v=0.147";
 
 const LETTERS = ["A", "B", "C", "D"];
 

@@ -1,6 +1,6 @@
 /* Синхронизация с облаком: загрузка, сохранение, индикатор, разрешение сброса. */
 
-import { snapshot, applySnapshot, hasReset, resetTimestamp } from "./storage.js?v=0.146";
+import { snapshot, applySnapshot, hasReset, resetTimestamp } from "./storage.js?v=0.147";
 import {
   loadCloud,
   mergeSnapshots,
@@ -8,9 +8,9 @@ import {
   scheduleSave,
   flushCloud,
   hasPending,
-} from "./cloud.js?v=0.146";
-import { setupTelegram } from "./telegram.js?v=0.146";
-import { syncIcon } from "./icons.js?v=0.146";
+} from "./cloud.js?v=0.147";
+import { setupTelegram } from "./telegram.js?v=0.147";
+import { syncIcon } from "./icons.js?v=0.147";
 
 export const createCloudSetup = ({ cloudBadge, isTelegram, onBack, render }) => {
   let lastCloudError = "";
@@ -34,42 +34,89 @@ const setupCloud = () => {
   setupTelegram({ onBack });
   setCloudBadge("syncing", "Загрузка прогресса из Telegram");
 
-  loadCloud()
-    .then((remote) => {
-      /* сброс сделали на другом устройстве — оно важнее старых локальных данных */
-      if (remote && shouldTakeRemoteReset(snapshot(), remote)) {
-        applySnapshot(remote);
-        render();
-        setCloudBadge("synced", "Прогресс сброшен на другом устройстве");
-        return;
-      }
+  let loadState = "idle";
+  let loadRetryIndex = 0;
+  let loadRetryTimer = null;
+  const LOAD_RETRY_DELAYS = [2000, 10000, 60000];
 
-      /* свой сброс ещё не улетел в облако — не подтягиваем старое обратно */
-      if (hasReset() && !(remote && Number(remote.resetAt) >= resetTimestamp())) {
-        scheduleSave(
-          () => snapshot(),
-          (error) => {
-            if (error) {
-              setCloudBadge("error", "Сброс сохранён локально — облако обновится позже");
-              return;
-            }
-            setCloudBadge("synced", "Прогресс сброшен и синхронизирован");
-          },
-          { saveDelay: 0, retryDelays: [2000, 10000] }
-        );
-        return;
-      }
+  const clearLoadRetry = () => {
+    if (loadRetryTimer) {
+      clearTimeout(loadRetryTimer);
+      loadRetryTimer = null;
+    }
+  };
 
-      if (remote) {
-        applySnapshot(mergeSnapshots(snapshot(), remote));
-        render();
-      }
-      setCloudBadge("synced", "Прогресс синхронизирован с Telegram");
-    })
-    .catch((error) => {
-      lastCloudError = error.message || String(error);
-      setCloudBadge("error", `Загрузка не удалась: ${lastCloudError}`);
-    });
+  const handleRemote = (remote) => {
+    /* сброс сделали на другом устройстве — оно важнее старых локальных данных */
+    if (remote && shouldTakeRemoteReset(snapshot(), remote)) {
+      applySnapshot(remote);
+      render();
+      setCloudBadge("synced", "Прогресс сброшен на другом устройстве");
+      return;
+    }
+
+    /* свой сброс ещё не улетел в облако — не подтягиваем старое обратно */
+    if (hasReset() && !(remote && Number(remote.resetAt) >= resetTimestamp())) {
+      scheduleSave(
+        () => snapshot(),
+        (error) => {
+          if (error) {
+            setCloudBadge("error", "Сброс сохранён локально — облако обновится позже");
+            return;
+          }
+          setCloudBadge("synced", "Прогресс сброшен и синхронизирован");
+        },
+        { saveDelay: 0, retryDelays: [2000, 10000] }
+      );
+      return;
+    }
+
+    if (remote) {
+      applySnapshot(mergeSnapshots(snapshot(), remote));
+      render();
+    }
+    setCloudBadge("synced", "Прогресс синхронизирован с Telegram");
+  };
+
+  const scheduleLoadRetry = () => {
+    if (loadRetryTimer || loadRetryIndex >= LOAD_RETRY_DELAYS.length) return;
+    const delay = LOAD_RETRY_DELAYS[loadRetryIndex];
+    loadRetryIndex += 1;
+    loadRetryTimer = setTimeout(() => {
+      loadRetryTimer = null;
+      requestLoad();
+    }, delay);
+  };
+
+  const requestLoad = () => {
+    if (loadState === "loading") return;
+    clearLoadRetry();
+    loadState = "loading";
+    setCloudBadge("saving", loadRetryIndex ? "Повторная загрузка из Telegram…" : "Загрузка прогресса из Telegram");
+
+    loadCloud()
+      .then((remote) => {
+        loadState = "ready";
+        loadRetryIndex = 0;
+        lastCloudError = "";
+        handleRemote(remote);
+        if (hasPending()) push();
+      })
+      .catch((error) => {
+        loadState = "failed";
+        lastCloudError = error.message || String(error);
+        setCloudBadge("error", `Загрузка не удалась: ${lastCloudError}`);
+        scheduleLoadRetry();
+      });
+  };
+
+  const ensureLoaded = () => {
+    if (loadState !== "failed") return;
+    loadRetryIndex = 0;
+    requestLoad();
+  };
+
+  requestLoad();
 
   const onCloudResult = (error) => {
     if (error && error.status === 409) {
@@ -111,6 +158,7 @@ const setupCloud = () => {
   });
 
   window.addEventListener("online", () => {
+    ensureLoaded();
     flushCloud(() => snapshot(), onCloudResult);
   });
 
@@ -118,6 +166,7 @@ const setupCloud = () => {
     if (document.visibilityState === "hidden") {
       flushCloud(() => snapshot(), onCloudResult);
     } else {
+      ensureLoaded();
       push();
     }
   });

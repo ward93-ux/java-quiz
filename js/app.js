@@ -1,6 +1,6 @@
-import { TOPICS } from "./data.js?v=0.146";
-import { LECTURES } from "./lectures.js?v=0.146";
-import { escapeHtml, shuffle } from "./util.js?v=0.146";
+import { TOPICS } from "./data.js?v=0.147";
+import { LECTURES } from "./lectures.js?v=0.147";
+import { escapeHtml, shuffle } from "./util.js?v=0.147";
 import {
   loadProgress,
   saveProgress,
@@ -11,49 +11,49 @@ import {
   loadExamBest,
   loadExplanation,
   migrateStorage,
-} from "./storage.js?v=0.146";
+} from "./storage.js?v=0.147";
 import {
   encodeProgress,
   decodeProgress,
   mergeProgress,
-} from "./share.js?v=0.146";
-import { PRACTICE_TASKS } from "./practice.js?v=0.146";
-import { ALL_PRACTICE_TASKS, BLOCK_TASKS, blockById } from "./practice-blocks.js?v=0.146";
-import { blockState } from "./practice-state.js?v=0.146";
+} from "./share.js?v=0.147";
+import { PRACTICE_TASKS } from "./practice.js?v=0.147";
+import { ALL_PRACTICE_TASKS, BLOCK_TASKS, blockById } from "./practice-blocks.js?v=0.147";
+import { blockState } from "./practice-state.js?v=0.147";
 import {
   showModal,
   toast,
   copyText,
   clearHash,
-} from "./ui.js?v=0.146";
+} from "./ui.js?v=0.147";
 import {
   isTelegram,
   setBackButton,
   setClosingConfirmation,
-} from "./telegram.js?v=0.146";
-import { getReminders, setReminders } from "./cloud.js?v=0.146";
-import { renderProgress as renderProgressScreen } from "./screens/progress.js?v=0.146";
-import { renderHome as renderHomeScreen } from "./screens/home.js?v=0.146";
-import { renderBlock as renderBlockScreen } from "./screens/block.js?v=0.146";
-import { renderLecture as renderLectureScreen } from "./screens/lecture.js?v=0.146";
-import { renderSummary as renderSummaryScreen } from "./screens/summary.js?v=0.146";
-import { renderQuiz as renderQuizScreen, renderResult as renderResultScreen } from "./screens/quiz.js?v=0.146";
-import { createQuizFlow } from "./screens/quiz-flow.js?v=0.146";
-import { setupShell } from "./app-shell.js?v=0.146";
-import { createCloudSetup } from "./cloud-setup.js?v=0.146";
-import { setupEvents } from "./events.js?v=0.146";
-import { createTopbar } from "./topbar.js?v=0.146";
-import { navigationContext } from "./navigation.js?v=0.146";
-import { explanationIcon } from "./icons.js?v=0.146";
-import { explanationProgress, explanationUnlockedNow } from "./explanation-state.js?v=0.146";
-import { createExplanationFlow } from "./explanation-flow.js?v=0.146";
-import { renderExplanationHub, renderExplanationSession } from "./screens/explanation.js?v=0.146";
+} from "./telegram.js?v=0.147";
+import { getReminders, setReminders } from "./cloud.js?v=0.147";
+import { renderProgress as renderProgressScreen } from "./screens/progress.js?v=0.147";
+import { renderHome as renderHomeScreen } from "./screens/home.js?v=0.147";
+import { renderBlock as renderBlockScreen } from "./screens/block.js?v=0.147";
+import { renderLecture as renderLectureScreen } from "./screens/lecture.js?v=0.147";
+import { renderSummary as renderSummaryScreen } from "./screens/summary.js?v=0.147";
+import { renderQuiz as renderQuizScreen, renderResult as renderResultScreen } from "./screens/quiz.js?v=0.147";
+import { createQuizFlow } from "./screens/quiz-flow.js?v=0.147";
+import { setupShell } from "./app-shell.js?v=0.147";
+import { createCloudSetup } from "./cloud-setup.js?v=0.147";
+import { setupEvents } from "./events.js?v=0.147";
+import { createTopbar } from "./topbar.js?v=0.147";
+import { navigationContext } from "./navigation.js?v=0.147";
+import { explanationIcon } from "./icons.js?v=0.147";
+import { explanationProgress, explanationUnlockedNow } from "./explanation-state.js?v=0.147";
+import { createExplanationFlow } from "./explanation-flow.js?v=0.147";
+import { renderExplanationHub, renderExplanationSession } from "./screens/explanation.js?v=0.147";
 import {
   taskById,
   renderPractice as renderPracticeScreen,
   renderTask as renderTaskScreen,
   runTaskCheck as runTaskCheckScreen,
-} from "./screens/practice.js?v=0.146";
+} from "./screens/practice.js?v=0.147";
 
 (() => {
   "use strict";
