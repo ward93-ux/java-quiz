@@ -559,26 +559,13 @@ const load = async () => {
     /* снимок — bootstrap; API ниже может быть свежее */
   }
 
-  try {
-    const data = await request("/api/backlog", { action: "list" }, { timeout: 6000, attempts: 2 });
-    state.issues = mergeIssues(state.issues, data.issues || []);
-    if (Array.isArray(data.labels) && data.labels.length) state.labels = data.labels;
-    loaded = true;
-    saveCache();
-  } catch (apiError) {
-    if (apiError.code === "unauthorized") {
-      setToken("");
-      state.issues = [];
-      state.labels = [];
-      state.pending = {};
-      render("Сессия истекла — войди заново.");
-      return;
-    }
-    if (!loaded) state.error = errorText(apiError);
-  } finally {
-    state.loading = false;
-    render();
-  }
+  /* Полный список по API намеренно не запрашиваем: ответ на десятки задач
+     на этом канале зависает. Доска читается из снимка/кэша, а записи идут
+     точечными update-запросами. */
+  if (!loaded) state.error = "Нет ни кэша, ни снимка доски";
+
+  state.loading = false;
+  render();
 
   if (Object.keys(state.pending).length) flushPending();
 };
