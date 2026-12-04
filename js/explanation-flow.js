@@ -2,7 +2,7 @@
    Прогресс пишется сразу после «Ответить» в отдельный ключ explanation.v1;
    пропуск ok/bad не пишет. Выход свободный: confirm и блокировок нет. */
 
-import { EXPLANATION_SETS } from "./explanation-content.js?v=0.171";
+import { EXPLANATION_SETS } from "./explanation-content.js?v=0.172";
 import {
   explanationMixedQueue,
   explanationNextSetId,
@@ -10,8 +10,8 @@ import {
   explanationSummary,
   explanationUnlockedNow,
   isExplanationPreview,
-} from "./explanation-state.js?v=0.171";
-import { explanationLastSet, loadExplanation, explanationRecord, explanationSrsRecord } from "./storage.js?v=0.171";
+} from "./explanation-state.js?v=0.172";
+import { explanationLastSet, loadExplanation, explanationRecord, explanationSrsRecord } from "./storage.js?v=0.172";
 
 const focusQuestion = () => {
   window.requestAnimationFrame(() => {

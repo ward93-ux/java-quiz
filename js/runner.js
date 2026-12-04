@@ -1,7 +1,9 @@
 /* Запуск Java-кода: Judge0 (основной) и Wandbox (резерв).
    Код уходит на внешний сервер — не пиши туда ничего личного. */
 
-const JUDGE0_ENDPOINT = "https://ce.judge0.com/submissions?base64_encoded=false&wait=true";
+/* base64 обязателен: в режиме base64_encoded=false Judge0 портит кириллицу
+   в исходнике — вместо «Возраст: 25» приходит «?????: 25». */
+const JUDGE0_ENDPOINT = "https://ce.judge0.com/submissions?base64_encoded=true&wait=true";
 const JUDGE0_JAVA = 91; // Java (JDK 17.0.6)
 const WANDBOX_ENDPOINT = "https://wandbox.org/api/compile.json";
 const WANDBOX_COMPILER = "openjdk-jdk-22+36";
@@ -39,17 +41,33 @@ const postJson = async (url, payload) => {
   }
 };
 
+/* UTF-8 → base64 и обратно: работает и в браузере, и в Node. */
+const toBase64 = (text) => {
+  const bytes = new TextEncoder().encode(String(text ?? ""));
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary);
+};
+
+const fromBase64 = (text) => {
+  if (!text) return "";
+  const binary = atob(text);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+};
+
 const runJudge0 = async (code) => {
   const data = await postJson(JUDGE0_ENDPOINT, {
     language_id: JUDGE0_JAVA,
-    source_code: code,
+    source_code: toBase64(code),
     cpu_time_limit: 5,
   });
 
-  const output = data.stdout || "";
+  const output = fromBase64(data.stdout);
 
   if (data.compile_output) {
-    return { ok: false, kind: "compile", message: data.compile_output, output };
+    return { ok: false, kind: "compile", message: fromBase64(data.compile_output), output };
   }
 
   const statusId = data.status && data.status.id;
@@ -57,7 +75,11 @@ const runJudge0 = async (code) => {
     return {
       ok: false,
       kind: "runtime",
-      message: data.stderr || data.message || (data.status && data.status.description) || "Ошибка выполнения",
+      message:
+        fromBase64(data.stderr) ||
+        fromBase64(data.message) ||
+        (data.status && data.status.description) ||
+        "Ошибка выполнения",
       output,
     };
   }

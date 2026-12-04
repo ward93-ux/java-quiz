@@ -1,6 +1,6 @@
 /* События приложения: клики, клавиатура, input кода, история. */
 
-import { toast, closeModal, isModalOpen } from "./ui.js?v=0.171";
+import { toast, closeModal, isModalOpen } from "./ui.js?v=0.172";
 import {
   saveTaskCode,
   saveDraft,
@@ -10,9 +10,9 @@ import {
   markReset,
   markLectureRead,
   snapshot,
-} from "./storage.js?v=0.171";
-import { scheduleSave } from "./cloud.js?v=0.171";
-import { isTelegram } from "./telegram.js?v=0.171";
+} from "./storage.js?v=0.172";
+import { scheduleSave } from "./cloud.js?v=0.172";
+import { isTelegram } from "./telegram.js?v=0.172";
 
 /* Guard от повторного перехода: второй клик по тому же действию и тем же
    данным после перерисовки игнорируется — история не растёт дважды (AC-23). */
