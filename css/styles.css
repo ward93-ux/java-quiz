@@ -3449,3 +3449,225 @@ body.is-telegram.is-tg-fullscreen .topbar {
 }
 
 /* === PILOT v0.3: главная и оболочка — конец === */
+
+/* === WAVE 2 v0.2: квиз и результат — начало === */
+
+/* Экраны 4–5 (ТЗ волны 2). Каждое правило вариантов, разбора, головы,
+   прогресса, вопроса и панели начинается с .quiz-screen, результата —
+   с .result-screen: 6 сессий «Разбора» и практика используют старые
+   .option/.feedback/.quiz-head/.question и не должны измениться (AC-02). */
+
+/* ---------- 3.4 Контейнер и липкая панель действий ---------- */
+
+.quiz-screen { display: flex; flex-direction: column;
+  min-height: calc(100dvh - var(--topbar-h, 53px)); }
+.quiz-screen > * { flex: none; }
+.quiz-screen .quiz-bar { position: sticky; bottom: 0; z-index: var(--z-dock);
+  margin: auto -16px 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  background: var(--surface); border-top: 1px solid var(--line-2); }
+.quiz-screen .quiz-bar__hint { margin: 0 0 8px; font: 12px/16px var(--font-mono);
+  color: var(--text-3); text-align: center; }
+.quiz-screen .quiz-bar .btn { width: 100%; }
+
+/* ---------- 3.1 Строка темы и сегментный прогресс ---------- */
+
+.quiz-screen .quiz-head { position: static; display: flex; align-items: baseline;
+  justify-content: space-between; gap: 12px; padding: 14px 0 0; margin: 0;
+  background: none; box-shadow: none; }
+.quiz-screen .quiz-head__topic { font-size: 14px; font-weight: 600; letter-spacing: -.01em;
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.quiz-screen .quiz-head__count { margin-left: auto; flex: none; white-space: nowrap;
+  font: 12px/1.4 var(--font-mono); color: var(--text-3); font-variant-numeric: tabular-nums; }
+.quiz-screen .timer { font: 500 14px/1 var(--font-mono); color: var(--accent);
+  letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+.quiz-screen .quiz-progress { margin: 0; }
+.quiz-screen .quiz-seg { display: flex; gap: 2px; margin-top: 10px; }
+.quiz-screen .quiz-seg i { flex: 1; height: 4px; border-radius: 1px; background: var(--surface-2); }
+.quiz-screen .quiz-seg i.is-done { background: var(--accent); }
+.quiz-screen .quiz-seg i.is-now { background: var(--accent-line); }
+.quiz-screen .quiz-progress__label { display: block; margin-top: 6px;
+  font: 12px/1.4 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); }
+
+/* ---------- 3.1 Вопрос и код ---------- */
+
+.quiz-screen .question { margin: 20px 0 24px; padding: 0; background: none; border: 0; border-radius: 0; }
+.quiz-screen .question__text { margin: 0 0 16px; font-size: 20px; line-height: 1.12;
+  font-weight: 700; letter-spacing: -.022em; overflow-wrap: anywhere; }
+.quiz-screen .code-block { margin: 0 0 16px; padding: 12px; background: var(--code-bg);
+  border: 1px solid var(--line); border-radius: 8px; overflow-x: auto; }
+.quiz-screen .code-block code { font: 13px/1.65 var(--font-mono); color: var(--code-fg); white-space: pre; }
+
+/* ---------- 3.1 Варианты: базовое состояние ---------- */
+
+.quiz-screen .options { display: grid; gap: 8px; margin: 0; }
+.quiz-screen .option { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 12px;
+  align-items: start; width: 100%; min-height: 56px; padding: 14px 12px;
+  background: var(--surface); border: 1px solid var(--control); border-radius: 8px;
+  color: var(--text); font: 16px/1.4 var(--font-ui); text-align: left;
+  transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease); }
+.quiz-screen .option__key { width: 26px; height: 26px; display: grid; place-items: center;
+  margin: 0; border: 1px solid var(--control); border-radius: 4px; background: none;
+  font: 12px/1 var(--font-mono); color: var(--text-2); }
+.quiz-screen .option__text { min-width: 0; overflow-wrap: anywhere; }
+
+/* ---------- 3.2 Состояние ответа (вариант A) ---------- */
+
+.quiz-screen .option.is-selected { border-color: var(--accent); background: var(--accent-soft);
+  box-shadow: inset 2px 0 0 var(--accent); }
+.quiz-screen .option.is-selected .option__key { background: var(--accent); border-color: var(--accent);
+  color: var(--accent-ink); }
+.quiz-screen .option.is-correct { border: 2px solid var(--ok); background: var(--ok-fill);
+  box-shadow: inset 4px 0 0 var(--ok); }
+.quiz-screen .option.is-wrong { border: 2px solid var(--bad); background: var(--bad-fill);
+  box-shadow: inset 4px 0 0 var(--bad); }
+.quiz-screen .option.is-correct .option__key,
+.quiz-screen .option.is-wrong .option__key { font-size: 14px; color: var(--accent-ink); }
+.quiz-screen .option.is-correct .option__key { background: var(--ok); border-color: var(--ok); }
+.quiz-screen .option.is-wrong .option__key { background: var(--bad); border-color: var(--bad); }
+.quiz-screen .option.is-correct .option__key::after,
+.quiz-screen .option.is-wrong .option__key::after { font-size: 14px; }
+.quiz-screen .option.is-correct .option__key::after { content: "✓"; }
+.quiz-screen .option.is-wrong .option__key::after { content: "✕"; }
+.quiz-screen .option.is-correct .option__key span,
+.quiz-screen .option.is-wrong .option__key span { display: none; }
+.quiz-screen .option.is-dimmed { opacity: var(--dim-opacity); }
+.quiz-screen .option:disabled { cursor: default; }
+.quiz-screen .option:focus { outline: none; }
+.quiz-screen .option:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* F11: старый unscoped .option:hover вне media залипает на тач. Нейтрализуем
+   его только у вариантов без состояния (default), возвращая им default;
+   у selected/correct/wrong фон и рамку не трогаем — иначе hover стирает ответ. */
+.quiz-screen .option:not(.is-selected):not(.is-correct):not(.is-wrong):not(.is-dimmed):hover:not(:disabled) {
+  border-color: var(--control); background: var(--surface); }
+@media (hover: hover) and (pointer: fine) {
+  .quiz-screen .option:not(.is-selected):not(.is-correct):not(.is-wrong):not(.is-dimmed):hover:not(:disabled) {
+    border-color: var(--line-2); }
+}
+
+/* F12: :active — явное правило, не только проза 3.9 (кнопка панели — .btn пилота) */
+.quiz-screen .option:active:not(:disabled),
+.result-screen .mistake__row:active { transform: translateY(1px); }
+@media (prefers-reduced-motion: reduce) {
+  .quiz-screen .option,
+  .quiz-screen .feedback,
+  .result-screen .mistake__row { transition: none; animation: none; }
+  .quiz-screen .option:active:not(:disabled),
+  .result-screen .mistake__row:active { transform: none; }
+}
+
+.quiz-screen .option__badge { position: static; inset: auto; display: inline-block;
+  margin-left: 6px; vertical-align: 1px; padding: 2px 5px; border: 1px solid currentColor; border-radius: 3px;
+  font: 11px/1.3 var(--font-mono); letter-spacing: .02em; text-transform: lowercase;
+  white-space: nowrap; color: var(--text-2); }
+.quiz-screen .option.is-correct .option__badge { color: var(--ok); }
+.quiz-screen .option.is-wrong .option__badge { color: var(--bad); }
+
+/* ---------- 3.3 Блок разбора ответа ---------- */
+
+.quiz-screen .feedback { margin: 18px 0 0; padding: 4px 0 0 14px;
+  border: 0; border-left: 2px solid var(--bad); border-radius: 0; background: none; animation: none; }
+.quiz-screen .feedback.is-ok { border-left-color: var(--ok); background: none; }
+.quiz-screen .feedback__status { margin: 0 0 10px; font-size: 14px; font-weight: 700; color: var(--bad); }
+.quiz-screen .feedback.is-ok .feedback__status { color: var(--ok); }
+.quiz-screen .feedback__label { display: block; margin: 0 0 2px;
+  font: 11px/1.4 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--text-2); }
+.quiz-screen .feedback__quote { margin: 0 0 12px; font-size: 16px; line-height: 1.5;
+  font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+.quiz-screen .feedback__text { margin: 0 0 12px; font-size: 14px; line-height: 1.5;
+  color: var(--text); overflow-wrap: anywhere; }
+.quiz-screen .feedback__text:last-child { margin-bottom: 0; }
+.quiz-screen .feedback__div { border-top: 1px solid var(--line); margin: 2px 0 12px; }
+
+/* ---------- 3.5 Экзамен: подсказка под вариантами ---------- */
+
+.quiz-screen .exam-note { margin: 12px 0 0; font: 12px/1.45 var(--font-mono); color: var(--text-3); }
+
+/* ---------- 3.6 Результат ---------- */
+
+.result-screen .result-big { display: block; margin: 18px 0 6px; font: 600 48px/1 var(--font-mono);
+  letter-spacing: -.05em; font-variant-numeric: tabular-nums; color: var(--text); }
+.result-screen .result-big small { font-size: 24px; letter-spacing: -.02em; }
+.result-screen .result-big.is-pass { color: var(--ok); }
+.result-screen .result-stat { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 0;
+  font: 12px/1.5 var(--font-mono); color: var(--text-3); }
+.result-screen .result-gap { margin: 6px 0 0; font: 12px/1.4 var(--font-mono);
+  letter-spacing: .02em; color: var(--accent); }
+.result-screen .result-gap.is-pass { color: var(--ok); }
+.result-screen .result-protocol { margin: 18px 0 0; border-top: 1px solid var(--line-2);
+  font: 12px/1.55 var(--font-mono); }
+.result-screen .result-protocol > div { display: grid; grid-template-columns: 92px minmax(0, 1fr);
+  gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.result-screen .result-protocol dt { color: var(--text-3); }
+.result-screen .result-protocol dd { margin: 0; }
+.result-screen .result-protocol .is-pass { color: var(--ok); }
+.result-screen .result-protocol .is-fail { color: var(--bad); }
+
+/* ---------- 3.6 Действия результата ---------- */
+
+.result-screen .result-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+.result-screen .result-actions .btn { width: 100%; min-height: 44px; padding: 0 16px;
+  font: 600 16px/1.2 var(--font-ui); }
+.result-screen .result-actions__row { display: flex; gap: 8px; margin: 0; }
+.result-screen .result-actions__row .btn { flex: 1; width: auto; }
+
+/* ---------- 3.6 Разбор ошибок ---------- */
+
+.result-screen .mistakes { margin: 22px 0 0; border-top: 2px solid var(--line-2); }
+.result-screen .mistakes__head { display: flex; align-items: center; gap: 10px;
+  padding: 14px 0 10px; border-bottom: 1px solid var(--line); }
+.result-screen .mistakes__head h2 { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -.015em; }
+.result-screen .mistakes__count { font: 12px/1.4 var(--font-mono); color: var(--text-3);
+  font-variant-numeric: tabular-nums; }
+.result-screen .mistakes__toggle { margin-left: auto; min-height: 44px; display: inline-flex;
+  align-items: center; gap: 6px; padding: 0 2px; background: none; border: 0;
+  font: 12px/1.4 var(--font-mono); color: var(--text-3); }
+.result-screen .mistakes__empty { margin: 12px 0 0; font-size: 14px; line-height: 1.5; color: var(--ok); }
+.result-screen .mistake { margin: 0; padding: 0; background: none; border: 0;
+  border-bottom: 1px solid var(--line); border-radius: 0; box-shadow: none; }
+.result-screen .mistake__row { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto;
+  gap: 10px; align-items: start; width: 100%; min-height: 56px; margin: 0; padding: 12px 0;
+  background: none; border: 0; color: inherit; font: inherit; text-align: left; }
+.result-screen .mistake__row:focus { outline: none; }
+.result-screen .mistake__row:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.result-screen .mistake__x { width: 20px; height: 20px; display: grid; place-items: center;
+  margin-top: 2px; border: 1px solid var(--bad); border-radius: 4px;
+  font: 12px/1 var(--font-mono); color: var(--bad); }
+.result-screen .mistake__q { display: block; margin: 0; font-size: 16px; font-weight: 600;
+  line-height: 1.35; letter-spacing: -.01em; }
+/* R11/AC-65: сводка «твой → верный» — одна строка. Средняя колонка строки и
+   значения внутри сжимаются, иначе nowrap-текст расширяет документ на 320. */
+.result-screen .mistake__sum { display: flex; align-items: baseline; margin-top: 3px;
+  font-size: 12px; line-height: 1.45; color: var(--text-3);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.result-screen .mistake__sum .is-bad { color: var(--bad); }
+.result-screen .mistake__sum .is-ok { color: var(--ok); }
+.result-screen .mistake__row > span { min-width: 0; }
+.result-screen .mistake__sum > span:not(.sr-only) { min-width: 0; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; }
+.result-screen .mistake__chev { padding-top: 4px; font: 14px/1 var(--font-mono); color: var(--text-3); }
+.result-screen .mistake__body { padding: 0 0 14px 32px; }
+.result-screen .mline { display: grid; grid-template-columns: 88px minmax(0, 1fr);
+  gap: 10px; padding: 5px 0; font-size: 14px; line-height: 1.5; }
+.result-screen .mlabel { padding-top: 2px; font: 11px/1.4 var(--font-mono);
+  letter-spacing: .06em; text-transform: uppercase; color: var(--text-3); }
+.result-screen .mtext { margin: 0; color: var(--text-2); }
+.result-screen .mtext--bad { color: var(--bad); }
+.result-screen .mtext--ok { color: var(--ok); }
+.result-screen .mexplain { margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--line);
+  font-size: 14px; line-height: 1.5; color: var(--text-2); }
+.result-screen .mistake:not(.is-open) .mistake__body { display: none; }
+.result-screen .mistakes__toggle:focus { outline: none; }
+.result-screen .mistakes__toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* ---------- 3.8 320 px ---------- */
+
+@media (max-width: 359.98px) {
+  .quiz-screen .question__text { font-size: 19px; }
+  .quiz-screen .option { gap: 10px; padding: 12px 10px; }
+  .quiz-screen .quiz-bar { margin-left: -12px; margin-right: -12px;
+    padding-left: 12px; padding-right: 12px; }
+  .result-screen .mline { grid-template-columns: 1fr; gap: 2px; }
+}
+
+/* === WAVE 2 v0.2: квиз и результат — конец === */

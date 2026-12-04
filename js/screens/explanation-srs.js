@@ -1,11 +1,11 @@
 /* Экран SRS-повторения «Разбора»: просроченные термины/код/ситуации,
    фидбэк с датой следующего повтора и сводка. */
 
-import { isExplanationPreview } from "../explanation-state.js?v=0.172";
-import { explanationSrsSummary } from "../explanation-srs-state.js?v=0.172";
-import { explanationSrsDue, loadExplanationSrs } from "../storage.js?v=0.172";
-import { escapeHtml } from "../util.js?v=0.172";
-import { progressBar } from "./explanation-code.js?v=0.172";
+import { isExplanationPreview } from "../explanation-state.js?v=0.173";
+import { explanationSrsSummary } from "../explanation-srs-state.js?v=0.173";
+import { explanationSrsDue, loadExplanationSrs } from "../storage.js?v=0.173";
+import { escapeHtml } from "../util.js?v=0.173";
+import { progressBar } from "./explanation-code.js?v=0.173";
 
 const LETTERS = ["A", "B", "C", "D"];
 const BUCKET = { term: "terms", code: "code", situation: "phrases" };

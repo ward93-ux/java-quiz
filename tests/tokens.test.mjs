@@ -233,13 +233,25 @@ test("AC-05: body без radial-gradient, --dim-opacity 0.62, нет transition:
 
 const START_MARKER = "/* === PILOT v0.3: главная и оболочка — начало === */";
 const END_MARKER = "/* === PILOT v0.3: главная и оболочка — конец === */";
+/* Волна 2: после END пилота допустим блок WAVE 2 до своего END, после
+   которого — только перевод строки (ТЗ волны 2, 8.1, санкционированная
+   правка одной ассерции). */
+const WAVE_START_MARKER = "/* === WAVE 2 v0.2: квиз и результат — начало === */";
+const WAVE_END_MARKER = "/* === WAVE 2 v0.2: квиз и результат — конец === */";
 
 test("AC-06: маркеры блока и закрывающий маркер последний", () => {
   const start = css.indexOf(START_MARKER);
   const end = css.indexOf(END_MARKER);
   assert(start >= 0, "нет начального маркера");
   assert(end > start, "нет конечного маркера");
-  assert(css.slice(end + END_MARKER.length).trim() === "", "после закрывающего маркера есть контент");
+  let tail = css.slice(end + END_MARKER.length);
+  const waveStart = tail.indexOf(WAVE_START_MARKER);
+  if (waveStart >= 0) {
+    const waveEnd = tail.indexOf(WAVE_END_MARKER);
+    assert(waveEnd > waveStart, "блок WAVE 2 не закрыт");
+    tail = tail.slice(0, waveStart) + tail.slice(waveEnd + WAVE_END_MARKER.length);
+  }
+  assert(tail.trim() === "", "после закрывающего маркера есть контент");
 });
 
 test("AC-06: удалённые селекторы и остатки хвоста шапки", () => {

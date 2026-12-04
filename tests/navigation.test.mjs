@@ -54,6 +54,61 @@ test("результат экзамена ведёт из контекста л�
   assert(context.text.includes("Экзамен"), context.text);
 });
 
+/* ---------- #71: контекст без лекции (волна 2, ТЗ 3.7) ---------- */
+
+test("#71: квиз без лекции — title, kind quiz, свой aria", () => {
+  const context = navigationContext({
+    screen: "quiz",
+    quizLecture: null,
+    examLecture: null,
+    title: "Все темы подряд",
+    mode: "practice",
+  });
+  assert(context !== null, "у квиза без лекции нет контекста — шапка останется брендовой");
+  assert(context.kind === "quiz", context.kind);
+  assert(context.text === "Все темы подряд", context.text);
+  assert(context.aria === "Выйти из квиза", context.aria);
+});
+
+test("#71: результат без лекции — «{title} · результат»", () => {
+  const context = navigationContext({
+    screen: "result",
+    quizLecture: null,
+    examLecture: null,
+    title: "Все темы подряд",
+    mode: "practice",
+  });
+  assert(context.kind === "result", context.kind);
+  assert(context.text === "Все темы подряд · результат", context.text);
+  assert(context.aria === "Вернуться из результата", context.aria);
+});
+
+test("#71: повторение — «Повторение» и «Повторение · результат»", () => {
+  const quiz = navigationContext({
+    screen: "quiz",
+    quizLecture: null,
+    examLecture: null,
+    title: "Повторение",
+    mode: "practice",
+  });
+  assert(quiz.text === "Повторение", quiz.text);
+
+  const result = navigationContext({
+    screen: "result",
+    quizLecture: null,
+    examLecture: null,
+    title: "Повторение",
+    mode: "practice",
+  });
+  assert(result.text === "Повторение · результат", result.text);
+});
+
+test("#71: fallback без title — «Все темы подряд»", () => {
+  const context = navigationContext({ screen: "quiz", quizLecture: null, examLecture: null });
+  assert(context.kind === "quiz", context.kind);
+  assert(context.text === "Все темы подряд", context.text);
+});
+
 test("SRS повторения ведёт в разбор", () => {
   const context = navigationContext({ screen: "explanation-srs-session" });
   assert(context.kind === "explanation-srs-session", context.kind);

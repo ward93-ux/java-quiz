@@ -1,222 +1,400 @@
-/* Экраны вопроса и результата: вынесены из app.js. */
+/* Экраны вопроса и результата: вынесены из app.js.
+   Волна 2: чистые модели buildQuizModel/requiredCorrect/buildResultModel —
+   без DOM и localStorage (ТЗ §3.1–3.6, 6.4, 8.1). */
 
-import { escapeHtml, plural, formatTime } from "../util.js?v=0.172";
-import { TOPICS } from "../data.js?v=0.172";
-import { PASS_PERCENT } from "../lecture-state.js?v=0.172";
-import { blockForLecture } from "../practice-blocks.js?v=0.172";
-import { blockState } from "../practice-state.js?v=0.172";
+import { escapeHtml, plural, formatTime } from "../util.js?v=0.173";
+import { PASS_PERCENT } from "../lecture-state.js?v=0.173";
+import { blockForLecture } from "../practice-blocks.js?v=0.173";
+import { blockState } from "../practice-state.js?v=0.173";
 
 const LETTERS = ["A", "B", "C", "D", "E"];
 
-const optionClass = (state, option, index) => {
-  const classes = ["option"];
-  if (!state.checked) {
-    if (state.selected === index) classes.push("is-selected");
-    return classes.join(" ");
+/* ---------- Порог в «верных» (ТЗ 6.4) ---------- */
+
+/* Минимальное число верных ответов c, при котором
+   Math.round(c / total * 100) >= PASS_PERCENT. Единственный источник истины
+   для «не хватило N» / «запас N»; эквивалентность passed проверяется тестом. */
+export const requiredCorrect = (total) => {
+  const size = Number(total);
+  if (!size || size < 1) return 0;
+  for (let correct = 0; correct <= size; correct += 1) {
+    if (Math.round((correct / size) * 100) >= PASS_PERCENT) return correct;
   }
-  if (option.ok) classes.push("is-correct");
-  else if (state.selected === index) classes.push("is-wrong");
-  else classes.push("is-dimmed");
-  return classes.join(" ");
+  return size;
+};
+
+/* ---------- Модель экрана вопроса ---------- */
+
+/* Состояние варианта по §3.2: default | selected | correct | wrong | dimmed.
+   В экзамене правильные/неверные не показываются до завершения (3.5). */
+const optionVariant = (state, option, index) => {
+  const checked = Boolean(state.checked) && state.mode !== "exam";
+  const selected = state.selected === index;
+  if (checked) {
+    if (option.ok) return "correct";
+    if (selected) return "wrong";
+    return "dimmed";
+  }
+  return selected ? "selected" : "default";
+};
+
+export const buildQuizModel = (state) => {
+  const total = state.queue.length;
+  const index = state.index;
+  const question = state.queue[index];
+  const isExam = state.mode === "exam";
+  const last = index === total - 1;
+  const checked = Boolean(state.checked) && !isExam;
+  const selected = state.selected;
+
+  const segments = Array.from({ length: total }, (_, position) => {
+    if (position < index) return "done";
+    if (position === index) return "now";
+    return "future";
+  });
+
+  const options = question.options.map((option, position) => {
+    const variant = optionVariant(state, option, position);
+    let badge = null;
+    if (checked) {
+      if (option.ok) badge = "верный";
+      else if (position === selected) badge = "твой выбор";
+    }
+    return {
+      index: position,
+      letter: LETTERS[position],
+      text: option.text,
+      variant,
+      badge,
+      disabled: checked,
+    };
+  });
+
+  let feedback = null;
+  if (checked) {
+    const answered = state.answers[index];
+    const ok = Boolean(answered && answered.ok);
+    const correctText = question.options.find((option) => option.ok).text;
+    const picked = selected === null || selected === undefined ? null : question.options[selected];
+    const wrongText = picked && !picked.ok && picked.wrong ? picked.wrong : null;
+    feedback = {
+      ok,
+      glyph: ok ? "✓" : "✕",
+      status: ok ? "Верно" : "Неверно",
+      quote: correctText,
+      explain: question.explain,
+      wrong: wrongText,
+    };
+  }
+
+  /* Таблица 3.4: hint и кнопка панели. */
+  let action = "check";
+  let label = "Проверить";
+  if (isExam || checked) action = "next";
+  if (isExam) label = last ? "Завершить экзамен →" : "Далее →";
+  else if (checked) label = last ? "Показать результат" : "Дальше →";
+  const hint = selected === null || selected === undefined ? "выбери вариант" : null;
+
+  const left = isExam ? Math.max(0, Number(state.examDeadline || 0) - Date.now()) : null;
+
+  return {
+    mode: state.mode,
+    isExam,
+    checked,
+    total,
+    index,
+    last,
+    selected: selected === undefined ? null : selected,
+    segments,
+    options,
+    feedback,
+    examNote: isExam,
+    head: {
+      topic: isExam ? "Экзамен" : state.title,
+      count: isExam ? null : `${index + 1} / ${total}`,
+      timer: isExam ? formatTime(left) : null,
+    },
+    progressLabel: `Вопрос ${index + 1} из ${total}`,
+    question: { text: question.q, code: question.code || "" },
+    bar: {
+      hint,
+      action,
+      label,
+      disabled: selected === null || selected === undefined,
+    },
+  };
+};
+
+const optionClass = (variant) => (variant === "default" ? "option" : `option is-${variant}`);
+
+const renderFeedback = (feedback) => {
+  if (!feedback) return "";
+  return `
+      <div class="feedback ${feedback.ok ? "is-ok" : "is-bad"}">
+        <p class="feedback__status"><span aria-hidden="true">${feedback.glyph}</span> ${feedback.status}</p>
+        <span class="feedback__label">Правильный ответ</span>
+        <p class="feedback__quote">${escapeHtml(feedback.quote)}</p>
+        <p class="feedback__text">${escapeHtml(feedback.explain)}</p>${
+          feedback.wrong
+            ? `
+        <div class="feedback__div"></div>
+        <span class="feedback__label">Почему твой вариант не подошёл</span>
+        <p class="feedback__text">${escapeHtml(feedback.wrong)}</p>`
+            : ""
+        }
+      </div>`;
 };
 
 export const renderQuiz = ({ app, state }) => {
-  const question = state.queue[state.index];
-  const total = state.queue.length;
-  const percent = Math.round(((state.index + 1) / total) * 100);
-  const last = state.index === total - 1;
-  const isExam = state.mode === "exam";
-  const locked = !isExam && state.checked;
+  const model = buildQuizModel(state);
 
-  const options = question.options
+  const segments = model.segments
+    .map((kind) => `<i${kind === "future" ? "" : ` class="is-${kind}"`}></i>`)
+    .join("");
+
+  const options = model.options
     .map(
-      (option, index) => `
-      <button class="${optionClass(state, option, index)}${state.checked && state.selected === index ? " option--chosen" : ""}"
-              data-action="select"
-              data-index="${index}"
-              aria-pressed="${state.selected === index}"
-              ${locked ? "disabled" : ""}>
-        <span class="option__key"><span>${LETTERS[index]}</span></span>
-        <span class="option__text">${escapeHtml(option.text)}</span>
-        ${state.checked && state.selected === index ? '<span class="option__badge">твой выбор</span>' : ""}
+      (option) => `
+      <button class="${optionClass(option.variant)}" type="button" data-action="select" data-index="${option.index}"
+              aria-pressed="${option.index === model.selected}"${option.disabled ? " disabled" : ""}>
+        <span class="option__key"><span>${option.letter}</span></span>
+        <span class="option__text">${escapeHtml(option.text)}${
+          option.badge ? `<span class="option__badge">${option.badge}</span>` : ""
+        }</span>
       </button>`
     )
     .join("");
 
-  let feedback = "";
-  if (!isExam && state.checked) {
-    const isOk = state.answers[state.index].ok;
-    const correctText = question.options.find((option) => option.ok).text;
-    const selectedWrong =
-      state.selected !== null &&
-      !question.options[state.selected].ok &&
-      question.options[state.selected].wrong;
-
-    const wrongList = selectedWrong
-      ? `<div class="wrong-list">
-           <div class="wrong-list__title">Почему твой вариант не подошёл</div>
-           <p class="wrong-list__text">${escapeHtml(question.options[state.selected].wrong)}</p>
-         </div>`
-      : "";
-
-    feedback = `
-      <div class="feedback ${isOk ? "is-ok" : "is-bad"}">
-        <div class="feedback__head">
-          <span class="feedback__status">${isOk ? "Верно" : "Неверно"}</span>
-        </div>
-        <div class="feedback__answer">
-          <span class="feedback__label">Правильный ответ</span>
-          <p>${escapeHtml(correctText)}</p>
-        </div>
-        <p class="feedback__text">${escapeHtml(question.explain)}</p>
-        ${wrongList}
-      </div>`;
-  }
-
-  let actionButton;
-  if (isExam) {
-    actionButton = `<button class="btn btn--primary" data-action="next" ${state.selected === null ? "disabled" : ""}>${
-      last ? "Завершить экзамен" : "Далее"
-    } →</button>`;
-  } else if (state.checked) {
-    actionButton = `<button class="btn btn--primary" data-action="next">${last ? "Показать результат" : "Дальше"} →</button>`;
-  } else {
-    actionButton = `<button class="btn btn--primary" data-action="check" ${state.selected === null ? "disabled" : ""}>Проверить</button>`;
-  }
-
-  const counter = isExam
-    ? `${state.index + 1} / ${total} · <span class="timer" data-timer>${formatTime(state.examDeadline - Date.now())}</span>`
-    : "";
+  const count = model.isExam
+    ? `<span class="timer" data-timer role="timer" aria-live="off">${model.head.timer}</span>`
+    : `<span class="quiz-head__count">${model.head.count}</span>`;
 
   app.innerHTML = `
-    <div class="quiz-head">
-      <span class="quiz-head__topic">${escapeHtml(state.title)}</span>
-      <span class="quiz-head__count">${counter}</span>
+    <div class="quiz-screen">
+      <div class="quiz-head">
+        <span class="quiz-head__topic">${escapeHtml(model.head.topic)}</span>
+        ${count}
+      </div>
+      <div class="quiz-progress">
+        <div class="quiz-seg" aria-hidden="true">${segments}</div>
+        <span class="quiz-progress__label">${model.progressLabel}</span>
+      </div>
+      <section class="question">
+        <h1 class="question__text" tabindex="-1" data-question-focus>${escapeHtml(model.question.text)}</h1>
+        ${model.question.code ? `<pre class="code-block"><code>${escapeHtml(model.question.code)}</code></pre>` : ""}
+        <div class="options">${options}</div>
+        ${model.examNote ? '<p class="exam-note">Ответ можно менять до „Далее“</p>' : ""}
+        ${renderFeedback(model.feedback)}
+      </section>
+      <div class="quiz-bar">
+        ${model.bar.hint ? `<p class="quiz-bar__hint">${model.bar.hint}</p>` : ""}
+        <button class="btn btn--primary" data-action="${model.bar.action}"${model.bar.disabled ? " disabled" : ""}>${model.bar.label}</button>
+      </div>
     </div>
-    <div class="quiz-progress">
-      <div class="progress"><div class="progress__fill" style="--w:${percent}%"></div></div>
-      <span class="quiz-progress__label">${isExam ? "Экзамен" : "Вопрос"} ${state.index + 1} из ${total}</span>
-    </div>
-
-    <section class="question">
-      ${isExam ? '<div class="question__tag">Экзамен</div>' : ""}
-      <h2 class="question__text">${escapeHtml(question.q)}</h2>
-      ${question.code ? `<pre class="code-block"><code>${escapeHtml(question.code)}</code></pre>` : ""}
-      <div class="options">${options}</div>
-      ${feedback}
-    </section>
-
-    <div class="actions">${actionButton}</div>
   `;
 };
 
-/* ---------- Экран результата ---------- */
+/* ---------- Модель экрана результата ---------- */
 
-const scoreMessage = (percent) => {
-  if (percent === 100) return ["Идеально 🎉", "Все вопросы закрыты. Можно переходить к следующему уроку."];
-  if (percent >= PASS_PERCENT) return ["Хорошо 👍", "База есть. Пробегись по ошибкам ниже — и будет отлично."];
-  if (percent >= 50) return ["Половина пути", "Основное уловил, но часть тем стоит перечитать в конспекте."];
-  return ["Стоит повторить", "Ничего страшного: прочитай пояснения к ошибкам и пройди ещё раз."];
+const normalizeAnswer = (question, answer) => {
+  if (!answer) return { ok: false, selected: null };
+  const selected = answer.selected === undefined ? null : answer.selected;
+  if (typeof answer.ok === "boolean") return { ok: answer.ok, selected };
+  const correctIndex = question.options.findIndex((option) => option.ok);
+  return { ok: selected === correctIndex, selected };
+};
+
+export const buildResultModel = ({
+  queue,
+  answers,
+  mode,
+  examElapsed,
+  examLecture,
+  block,
+}) => {
+  const total = queue.length;
+  const isExam = mode === "exam";
+  const normalized = queue.map((question, index) => normalizeAnswer(question, answers[index]));
+  const correct = normalized.filter((answer) => answer.ok).length;
+  const percent = total ? Math.round((correct / total) * 100) : 0;
+  const passed = percent >= PASS_PERCENT;
+  const required = requiredCorrect(total);
+  const gap = passed ? correct - required : required - correct;
+  const gapText =
+    gap === 0
+      ? null
+      : `${passed ? "запас" : "не хватило"} ${gap} ${plural(gap, "верного", "верных", "верных")}`;
+
+  const mistakes = [];
+  queue.forEach((question, index) => {
+    const answer = normalized[index];
+    if (answer.ok) return;
+    const correctIndex = question.options.findIndex((option) => option.ok);
+    const picked =
+      answer.selected === null ? null : question.options[answer.selected] || null;
+    mistakes.push({
+      index,
+      question: question.q,
+      your: picked ? picked.text : "Без ответа",
+      correct: correctIndex >= 0 ? question.options[correctIndex].text : "",
+      explain: question.explain || "",
+      answered: Boolean(picked),
+    });
+  });
+
+  /* Матрица действий M1–M5 (§3.6). blockNext — из аргумента block (F01). */
+  const blockNext = Boolean(block && block.unlocked);
+  const retryMistakes = { action: "retry-mistakes", label: `Повторить ошибки (${mistakes.length})` };
+  const blockAction = blockNext
+    ? { action: "open-practice-block", label: `Дальше: ${block.title} →`, block: block.id }
+    : null;
+  const retry = { action: "retry", label: isExam ? "Новый экзамен" : "Пройти заново" };
+  const exit = { action: "exit", label: "К темам" };
+
+  let primary;
+  let secondary = null;
+  let row;
+  if (mistakes.length && !blockNext) {
+    primary = retryMistakes;
+    row = [retry, exit];
+  } else if (mistakes.length && blockNext && !passed) {
+    primary = retryMistakes;
+    secondary = blockAction;
+    row = [retry, exit];
+  } else if (mistakes.length && passed && blockNext) {
+    primary = blockAction;
+    secondary = retryMistakes;
+    row = [retry, exit];
+  } else if (!mistakes.length && blockNext) {
+    primary = blockAction;
+    row = [retry, exit];
+  } else {
+    primary = exit;
+    row = [retry];
+  }
+
+  return {
+    total,
+    correct,
+    percent,
+    passed,
+    required,
+    gap,
+    gapText,
+    status: passed ? "PASS" : "FAIL",
+    isExam,
+    examLecture: examLecture === undefined ? null : examLecture,
+    empty: mistakes.length === 0,
+    score: `${percent}% (${correct}/${total})`,
+    questionsLabel: `${correct} из ${total} ${plural(total, "вопрос", "вопроса", "вопросов")}`,
+    time: isExam ? formatTime(examElapsed || 0) : null,
+    mistakes,
+    mistakesCount: mistakes.length,
+    actions: { primary, secondary, row },
+  };
+};
+
+/* Блок «Первой практики» — единственное место, где renderResult читает
+   localStorage (blockState); модель получает уже готовый {id,title,unlocked}. */
+const resolveBlock = (state) => {
+  if (state.mode !== "exam" || state.examLecture === null || state.examLecture === undefined) return null;
+  const block = blockForLecture(state.examLecture);
+  if (!block) return null;
+  const stat = blockState(block.id);
+  return { id: block.id, title: block.title, unlocked: Boolean(stat && stat.unlocked) };
+};
+
+const actionButton = (item, variant) => {
+  if (!item) return "";
+  return `<button class="btn${variant ? ` ${variant}` : ""}" type="button" data-action="${item.action}"${
+    item.block ? ` data-block="${item.block}"` : ""
+  }>${escapeHtml(item.label)}</button>`;
+};
+
+const renderMistakes = (model) => {
+  const head = (count, toggle) => `
+      <div class="mistakes__head">
+        <h2 id="mistakes-title">Разбор ошибок</h2>
+        <span class="mistakes__count">${count}</span>${
+          toggle
+            ? `
+        <button class="mistakes__toggle" type="button" data-action="toggle-mistakes" aria-expanded="true">свернуть <span aria-hidden="true">⌃</span></button>`
+            : ""
+        }
+      </div>`;
+
+  if (!model.mistakes.length) {
+    return `
+    <section class="mistakes" aria-labelledby="mistakes-title">${head(`0 из ${model.total}`, false)}
+      <p class="mistakes__empty">✓ ошибок нет</p>
+    </section>`;
+  }
+
+  const rows = model.mistakes
+    .map((mistake, position) => {
+      const open = position === 0;
+      return `
+      <div class="mistake${open ? " is-open" : ""}">
+        <button class="mistake__row" type="button" data-action="toggle-mistake" data-index="${mistake.index}" aria-expanded="${open}" aria-controls="mistake-body-${mistake.index}">
+          <span class="mistake__x" aria-hidden="true">✕</span>
+          <span>
+            <span class="mistake__q">${escapeHtml(mistake.question)}</span>
+            <span class="mistake__sum"><span class="sr-only">твой ответ: </span><span class="is-bad">${escapeHtml(mistake.your)}</span> → <span class="sr-only">верный ответ: </span><span class="is-ok">${escapeHtml(mistake.correct)}</span></span>
+          </span>
+          <span class="mistake__chev" aria-hidden="true">${open ? "⌃" : "⌄"}</span>
+        </button>
+        <div class="mistake__body" id="mistake-body-${mistake.index}">
+          <div class="mline"><span class="mlabel">твой ответ</span><p class="mtext mtext--bad">${escapeHtml(mistake.your)}</p></div>
+          <div class="mline"><span class="mlabel">верный ответ</span><p class="mtext mtext--ok">${escapeHtml(mistake.correct)}</p></div>
+          <p class="mexplain">${escapeHtml(mistake.explain)}</p>
+        </div>
+      </div>`;
+    })
+    .join("");
+
+  return `
+    <section class="mistakes" aria-labelledby="mistakes-title">${head(`${model.mistakesCount} из ${model.total}`, true)}${rows}
+    </section>`;
 };
 
 export const renderResult = ({ app, state }) => {
-  const total = state.queue.length;
-  const correct = state.answers.filter((answer) => answer.ok).length;
-  const percent = Math.round((correct / total) * 100);
-  const isExam = state.mode === "exam";
-  const passed = percent >= PASS_PERCENT;
-  /* Точка входа в практику — по лучшему результату экзамена (best), а не по
-     текущей попытке: неудачная пересдача не прячет уже открытый блок. */
-  const block = isExam && state.examLecture !== null && state.examLecture !== undefined
-    ? blockForLecture(state.examLecture)
-    : null;
-  const blockStat = block ? blockState(block.id) : null;
-  const blockNext = Boolean(block && blockStat && blockStat.unlocked);
-  const color = passed ? "var(--ok)" : percent >= 50 ? "var(--accent)" : "var(--bad)";
-  const pluralQuestions = plural(total, "вопрос", "вопроса", "вопросов");
+  const model = buildResultModel({
+    queue: state.queue,
+    answers: state.answers,
+    mode: state.mode,
+    examElapsed: state.examElapsed,
+    examLecture: state.examLecture,
+    block: resolveBlock(state),
+  });
 
-  const mistakes = state.queue
-    .map((question, index) => ({ question, answer: state.answers[index] }))
-    .filter((item) => !item.answer.ok);
-
-  const topicTitle = (topicId) => {
-    const topic = TOPICS.find((item) => item.id === topicId);
-    return topic ? topic.title : "Тема";
-  };
-
-  const byTopic = new Map();
-  for (const item of mistakes) {
-    const id = item.question.src && item.question.src.topicId;
-    if (!id) continue;
-    const current = byTopic.get(id) || { id, count: 0, hint: "" };
-    current.count += 1;
-    if (!current.hint) current.hint = item.question.explain || "";
-    byTopic.set(id, current);
-  }
-  const errorTopics = [...byTopic.values()].slice(0, 4);
-
-  const errorLines = errorTopics.length
-    ? errorTopics
-        .map((topic) => {
-          const topicData = TOPICS.find((item) => item.id === topic.id);
-          const topicTotal = topicData ? topicData.questions.length : null;
-          const hint = topic.hint.replace(/\s+/g, " ").trim().slice(0, 90);
-          return `<div class="result-term__error">
-            <b>!</b>
-            <span>${escapeHtml(topicTitle(topic.id))} <span class="result-term__muted">${topic.count}${topicTotal ? `/${topicTotal}` : ""}</span><span class="result-term__hint">→ ${escapeHtml(hint)}${hint.length >= 90 ? "…" : ""}</span></span>
-          </div>`;
-        })
-        .join("")
-    : `<div class="result-term__line"><span class="result-term__ok">✓</span> ошибок нет</div>`;
-
-  const mistakesHtml = mistakes.length
-    ? `<h2 class="section-title"><span>Разбор ошибок</span><span>${mistakes.length}</span></h2>
-       <div class="mistakes">${mistakes
-         .map(({ question, answer }) => {
-           const picked =
-             answer.selected === null
-               ? `<span class="mistake__none">Без ответа</span>`
-               : `<b>${escapeHtml(question.options[answer.selected].text)}</b>`;
-           return `
-         <div class="mistake">
-           <div class="mistake__q">${escapeHtml(question.q)}</div>
-           <div class="mistake__row mistake__row--bad">Твой ответ: ${picked}</div>
-           <div class="mistake__row mistake__row--ok">Правильно: <b>${escapeHtml(question.options[answer.correct].text)}</b></div>
-           <div class="mistake__row">${escapeHtml(question.explain)}</div>
-         </div>`;
-         })
-         .join("")}</div>`
-    : "";
+  const protocol = `
+      <div><dt>score</dt><dd>${model.score}</dd></div>
+      <div><dt>status</dt><dd class="${model.passed ? "is-pass" : "is-fail"}">${model.status}</dd></div>
+      <div><dt>threshold</dt><dd>${PASS_PERCENT}%</dd></div>
+      <div><dt>questions</dt><dd>${model.total}</dd></div>${
+        model.time ? `
+      <div><dt>time</dt><dd>${model.time}</dd></div>` : ""
+      }`;
 
   app.innerHTML = `
-    <h1 class="sr-only">Результат: ${percent}%, ${correct} из ${total}</h1>
-    <section class="result result--terminal">
-      <div class="result-score">
-        <b style="color:${color}">${percent}<small>%</small></b>
-        <span>${correct} из ${total} ${pluralQuestions}</span>
-      </div>
-
-      <div class="result-term">
-        <div class="result-term__bar"><span class="result-term__dots"><i></i><i></i><i></i></span> java-time — результат</div>
-        <div class="result-term__body">
-          <div><span class="result-term__muted">$</span> java-time result${isExam ? " --exam" : ""}</div>
-          <div><span class="result-term__ok">score:</span> <b>${percent}%</b> <span class="result-term__muted">(${correct}/${total})</span></div>
-          <div><span class="result-term__ok">status:</span> <b style="color:${color}">${passed ? "PASS" : "FAIL"}</b> <span class="result-term__muted">threshold ${PASS_PERCENT}%</span></div>
-          <div><span class="result-term__ok">${isExam ? "time:" : "questions:"}</span> ${isExam ? formatTime(state.examElapsed || 0) : total}</div>
-          <div class="result-term__divider"></div>
-          ${errorLines}
-        </div>
-      </div>
-
-      <div class="result-actions">
-        ${mistakes.length ? `<button class="btn btn--primary" data-action="retry-mistakes">Повторить ошибки (${mistakes.length})</button>` : ""}
-        ${blockNext ? `<button class="btn${mistakes.length ? "" : " btn--primary"}" data-action="open-practice-block" data-block="${block.id}">Дальше: ${escapeHtml(block.title)} →</button>` : ""}
-        <div class="result-actions__row">
-          <button class="btn" data-action="retry">${isExam ? "Новый экзамен" : "Пройти заново"}</button>
-          <button class="btn" data-action="exit">К темам</button>
-        </div>
-      </div>
-    </section>
-    ${mistakesHtml}
+    <div class="result-screen">
+      <h1 class="sr-only" tabindex="-1" data-screen-focus>Результат: ${model.percent}%, ${model.correct} из ${model.total}</h1>
+      <span class="result-big${model.passed ? " is-pass" : ""}">${model.percent}<small>%</small></span>
+      <p class="result-stat"><span>${model.questionsLabel}</span><span>·</span><span>порог ${PASS_PERCENT}%</span></p>${
+        model.gapText
+          ? `
+      <p class="result-gap${model.passed ? " is-pass" : ""}">${escapeHtml(model.gapText)}</p>`
+          : ""
+      }
+      <dl class="result-protocol">${protocol}
+      </dl>
+      <div class="result-actions">${actionButton(model.actions.primary, "btn--primary")}${
+        actionButton(model.actions.secondary, "")
+      }
+        <div class="result-actions__row">${model.actions.row
+          .map((item) => actionButton(item, "btn--secondary"))
+          .join("")}</div>
+      </div>${renderMistakes(model)}
+    </div>
   `;
 };

@@ -1,12 +1,12 @@
 /* Чистые контексты навигации: что показать в шапке и какой экран вернуть. */
 
-import { LECTURES } from "./lectures.js?v=0.172";
-import { blockById } from "./practice-blocks.js?v=0.172";
-import { EXPLANATION_SETS } from "./explanation-content.js?v=0.172";
-import { EXPLANATION_CODE_SETS } from "./explanation-code-content.js?v=0.172";
-import { EXPLANATION_PHRASE_SETS } from "./explanation-phrase-content.js?v=0.172";
-import { explanationPhraseModeTitle } from "./explanation-phrase-state.js?v=0.172";
-import { explanationSection } from "./explanation-hub.js?v=0.172";
+import { LECTURES } from "./lectures.js?v=0.173";
+import { blockById } from "./practice-blocks.js?v=0.173";
+import { EXPLANATION_SETS } from "./explanation-content.js?v=0.173";
+import { EXPLANATION_CODE_SETS } from "./explanation-code-content.js?v=0.173";
+import { EXPLANATION_PHRASE_SETS } from "./explanation-phrase-content.js?v=0.173";
+import { explanationPhraseModeTitle } from "./explanation-phrase-state.js?v=0.173";
+import { explanationSection } from "./explanation-hub.js?v=0.173";
 
 const lectureTitle = (id) => {
   const content = LECTURES.find((item) => item.id === Number(id));
@@ -43,32 +43,50 @@ export const navigationContext = (state) => {
     };
   }
 
+  /* #71: у квиза и результата всегда есть контекст (всегда видимый ←).
+     Приоритет подписи — ТЗ 3.7: экзамен → лекция → title без лекции. */
   if (state.screen === "quiz") {
     const examLecture = state.examLecture;
     const topicLecture = state.quizLecture;
-    const id = examLecture !== null && examLecture !== undefined ? examLecture : topicLecture;
-    if (id !== null && id !== undefined) {
+    if (state.mode === "exam") {
       return {
         kind: "quiz",
-        text: state.mode === "exam" ? `Экзамен · Лекция ${Number(id) + 1}` : lectureLabel(id),
+        text:
+          examLecture !== null && examLecture !== undefined
+            ? `Экзамен · Лекция ${Number(examLecture) + 1}`
+            : state.title || "Экзамен",
         aria: "Выйти из квиза",
       };
     }
-    return null;
+    return {
+      kind: "quiz",
+      text:
+        topicLecture !== null && topicLecture !== undefined
+          ? lectureLabel(topicLecture)
+          : state.title || "Все темы подряд",
+      aria: "Выйти из квиза",
+    };
   }
 
   if (state.screen === "result") {
     const examLecture = state.examLecture;
     const topicLecture = state.quizLecture;
-    const id = examLecture !== null && examLecture !== undefined ? examLecture : topicLecture;
-    if (id !== null && id !== undefined) {
-      return {
-        kind: "result",
-        text: state.mode === "exam" ? `Экзамен · Лекция ${Number(id) + 1}` : `Лекция ${Number(id) + 1} · результат`,
-        aria: "Вернуться из результата",
-      };
+    let text;
+    if (state.mode === "exam") {
+      text =
+        examLecture !== null && examLecture !== undefined
+          ? `Экзамен · Лекция ${Number(examLecture) + 1}`
+          : state.title || "Экзамен";
+    } else if (topicLecture !== null && topicLecture !== undefined) {
+      text = `Лекция ${Number(topicLecture) + 1} · результат`;
+    } else {
+      text = `${state.title || "Все темы подряд"} · результат`;
     }
-    return null;
+    return {
+      kind: "result",
+      text,
+      aria: "Вернуться из результата",
+    };
   }
 
   if (state.screen === "block") {

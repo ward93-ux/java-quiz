@@ -1,7 +1,7 @@
 /* Логика квиза: запуск, таймер, ответы, завершение, выход. */
 
-import { TOPICS } from "../data.js?v=0.172";
-import { shuffle, formatTime } from "../util.js?v=0.172";
+import { TOPICS } from "../data.js?v=0.173";
+import { shuffle, formatTime } from "../util.js?v=0.173";
 import {
   loadProgress,
   saveProgress,
@@ -11,10 +11,28 @@ import {
   saveExamBest,
   saveDraft,
   clearDraft,
-} from "../storage.js?v=0.172";
-import { lectureState } from "../lecture-state.js?v=0.172";
-import { toast, showModal, closeModal, isModalOpen } from "../ui.js?v=0.172";
-import { hapticSuccess, hapticError } from "../telegram.js?v=0.172";
+} from "../storage.js?v=0.173";
+import { lectureState } from "../lecture-state.js?v=0.173";
+import { toast, showModal, closeModal, isModalOpen } from "../ui.js?v=0.173";
+import { hapticSuccess, hapticError } from "../telegram.js?v=0.173";
+
+/* Лекция для контекста шапки: единственный источник — TOPICS.lesson (F07). */
+const lectureOfTopic = (topicId) => {
+  const topic = TOPICS.find((item) => item.id === topicId);
+  return topic && topic.lesson !== null && topic.lesson !== undefined ? topic.lesson : null;
+};
+
+/* Фокус после перерисовки: «Проверить» → primary панели, «Дальше» → заголовок
+   нового вопроса (AC-63). В тестах querySelector отдаёт null — no-op. */
+const focusAfterRender = (selector) => {
+  const target = document.querySelector(selector);
+  if (!target || typeof target.focus !== "function") return;
+  try {
+    target.focus({ preventScroll: true });
+  } catch (error) {
+    target.focus();
+  }
+};
 
 export const createQuizFlow = ({
   state,
@@ -28,26 +46,44 @@ export const createQuizFlow = ({
   EXAM_MINUTES,
 }) => {
 let timerId = null;
+/* Пауза под модалкой «Прервать экзамен?» (F03): момент первого тика с
+   открытой модалкой; null — таймер идёт. */
+let examPausedAt = null;
 
 const stopTimer = () => {
   if (timerId) {
     window.clearInterval(timerId);
     timerId = null;
   }
+  examPausedAt = null;
+};
+
+/* Тик таймера экзамена вынесен из setInterval: тест вызывает его напрямую
+   (ТЗ 8.3 п.4). Под открытой модалкой время стоит, автозавершения нет
+   (Заморозка v1.0, M1); после закрытия дедлайн сдвигается на длительность
+   паузы, остаток R0 сохраняется. */
+const examTick = () => {
+  if (state.screen !== "quiz" || state.mode !== "exam") {
+    stopTimer();
+    return;
+  }
+  if (isModalOpen()) {
+    if (examPausedAt === null) examPausedAt = Date.now();
+    return;
+  }
+  if (examPausedAt !== null) {
+    state.examDeadline += Date.now() - examPausedAt;
+    examPausedAt = null;
+  }
+  const left = Math.max(0, state.examDeadline - Date.now());
+  const label = document.querySelector("[data-timer]");
+  if (label) label.textContent = formatTime(left);
+  if (left <= 0) finishQuiz(true);
 };
 
 const startTimer = () => {
   stopTimer();
-  timerId = window.setInterval(() => {
-    if (state.screen !== "quiz" || state.mode !== "exam") {
-      stopTimer();
-      return;
-    }
-    const left = Math.max(0, state.examDeadline - Date.now());
-    const label = document.querySelector("[data-timer]");
-    if (label) label.textContent = formatTime(left);
-    if (left <= 0) finishQuiz(true);
-  }, 1000);
+  timerId = window.setInterval(examTick, 1000);
 };
 
 const startQuiz = (topicId, questions, title, mode = "practice", examMinutes = EXAM_MINUTES) => {
@@ -132,6 +168,9 @@ const resumeDraft = (draft) => {
   state.answers = draft.answers;
   state.checked = false;
   state.selected = null;
+  /* Формат draft.v1 не меняется: лекция выводится из topicId, а не хранится
+     в черновике (F07, D16). Для all/review/exam — null. */
+  state.quizLecture = lectureOfTopic(draft.topicId);
 
   const answered = draft.answers[draft.index];
   if (answered) {
@@ -170,6 +209,11 @@ const handleTelegramBack = () => {
     return;
   }
   if (state.screen === "quiz") {
+    requestExit();
+    return;
+  }
+  /* F06: на результате BackButton = «←», а не goHome() (D15). */
+  if (state.screen === "result") {
     requestExit();
     return;
   }
@@ -236,9 +280,14 @@ const checkAnswer = () => {
   else hapticError();
 
   renderQuiz();
+  /* AC-63: «Проверить» → фокус на primary панели. */
+  focusAfterRender(".quiz-bar .btn");
 };
 
 const nextQuestion = () => {
+  /* F02: запоздалый «Далее» после автозавершения ничего не делает. */
+  if (state.screen !== "quiz") return;
+
   if (state.mode === "exam") {
     if (state.selected === null) return;
     state.answers[state.index] = { selected: state.selected };
@@ -248,6 +297,7 @@ const nextQuestion = () => {
       state.selected = null;
       window.scrollTo(0, 0);
       renderQuiz();
+      focusAfterRender("[data-question-focus]");
       return;
     }
     finishQuiz();
@@ -261,6 +311,7 @@ const nextQuestion = () => {
     saveDraft(state);
     window.scrollTo(0, 0);
     renderQuiz();
+    focusAfterRender("[data-question-focus]");
     return;
   }
 
@@ -268,7 +319,16 @@ const nextQuestion = () => {
 };
 
 const finishQuiz = (auto = false) => {
+  /* F02: таймер + «Завершить экзамен» не дают вторых записей и не
+     возвращают квиз поверх результата. */
+  if (state.screen !== "quiz") return;
   stopTimer();
+
+  /* B-1 (O1): при истечении времени выбранный, но не подтверждённый ответ
+     учитывается. Для «Завершить экзамен» запись уже сделана в nextQuestion. */
+  if (state.mode === "exam" && state.selected !== null) {
+    state.answers[state.index] = { selected: state.selected };
+  }
 
   const total = state.queue.length;
   state.answers = state.answers.map((answer, index) => {
@@ -309,10 +369,13 @@ const retryMistakes = () => {
   const questions = state.queue.filter((question, index) => !state.answers[index].ok);
   const baseTitle = state.title.replace(" · работа над ошибками", "");
   const topicId = state.topicId === "exam" ? "all" : state.topicId;
+  /* Повтор ошибок экзамена — практика по всем темам: чужую лекцию не держим
+     (3.7, R14). */
+  if (topicId === "all") state.quizLecture = null;
   startQuiz(topicId, shuffle(questions), `${baseTitle} · работа над ошибками`, "practice");
 };
 
   return {
-    stopTimer, startTimer, startQuiz, examScope, startExam, startReview, resumeDraft, exitToHome, handleTelegramBack, requestExit, selectOption, checkAnswer, nextQuestion, finishQuiz, retryMistakes,
+    stopTimer, startTimer, examTick, startQuiz, examScope, startExam, startReview, resumeDraft, exitToHome, handleTelegramBack, requestExit, selectOption, checkAnswer, nextQuestion, finishQuiz, retryMistakes,
   };
 };

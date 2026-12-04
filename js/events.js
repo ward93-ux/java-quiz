@@ -1,6 +1,6 @@
 /* События приложения: клики, клавиатура, input кода, история. */
 
-import { toast, closeModal, isModalOpen } from "./ui.js?v=0.172";
+import { toast, closeModal, isModalOpen } from "./ui.js?v=0.173";
 import {
   saveTaskCode,
   saveDraft,
@@ -10,9 +10,9 @@ import {
   markReset,
   markLectureRead,
   snapshot,
-} from "./storage.js?v=0.172";
-import { scheduleSave } from "./cloud.js?v=0.172";
-import { isTelegram } from "./telegram.js?v=0.172";
+} from "./storage.js?v=0.173";
+import { scheduleSave } from "./cloud.js?v=0.173";
+import { isTelegram } from "./telegram.js?v=0.173";
 
 /* Guard от повторного перехода: второй клик по тому же действию и тем же
    данным после перерисовки игнорируется — история не растёт дважды (AC-23). */
@@ -25,6 +25,10 @@ const NAV_GUARD_ACTIONS = new Set([
   "review",
   "resume",
   "start",
+  /* Волна 2: двойной тап «Проверить»/«Дальше» в пределах 350 мс — один шаг
+     (AC-64); последовательные check → next не блокируются: ключи разные. */
+  "check",
+  "next",
 ]);
 const NAV_GUARD_MS = 350;
 let lastNavigation = { key: "", at: 0 };
@@ -43,6 +47,25 @@ const isRepeatedNavigation = (target) => {
   if (key === lastNavigation.key && now - lastNavigation.at < NAV_GUARD_MS) return true;
   lastNavigation = { key, at: now };
   return false;
+};
+
+/* «Разбор ошибок»: состояние аккордеона живёт только в DOM (A9). Тумблер
+   секции отражает, раскрыта ли хоть одна строка (3.6 правило 9). */
+const setMistakesToggle = (toggle, expanded) => {
+  toggle.setAttribute("aria-expanded", String(expanded));
+  toggle.innerHTML = `${expanded ? "свернуть" : "развернуть"} <span aria-hidden="true">${
+    expanded ? "⌃" : "⌄"
+  }</span>`;
+};
+
+const syncMistakesToggle = (section) => {
+  if (!section) return;
+  const toggle = section.querySelector('[data-action="toggle-mistakes"]');
+  if (!toggle) return;
+  const expanded = [...section.querySelectorAll(".mistake")].some((row) =>
+    row.classList.contains("is-open")
+  );
+  setMistakesToggle(toggle, expanded);
 };
 
 export const setupEvents = (deps) => {
@@ -441,7 +464,11 @@ document.addEventListener("click", (event) => {
     case "resume": {
       const draft = loadDraft();
       if (draft && draft.topicId === target.dataset.topic) resumeDraft(draft);
-      else startQuiz(target.dataset.topic);
+      else {
+        /* фолбэк без черновика — новый квиз, чужой лекции в шапке быть не должно */
+        state.quizLecture = null;
+        startQuiz(target.dataset.topic);
+      }
       break;
     }
     case "select":
@@ -455,11 +482,40 @@ document.addEventListener("click", (event) => {
       break;
     case "retry":
       if (state.topicId === "exam") startExam();
-      else startQuiz(state.topicId);
+      else {
+        if (state.topicId === "all") state.quizLecture = null;
+        startQuiz(state.topicId);
+      }
       break;
     case "retry-mistakes":
       retryMistakes();
       break;
+    case "toggle-mistake": {
+      /* Аккордеон живёт только в DOM (A9): переключаем одну строку. */
+      const row = target.closest(".mistake");
+      if (!row) break;
+      const open = row.classList.toggle("is-open");
+      target.setAttribute("aria-expanded", String(open));
+      const chevron = target.querySelector(".mistake__chev");
+      if (chevron) chevron.textContent = open ? "⌃" : "⌄";
+      syncMistakesToggle(target.closest(".mistakes"));
+      break;
+    }
+    case "toggle-mistakes": {
+      const section = target.closest(".mistakes");
+      if (!section) break;
+      const rows = [...section.querySelectorAll(".mistake")];
+      const collapse = rows.some((row) => row.classList.contains("is-open"));
+      rows.forEach((row) => {
+        row.classList.toggle("is-open", !collapse);
+        const button = row.querySelector(".mistake__row");
+        if (button) button.setAttribute("aria-expanded", String(!collapse));
+        const chevron = row.querySelector(".mistake__chev");
+        if (chevron) chevron.textContent = collapse ? "⌄" : "⌃";
+      });
+      setMistakesToggle(target, !collapse);
+      break;
+    }
     case "share":
       shareLink();
       break;
