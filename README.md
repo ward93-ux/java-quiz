@@ -2,7 +2,7 @@
 
 Веб-приложение для курса «Переход в QA Auto»: 4 лекции, 14 тем,
 132 вопроса с разъяснениями, 26 задач практики, 10 задач «Первой практики»
-и «Разбор» на 95 терминов.
+и «Разбор»: 95 терминов и 15 разборов кода.
 Прогресс хранится локально,
 в Telegram синхронизируется через Cloudflare Worker. Статический сайт без
 сборки: HTML + CSS + ES-модули.
@@ -37,10 +37,15 @@
   памяти, на карточке — прогресс по обязательным и остаток необязательных.
 - **Разбор «Объяснение кода»** — четвёртая вкладка и карточка на главной сразу
   после «Первой практики». Открывается после сдачи экзамена лекции 4 на 75%.
-  95 терминов в 10 наборах по 9–10 и сессия «Все термины» (10 случайных из 95):
-  четыре варианта, фидбэк с правильным определением, пропуск и сводка.
-  Режим свободный — ошибки ничего не блокируют; прогресс хранится на этом
-  устройстве отдельно от облака.
+  Две вкладки хаба. «Термины»: 95 терминов в 10 наборах по 9–10 и сессия «Все
+  термины» (10 случайных из 95) — четыре варианта, фидбэк с правильным
+  определением, пропуск и сводка. «Код»: 15 сниппетов с реальным выводом и
+  разбором по строкам, три свободные сессии по 5 (Q1–Q5, Q6–Q10, Q11–Q15),
+  вопрос «Что выведет этот код?» и четыре варианта из реальных output; у Q8,
+  Q10 и Q13 пометка «нужна проверка» — в источнике есть закомментированные
+  строки. Переключение вкладок не плодит записи истории, `Escape` ведёт в хаб
+  на ту же вкладку. Режим свободный — ошибки ничего не блокируют; прогресс
+  терминов и кода хранится на этом устройстве отдельно от облака.
 - **Лекция пройдена**, когда прочитан конспект, все темы ≥ 75%, экзамен ≥ 75%
   и решена практика (где она предусмотрена). Следующая лекция открывается
   после этого; заблокированную можно открыть и прочитать конспект.
@@ -92,7 +97,8 @@
 index.html, sw.js, manifest.webmanifest
 css/styles.css              токены, компоненты, тёмная и светлая темы
 js/app.js                   состояние и навигация
-js/screens/                 home, lecture, summary, quiz, practice, progress, explanation
+js/screens/                 home, lecture, summary, quiz, practice, progress,
+                            explanation, explanation-code
 js/lecture-state.js         правила лекций: порог 75%, блокировки, прогресс
 js/lectures.js              конспекты лекций
 js/data.js                  вопросы (LESSONS, TOPICS, ALL_QUESTIONS)
@@ -100,11 +106,14 @@ js/practice.js              задачи практики
 js/explanation-content.js   95 терминов «Разбора», 10 наборов
 js/explanation-state.js     гейт «Разбора», очередь вопросов, прогресс терминов
 js/explanation-flow.js      хаб → сессия → сводка, история и выход
+js/explanation-code-content.js  15 сниппетов вкладки «Код», 3 сессии
+js/explanation-code-state.js     варианты ответа, очереди сессий, прогресс кода
+js/explanation-code-flow.js      панель «Код» → сессия → сводка
 js/topbar.js, js/navigation.js  контекстная шапка и контексты экранов
 js/cloud.js                 синхронизация, очередь и повторы
 js/telegram.js              viewport, BackButton, haptics
 js/theme.js                 авто/светлая/тёмная
-js/storage.js               прогресс, SRS, черновики, практика, разбор, миграции
+js/storage.js               прогресс, SRS, черновики, практика, разбор и код, миграции
 js/share.js                 ссылка #p=
 js/ui.js                    модалки, тосты
 js/runner.js                Java: Judge0, резерв Wandbox
@@ -113,7 +122,7 @@ admin/                      доска задач
 worker/                     Cloudflare Worker + D1, Cron, Telegram
 tests/                      data, content, check, srs, share, cloud,
                             storage, lecture, navigation, practice-block,
-                            explanation, worker, smoke
+                            explanation, explanation-code, worker, smoke
 tools/                      bump.mjs, release.mjs, sync-backlog.mjs
 docs/                       программа курса, скриншоты, макеты
 ```
@@ -121,12 +130,13 @@ docs/                       программа курса, скриншоты, �
 ## Тесты и CI
 
 ```bash
-npm test          # 224 проверки
-npm run smoke     # 70 сценариев в headless Chrome
+npm test          # 254 проверки
+npm run smoke     # 85 сценариев в headless Chrome
 ```
 
 - data 20, content 8, check 7, srs 18, share 9, cloud 15, storage 11,
-  lecture 5, navigation 13, practice-block 33, explanation 26, worker 59;
+  lecture 5, navigation 15, practice-block 33, explanation 26,
+  explanation-code 28, worker 59;
 - аудит дизайна — 100/100;
 - CI: `.github/workflows/tests.yml` (юнит, аудит, smoke), `deploy-worker.yml`
   и `sync-backlog.yml`;

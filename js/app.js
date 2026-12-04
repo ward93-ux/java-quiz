@@ -1,6 +1,6 @@
-import { TOPICS } from "./data.js?v=0.147";
-import { LECTURES } from "./lectures.js?v=0.147";
-import { escapeHtml, shuffle } from "./util.js?v=0.147";
+import { TOPICS } from "./data.js?v=0.148";
+import { LECTURES } from "./lectures.js?v=0.148";
+import { escapeHtml, shuffle } from "./util.js?v=0.148";
 import {
   loadProgress,
   saveProgress,
@@ -11,49 +11,51 @@ import {
   loadExamBest,
   loadExplanation,
   migrateStorage,
-} from "./storage.js?v=0.147";
+} from "./storage.js?v=0.148";
 import {
   encodeProgress,
   decodeProgress,
   mergeProgress,
-} from "./share.js?v=0.147";
-import { PRACTICE_TASKS } from "./practice.js?v=0.147";
-import { ALL_PRACTICE_TASKS, BLOCK_TASKS, blockById } from "./practice-blocks.js?v=0.147";
-import { blockState } from "./practice-state.js?v=0.147";
+} from "./share.js?v=0.148";
+import { PRACTICE_TASKS } from "./practice.js?v=0.148";
+import { ALL_PRACTICE_TASKS, BLOCK_TASKS, blockById } from "./practice-blocks.js?v=0.148";
+import { blockState } from "./practice-state.js?v=0.148";
 import {
   showModal,
   toast,
   copyText,
   clearHash,
-} from "./ui.js?v=0.147";
+} from "./ui.js?v=0.148";
 import {
   isTelegram,
   setBackButton,
   setClosingConfirmation,
-} from "./telegram.js?v=0.147";
-import { getReminders, setReminders } from "./cloud.js?v=0.147";
-import { renderProgress as renderProgressScreen } from "./screens/progress.js?v=0.147";
-import { renderHome as renderHomeScreen } from "./screens/home.js?v=0.147";
-import { renderBlock as renderBlockScreen } from "./screens/block.js?v=0.147";
-import { renderLecture as renderLectureScreen } from "./screens/lecture.js?v=0.147";
-import { renderSummary as renderSummaryScreen } from "./screens/summary.js?v=0.147";
-import { renderQuiz as renderQuizScreen, renderResult as renderResultScreen } from "./screens/quiz.js?v=0.147";
-import { createQuizFlow } from "./screens/quiz-flow.js?v=0.147";
-import { setupShell } from "./app-shell.js?v=0.147";
-import { createCloudSetup } from "./cloud-setup.js?v=0.147";
-import { setupEvents } from "./events.js?v=0.147";
-import { createTopbar } from "./topbar.js?v=0.147";
-import { navigationContext } from "./navigation.js?v=0.147";
-import { explanationIcon } from "./icons.js?v=0.147";
-import { explanationProgress, explanationUnlockedNow } from "./explanation-state.js?v=0.147";
-import { createExplanationFlow } from "./explanation-flow.js?v=0.147";
-import { renderExplanationHub, renderExplanationSession } from "./screens/explanation.js?v=0.147";
+} from "./telegram.js?v=0.148";
+import { getReminders, setReminders } from "./cloud.js?v=0.148";
+import { renderProgress as renderProgressScreen } from "./screens/progress.js?v=0.148";
+import { renderHome as renderHomeScreen } from "./screens/home.js?v=0.148";
+import { renderBlock as renderBlockScreen } from "./screens/block.js?v=0.148";
+import { renderLecture as renderLectureScreen } from "./screens/lecture.js?v=0.148";
+import { renderSummary as renderSummaryScreen } from "./screens/summary.js?v=0.148";
+import { renderQuiz as renderQuizScreen, renderResult as renderResultScreen } from "./screens/quiz.js?v=0.148";
+import { createQuizFlow } from "./screens/quiz-flow.js?v=0.148";
+import { setupShell } from "./app-shell.js?v=0.148";
+import { createCloudSetup } from "./cloud-setup.js?v=0.148";
+import { setupEvents } from "./events.js?v=0.148";
+import { createTopbar } from "./topbar.js?v=0.148";
+import { navigationContext } from "./navigation.js?v=0.148";
+import { explanationIcon } from "./icons.js?v=0.148";
+import { explanationProgress, explanationUnlockedNow } from "./explanation-state.js?v=0.148";
+import { createExplanationFlow } from "./explanation-flow.js?v=0.148";
+import { createExplanationCodeFlow } from "./explanation-code-flow.js?v=0.148";
+import { renderExplanationHub, renderExplanationSession } from "./screens/explanation.js?v=0.148";
+import { renderExplanationCodeSession } from "./screens/explanation-code.js?v=0.148";
 import {
   taskById,
   renderPractice as renderPracticeScreen,
   renderTask as renderTaskScreen,
   runTaskCheck as runTaskCheckScreen,
-} from "./screens/practice.js?v=0.147";
+} from "./screens/practice.js?v=0.148";
 
 (() => {
   "use strict";
@@ -117,6 +119,15 @@ import {
     explanationChecked: false,
     explanationSkipped: false,
     explanationFinished: false,
+    explanationTab: "terms",
+    explanationCodeSet: null,
+    explanationCodeQueue: [],
+    explanationCodeIndex: 0,
+    explanationCodeAnswers: [],
+    explanationCodeSelected: null,
+    explanationCodeChecked: false,
+    explanationCodeSkipped: false,
+    explanationCodeFinished: false,
   };
 
   const LECTURE_PRACTICE_IDS = new Set(PRACTICE_TASKS.map((task) => task.id));
@@ -345,10 +356,23 @@ import {
 
   const renderExplanationSessionScreen = () => renderExplanationSession({ app, state, announce });
 
+  const renderExplanationCodeSessionScreen = () => renderExplanationCodeSession({ app, state, announce });
+
   const runTaskCheck = () => runTaskCheckScreen({ app, state, announce });
 
   /* explanation — полноценная вкладка дока; explanation-session — без дока. */
   const NAV_SCREENS = ["home", "practice", "progress", "explanation"];
+
+  const resetExplanationCodeSession = () => {
+    state.explanationCodeSet = null;
+    state.explanationCodeQueue = [];
+    state.explanationCodeIndex = 0;
+    state.explanationCodeAnswers = [];
+    state.explanationCodeSelected = null;
+    state.explanationCodeChecked = false;
+    state.explanationCodeSkipped = false;
+    state.explanationCodeFinished = false;
+  };
 
   const resetExplanationState = () => {
     state.explanationSet = null;
@@ -359,6 +383,8 @@ import {
     state.explanationChecked = false;
     state.explanationSkipped = false;
     state.explanationFinished = false;
+    state.explanationTab = "terms";
+    resetExplanationCodeSession();
   };
 
   const resetBlockState = () => {
@@ -380,7 +406,10 @@ import {
     resetBlockState();
     resetExplanationState();
     if (screen === "home") state.hintsShown = 0;
-    history[method]({ screen }, "");
+    history[method](
+      screen === "explanation" ? { screen, tab: state.explanationTab } : { screen },
+      ""
+    );
     render();
   };
 
@@ -468,10 +497,18 @@ import {
     const target = history.state && history.state.screen;
 
     /* из сессии «Разбора» — в хаб, из хаба — на главную (как у верхних вкладок) */
+    if (target === "explanation-code-session") {
+      resetExplanationState();
+      state.screen = "explanation";
+      state.explanationTab = "code";
+      history.replaceState({ screen: "explanation", tab: "code" }, "");
+      render();
+      return;
+    }
     if (target === "explanation-session") {
       resetExplanationState();
       state.screen = "explanation";
-      history.replaceState({ screen: "explanation" }, "");
+      history.replaceState({ screen: "explanation", tab: state.explanationTab }, "");
       render();
       return;
     }
@@ -593,6 +630,7 @@ import {
     },
     block: () => goHome(),
     "explanation-session": () => explanationFlow.backToHub(),
+    "explanation-code-session": () => explanationCodeFlow.backToHub(),
     "task-block": () => {
       if (history.state && history.state.screen === "task") history.back();
       else {
@@ -624,7 +662,9 @@ import {
   const render = () => {
     /* guard: «Разбор» и сессия закрываются вместе с гейтом (сброс, история). */
     if (
-      (state.screen === "explanation" || state.screen === "explanation-session") &&
+      (state.screen === "explanation" ||
+        state.screen === "explanation-session" ||
+        state.screen === "explanation-code-session") &&
       !explanationUnlockedNow()
     ) {
       resetExplanationState();
@@ -642,6 +682,7 @@ import {
     else if (state.screen === "block") renderBlock();
     else if (state.screen === "explanation") renderExplanation();
     else if (state.screen === "explanation-session") renderExplanationSessionScreen();
+    else if (state.screen === "explanation-code-session") renderExplanationCodeSessionScreen();
     else if (state.screen === "task") {
       /* guard: задача закрытого блока не открывается через историю/состояние */
       const block = state.practiceBlock ? blockById(state.practiceBlock) : null;
@@ -715,14 +756,49 @@ import {
     backToHub: backToExplanationHub,
   } = explanationFlow;
 
+  const explanationCodeFlow = createExplanationCodeFlow({
+    state,
+    render,
+    announce,
+  });
+
+  const {
+    startSession: startExplanationCodeSession,
+    selectOption: selectExplanationCodeOption,
+    checkAnswer: checkExplanationCodeAnswer,
+    skip: skipExplanationCode,
+    next: nextExplanationCode,
+    retry: retryExplanationCode,
+    nextSet: nextExplanationCodeSet,
+    backToHub: backToExplanationCodeHub,
+  } = explanationCodeFlow;
+
   /* Точка входа с главной кладёт запись в историю, чтобы системный back
      вернул на главную; верхняя вкладка использует обычный контракт
      navigateTo (replace на nav-экране). */
-  const openExplanation = () => showExplanationHub({ push: true });
+  const openExplanation = () => {
+    state.explanationTab = "terms";
+    showExplanationHub({ push: true });
+    if (state.screen === "explanation") {
+      history.replaceState({ screen: "explanation", tab: state.explanationTab }, "");
+    }
+  };
 
   const openExplanationSet = (setId) => startExplanationSession(setId);
 
   const openExplanationAll = () => startExplanationSession("all");
+
+  const openExplanationCodeSet = (setId) => startExplanationCodeSession(setId);
+
+  /* Переключение вкладок хаба: только replaceState, без новой записи истории. */
+  const setExplanationTab = (tab) => {
+    if (state.screen !== "explanation") return;
+    const value = tab === "code" ? "code" : "terms";
+    if (value === state.explanationTab) return;
+    state.explanationTab = value;
+    history.replaceState({ screen: "explanation", tab: value }, "");
+    render();
+  };
 
   /* popstate/reload-ветка: экран восстанавливается по history.state,
      очередь сессии строится заново — незаконченная сессия ничего не блокирует. */
@@ -734,17 +810,26 @@ import {
       render();
       return;
     }
+    if (screen === "explanation-code-session") {
+      startExplanationCodeSession(historyState && historyState.set ? historyState.set : null);
+      return;
+    }
     if (screen === "explanation-session") {
       startExplanationSession(historyState && historyState.set ? historyState.set : null);
       return;
     }
     resetExplanationState();
+    state.explanationTab = historyState && historyState.tab === "code" ? "code" : "terms";
     state.screen = "explanation";
     render();
   };
 
   /* Telegram BackButton: сессия → хаб, хаб → главная, приложение не закрываем. */
   const handleShellBack = () => {
+    if (state.screen === "explanation-code-session") {
+      backToExplanationCodeHub();
+      return;
+    }
     if (state.screen === "explanation-session") {
       backToExplanationHub();
       return;
@@ -799,6 +884,8 @@ import {
     openExplanation,
     openExplanationSet,
     openExplanationAll,
+    setExplanationTab,
+    openExplanationCodeSet,
     selectExplanationOption,
     checkExplanationAnswer,
     skipExplanation,
@@ -806,6 +893,13 @@ import {
     retryExplanation,
     nextExplanationSet,
     backToExplanationHub,
+    selectExplanationCodeOption,
+    checkExplanationCodeAnswer,
+    skipExplanationCode,
+    nextExplanationCode,
+    retryExplanationCode,
+    nextExplanationCodeSet,
+    backToExplanationCodeHub,
     restoreExplanation,
   });
 

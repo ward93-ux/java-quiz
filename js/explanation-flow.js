@@ -2,15 +2,15 @@
    Прогресс пишется сразу после «Ответить» в отдельный ключ explanation.v1;
    пропуск ok/bad не пишет. Выход свободный: confirm и блокировок нет. */
 
-import { EXPLANATION_SETS } from "./explanation-content.js?v=0.147";
+import { EXPLANATION_SETS } from "./explanation-content.js?v=0.148";
 import {
   explanationMixedQueue,
   explanationNextSetId,
   explanationSetQueue,
   explanationSummary,
   explanationUnlockedNow,
-} from "./explanation-state.js?v=0.147";
-import { explanationLastSet, loadExplanation, explanationRecord } from "./storage.js?v=0.147";
+} from "./explanation-state.js?v=0.148";
+import { explanationLastSet, loadExplanation, explanationRecord } from "./storage.js?v=0.148";
 
 const focusQuestion = () => {
   window.requestAnimationFrame(() => {
@@ -42,7 +42,7 @@ export const createExplanationFlow = ({ state, render, announce }) => {
       push || !(history.state && history.state.screen === "explanation") ? "pushState" : "replaceState";
     resetSession();
     state.screen = "explanation";
-    history[method]({ screen: "explanation" }, "");
+    history[method]({ screen: "explanation", tab: state.explanationTab || "terms" }, "");
     render();
   };
 
@@ -147,7 +147,7 @@ export const createExplanationFlow = ({ state, render, announce }) => {
     }
     resetSession();
     state.screen = "explanation";
-    history.replaceState({ screen: "explanation" }, "");
+    history.replaceState({ screen: "explanation", tab: state.explanationTab || "terms" }, "");
     render();
   };
 

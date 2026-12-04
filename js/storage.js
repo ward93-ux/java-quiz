@@ -1,6 +1,10 @@
 /* Хранилище: прогресс, расписание SRS, черновики, фильтр лекций. */
-import { TOPICS, LESSONS } from "./data.js?v=0.147";
-import { EXPLANATION_SETS, EXPLANATION_TERMS } from "./explanation-content.js?v=0.147";
+import { TOPICS, LESSONS } from "./data.js?v=0.148";
+import { EXPLANATION_SETS, EXPLANATION_TERMS } from "./explanation-content.js?v=0.148";
+import {
+  EXPLANATION_CODE_EXERCISES,
+  EXPLANATION_CODE_SETS,
+} from "./explanation-code-content.js?v=0.148";
 
 const UPDATED_KEY = "java-quiz.updated.v1";
 const SCHEMA_KEY = "java-quiz.schema.v1";
@@ -21,6 +25,11 @@ const EXAM_BEST_KEY = "java-quiz.exams.v1";
 const EXPLANATION_KEY = "java-quiz.explanation.v1";
 const EXPLANATION_TERM_IDS = new Set(EXPLANATION_TERMS.map((term) => term.id));
 const EXPLANATION_SET_IDS = new Set(EXPLANATION_SETS.map((set) => set.id));
+/* Вкладка «Код»: отдельный локальный прогресс. Ключ, как и explanation.v1,
+   не входит в snapshot/applySnapshot/mergeSnapshots/share/worker. */
+const EXPLANATION_CODE_KEY = "java-quiz.explanation-code.v1";
+const EXPLANATION_CODE_EXERCISE_IDS = new Set(EXPLANATION_CODE_EXERCISES.map((exercise) => exercise.id));
+const EXPLANATION_CODE_SET_IDS = new Set(EXPLANATION_CODE_SETS.map((set) => set.id));
 
 
 const LEGACY_KEYS = [
@@ -619,6 +628,88 @@ const explanationLastSet = (setId) => {
   return saveExplanation(data);
 };
 
+/* ---------- Прогресс вкладки «Код» (отдельный ключ) ---------- */
+
+const emptyExplanationCode = () => ({ v: 1, exercises: {}, lastSetId: null, updatedAt: 0 });
+
+const sanitizeExplanationCode = (data) => {
+  const source = data && typeof data === "object" ? data : {};
+  const exercises = {};
+
+  for (const [id, record] of Object.entries(source.exercises || {})) {
+    if (!EXPLANATION_CODE_EXERCISE_IDS.has(id)) continue;
+    const ok = explanationCount(record && record.ok);
+    const bad = explanationCount(record && record.bad);
+    if (!ok && !bad) continue;
+    exercises[id] = {
+      ok,
+      bad,
+      lastAt: Math.max(0, Number(record && record.lastAt) || 0),
+    };
+  }
+
+  return {
+    v: 1,
+    exercises,
+    lastSetId: EXPLANATION_CODE_SET_IDS.has(source.lastSetId) ? source.lastSetId : null,
+    updatedAt: Math.max(0, Number(source.updatedAt) || 0) || Date.now(),
+  };
+};
+
+/* Битый JSON, чужой v и неизвестные exerciseId не валят приложение:
+   возвращается пустой прогресс, мусор вычищается при следующей записи. */
+const loadExplanationCode = () => {
+  try {
+    const raw = localStorage.getItem(EXPLANATION_CODE_KEY);
+    if (!raw) return emptyExplanationCode();
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || parsed.v !== 1) return emptyExplanationCode();
+    return sanitizeExplanationCode(parsed);
+  } catch (error) {
+    return emptyExplanationCode();
+  }
+};
+
+/* Пишем напрямую, без notifyChange: облако, SRS, daily и «Мой прогресс»
+   не должны реагировать на локальный прогресс вкладки «Код». */
+const saveExplanationCode = (data) => {
+  const payload = sanitizeExplanationCode(data);
+  try {
+    localStorage.setItem(EXPLANATION_CODE_KEY, JSON.stringify(payload));
+  } catch (error) {
+    /* приватный режим — прогресс живёт только в памяти экрана */
+  }
+  return payload;
+};
+
+const explanationCodeRecord = (exerciseId, ok) => {
+  if (!EXPLANATION_CODE_EXERCISE_IDS.has(exerciseId)) return loadExplanationCode();
+  const data = loadExplanationCode();
+  const record = data.exercises[exerciseId] || { ok: 0, bad: 0, lastAt: 0 };
+  const field = ok ? "ok" : "bad";
+  record[field] = explanationCount(record[field] + 1);
+  record.lastAt = Date.now();
+  data.exercises[exerciseId] = record;
+  data.updatedAt = Date.now();
+  return saveExplanationCode(data);
+};
+
+const explanationCodeLastSet = (setId) => {
+  const data = loadExplanationCode();
+  if (!EXPLANATION_CODE_SET_IDS.has(setId)) return data;
+  data.lastSetId = setId;
+  data.updatedAt = Date.now();
+  return saveExplanationCode(data);
+};
+
+const clearExplanationCode = () => {
+  try {
+    localStorage.removeItem(EXPLANATION_CODE_KEY);
+  } catch (error) {
+    /* ignore */
+  }
+};
+
 const snapshot = () => ({
   progress: loadProgress(),
   srs: loadSrs(),
@@ -725,6 +816,7 @@ const clearAll = () => {
     localStorage.removeItem(EXAM_BEST_KEY);
     localStorage.removeItem(PRACTICE_KEY);
     localStorage.removeItem(EXPLANATION_KEY);
+    localStorage.removeItem(EXPLANATION_CODE_KEY);
     localStorage.removeItem(UPDATED_KEY);
   } catch (error) {
     /* ignore */
@@ -760,6 +852,11 @@ export {
   saveExplanation,
   explanationRecord,
   explanationLastSet,
+  loadExplanationCode,
+  saveExplanationCode,
+  explanationCodeRecord,
+  explanationCodeLastSet,
+  clearExplanationCode,
   dayKey,
   loadDaily,
   loadQuizDaily,

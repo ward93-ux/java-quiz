@@ -1,6 +1,6 @@
 /* Синхронизация с облаком: загрузка, сохранение, индикатор, разрешение сброса. */
 
-import { snapshot, applySnapshot, hasReset, resetTimestamp } from "./storage.js?v=0.147";
+import { snapshot, applySnapshot, hasReset, resetTimestamp, clearExplanationCode } from "./storage.js?v=0.148";
 import {
   loadCloud,
   mergeSnapshots,
@@ -8,9 +8,9 @@ import {
   scheduleSave,
   flushCloud,
   hasPending,
-} from "./cloud.js?v=0.147";
-import { setupTelegram } from "./telegram.js?v=0.147";
-import { syncIcon } from "./icons.js?v=0.147";
+} from "./cloud.js?v=0.148";
+import { setupTelegram } from "./telegram.js?v=0.148";
+import { syncIcon } from "./icons.js?v=0.148";
 
 export const createCloudSetup = ({ cloudBadge, isTelegram, onBack, render }) => {
   let lastCloudError = "";
@@ -50,6 +50,9 @@ const setupCloud = () => {
     /* сброс сделали на другом устройстве — оно важнее старых локальных данных */
     if (remote && shouldTakeRemoteReset(snapshot(), remote)) {
       applySnapshot(remote);
+      /* локальный прогресс вкладки «Код» в облако не едет — чистим его
+         вместе с остальным прогрессом, иначе он «воскреснет» после сброса */
+      clearExplanationCode();
       render();
       setCloudBadge("synced", "Прогресс сброшен на другом устройстве");
       return;

@@ -97,5 +97,18 @@ test("смешанная сессия «Разбора» подписана «В
   assert(context.text === "Термины · Все термины", context.text);
 });
 
+test("сессия вкладки «Код» ведёт в хаб", () => {
+  const context = navigationContext({ screen: "explanation-code-session", explanationCodeSet: "code-set-2" });
+  assert(context.kind === "explanation-code-session", context.kind);
+  assert(context.text === "Код · Q6–Q10", context.text);
+  assert(context.aria === "Вернуться к разбору", context.aria);
+});
+
+test("сессия «Кода» с потерянным набором не падает", () => {
+  const context = navigationContext({ screen: "explanation-code-session", explanationCodeSet: null });
+  assert(context.kind === "explanation-code-session", context.kind);
+  assert(context.text === "Код · Сессия", context.text);
+});
+
 console.log(`\n${passed} / ${passed + failed} проверок прошло`);
 if (failed) process.exit(1);

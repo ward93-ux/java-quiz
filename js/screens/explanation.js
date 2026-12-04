@@ -1,19 +1,22 @@
-/* Экраны «Разбора»: хаб наборов, сессия терминов и сводка.
-   Первый прогон — terms-only: код и фразы не выводятся даже заглушками. */
+/* Экраны «Разбора»: хаб с вкладками «Термины»/«Код», сессия терминов и
+   сводка. Вкладка «Код» — отдельная панель из screens/explanation-code.js;
+   вкладки-заглушки «Фразы» нет. */
 
 import {
   EXPLANATION_AFTER_LECTURE_ID,
   EXPLANATION_SETS,
   EXPLANATION_TERMS,
-} from "../explanation-content.js?v=0.147";
+} from "../explanation-content.js?v=0.148";
 import {
   explanationNextSetId,
   explanationProgress,
   explanationSet,
   explanationSummary,
-} from "../explanation-state.js?v=0.147";
-import { loadExplanation } from "../storage.js?v=0.147";
-import { escapeHtml, plural } from "../util.js?v=0.147";
+} from "../explanation-state.js?v=0.148";
+import { EXPLANATION_CODE_EXERCISES } from "../explanation-code-content.js?v=0.148";
+import { loadExplanation } from "../storage.js?v=0.148";
+import { escapeHtml, plural } from "../util.js?v=0.148";
+import { progressBar, renderExplanationCodePanel } from "./explanation-code.js?v=0.148";
 
 const LETTERS = ["A", "B", "C", "D"];
 
@@ -22,19 +25,15 @@ const SET_STATUS = { none: "не начат", progress: "в процессе", d
 const sessionLabel = (setId) =>
   setId === "all" ? "Все термины" : (explanationSet(setId) || EXPLANATION_SETS[0]).title;
 
-const progressBar = (value, total, label, extraClass = "") => {
-  const percent = total > 0 ? Math.round((value / total) * 100) : 0;
-  return `
-    <div class="block-progress${extraClass}" aria-label="${escapeHtml(label)}">
-      <div class="block-progress__row">
-        <span class="block-progress__top">
-          <span class="block-progress__label">${escapeHtml(label)}</span>
-          <span class="block-progress__value">${value} / ${total}</span>
-        </span>
-        <span class="block-progress__bar" aria-hidden="true"><span style="--w:${percent}%"></span></span>
-      </div>
-    </div>`;
-};
+const tabsHtml = (tab) => `
+  <div class="explanation-tabs" role="tablist" aria-label="Разбор">
+    <button class="explanation-tab${tab === "terms" ? " is-active" : ""}" role="tab" type="button"
+      id="explanation-tab-terms" data-action="explanation-tab" data-tab="terms"
+      aria-selected="${tab === "terms"}" aria-controls="explanation-panel-terms">Термины</button>
+    <button class="explanation-tab${tab === "code" ? " is-active" : ""}" role="tab" type="button"
+      id="explanation-tab-code" data-action="explanation-tab" data-tab="code"
+      aria-selected="${tab === "code"}" aria-controls="explanation-panel-code">Код</button>
+  </div>`;
 
 /* ---------- Хаб ---------- */
 
@@ -50,13 +49,39 @@ const setRow = (set, index) => `
     <span class="task-row__arrow">→</span>
   </button>`;
 
-export const renderExplanationHub = ({ app }) => {
+const termsPanel = (progress, total) => {
+  const continueSet = progress.sets.find((set) => set.id === progress.continueSetId) || progress.sets[0];
+  const verb = progress.overall === 0 ? "Начать" : progress.overall === total ? "Повторить" : "Продолжить";
+
+  return `
+  <section class="explanation-panel" role="tabpanel" id="explanation-panel-terms" aria-labelledby="explanation-tab-terms">
+    ${progressBar(progress.overall, total, "Термины", progress.overall === total ? " block-progress--complete" : "")}
+    <p class="block-note" role="note">Свободный режим: все наборы открыты, ошибки ничего не блокируют. Прогресс хранится на этом устройстве.</p>
+
+    <div class="explanation-primary">
+      <button class="btn btn--primary" data-action="open-explanation-set" data-set="${continueSet.id}" type="button">
+        ${verb}: ${escapeHtml(continueSet.title)}
+      </button>
+    </div>
+
+    <section class="block-group">
+      <h2 class="section-title section-title--solo"><span>Наборы</span><span>свободный доступ</span></h2>
+      <p class="task-list__note">Набор пройден, когда все его термины отвечены верно хотя бы раз; ошибки не блокируют.</p>
+      <section class="task-list">${progress.sets.map(setRow).join("")}</section>
+    </section>
+
+    <div class="explanation-all">
+      <button class="btn" data-action="open-explanation-all" type="button">Все термины</button>
+      <p class="task-list__note">10 случайных из ${total}, можно повторять.</p>
+    </div>
+  </section>`;
+};
+
+export const renderExplanationHub = ({ app, state }) => {
+  const tab = state && state.explanationTab === "code" ? "code" : "terms";
   const progress = explanationProgress(loadExplanation());
   const total = EXPLANATION_TERMS.length;
   const sets = EXPLANATION_SETS.length;
-  const continueSet = progress.sets.find((set) => set.id === progress.continueSetId) || progress.sets[0];
-  const verb = progress.overall === 0 ? "Начать" : progress.overall === total ? "Повторить" : "Продолжить";
-  const complete = progress.overall === total;
 
   app.innerHTML = `
     <section class="explanation-hub">
@@ -67,28 +92,12 @@ export const renderExplanationHub = ({ app }) => {
         <div class="lecture-meta">
           <span>${total} ${plural(total, "термин", "термина", "терминов")}</span>
           <span>${sets} ${plural(sets, "набор", "набора", "наборов")}</span>
+          <span>${EXPLANATION_CODE_EXERCISES.length} ${plural(EXPLANATION_CODE_EXERCISES.length, "сниппет", "сниппета", "сниппетов")}</span>
         </div>
       </header>
 
-      ${progressBar(progress.overall, total, "Термины", complete ? " block-progress--complete" : "")}
-      <p class="block-note" role="note">Свободный режим: все наборы открыты, ошибки ничего не блокируют. Прогресс хранится на этом устройстве.</p>
-
-      <div class="explanation-primary">
-        <button class="btn btn--primary" data-action="open-explanation-set" data-set="${continueSet.id}" type="button">
-          ${verb}: ${escapeHtml(continueSet.title)}
-        </button>
-      </div>
-
-      <section class="block-group">
-        <h2 class="section-title section-title--solo"><span>Наборы</span><span>свободный доступ</span></h2>
-        <p class="task-list__note">Набор пройден, когда все его термины отвечены верно хотя бы раз; ошибки не блокируют.</p>
-        <section class="task-list">${progress.sets.map(setRow).join("")}</section>
-      </section>
-
-      <div class="explanation-all">
-        <button class="btn" data-action="open-explanation-all" type="button">Все термины</button>
-        <p class="task-list__note">10 случайных из ${total}, можно повторять.</p>
-      </div>
+      ${tabsHtml(tab)}
+      ${tab === "code" ? renderExplanationCodePanel() : termsPanel(progress, total)}
     </section>`;
 };
 

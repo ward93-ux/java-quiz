@@ -1,6 +1,6 @@
 /* События приложения: клики, клавиатура, input кода, история. */
 
-import { toast, closeModal, isModalOpen } from "./ui.js?v=0.147";
+import { toast, closeModal, isModalOpen } from "./ui.js?v=0.148";
 import {
   saveTaskCode,
   saveDraft,
@@ -10,9 +10,9 @@ import {
   markReset,
   markLectureRead,
   snapshot,
-} from "./storage.js?v=0.147";
-import { scheduleSave } from "./cloud.js?v=0.147";
-import { isTelegram } from "./telegram.js?v=0.147";
+} from "./storage.js?v=0.148";
+import { scheduleSave } from "./cloud.js?v=0.148";
+import { isTelegram } from "./telegram.js?v=0.148";
 
 export const setupEvents = (deps) => {
   const {
@@ -47,6 +47,8 @@ export const setupEvents = (deps) => {
     openExplanation,
     openExplanationSet,
     openExplanationAll,
+    setExplanationTab,
+    openExplanationCodeSet,
     selectExplanationOption,
     checkExplanationAnswer,
     skipExplanation,
@@ -54,6 +56,13 @@ export const setupEvents = (deps) => {
     retryExplanation,
     nextExplanationSet,
     backToExplanationHub,
+    selectExplanationCodeOption,
+    checkExplanationCodeAnswer,
+    skipExplanationCode,
+    nextExplanationCode,
+    retryExplanationCode,
+    nextExplanationCodeSet,
+    backToExplanationCodeHub,
     restoreExplanation,
   } = deps;
 
@@ -114,8 +123,35 @@ document.addEventListener("click", (event) => {
     case "open-explanation":
       openExplanation();
       break;
+    case "explanation-tab":
+      setExplanationTab(target.dataset.tab);
+      break;
     case "open-explanation-set":
       openExplanationSet(target.dataset.set);
+      break;
+    case "open-explanation-code-set":
+      openExplanationCodeSet(target.dataset.set);
+      break;
+    case "explanation-code-select":
+      selectExplanationCodeOption(Number(target.dataset.index));
+      break;
+    case "explanation-code-check":
+      checkExplanationCodeAnswer();
+      break;
+    case "explanation-code-skip":
+      skipExplanationCode();
+      break;
+    case "explanation-code-next":
+      nextExplanationCode();
+      break;
+    case "explanation-code-retry":
+      retryExplanationCode();
+      break;
+    case "explanation-code-next-set":
+      nextExplanationCodeSet();
+      break;
+    case "explanation-code-hub":
+      backToExplanationCodeHub();
       break;
     case "open-explanation-all":
       openExplanationAll();
@@ -316,10 +352,17 @@ document.addEventListener("keydown", (event) => {
     return;
   }
 
-  /* В «Разборе» клавиши 1–4/Enter не перехватываем: шорткаты остаются за квизом. */
+  /* В «Разборе» клавиши 1–4/Enter не перехватываем: шорткаты остаются за
+     квизом. Escape возвращает из сессии в хаб на её вкладку. */
   if (state.screen === "explanation-session" && event.key === "Escape") {
     event.preventDefault();
     backToExplanationHub();
+    return;
+  }
+
+  if (state.screen === "explanation-code-session" && event.key === "Escape") {
+    event.preventDefault();
+    backToExplanationCodeHub();
     return;
   }
 
@@ -357,7 +400,11 @@ window.addEventListener("popstate", () => {
 
   const target = history.state && history.state.screen;
 
-  if (target === "explanation" || target === "explanation-session") {
+  if (
+    target === "explanation" ||
+    target === "explanation-session" ||
+    target === "explanation-code-session"
+  ) {
     restoreExplanation(target, history.state || {});
     return;
   }
