@@ -5,7 +5,7 @@
    остаются данными; в интерфейсе подпись «Порция N» строится из order.
    Переиспользует компоненты «Разбора»: progressBar, option, feedback. */
 
-import { EXPLANATION_PHRASE_SETS } from "../explanation-phrase-content.js?v=0.152";
+import { EXPLANATION_PHRASE_SETS } from "../explanation-phrase-content.js?v=0.153";
 import {
   EXPLANATION_PHRASE_MODES,
   explanationPhraseCardSummary,
@@ -16,12 +16,11 @@ import {
   explanationPhraseSet,
   explanationPhraseSummary,
   normalizeExplanationPhraseMode,
-} from "../explanation-phrase-state.js?v=0.152";
-import { loadExplanationPhrase } from "../storage.js?v=0.152";
-import { escapeHtml, plural } from "../util.js?v=0.152";
-import { isExplanationPreview } from "../explanation-state.js?v=0.152";
-import { checkIcon } from "../icons.js?v=0.152";
-import { progressBar } from "./explanation-code.js?v=0.152";
+} from "../explanation-phrase-state.js?v=0.153";
+import { loadExplanationPhrase } from "../storage.js?v=0.153";
+import { escapeHtml, plural } from "../util.js?v=0.153";
+import { isExplanationPreview } from "../explanation-state.js?v=0.153";
+import { progressBar } from "./explanation-code.js?v=0.153";
 
 const LETTERS = ["A", "B", "C", "D"];
 
@@ -30,7 +29,7 @@ const previewNote = () =>
     ? '<p class="preview-note" role="note">Режим просмотра: ответы и прогресс не сохраняются.</p>'
     : "";
 
-const MODE_ICONS = { situations: "exam", cards: "review" };
+const MODE_ICONS = { situations: "≡", cards: "▤" };
 
 const portionLabel = (set) => (set ? `Порция ${set.order}` : "Порция");
 
@@ -49,7 +48,7 @@ const modeProgressText = (mode, progress) =>
 const modeCard = (mode, active, progress) => `
   <button class="phrase-mode${active ? " is-active" : ""}" type="button"
     data-action="explanation-phrase-mode" data-mode="${mode.id}" aria-pressed="${active}">
-    <span class="phrase-mode__icon" aria-hidden="true">${checkIcon(MODE_ICONS[mode.id] || "all", 18)}</span>
+    <span class="phrase-mode__icon" aria-hidden="true">${MODE_ICONS[mode.id] || "•"}</span>
     <span class="phrase-mode__body">
       <span class="phrase-mode__title">${escapeHtml(mode.title)}</span>
       <span class="phrase-mode__desc">${escapeHtml(mode.description)}</span>
@@ -71,13 +70,18 @@ export const renderExplanationPhraseSection = ({ app, state }) => {
     <section class="explanation-section explanation-phrase-panel">
       ${previewNote()}
       <header class="lecture-head">
-        <p class="lecture-kicker">Разбор · раздел</p>
+        <p class="lecture-kicker">Раздел</p>
         <h1 class="lecture-title" tabindex="-1" data-screen-focus>Фразы</h1>
-        <p class="lecture-desc">${situations.total} ${plural(situations.total, "фраза", "фразы", "фраз")} для ситуаций: готовые формулировки и карточки для самопроверки.</p>
+        <p class="lecture-desc">Говори о коде готовыми фразами — в ситуациях и на карточках.</p>
       </header>
 
       ${progressBar(situations.overall, situations.total, "Освоено", situations.overall === situations.total ? " block-progress--complete" : "")}
-      <p class="block-note" role="note">Свободный режим: порции по ${sizesRange()} фраз, ошибки не блокируют. Прогресс хранится на этом устройстве.</p>
+
+      <div class="phrase-modes">
+        ${EXPLANATION_PHRASE_MODES.map((item) =>
+          modeCard(item, item.id === mode, item.id === "cards" ? cards : situations)
+        ).join("")}
+      </div>
 
       <div class="explanation-primary">
         <button class="btn btn--primary" data-action="open-explanation-phrase-set" data-set="${continueSet.id}" data-mode="${mode}" type="button"
@@ -86,14 +90,7 @@ export const renderExplanationPhraseSection = ({ app, state }) => {
         </button>
       </div>
 
-      <section class="block-group">
-        <h2 class="section-title section-title--solo"><span>Режимы</span><span>свободный доступ</span></h2>
-        <div class="phrase-modes">
-          ${EXPLANATION_PHRASE_MODES.map((item) =>
-            modeCard(item, item.id === mode, item.id === "cards" ? cards : situations)
-          ).join("")}
-        </div>
-      </section>
+      <p class="block-note" role="note">Свободный режим: порции по ${sizesRange()} фраз, ошибки не блокируют. Прогресс хранится на этом устройстве.</p>
     </section>`;
 };
 

@@ -3000,3 +3000,87 @@ button.lecture-block:hover { background: var(--card-hover); border-color: var(--
 
 /* Одиночная кнопка в карточках занимает всю ширину, две — по половине. */
 .explanation-phrase-cards__actions .btn:only-child { grid-column: 1 / -1; }
+
+/* Хаб «Разбора»: приведён к утверждённому макету ux-hybrid-v3. */
+.explanation-hub { display: flex; flex-direction: column; gap: 13px; padding-bottom: 24px; }
+.explanation-hub .lecture-kicker { margin: 0; font-size: 8px; letter-spacing: 0.12em; }
+.explanation-hero { display: flex; flex-direction: column; gap: 5px; }
+.explanation-hero__title { margin: 3px 0 0; font-size: 25px; letter-spacing: -0.035em; line-height: 1.1; }
+.explanation-hero__lead { margin: 1px 0 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+.explanation-hero__card {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin-top: 8px;
+  padding: 14px;
+  border: 1px solid rgba(var(--accent-rgb), 0.4);
+  border-radius: 15px;
+  background: var(--accent-soft);
+}
+.explanation-hero__eyebrow { margin: 0; color: var(--accent-on-soft); font-family: var(--font-mono); font-size: 8px; letter-spacing: 0.12em; text-transform: uppercase; }
+.explanation-hero__headline { margin: 6px 0 0; font-size: 20px; letter-spacing: -0.03em; line-height: 1.2; }
+.explanation-hero__desc { margin: 4px 0 0; max-width: none; color: var(--muted); font-size: 10px; line-height: 1.45; }
+.explanation-hero__bottom { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 11px; }
+.explanation-hero__meta { color: var(--muted); font-family: var(--font-mono); font-size: 8px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.explanation-hero__start { min-height: 40px; padding: 8px 13px; font-size: 10.5px; white-space: nowrap; }
+.explanation-section-cards { gap: 6px; }
+.section-card {
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  gap: 9px;
+  min-height: 58px;
+  padding: 10px 11px;
+  border-radius: 11px;
+}
+.section-card__icon { width: 32px; height: 32px; border-radius: 8px; font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
+.section-card__body { gap: 2px; }
+.section-card__title { font-size: 12px; font-weight: 600; letter-spacing: -0.01em; }
+.section-card__meta { font-size: 9.5px; color: var(--muted); }
+.section-card__bar { margin-top: 5px; }
+.section-card__arrow { color: var(--accent-on-soft); font-size: 14px; line-height: 1; }
+.explanation-hub .section-title { margin: 10px 1px 0; }
+.explanation-guide {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin-top: 2px;
+  padding: 10px 0 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  background: none;
+}
+.explanation-guide__icon { display: grid; place-items: center; width: 16px; height: 16px; flex: 0 0 auto; border: 1px solid var(--border-strong); border-radius: 50%; color: var(--muted); font-family: var(--font-mono); font-size: 7px; }
+.explanation-guide__body { min-width: 0; }
+.explanation-guide__text { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
+.explanation-guide__text b { color: var(--text-soft); font-weight: 500; }
+.explanation-guide__steps { display: flex; flex-wrap: wrap; gap: 5px; margin: 5px 0 0; color: var(--muted); font-family: var(--font-mono); font-size: 8px; }
+.explanation-guide__steps span[aria-hidden="true"] { color: var(--accent-on-soft); }
+@media (max-width: 26em) {
+  .explanation-hero__card { display: flex; }
+  .explanation-hero__start { width: auto; }
+}
+.explanation-hero__card { align-items: stretch; text-align: left; }
+.explanation-hero__bottom { width: 100%; }
+
+/* Раздел «Фразы»: порядок и размеры из макета */
+.explanation-phrase-panel { gap: 12px; }
+.explanation-phrase-panel .lecture-head { gap: 5px; }
+.explanation-phrase-panel .lecture-title { font-size: 23px; }
+.explanation-phrase-panel .lecture-desc { font-size: 11px; line-height: 1.5; }
+.phrase-modes { gap: 7px; }
+.phrase-mode {
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  gap: 10px;
+  min-height: 58px;
+  padding: 10px 11px;
+  border-radius: 12px;
+}
+.phrase-mode__icon { width: 34px; height: 34px; border-radius: 8px; font-family: var(--font-mono); font-size: 13px; }
+.phrase-mode__icon .icon { display: none; }
+.phrase-mode__body { gap: 2px; }
+.phrase-mode__title { font-size: 12px; }
+.phrase-mode__desc { font-size: 9.5px; }
+.phrase-mode__progress { font-size: 9px; }
+.phrase-mode__arrow { font-size: 14px; }
+.explanation-phrase-panel .explanation-primary { margin-top: 1px; }
+.explanation-phrase-panel .block-note { margin-top: 0; font-size: 9.5px; }

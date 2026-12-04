@@ -2,25 +2,24 @@
    Разделы «Код» и «Фразы» — отдельные панели из screens/explanation-code.js
    и screens/explanation-phrase.js; экран раздела выбирает нужную. */
 
-import { EXPLANATION_SETS, EXPLANATION_TERMS } from "../explanation-content.js?v=0.152";
+import { EXPLANATION_SETS, EXPLANATION_TERMS } from "../explanation-content.js?v=0.153";
 import {
   explanationNextSetId,
   explanationProgress,
   explanationSet,
   explanationSummary,
   isExplanationPreview,
-} from "../explanation-state.js?v=0.152";
+} from "../explanation-state.js?v=0.153";
 import {
   EXPLANATION_SECTIONS,
   explanationHubModel,
   explanationSection,
   normalizeExplanationSection,
-} from "../explanation-hub.js?v=0.152";
-import { loadExplanation } from "../storage.js?v=0.152";
-import { escapeHtml, plural } from "../util.js?v=0.152";
-import { checkIcon } from "../icons.js?v=0.152";
-import { progressBar, renderExplanationCodeSection } from "./explanation-code.js?v=0.152";
-import { renderExplanationPhraseSection } from "./explanation-phrase.js?v=0.152";
+} from "../explanation-hub.js?v=0.153";
+import { loadExplanation } from "../storage.js?v=0.153";
+import { escapeHtml, plural } from "../util.js?v=0.153";
+import { progressBar, renderExplanationCodeSection } from "./explanation-code.js?v=0.153";
+import { renderExplanationPhraseSection } from "./explanation-phrase.js?v=0.153";
 
 const LETTERS = ["A", "B", "C", "D"];
 const MIXED_SIZE = 7;
@@ -37,6 +36,8 @@ const sessionLabel = (setId) =>
 
 /* ---------- Hub ---------- */
 
+const SECTION_ICONS = { terms: "A", code: "&lt;/&gt;", phrases: "≡" };
+
 const sectionCard = (section, entry) => {
   const mastered = section.progressFn(entry);
   const percent = entry.total > 0 ? Math.round((mastered / entry.total) * 100) : 0;
@@ -46,15 +47,13 @@ const sectionCard = (section, entry) => {
   return `
     <button class="section-card" data-action="open-explanation-section" data-section="${section.id}"
       type="button" aria-label="${escapeHtml(aria)}">
-      <span class="section-card__icon" aria-hidden="true">${checkIcon(section.icon, 18)}</span>
+      <span class="section-card__icon" aria-hidden="true">${SECTION_ICONS[section.id] || "•"}</span>
       <span class="section-card__body">
-        <span class="section-card__head">
-          <span class="section-card__title">${escapeHtml(section.title)}</span>
-          <span class="section-card__arrow" aria-hidden="true">→</span>
-        </span>
+        <span class="section-card__title">${escapeHtml(section.title)}</span>
         <span class="section-card__meta">${mastered} из ${entry.total} · ${entry.unitsCount} ${units}</span>
         <span class="section-card__bar" aria-hidden="true"><span style="--w:${percent}%"></span></span>
       </span>
+      <span class="section-card__arrow" aria-hidden="true">→</span>
     </button>`;
 };
 
@@ -66,17 +65,17 @@ export const renderExplanationHub = ({ app, state }) => {
     <section class="explanation-hub">
       ${previewNote()}
       <header class="explanation-hero">
-        <p class="lecture-kicker">Разбор · свободный доступ</p>
-        <h1 class="explanation-hero__title" tabindex="-1" data-screen-focus>5 минут сегодня</h1>
+        <p class="lecture-kicker">Разбор · сегодня</p>
+        <h1 class="explanation-hero__title" tabindex="-1" data-screen-focus>Один план на сегодня</h1>
+        <p class="explanation-hero__lead">Короткая тренировка по коду — всего 5 минут.</p>
         <div class="explanation-hero__card">
-          <div class="explanation-hero__body">
-            <p class="explanation-hero__tag">Смешанная тренировка</p>
-            <p class="explanation-hero__desc">3 термина · 1 разбор кода · 3 ситуации. Всё понемногу</p>
-            <p class="explanation-hero__meta">~5 минут · ${done} / ${MIXED_SIZE}</p>
-          </div>
-          <div class="explanation-hero__action">
-            <button class="btn btn--primary" data-action="open-explanation-mixed" type="button"
-              aria-label="Начать смешанную тренировку">Начать</button>
+          <p class="explanation-hero__eyebrow">5 минут сегодня</p>
+          <h2 class="explanation-hero__headline">Смешанная тренировка</h2>
+          <p class="explanation-hero__desc">3 термина · 1 разбор кода · 3 ситуации. Всё понемногу</p>
+          <div class="explanation-hero__bottom">
+            <span class="explanation-hero__meta">~5 минут · ${done} / ${MIXED_SIZE}</span>
+            <button class="btn btn--primary explanation-hero__start" data-action="open-explanation-mixed" type="button"
+              aria-label="Начать смешанную тренировку">Начать →</button>
           </div>
         </div>
       </header>
@@ -89,10 +88,13 @@ export const renderExplanationHub = ({ app, state }) => {
       </section>
 
       <div class="explanation-guide block-note" role="note">
-        <p class="explanation-guide__text">Свободный режим: все разделы открыты, ошибки ничего не блокируют. Прогресс хранится на этом устройстве.</p>
-        <p class="explanation-guide__steps">
-          <span>термины</span><span aria-hidden="true">→</span><span>код</span><span aria-hidden="true">→</span><span>фразы</span><span aria-hidden="true">→</span><span>повторение</span>
-        </p>
+        <span class="explanation-guide__icon" aria-hidden="true">i</span>
+        <div class="explanation-guide__body">
+          <p class="explanation-guide__text"><b>Свободный режим.</b> Выбери раздел, пройди короткую порцию и возвращайся к слабым местам. Прогресс хранится на устройстве.</p>
+          <p class="explanation-guide__steps">
+            <span>термины</span><span aria-hidden="true">→</span><span>код</span><span aria-hidden="true">→</span><span>фразы</span><span aria-hidden="true">→</span><span>повторение</span>
+          </p>
+        </div>
       </div>
     </section>`;
 };

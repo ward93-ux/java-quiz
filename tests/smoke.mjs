@@ -518,14 +518,15 @@ try {
   await evaluate("document.querySelector('[data-action=nav-explanation]').click()");
   await sleep(500);
 
-  await check("разбор: hub без вкладок — hero «5 минут сегодня» и три карточки разделов", async () => {
+  await check("разбор: hub без вкладок — «Один план на сегодня» и три карточки разделов", async () => {
     const tablist = await evaluate("document.querySelector('.explanation-hub [role=tablist]') !== null");
     const tabs = await evaluate("document.querySelectorAll('.explanation-hub .explanation-tab').length");
     const title = await evaluate("document.querySelector('.explanation-hero__title')?.textContent.trim() || ''");
-    const tag = await evaluate("document.querySelector('.explanation-hero__tag')?.textContent.trim() || ''");
+    const tag = await evaluate("document.querySelector('.explanation-hero__eyebrow')?.textContent.trim() || ''");
+    const headline = await evaluate("document.querySelector('.explanation-hero__headline')?.textContent.trim() || ''");
     const desc = await evaluate("document.querySelector('.explanation-hero__desc')?.textContent || ''");
     const meta = await evaluate("document.querySelector('.explanation-hero__meta')?.textContent || ''");
-    const primary = await evaluate("document.querySelector('.explanation-hero__action .btn')?.textContent.trim() || ''");
+    const primary = await evaluate("document.querySelector('.explanation-hero__start')?.textContent.trim() || ''");
     const cards = await evaluate("[...document.querySelectorAll('.explanation-section-cards .section-card')].map((el) => el.dataset.section)");
     const metaTexts = await evaluate("[...document.querySelectorAll('.section-card__meta')].map((el) => el.textContent.trim())");
     const guide = await evaluate("document.querySelector('.explanation-guide')?.textContent || ''");
@@ -536,11 +537,12 @@ try {
     const parts = [
       !tablist,
       tabs === 0,
-      title === "5 минут сегодня",
-      tag === "Смешанная тренировка",
+      title === "Один план на сегодня",
+      tag === "5 минут сегодня",
+      headline === "Смешанная тренировка",
       desc.includes("3 термина") && desc.includes("1 разбор кода") && desc.includes("3 ситуации") && desc.includes("Всё понемногу"),
       meta.includes("~5 минут") && meta.includes("0 / 7"),
-      primary === "Начать",
+      primary.includes("Начать"),
       cards.join(",") === "terms,code,phrases",
       metaTexts[0].includes("0 из 95") && metaTexts[0].includes("10 наборов"),
       metaTexts[1].includes("0 из 15") && metaTexts[1].includes("3 сессии"),
@@ -549,7 +551,7 @@ try {
       dock,
       current === "page",
       back,
-      focus === "5 минут сегодня",
+      focus === "Один план на сегодня",
     ];
     return { ok: parts.every(Boolean), value: `${title}, ${cards.join("/")}, focus=${focus}` };
   });
@@ -1232,7 +1234,7 @@ try {
     const key = await evaluate("localStorage.getItem('java-quiz.explanation.v1')");
     const codeKey = await evaluate("localStorage.getItem('java-quiz.explanation-code.v1')");
     const phraseKey = await evaluate("localStorage.getItem('java-quiz.explanation-phrase.v2')");
-    return { ok: hub && !tablist && title === "5 минут сегодня" && note.includes("Режим просмотра") && state.screen === "explanation" && key === null && codeKey === null && phraseKey === null, value: `title=${title}, state=${JSON.stringify(state)}, keys=${key}/${codeKey}/${phraseKey}` };
+    return { ok: hub && !tablist && title === "Один план на сегодня" && note.includes("Режим просмотра") && state.screen === "explanation" && key === null && codeKey === null && phraseKey === null, value: `title=${title}, state=${JSON.stringify(state)}, keys=${key}/${codeKey}/${phraseKey}` };
   });
 
   await evaluate("document.querySelector('[data-action=open-explanation-mixed]').click()");
