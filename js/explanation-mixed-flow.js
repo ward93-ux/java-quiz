@@ -2,8 +2,8 @@
    Сессия ничего не сохраняет: здесь нет ни одного storage-writer'а и нет
    lastSetId. В preview ведёт себя так же — просто живёт в памяти экрана. */
 
-import { explanationUnlockedNow } from "./explanation-state.js?v=0.160";
-import { explanationMixedQueue, explanationMixedSummary } from "./explanation-mixed-state.js?v=0.160";
+import { explanationUnlockedNow } from "./explanation-state.js?v=0.161";
+import { explanationMixedQueue, explanationMixedSummary } from "./explanation-mixed-state.js?v=0.161";
 
 const focusQuestion = () => {
   window.requestAnimationFrame(() => {

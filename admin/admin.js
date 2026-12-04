@@ -464,25 +464,27 @@ const load = async () => {
   state.error = "";
   render();
 
+  /* Живой API важнее статического снимка: после перемещения карточки
+     backlog.json обновляется с задержкой и иначе откатывает доску. */
   try {
-    const snapshot = await loadSnapshot();
-    if (!snapshot || !Array.isArray(snapshot.issues)) throw new Error("bad-snapshot");
-    state.issues = snapshot.issues;
-    state.labels = snapshot.labels || [];
+    const data = await request("/api/backlog", { action: "list" });
+    state.issues = data.issues || [];
+    state.labels = data.labels || [];
     saveCache();
-  } catch (snapshotError) {
+  } catch (apiError) {
+    if (apiError.code === "unauthorized") {
+      setToken("");
+      render("Сессия истекла — войди заново.");
+      return;
+    }
     try {
-      const data = await request("/api/backlog", { action: "list" });
-      state.issues = data.issues || [];
-      state.labels = data.labels || [];
+      const snapshot = await loadSnapshot();
+      if (!snapshot || !Array.isArray(snapshot.issues)) throw new Error("bad-snapshot");
+      state.issues = snapshot.issues;
+      state.labels = snapshot.labels || [];
       saveCache();
-    } catch (error) {
-      if (error.code === "unauthorized") {
-        setToken("");
-        render("Сессия истекла — войди заново.");
-        return;
-      }
-      state.error = errorText(error);
+    } catch (snapshotError) {
+      state.error = errorText(apiError);
     }
   } finally {
     state.loading = false;
