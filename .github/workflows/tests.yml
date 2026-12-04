@@ -44,6 +44,8 @@ jobs:
         run: node tests/explanation-mixed.test.mjs
       - name: explanation-srs.test.mjs
         run: node tests/explanation-srs.test.mjs
+      - name: content-source.test.mjs
+        run: node tests/content-source.test.mjs
       - name: worker.test.mjs
         run: node tests/worker.test.mjs
 

@@ -1,0 +1,301 @@
+{
+  "source": "js/explanation-phrase-content.js",
+  "derivedFrom": "course-source/code-explanation-content.json",
+  "situations": [
+    {
+      "phraseId": "phrase-001",
+      "groupId": "phrase-group-01",
+      "situation": "Нужно начать объявление нового класса и назвать его."
+    },
+    {
+      "phraseId": "phrase-002",
+      "groupId": "phrase-group-01",
+      "situation": "Нужно назвать метод, с которого JVM начинает выполнение программы."
+    },
+    {
+      "phraseId": "phrase-003",
+      "groupId": "phrase-group-01",
+      "situation": "Нужно сказать, что в этой строке стартует выполнение программы."
+    },
+    {
+      "phraseId": "phrase-004",
+      "groupId": "phrase-group-01",
+      "situation": "Нужно объяснить, зачем у класса указан модификатор доступа."
+    },
+    {
+      "phraseId": "phrase-005",
+      "groupId": "phrase-group-01",
+      "situation": "Нужно объяснить, почему имя класса начинается с заглавной буквы."
+    },
+    {
+      "phraseId": "phrase-006",
+      "groupId": "phrase-group-02",
+      "situation": "Нужно сказать, что ты объявляешь переменную с её типом и именем."
+    },
+    {
+      "phraseId": "phrase-007",
+      "groupId": "phrase-group-02",
+      "situation": "Нужно сказать, что переменной сразу задали первое значение."
+    },
+    {
+      "phraseId": "phrase-008",
+      "groupId": "phrase-group-02",
+      "situation": "Нужно сказать, что переменной меняют текущее значение."
+    },
+    {
+      "phraseId": "phrase-009",
+      "groupId": "phrase-group-02",
+      "situation": "Нужно объяснить, что переменная описана на уровне класса и хранит состояние объекта."
+    },
+    {
+      "phraseId": "phrase-010",
+      "groupId": "phrase-group-02",
+      "situation": "Нужно объяснить, зачем переменная объявлена с final."
+    },
+    {
+      "phraseId": "phrase-011",
+      "groupId": "phrase-group-02",
+      "situation": "Нужно объяснить, что значение одинаково для всех объектов класса."
+    },
+    {
+      "phraseId": "phrase-012",
+      "groupId": "phrase-group-03",
+      "situation": "Нужно описать объявление метода: доступ, тип возврата и имя."
+    },
+    {
+      "phraseId": "phrase-013",
+      "groupId": "phrase-group-03",
+      "situation": "Нужно объяснить, почему имя метода начинается с маленькой буквы."
+    },
+    {
+      "phraseId": "phrase-014",
+      "groupId": "phrase-group-03",
+      "situation": "Нужно объяснить, что переменные в объявлении метода принимают данные при вызове."
+    },
+    {
+      "phraseId": "phrase-015",
+      "groupId": "phrase-group-03",
+      "situation": "Нужно сказать, что у каждого параметра указан тип и имя."
+    },
+    {
+      "phraseId": "phrase-016",
+      "groupId": "phrase-group-03",
+      "situation": "Нужно сказать, что метод объявлен без параметров."
+    },
+    {
+      "phraseId": "phrase-017",
+      "groupId": "phrase-group-03",
+      "situation": "Нужно сказать, что метод не возвращает результат."
+    },
+    {
+      "phraseId": "phrase-018",
+      "groupId": "phrase-group-03",
+      "situation": "Нужно объяснить, как метод отдаёт результат."
+    },
+    {
+      "phraseId": "phrase-019",
+      "groupId": "phrase-group-03",
+      "situation": "Нужно объяснить, что два метода с одним именем отличаются параметрами."
+    },
+    {
+      "phraseId": "phrase-020",
+      "groupId": "phrase-group-03",
+      "situation": "Нужно объяснить, зачем в подклассе заново определяют метод."
+    },
+    {
+      "phraseId": "phrase-021",
+      "groupId": "phrase-group-03",
+      "situation": "Нужно объяснить, почему метод можно вызвать без создания объекта."
+    },
+    {
+      "phraseId": "phrase-022",
+      "groupId": "phrase-group-04",
+      "situation": "Нужно объяснить, что такое параметры в объявлении метода."
+    },
+    {
+      "phraseId": "phrase-023",
+      "groupId": "phrase-group-04",
+      "situation": "Нужно объяснить, что такое аргументы при вызове метода."
+    },
+    {
+      "phraseId": "phrase-024",
+      "groupId": "phrase-group-04",
+      "situation": "Нужно сказать, что количество и типы аргументов должны совпадать с параметрами."
+    },
+    {
+      "phraseId": "phrase-025",
+      "groupId": "phrase-group-04",
+      "situation": "Нужно объяснить, что параметр внутри метода используется как переменная."
+    },
+    {
+      "phraseId": "phrase-026",
+      "groupId": "phrase-group-04",
+      "situation": "Нужно объяснить, почему порядок аргументов при вызове важен."
+    },
+    {
+      "phraseId": "phrase-027",
+      "groupId": "phrase-group-05",
+      "situation": "Нужно описать, как вызвать метод у объекта или класса."
+    },
+    {
+      "phraseId": "phrase-028",
+      "groupId": "phrase-group-05",
+      "situation": "Нужно объяснить, как вызвать static-метод без объекта."
+    },
+    {
+      "phraseId": "phrase-029",
+      "groupId": "phrase-group-05",
+      "situation": "Нужно сказать, что результат метода сохранили в переменную."
+    },
+    {
+      "phraseId": "phrase-030",
+      "groupId": "phrase-group-05",
+      "situation": "Нужно объяснить, что вызов void-метода — самостоятельная инструкция."
+    },
+    {
+      "phraseId": "phrase-031",
+      "groupId": "phrase-group-05",
+      "situation": "Нужно сказать, что в метод можно передать переменную, литерал или результат другого метода."
+    },
+    {
+      "phraseId": "phrase-032",
+      "groupId": "phrase-group-06",
+      "situation": "Нужно сказать, как создаётся новый объект."
+    },
+    {
+      "phraseId": "phrase-033",
+      "groupId": "phrase-group-06",
+      "situation": "Нужно объяснить, зачем нужен конструктор."
+    },
+    {
+      "phraseId": "phrase-034",
+      "groupId": "phrase-group-06",
+      "situation": "Нужно объяснить, как обратиться к полю текущего объекта, если имя поля совпадает с параметром."
+    },
+    {
+      "phraseId": "phrase-035",
+      "groupId": "phrase-group-06",
+      "situation": "Нужно объяснить, как вызвать конструктор или метод родительского класса."
+    },
+    {
+      "phraseId": "phrase-036",
+      "groupId": "phrase-group-07",
+      "situation": "Нужно описать, что выполняется, если условие истинно."
+    },
+    {
+      "phraseId": "phrase-037",
+      "groupId": "phrase-group-07",
+      "situation": "Нужно описать, что выполняется, если условие ложно."
+    },
+    {
+      "phraseId": "phrase-038",
+      "groupId": "phrase-group-07",
+      "situation": "Нужно сказать, зачем использовать цикл for с известным числом повторений."
+    },
+    {
+      "phraseId": "phrase-039",
+      "groupId": "phrase-group-07",
+      "situation": "Нужно сказать, зачем использовать цикл while."
+    },
+    {
+      "phraseId": "phrase-040",
+      "groupId": "phrase-group-07",
+      "situation": "Нужно объяснить, как досрочно прервать выполнение цикла."
+    },
+    {
+      "phraseId": "phrase-041",
+      "groupId": "phrase-group-07",
+      "situation": "Нужно объяснить, как пропустить текущую итерацию и перейти к следующей."
+    },
+    {
+      "phraseId": "phrase-042",
+      "groupId": "phrase-group-08",
+      "situation": "Нужно сказать, что создаёшь массив или список для хранения значений."
+    },
+    {
+      "phraseId": "phrase-043",
+      "groupId": "phrase-group-08",
+      "situation": "Нужно сказать, что добавляешь элемент в список или массив."
+    },
+    {
+      "phraseId": "phrase-044",
+      "groupId": "phrase-group-08",
+      "situation": "Нужно объяснить, как получить элемент по индексу."
+    },
+    {
+      "phraseId": "phrase-045",
+      "groupId": "phrase-group-08",
+      "situation": "Нужно объяснить, как перебрать элементы коллекции."
+    },
+    {
+      "phraseId": "phrase-046",
+      "groupId": "phrase-group-09",
+      "situation": "Нужно объяснить, зачем нужен блок try."
+    },
+    {
+      "phraseId": "phrase-047",
+      "groupId": "phrase-group-09",
+      "situation": "Нужно объяснить, что делаешь в блоке catch."
+    },
+    {
+      "phraseId": "phrase-048",
+      "groupId": "phrase-group-09",
+      "situation": "Нужно объяснить, что блок finally выполнится в любом случае."
+    },
+    {
+      "phraseId": "phrase-049",
+      "groupId": "phrase-group-09",
+      "situation": "Нужно объяснить, в каком случае выбрасываешь исключение."
+    },
+    {
+      "phraseId": "phrase-050",
+      "groupId": "phrase-group-10",
+      "situation": "Нужно объяснить, что public открывает доступ отовсюду."
+    },
+    {
+      "phraseId": "phrase-051",
+      "groupId": "phrase-group-10",
+      "situation": "Нужно объяснить, что private ограничивает доступ только классом."
+    },
+    {
+      "phraseId": "phrase-052",
+      "groupId": "phrase-group-10",
+      "situation": "Нужно объяснить, что protected доступен внутри пакета и наследникам."
+    },
+    {
+      "phraseId": "phrase-053",
+      "groupId": "phrase-group-10",
+      "situation": "Нужно объяснить, что static принадлежит классу, а не объекту."
+    },
+    {
+      "phraseId": "phrase-054",
+      "groupId": "phrase-group-10",
+      "situation": "Нужно объяснить, что final запрещает изменение или переопределение."
+    },
+    {
+      "phraseId": "phrase-055",
+      "groupId": "phrase-group-10",
+      "situation": "Нужно объяснить, что abstract запрещает создавать объект класса напрямую."
+    },
+    {
+      "phraseId": "phrase-056",
+      "groupId": "phrase-group-10",
+      "situation": "Нужно объяснить, зачем ставить @Override над методом."
+    },
+    {
+      "phraseId": "phrase-057",
+      "groupId": "phrase-group-11",
+      "situation": "Нужно прокомментировать строку, которая выводит результат работы."
+    },
+    {
+      "phraseId": "phrase-058",
+      "groupId": "phrase-group-11",
+      "situation": "Нужно сказать, после какого действия программа завершится."
+    },
+    {
+      "phraseId": "phrase-059",
+      "groupId": "phrase-group-11",
+      "situation": "Нужно указать, что это последняя инструкция метода main."
+    }
+  ]
+}
