@@ -6,10 +6,10 @@ import {
   EXPLANATION_MIXED_KIND_GROUPS,
   EXPLANATION_MIXED_SIZE,
   explanationMixedSummary,
-} from "../explanation-mixed-state.js?v=0.168";
-import { isExplanationPreview } from "../explanation-state.js?v=0.168";
-import { escapeHtml } from "../util.js?v=0.168";
-import { progressBar } from "./explanation-code.js?v=0.168";
+} from "../explanation-mixed-state.js?v=0.169";
+import { isExplanationPreview } from "../explanation-state.js?v=0.169";
+import { escapeHtml } from "../util.js?v=0.169";
+import { progressBar } from "./explanation-code.js?v=0.169";
 
 const LETTERS = ["A", "B", "C", "D"];
 

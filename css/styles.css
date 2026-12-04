@@ -3246,7 +3246,9 @@ button.lecture-block:hover { background: var(--card-hover); border-color: var(--
   cursor: pointer;
   transition: background-color 0.16s ease, color 0.16s ease;
 }
-.theme-btn:hover { background: var(--btn-hover); color: var(--text); }
+@media (hover: hover) and (pointer: fine) {
+  .theme-btn:hover { background: var(--btn-hover); color: var(--text); }
+}
 .theme-btn:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
