@@ -438,3 +438,23 @@ body.admin-body {
 .backlog-question button {
   align-self: flex-start;
 }
+
+/* Локальные несинхронизированные изменения доски. */
+.backlog-card__pending {
+  display: inline-block;
+  margin-top: 4px;
+  color: var(--accent-on-soft);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.02em;
+}
+.backlog-sheet__pending {
+  margin: 8px 0 0;
+  padding: 7px 9px;
+  border-left: 2px solid var(--accent);
+  border-radius: 0 7px 7px 0;
+  background: var(--accent-soft);
+  color: var(--accent-on-soft);
+  font-size: 11px;
+  line-height: 1.45;
+}

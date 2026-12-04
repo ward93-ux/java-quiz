@@ -48,6 +48,7 @@ const state = {
   formOpen: false,
   formLabels: new Set(),
   busy: false,
+  pending: {},
 };
 
 const escapeHtml = (value) =>
@@ -171,7 +172,9 @@ const readCache = () => {
     const raw = localStorage.getItem(CACHE_KEY);
     if (!raw) return null;
     const data = JSON.parse(raw);
-    return data && Array.isArray(data.issues) ? data : null;
+    return data && Array.isArray(data.issues)
+      ? { ...data, pending: data.pending && typeof data.pending === "object" ? data.pending : {} }
+      : null;
   } catch (error) {
     return null;
   }
@@ -181,7 +184,12 @@ const saveCache = () => {
   try {
     localStorage.setItem(
       CACHE_KEY,
-      JSON.stringify({ issues: state.issues, labels: state.labels, at: Date.now() })
+      JSON.stringify({
+        issues: state.issues,
+        labels: state.labels,
+        pending: state.pending,
+        at: Date.now(),
+      })
     );
   } catch (error) {
     /* приватный режим */
@@ -209,6 +217,7 @@ const issueCard = (issue) => `
     </span>
     <span class="backlog-card__title">${escapeHtml(issue.title)}</span>
     <span class="backlog-card__labels">${labelChips(issue.labels)}</span>
+    ${state.pending[issue.number] ? '<span class="backlog-card__pending">не синхронизировано</span>' : ""}
   </button>`;
 
 const column = (title, issues, hint) => `
@@ -303,7 +312,9 @@ const sheet = () => {
           issue.body === undefined ? '<p class="backlog-sheet__loading">Догружаю полное описание…</p>' : ""
         }`
       : issue.body === undefined
-        ? '<p class="backlog-sheet__loading">Загружаю описание…</p>'
+        ? issue.detailError
+          ? '<p class="backlog-sheet__loading">Описание не загрузилось. Попробуй обновить.</p>'
+          : '<p class="backlog-sheet__loading">Загружаю описание…</p>'
         : "";
 
   const comments = issue.comments || [];
@@ -342,6 +353,7 @@ const sheet = () => {
         <p class="backlog-sheet__num">#${issue.number} · ${statusText}</p>
         <h2 class="backlog-sheet__title" id="admin-sheet-title">${escapeHtml(issue.title)}</h2>
         <p class="backlog-sheet__labels">${labelChips(issue.labels) || '<span class="backlog-chip backlog-chip--empty">без меток</span>'}</p>
+        ${state.pending[issue.number] ? '<p class="backlog-sheet__pending" role="status">Изменение сохранено локально и ждёт отправки в GitHub.</p>' : ""}
         ${description}
         ${commentsHtml}
         ${questionForm}
@@ -424,6 +436,7 @@ const boardView = () => {
       <button class="btn" data-action="toggle-archive" type="button">${
         state.view === "archive" ? "К доске" : `Архив (${archived})`
       }</button>
+      ${Object.keys(state.pending).length ? `<button class="btn" data-action="flush" type="button" ${state.busy ? "disabled" : ""}>Отправить изменения (${Object.keys(state.pending).length})</button>` : ""}
       <button class="btn" data-action="refresh" type="button" ${state.loading ? "disabled" : ""}>Обновить</button>
       <button class="btn" data-action="logout" type="button">Выйти</button>
     </span>
@@ -450,6 +463,75 @@ const render = (loginError = "") => {
   root.innerHTML = state.token ? boardView() : loginView(loginError);
 };
 
+const issueTimestamp = (issue) => {
+  const value = Date.parse(issue && issue.updatedAt);
+  return Number.isFinite(value) ? value : 0;
+};
+
+/* Снимок/API дополняют локальный кэш, но не перетирают карточки с
+   неотправленными изменениями. Тело, уже загруженное из снимка, сохраняем:
+   API-список отдаёт только preview. */
+const mergeIssues = (base, incoming) => {
+  const map = new Map((base || []).map((issue) => [issue.number, issue]));
+  for (const item of incoming || []) {
+    if (state.pending[item.number]) continue;
+    const current = map.get(item.number);
+    const currentTime = issueTimestamp(current);
+    const incomingTime = issueTimestamp(item);
+    const keepLocal = current && currentTime > incomingTime;
+    const merged = keepLocal ? { ...current } : { ...(current || {}), ...item };
+    if (current && current.body !== undefined && item.body === undefined) merged.body = current.body;
+    if (current && current.comments && !item.comments) merged.comments = current.comments;
+    map.set(item.number, merged);
+  }
+  return [...map.values()];
+};
+
+const applySnapshotData = (data) => {
+  if (!data || !Array.isArray(data.issues)) return false;
+  state.issues = mergeIssues(state.issues, data.issues);
+  if (Array.isArray(data.labels) && data.labels.length) state.labels = data.labels;
+  saveCache();
+  return true;
+};
+
+const flushPending = async () => {
+  const numbers = Object.keys(state.pending);
+  if (!numbers.length || state.busy) return;
+  state.busy = true;
+  render();
+  try {
+    for (const raw of numbers) {
+      const payload = state.pending[raw];
+      if (!payload) continue;
+      const number = Number(raw);
+      const data = await request(
+        "/api/backlog",
+        { action: "update", number, labels: payload.labels, ...(payload.state ? { state: payload.state } : {}) },
+        { timeout: 5000, attempts: 2 }
+      );
+      if (data.issue) {
+        const index = state.issues.findIndex((issue) => issue.number === number);
+        if (index >= 0) {
+          state.issues[index] = {
+            ...state.issues[index],
+            ...data.issue,
+            body: state.issues[index].body,
+            comments: state.issues[index].comments,
+          };
+        }
+        delete state.pending[raw];
+      }
+    }
+    saveCache();
+  } catch (error) {
+    toast("Часть изменений ждёт сети — попробую ещё раз позже");
+  } finally {
+    state.busy = false;
+    render();
+  }
+};
+
 const load = async () => {
   if (!state.token) return render();
 
@@ -457,67 +539,98 @@ const load = async () => {
   if (cached && !state.issues.length) {
     state.issues = cached.issues;
     state.labels = cached.labels || [];
+    state.pending = cached.pending || {};
   }
 
   state.loading = !state.issues.length;
   state.error = "";
   render();
 
-  /* Живой API важнее статического снимка: после перемещения карточки
-     backlog.json обновляется с задержкой и иначе откатывает доску. */
+  let loaded = Boolean(cached && cached.issues.length);
+
   try {
-    const data = await request("/api/backlog", { action: "list" });
-    state.issues = data.issues || [];
-    state.labels = data.labels || [];
+    const snapshot = await loadSnapshot();
+    if (applySnapshotData(snapshot)) {
+      loaded = true;
+      state.loading = false;
+      render();
+    }
+  } catch (snapshotError) {
+    /* снимок — bootstrap; API ниже может быть свежее */
+  }
+
+  try {
+    const data = await request("/api/backlog", { action: "list" }, { timeout: 6000, attempts: 2 });
+    state.issues = mergeIssues(state.issues, data.issues || []);
+    if (Array.isArray(data.labels) && data.labels.length) state.labels = data.labels;
+    loaded = true;
     saveCache();
   } catch (apiError) {
     if (apiError.code === "unauthorized") {
       setToken("");
+      state.issues = [];
+      state.labels = [];
+      state.pending = {};
       render("Сессия истекла — войди заново.");
       return;
     }
-    /* Если API недоступен, не затираем свежий локальный кэш старым
-       backlog.json: именно это откатывало перемещённые карточки. */
-    if (!cached) {
-      try {
-        const snapshot = await loadSnapshot();
-        if (!snapshot || !Array.isArray(snapshot.issues)) throw new Error("bad-snapshot");
-        state.issues = snapshot.issues;
-        state.labels = snapshot.labels || [];
-        saveCache();
-      } catch (snapshotError) {
-        state.error = errorText(apiError);
-      }
-    }
+    if (!loaded) state.error = errorText(apiError);
   } finally {
     state.loading = false;
     render();
   }
+
+  if (Object.keys(state.pending).length) flushPending();
 };
 
 const patchIssue = async (payload, action) => {
   if (state.busy) return false;
+  const number = Number(payload.number);
+  const issue = state.issues.find((item) => item.number === number);
+
+  if (action === "update" && issue) {
+    if (Array.isArray(payload.labels)) issue.labels = payload.labels;
+    if (payload.state) issue.state = payload.state;
+    issue.updatedAt = new Date().toISOString();
+    state.pending[number] = {
+      labels: issue.labels,
+      ...(payload.state ? { state: payload.state } : {}),
+      at: Date.now(),
+    };
+    saveCache();
+  }
+
   state.busy = true;
   render();
   try {
-    const data = await request("/api/backlog", { action, ...payload });
+    const data = await request("/api/backlog", { action, ...payload }, { timeout: 6000, attempts: 2 });
     if (data.issue) {
-      const index = state.issues.findIndex((issue) => issue.number === data.issue.number);
-      if (index >= 0) state.issues[index] = { ...state.issues[index], ...data.issue };
+      const index = state.issues.findIndex((item) => item.number === data.issue.number);
+      if (index >= 0) {
+        state.issues[index] = {
+          ...state.issues[index],
+          ...data.issue,
+          body: state.issues[index].body,
+          comments: state.issues[index].comments,
+        };
+      }
     }
+    if (action === "update") delete state.pending[number];
     saveCache();
-    toast("Обновлено");
+    toast(action === "update" ? "Сохранено" : "Обновлено");
     return true;
   } catch (error) {
-    toast(errorText(error));
+    if (action === "update") {
+      toast("Сохранено локально — отправлю, когда появится сеть");
+    } else {
+      toast(errorText(error));
+    }
     return false;
   } finally {
     state.busy = false;
     render();
   }
 };
-
-
 
 const waitForIdle = async () => {
   let steps = 0;
@@ -636,9 +749,9 @@ const loadIssueDetail = async (number) => {
     }
 
     const index = state.issues.findIndex((item) => item.number === number);
-    if (index >= 0) state.issues[index] = { ...state.issues[index], body: "" };
+    if (index >= 0) state.issues[index] = { ...state.issues[index], detailError: true };
     if (state.openIssue === number) render();
-    toast(errorText(error));
+    toast("Описание не загрузилось — попробуй ещё раз");
   } finally {
     detailLoading.delete(number);
   }
@@ -719,6 +832,10 @@ const onClick = (event) => {
   }
   if (action === "refresh") {
     load();
+    return;
+  }
+  if (action === "flush") {
+    flushPending();
     return;
   }
   if (action === "new-issue") {
@@ -860,6 +977,10 @@ root.addEventListener("pointerover", (event) => {
   if (!card || card.dataset.prefetched) return;
   card.dataset.prefetched = "1";
   loadIssueDetail(Number(card.dataset.number));
+});
+
+window.addEventListener("online", () => {
+  if (Object.keys(state.pending).length) flushPending();
 });
 
 state.token = token();

@@ -787,6 +787,12 @@ const handleBacklog = async (request, env, ctx) => {
       let cached = await loadBacklogCache(env, repo);
 
       if (!cached) {
+        /* Не держим запрос на полном GitHub-синке: первый список отдаём
+           пустым, клиент показывает снимок, а кэш прогревается в фоне. */
+        if (ctx && ctx.waitUntil) {
+          ctx.waitUntil(syncBacklog(env, repo).catch(() => {}));
+          return json({ ok: true, issues: [], labels: [], syncedAt: 0, syncing: true });
+        }
         try {
           cached = await syncBacklog(env, repo);
         } catch (error) {
