@@ -9,7 +9,7 @@ import {
   clearExplanationCode,
   clearExplanationPhrase,
   clearExplanationSrs,
-} from "./storage.js?v=0.167";
+} from "./storage.js?v=0.168";
 import {
   loadCloud,
   mergeSnapshots,
@@ -17,9 +17,9 @@ import {
   scheduleSave,
   flushCloud,
   hasPending,
-} from "./cloud.js?v=0.167";
-import { setupTelegram } from "./telegram.js?v=0.167";
-import { syncIcon } from "./icons.js?v=0.167";
+} from "./cloud.js?v=0.168";
+import { setupTelegram } from "./telegram.js?v=0.168";
+import { syncIcon } from "./icons.js?v=0.168";
 
 export const createCloudSetup = ({ cloudBadge, isTelegram, onBack, render }) => {
   let lastCloudError = "";
@@ -41,7 +41,7 @@ const setupCloud = () => {
   if (!isTelegram()) return;
 
   setupTelegram({ onBack });
-  setCloudBadge("syncing", "Загрузка прогресса из Telegram");
+  setCloudBadge("initial", "Загрузка прогресса из Telegram");
 
   let loadState = "idle";
   let loadRetryIndex = 0;
@@ -131,6 +131,10 @@ const setupCloud = () => {
     requestLoad();
   };
 
+  if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    setCloudBadge("offline", "Нет сети — прогресс сохранён локально");
+  }
+
   requestLoad();
 
   const onCloudResult = (error) => {
@@ -154,7 +158,11 @@ const setupCloud = () => {
 
     if (error) {
       lastCloudError = error.message || String(error);
-      setCloudBadge("error", `Сохранение не удалось: ${lastCloudError}`);
+      if (typeof navigator !== "undefined" && navigator.onLine === false) {
+        showOffline();
+      } else {
+        setCloudBadge("error", `Сохранение не удалось: ${lastCloudError}`);
+      }
     } else {
       lastCloudError = "";
       setCloudBadge("synced", "Прогресс синхронизирован с Telegram");
@@ -171,6 +179,12 @@ const setupCloud = () => {
     setCloudBadge("saving", "Сохранение в Telegram…");
     scheduleSave(() => snapshot(), onCloudResult);
   });
+
+  const showOffline = () => {
+    setCloudBadge("offline", "Нет сети — прогресс сохранён локально");
+  };
+
+  window.addEventListener("offline", showOffline);
 
   window.addEventListener("online", () => {
     ensureLoaded();

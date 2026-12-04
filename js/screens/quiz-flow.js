@@ -1,7 +1,7 @@
 /* Логика квиза: запуск, таймер, ответы, завершение, выход. */
 
-import { TOPICS } from "../data.js?v=0.167";
-import { shuffle, formatTime } from "../util.js?v=0.167";
+import { TOPICS } from "../data.js?v=0.168";
+import { shuffle, formatTime } from "../util.js?v=0.168";
 import {
   loadProgress,
   saveProgress,
@@ -11,10 +11,10 @@ import {
   saveExamBest,
   saveDraft,
   clearDraft,
-} from "../storage.js?v=0.167";
-import { lectureState } from "../lecture-state.js?v=0.167";
-import { toast, showModal, closeModal, isModalOpen } from "../ui.js?v=0.167";
-import { hapticSuccess, hapticError } from "../telegram.js?v=0.167";
+} from "../storage.js?v=0.168";
+import { lectureState } from "../lecture-state.js?v=0.168";
+import { toast, showModal, closeModal, isModalOpen } from "../ui.js?v=0.168";
+import { hapticSuccess, hapticError } from "../telegram.js?v=0.168";
 
 export const createQuizFlow = ({
   state,

@@ -1,24 +1,24 @@
 /* Главный экран: лекции как маршрут, ниже — повторение и общий прогон. */
 
-import { LESSONS, TOPICS, ALL_QUESTIONS } from "../data.js?v=0.167";
-import { LECTURES } from "../lectures.js?v=0.167";
-import { checkIcon, explanationIcon, practiceIcon } from "../icons.js?v=0.167";
-import { escapeHtml, plural } from "../util.js?v=0.167";
+import { LESSONS, TOPICS, ALL_QUESTIONS } from "../data.js?v=0.168";
+import { LECTURES } from "../lectures.js?v=0.168";
+import { checkIcon, explanationIcon, practiceIcon } from "../icons.js?v=0.168";
+import { escapeHtml, plural } from "../util.js?v=0.168";
 import {
   loadProgress,
   loadDraft,
   dueEntries,
   loadExamBest,
-} from "../storage.js?v=0.167";
-import { lectureStates, completedLectures, PASS_PERCENT } from "../lecture-state.js?v=0.167";
-import { blockStates } from "../practice-state.js?v=0.167";
+} from "../storage.js?v=0.168";
+import { lectureStates, completedLectures, PASS_PERCENT } from "../lecture-state.js?v=0.168";
+import { blockStates } from "../practice-state.js?v=0.168";
 import {
   EXPLANATION_AFTER_LECTURE_ID,
   EXPLANATION_SETS,
   EXPLANATION_TERMS,
-} from "../explanation-content.js?v=0.167";
-import { explanationUnlocked } from "../explanation-state.js?v=0.167";
-import { explanationHubModel } from "../explanation-hub.js?v=0.167";
+} from "../explanation-content.js?v=0.168";
+import { explanationUnlocked } from "../explanation-state.js?v=0.168";
+import { explanationHubModel } from "../explanation-hub.js?v=0.168";
 
 const step = (done, label) =>
   `<span class="lecture-step${done ? " is-done" : ""}"><i></i>${label}</span>`;
@@ -172,7 +172,7 @@ const explanationCard = (model) => {
     </button>`;
 };
 
-export const renderHome = ({ app, totalPill }) => {
+export const renderHome = ({ app }) => {
   const progress = loadProgress();
   const allBest = progress.topics.all ? progress.topics.all.best : null;
   const dueCount = dueEntries().length;
@@ -183,7 +183,6 @@ export const renderHome = ({ app, totalPill }) => {
   const explanation = explanationUnlocked(loadExamBest()) ? explanationHubModel() : null;
   const questions = ALL_QUESTIONS.length;
 
-  totalPill.textContent = `${questions} ${plural(questions, "вопрос", "вопроса", "вопросов")}`;
 
   const reviewResume = draft && draft.topicId === "review" ? draft : null;
   const reviewCard = `

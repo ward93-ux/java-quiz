@@ -27,7 +27,7 @@
       } catch (error) {}
     })();
   </script>
-  <link rel="stylesheet" href="css/styles.css?v=0.167" />
+  <link rel="stylesheet" href="css/styles.css?v=0.168" />
 </head>
 <body>
   <header class="topbar">
@@ -36,9 +36,14 @@
         <span class="topbar__back-arrow" aria-hidden="true">←</span>
         <span class="topbar__back-label"></span>
       </button>
-      <a class="brand" href="#" data-action="home">
+      <a class="brand" href="#" data-action="home" aria-label="Java Time — на главную">
         <span class="brand__logo" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="23" height="23" fill="none" aria-hidden="true"><use href="icons/sprite.svg#logo"/></svg>
+          <svg viewBox="0 0 64 64" fill="none" focusable="false" aria-hidden="true">
+            <g fill="none" stroke="currentColor" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11.5 15L30.5 32L11.5 49"/>
+              <path d="M40.5 49H52.5"/>
+            </g>
+          </svg>
         </span>
         <span class="brand__text">
           <h1 class="brand__title">Java Time</h1>
@@ -46,11 +51,14 @@
         </span>
       </a>
       <div class="topbar__right">
-        <button class="icon-btn theme-btn" id="theme-btn" type="button" title="Тема: Авто" aria-label="Тема: Авто. Переключить тему">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="icons/sprite.svg#theme"/></svg>
+
+        <button class="theme-btn" id="theme-btn" type="button" data-pref="auto"
+          title="Тема: Авто. Нажми, чтобы переключить" aria-label="Тема: Авто. Переключить тему">
+          <span data-theme-icon="auto"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><use href="icons/sprite.svg#theme-auto"/></svg></span>
+          <span data-theme-icon="light"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><use href="icons/sprite.svg#theme-light"/></svg></span>
+          <span data-theme-icon="dark"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><use href="icons/sprite.svg#theme-dark"/></svg></span>
           <span class="theme-btn__text">авто</span>
         </button>
-        <span class="pill" id="total-pill">50 вопросов</span>
         <span class="cloud-badge" id="cloud-badge" hidden></span>
       </div>
     </div>
@@ -79,14 +87,14 @@
     <footer class="footer">
       <span>Учебный тренажёр · вопросы с пояснениями</span>
       <span class="footer__hint">Клавиши 1–4 — выбор, Enter — ответ/дальше</span>
-      <span class="footer__version" title="Версия приложения">0.167</span>
+      <span class="footer__version" title="Версия приложения">0.168</span>
     </footer>
   </div>
 
   <div id="modal-root"></div>
   <div id="toast-root" class="toast-root" aria-live="polite"></div>
 
-  <script src="js/vendor/telegram-web-app.js?v=0.167"></script>
-  <script type="module" src="js/app.js?v=0.167"></script>
+  <script src="js/vendor/telegram-web-app.js?v=0.168"></script>
+  <script type="module" src="js/app.js?v=0.168"></script>
 </body>
 </html>

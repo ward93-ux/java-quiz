@@ -3209,3 +3209,258 @@ button.lecture-block:hover { background: var(--card-hover); border-color: var(--
   .theme-btn { width: auto; padding: 0 7px; gap: 4px; }
   .theme-btn__text { font-size: 7.5px; }
 }
+/* ============================================================================
+   Java Time — иконки шапки в стиле C «Курсор». Handoff к #64.
+   Тема: 3 режима (auto/light/dark) + состояния кнопки (hover/focus/active).
+   Облако: 5 состояний (synced/saving/offline/error/initial).
+   Сетка 24, штрих 1,8, круглые концы, без квадратных плиток.
+
+   1. В icons/sprite.svg вставить 8 symbol из icons/sprite-icons.svg:
+      theme-auto/light/dark, cloud-synced/saving/offline/error/initial.
+      id cloud-* не менять — js/icons.js → syncIcon() продолжит работать.
+   2. Кнопка темы: три инлайновые иконки, показ по data-pref (без JS).
+   3. Облако: убрать плитку, 16 px; data-state="synced|saving|offline|error|initial".
+      Новые offline/initial нужно эмитить из js/cloud.js (см. README).
+   ============================================================================ */
+
+:root {
+  --icon-size: 16px;   /* шапка */
+  --icon-size-lg: 20px; /* списки, настройки */
+  --icon-hit: 44px;    /* тач-зона кнопки темы */
+}
+
+/* 1. Кнопка темы: три иконки, без плитки ----------------------------------- */
+.theme-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: var(--icon-hit);
+  padding: 0 6px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+.theme-btn:hover { background: var(--btn-hover); color: var(--text); }
+.theme-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  color: var(--text);
+}
+.theme-btn:active {
+  background: var(--btn-bg);
+  color: var(--accent-on-soft);
+  transform: translateY(1px);
+}
+
+/* Показ нужной иконки по текущему режиму */
+.theme-btn [data-theme-icon] { display: none; }
+.theme-btn[data-pref="auto"]  [data-theme-icon="auto"],
+.theme-btn[data-pref="light"] [data-theme-icon="light"],
+.theme-btn[data-pref="dark"]  [data-theme-icon="dark"] { display: inline-flex; }
+
+.theme-btn [data-theme-icon] svg {
+  display: block;
+  width: var(--icon-size);
+  height: var(--icon-size);
+}
+
+/* Авто-режим видно по янтарной подписи — как в текущем UI */
+.theme-btn[data-pref="auto"] .theme-btn__text { color: var(--accent-on-soft); }
+
+/* 2. Облако: пять состояний, без плитки ------------------------------------ */
+.cloud-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--icon-size) + 4px);
+  height: calc(var(--icon-size) + 4px);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--muted);
+  cursor: default;
+}
+.cloud-badge[hidden] { display: none; }
+
+.cloud-badge__icon {
+  display: block;
+  width: var(--icon-size);
+  height: var(--icon-size);
+}
+
+/* Смысл читается формой; цвет — усиление */
+.cloud-badge[data-state="synced"]  { color: var(--ok); }
+.cloud-badge[data-state="saving"]  { color: var(--accent); }
+.cloud-badge[data-state="offline"] { color: var(--muted); }
+.cloud-badge[data-state="error"]   { color: var(--bad); }
+.cloud-badge[data-state="initial"] { color: var(--faint); }
+
+/* 3. Узкий экран: подпись режима остаётся видимой (счётчика в шапке нет) --- */
+@media (max-width: 380px) {
+  .topbar__inner { gap: 8px; }
+  .topbar__right { gap: 4px; }
+  .theme-btn { padding: 0 4px; gap: 3px; font-size: 7.5px; }
+}
+
+/* 4. reduced motion -------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .theme-btn { transition: none; }
+  .theme-btn:active { transform: none; }
+}
+
+/* ============================================================================
+   Разметка (index.html)
+
+   <button class="theme-btn" id="theme-btn" type="button" data-pref="auto"
+           title="Тема: Авто" aria-label="Тема: Авто. Переключить тему">
+     <span data-theme-icon="auto"><svg width="16" height="16" viewBox="0 0 24 24"
+       fill="none" stroke="currentColor" aria-hidden="true"><use href="icons/sprite.svg#theme-auto"/></svg></span>
+     <span data-theme-icon="light"><svg width="16" height="16" viewBox="0 0 24 24"
+       fill="none" stroke="currentColor" aria-hidden="true"><use href="icons/sprite.svg#theme-light"/></svg></span>
+     <span data-theme-icon="dark"><svg width="16" height="16" viewBox="0 0 24 24"
+       fill="none" stroke="currentColor" aria-hidden="true"><use href="icons/sprite.svg#theme-dark"/></svg></span>
+     <span class="theme-btn__text">авто</span>
+   </button>
+
+   Облако — разметку не меняем, JS подставит <use href="#cloud-...">:
+   <span class="cloud-badge" id="cloud-badge" hidden></span>
+   ============================================================================ */
+/* ============================================================================
+   Java Time — шапка со знаком «Курсор» (концепция C). Handoff к #64.
+   Кладётся в css/styles.css ПОСЛЕ текущих правил .brand / .brand__logo /
+   .brand__subtitle, чтобы перекрыть плитку и коллапс подписи.
+   Значения сверены с макетом: docs/mockups/logo-agent/handoff-cursor/
+   ============================================================================ */
+
+/* 1. Токены знака ---------------------------------------------------------- */
+:root {
+  --logo-mark: #f89820;          /* янтарь, тёмная тема */
+  --logo-mark-light: #b45309;    /* янтарь, светлая тема (контраст 4,64:1) */
+  --logo-size: 28px;             /* широкая шапка ≥480, без скролла */
+  --logo-size-compact: 24px;     /* телефон всегда; ≥480 — при скролле */
+  --logo-size-large: 38px;       /* футер, сплэш, аватар */
+  --logo-gap: 6px;               /* по боксам знака; оптически ≈9px */
+  --logo-gap-compact: 5px;       /* оптически ≈8px */
+  --logo-tap: 44px;              /* тач-зона ссылки бренда */
+}
+
+/* Светлая тема: знак темнее, иначе янтарь на #f4f6f8 даёт 2,04:1 */
+:root[data-theme="light"] { --logo-mark: var(--logo-mark-light); }
+
+/* 2. Лок: знак + слово в одну строку -------------------------------------- */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--logo-gap);
+  min-height: var(--logo-tap);
+  text-decoration: none;
+  color: inherit;
+  min-width: 0;
+}
+
+/* Плитка убрана полностью: только знак, без фона, рамки, радиуса и тени.
+   margin-left компенсирует 12% внутреннего поля 64-box — знак встаёт
+   по сетке 20px, как и правые контролы. */
+.brand__logo {
+  width: var(--logo-size);
+  height: var(--logo-size);
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  margin-left: -3px;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.brand__logo svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  color: var(--logo-mark);    /* SVG должен быть инлайновым, пути — currentColor */
+}
+
+.brand__text { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
+
+.brand__title {
+  margin: 0;
+  font-family: "Golos Text", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+/* Подпись живёт только в широком локе. На телефоне её нет — она не обрезается */
+.brand__subtitle {
+  margin-top: 3px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  line-height: 1.2;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* 3. Компактный лок: телефон всегда, ≥480 — после 48px скролла ----------- */
+body.is-compact .brand { gap: var(--logo-gap-compact); }
+body.is-compact .brand__logo { width: var(--logo-size-compact); height: var(--logo-size-compact); }
+body.is-compact .brand__title { font-size: 17px; }
+body.is-compact .brand__subtitle { display: none; }
+
+/* 4. Телефоны: компактная шапка сразу, без скачка при скролле -------------- */
+@media (max-width: 479.98px) {
+  /* высота шапки 54px, а не 68px: тот же ритм, что в макете «стало» */
+  .topbar__inner {
+    padding-top: max(4px, env(safe-area-inset-top));
+    padding-bottom: 6px;
+  }
+  .brand { gap: var(--logo-gap-compact); }
+  .brand__logo { width: var(--logo-size-compact); height: var(--logo-size-compact); }
+  .brand__title { font-size: 17px; }
+  .brand__subtitle { display: none; }
+}
+
+/* 5. Переход только для ≥480 (телефон не перестраивается) ----------------- */
+@media (min-width: 480px) and (prefers-reduced-motion: no-preference) {
+  .brand__logo,
+  .brand__title {
+    transition: width 0.18s ease, height 0.18s ease, font-size 0.18s ease;
+  }
+}
+
+/* ============================================================================
+   Разметка в index.html (заменить текущий .brand):
+
+   <a class="brand" href="#" data-action="home" aria-label="Java Time — на главную">
+     <span class="brand__logo" aria-hidden="true">
+       <svg viewBox="0 0 64 64" fill="none" focusable="false">
+         <g fill="none" stroke="currentColor" stroke-width="7.5"
+            stroke-linecap="round" stroke-linejoin="round">
+           <path d="M11.5 15L30.5 32L11.5 49"/>
+           <path d="M40.5 49H52.5"/>
+         </g>
+       </svg>
+     </span>
+     <span class="brand__text">
+       <h1 class="brand__title">Java Time</h1>
+       <span class="brand__subtitle">тренажёр по Java</span>
+     </span>
+   </a>
+
+   Для 16–20 px (favicon и мелкие иконки) — отдельная оптика:
+   <path d="M9 13L30 32L9 51"/> и <path d="M41 51H55"/> при stroke-width 9.
+   ============================================================================ */
+
+/* Токен для cloud-initial: в старой теме не было. */
+:root { --faint: #5d6b78; }
