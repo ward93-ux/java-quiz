@@ -7,9 +7,9 @@
       "labels": [
         "tech-debt",
         "p3",
-        "status:analysis"
+        "status:development"
       ],
-      "updatedAt": "2026-12-04T14:54:27Z",
+      "updatedAt": "2026-12-04T15:03:22Z",
       "url": "https://github.com/ward93-ux/java-quiz/issues/20",
       "body": "## Зачем\nЕсли Worker или D1 потеряется, прогресс не восстановить.\n\n## Что сделать\n- Скрипт выгрузки `progress` и `users` в JSON.\n- Документировать восстановление.\n\n## Готово, когда\n- Скрипт сохраняет дамп.\n- Инструкция в README.",
       "preview": "## Зачем Если Worker или D1 потеряется, прогресс не восстановить. ## Что сделать - Скрипт выгрузки `progress` и `users` в JSON. - Документир",
