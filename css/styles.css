@@ -3123,6 +3123,30 @@ body.is-telegram.is-tg-fullscreen .topbar {
   overflow-wrap: anywhere;
 }
 
+/* Ошибка записи на устройство: тот же баннер, но с акцентом на проблему. */
+.offline-bar--storage {
+  border-style: solid;
+  border-color: rgba(var(--bad-rgb), 0.45);
+}
+
+.offline-bar--storage .offline-bar__icon {
+  color: var(--bad);
+}
+
+.offline-bar__action {
+  flex: none;
+  align-self: center;
+  margin-left: auto;
+  padding: 6px 14px;
+  min-height: 36px;
+  font-size: 12.5px;
+}
+
+@media (max-width: 380px) {
+  .offline-bar--storage { flex-wrap: wrap; }
+  .offline-bar--storage .offline-bar__action { margin-left: 26px; }
+}
+
 /* ---------- Главная ---------- */
 
 .home-kicker {

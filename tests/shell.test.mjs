@@ -116,6 +116,19 @@ test("AC-48/AC-49: офлайн-баннер — место, hidden, role, ко�
   assert(html.includes("icons/sprite.svg#cloud-offline"), "нет иконки cloud-offline");
 });
 
+test("задача 93: баннер ошибки записи — место, hidden, кнопка «Повторить»", () => {
+  const storageStart = html.indexOf('id="storage-bar"');
+  assert(storageStart > offlineStart, "баннер ошибки записи не после офлайн-баннера");
+  assert(storageStart < mainStart, "баннер ошибки записи не перед <main>");
+  assert(/id="storage-bar" role="alert" hidden/.test(html), "нет role=alert/hidden");
+  assert(html.includes('id="storage-retry"'), "нет кнопки повтора");
+  assert(html.includes(">Повторить</button>"), "подпись кнопки не «Повторить»");
+  assert(html.includes("icons/sprite.svg#cloud-error"), "нет иконки cloud-error");
+  assert(shell.includes('"javaquiz:storage-error"'), "оболочка не слушает ошибку записи");
+  assert(shell.includes("retryStorage"), "оболочка не вызывает retryStorage");
+  assert(shell.includes("getStorageState"), "оболочка не проверяет состояние хранилища");
+});
+
 test("AC-16: облако — span[id=cloud-badge], hidden, не кнопка", () => {
   assert(html.includes('<span class="cloud-badge" id="cloud-badge" hidden></span>'), "разметка облака не та");
   assert(!/<button[^>]*id="cloud-badge"/.test(html), "облако стало кнопкой");

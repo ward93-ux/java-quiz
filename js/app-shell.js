@@ -1,8 +1,14 @@
 /* Оболочка приложения: тема, шапка, service worker, обновление «пора повторить». */
 
-import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.184";
-import { dueEntries } from "./storage.js?v=0.184";
-import { showUpdateBar, isModalOpen } from "./ui.js?v=0.184";
+import { initTheme, cycleTheme, themePref } from "./theme.js?v=0.185";
+import {
+  dueEntries,
+  getStorageState,
+  retryStorage,
+  STORAGE_ERROR_TITLE,
+  STORAGE_ERROR_TEXT,
+} from "./storage.js?v=0.185";
+import { showUpdateBar, isModalOpen } from "./ui.js?v=0.185";
 
 export const setupShell = ({ state, render }) => {
 const setupTheme = () => {
@@ -87,6 +93,36 @@ const setupOffline = () => {
   sync();
 };
 
+const setupStorageNotice = () => {
+  const bar = document.getElementById("storage-bar");
+  if (!bar) return;
+
+  const title = bar.querySelector(".offline-bar__title");
+  const text = bar.querySelector(".offline-bar__text");
+  if (title) title.textContent = STORAGE_ERROR_TITLE;
+  if (text) text.textContent = STORAGE_ERROR_TEXT;
+
+  const sync = () => {
+    const storage = getStorageState();
+    bar.hidden = !(storage.writeFailed || storage.corrupted || storage.probeOk === false);
+  };
+
+  const retry = document.getElementById("storage-retry");
+  if (retry) {
+    retry.addEventListener("click", () => {
+      const recovered = retryStorage();
+      sync();
+      /* запись восстановилась — отдаём облаку то, что не ушло, и снимаем
+         запрет на пуш обычным событием изменений */
+      if (recovered) document.dispatchEvent(new Event("javaquiz:changed"));
+    });
+  }
+
+  document.addEventListener("javaquiz:storage-error", sync);
+  document.addEventListener("javaquiz:changed", sync);
+  sync();
+};
+
 const setupServiceWorker = () => {
   if (!("serviceWorker" in navigator)) return;
 
@@ -158,5 +194,6 @@ document.addEventListener("visibilitychange", () => {
 setupServiceWorker();
 setupTheme();
 setupHeader();
+setupStorageNotice();
 setupOffline();
 };

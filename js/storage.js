@@ -1,14 +1,14 @@
 /* Хранилище: прогресс, расписание SRS, черновики, фильтр лекций. */
-import { TOPICS, LESSONS } from "./data.js?v=0.184";
-import { EXPLANATION_SETS, EXPLANATION_TERMS } from "./explanation-content.js?v=0.184";
+import { TOPICS, LESSONS } from "./data.js?v=0.185";
+import { EXPLANATION_SETS, EXPLANATION_TERMS } from "./explanation-content.js?v=0.185";
 import {
   EXPLANATION_CODE_EXERCISES,
   EXPLANATION_CODE_SETS,
-} from "./explanation-code-content.js?v=0.184";
+} from "./explanation-code-content.js?v=0.185";
 import {
   EXPLANATION_PHRASES,
   EXPLANATION_PHRASE_SETS,
-} from "./explanation-phrase-content.js?v=0.184";
+} from "./explanation-phrase-content.js?v=0.185";
 
 const UPDATED_KEY = "java-quiz.updated.v1";
 const SCHEMA_KEY = "java-quiz.schema.v1";
@@ -65,6 +65,91 @@ const LEGACY_KEYS = [
   UPDATED_KEY,
 ];
 
+/* ---------- Слой записи и состояние хранилища ---------- */
+
+/* Ошибки записи не глотаем: на флаги завязаны баннер и запрет отправлять
+   в облако неполный снимок. */
+const PROBE_KEY = "java-quiz.probe.v1";
+const STORAGE_ERROR_TITLE = "Не удалось сохранить прогресс на устройстве";
+const STORAGE_ERROR_TEXT =
+  "Данные могут пропасть — освободите место или откройте приложение в Telegram, чтобы прогресс ушёл в облако.";
+
+let storageWriteFailed = false;
+let storageCorrupted = false;
+let storageProbeOk = null;
+let lastStorageError = null;
+let lastBrokenKey = null;
+/* Разрешение на один пустой пуш: ставит clearAll, снимает успешная отправка. */
+let allowEmptyPush = false;
+/* Не записавшиеся ключи храним вместе со значением: «Повторить» переписывает
+   именно их, а не текущий (возможно уже пустой) снимок. */
+const failedWrites = new Map();
+
+const dispatchStorageError = () => {
+  if (typeof document === "undefined" || typeof document.dispatchEvent !== "function") return;
+  try {
+    document.dispatchEvent(new Event("javaquiz:storage-error"));
+  } catch (error) {
+    /* событие — вспомогательный канал и само падать не должно */
+  }
+};
+
+/* Единая точка записи: ключ и формат значения задаёт вызывающий. */
+const writeKey = (key, value) => {
+  try {
+    localStorage.setItem(key, String(value));
+    failedWrites.delete(key);
+    storageProbeOk = true;
+    if (failedWrites.size === 0) storageWriteFailed = false;
+    return true;
+  } catch (error) {
+    storageWriteFailed = true;
+    storageProbeOk = false;
+    lastStorageError = error;
+    failedWrites.set(key, value);
+    dispatchStorageError();
+    return false;
+  }
+};
+
+const removeKey = (key) => {
+  try {
+    localStorage.removeItem(key);
+    failedWrites.delete(key);
+    storageProbeOk = true;
+    if (failedWrites.size === 0) storageWriteFailed = false;
+    return true;
+  } catch (error) {
+    storageWriteFailed = true;
+    storageProbeOk = false;
+    lastStorageError = error;
+    dispatchStorageError();
+    return false;
+  }
+};
+
+/* Копия нечитаемого блоба: одна на одно и то же содержимое, чтобы повторные
+   loadProgress не плодили ключи. */
+const backupBrokenBlob = (key, raw) => {
+  const prefix = `${key}.broken.`;
+  try {
+    if (lastBrokenKey && lastBrokenKey.indexOf(prefix) === 0 && localStorage.getItem(lastBrokenKey) === raw) {
+      return lastBrokenKey;
+    }
+    const total = Number(localStorage.length) || 0;
+    for (let i = 0; i < total; i += 1) {
+      const name = localStorage.key(i);
+      if (name && name.indexOf(prefix) === 0 && localStorage.getItem(name) === raw) return name;
+    }
+  } catch (error) {
+    /* перечисление недоступно — просто пишем копию */
+  }
+
+  const backupKey = `${prefix}${Date.now()}`;
+  writeKey(backupKey, raw);
+  return backupKey;
+};
+
 const migrateStorage = () => {
   let version = 0;
   try {
@@ -96,11 +181,7 @@ const migrateStorage = () => {
     version = 3;
   }
 
-  try {
-    localStorage.setItem(SCHEMA_KEY, String(version));
-  } catch (error) {
-    /* приватный режим */
-  }
+  writeKey(SCHEMA_KEY, version);
 
   return { from, to: version };
 };
@@ -119,12 +200,8 @@ const loadUpdated = () => {
 };
 
 const setUpdated = (timestamp) => {
-  try {
-    const value = Number(timestamp);
-    if (value > 0) localStorage.setItem(UPDATED_KEY, String(value));
-  } catch (error) {
-    /* ignore */
-  }
+  const value = Number(timestamp);
+  if (value > 0) writeKey(UPDATED_KEY, value);
 };
 
 const notifyChange = () => {
@@ -142,9 +219,15 @@ const notifyExplanationChange = () => {
 };
 
 const loadProgress = () => {
+  let raw;
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return emptyProgress();
+    raw = localStorage.getItem(STORAGE_KEY);
+  } catch (error) {
+    return emptyProgress();
+  }
+  if (!raw) return emptyProgress();
+
+  try {
     const parsed = JSON.parse(raw);
     return {
       topics: parsed.topics && typeof parsed.topics === "object" ? parsed.topics : {},
@@ -152,16 +235,18 @@ const loadProgress = () => {
       correct: Number(parsed.correct) || 0,
     };
   } catch (error) {
+    /* Нечитаемый блоб не затираем: сначала копия, флаг и пустой прогресс.
+       Следующая запись возможна только после восстановления. */
+    storageCorrupted = true;
+    lastStorageError = error;
+    lastBrokenKey = backupBrokenBlob(STORAGE_KEY, raw);
+    dispatchStorageError();
     return emptyProgress();
   }
 };
 
 const saveProgress = (progress) => {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
-  } catch (error) {
-    /* приватный режим — просто не сохраняем */
-  }
+  writeKey(STORAGE_KEY, JSON.stringify(progress));
   notifyChange();
 };
 
@@ -177,11 +262,7 @@ const loadLectureFilter = () => {
 };
 
 const saveLectureFilter = (value) => {
-  try {
-    localStorage.setItem(LECTURE_KEY, String(value));
-  } catch (error) {
-    /* ignore */
-  }
+  writeKey(LECTURE_KEY, value);
 };
 
 const srsId = (src) => `${src.topicId}:${src.index}`;
@@ -197,11 +278,7 @@ const loadSrs = () => {
 };
 
 const saveSrs = (data) => {
-  try {
-    localStorage.setItem(SRS_KEY, JSON.stringify(data));
-  } catch (error) {
-    /* ignore */
-  }
+  writeKey(SRS_KEY, JSON.stringify(data));
   notifyChange();
 };
 
@@ -297,11 +374,7 @@ const loadDaily = () => {
 };
 
 const saveDaily = (data) => {
-  try {
-    localStorage.setItem(DAILY_KEY, JSON.stringify(data || {}));
-  } catch (error) {
-    /* приватный режим — просто не сохраняем */
-  }
+  writeKey(DAILY_KEY, JSON.stringify(data || {}));
   notifyChange();
 };
 
@@ -341,11 +414,7 @@ const loadQuizDaily = () => {
 };
 
 const saveQuizDaily = (data) => {
-  try {
-    localStorage.setItem(QUIZ_DAILY_KEY, JSON.stringify(data || {}));
-  } catch (error) {
-    /* приватный режим */
-  }
+  writeKey(QUIZ_DAILY_KEY, JSON.stringify(data || {}));
   notifyChange();
 };
 
@@ -410,7 +479,7 @@ const loadDraft = () => {
 
     const queue = restoreQueue(data.queue);
     if (!queue) {
-      localStorage.removeItem(DRAFT_KEY);
+      removeKey(DRAFT_KEY);
       return null;
     }
 
@@ -435,34 +504,26 @@ const saveDraft = (state) => {
   if (state.screen !== "quiz" || state.mode !== "practice") return;
   const hasWork = state.index > 0 || state.answers.some(Boolean);
   if (!hasWork) return;
-  try {
-    localStorage.setItem(
-      DRAFT_KEY,
-      JSON.stringify({
-        v: 1,
-        topicId: state.topicId,
-        title: state.title,
-        index: state.index,
-        queue: state.queue.map((question) => ({
-          t: question.src.topicId,
-          i: question.src.index,
-          o: question.options.map((option) => option.srcIndex),
-        })),
-        answers: state.answers,
-        selected: state.selected,
-      })
-    );
-  } catch (error) {
-    /* приватный режим — черновик не сохранится */
-  }
+  writeKey(
+    DRAFT_KEY,
+    JSON.stringify({
+      v: 1,
+      topicId: state.topicId,
+      title: state.title,
+      index: state.index,
+      queue: state.queue.map((question) => ({
+        t: question.src.topicId,
+        i: question.src.index,
+        o: question.options.map((option) => option.srcIndex),
+      })),
+      answers: state.answers,
+      selected: state.selected,
+    })
+  );
 };
 
 const clearDraft = () => {
-  try {
-    localStorage.removeItem(DRAFT_KEY);
-  } catch (error) {
-    /* ignore */
-  }
+  removeKey(DRAFT_KEY);
 };
 
 const loadPractice = () => {
@@ -476,11 +537,7 @@ const loadPractice = () => {
 };
 
 const savePractice = (data) => {
-  try {
-    localStorage.setItem(PRACTICE_KEY, JSON.stringify(data));
-  } catch (error) {
-    /* ignore */
-  }
+  writeKey(PRACTICE_KEY, JSON.stringify(data));
   notifyChange();
 };
 
@@ -539,11 +596,7 @@ const markLectureRead = (id) => {
   const data = loadLectureRead();
   if (!data[key] || !data[key].readAt) {
     data[key] = { ...(data[key] || {}), readAt: Date.now() };
-    try {
-      localStorage.setItem(LECTURE_READ_KEY, JSON.stringify(data));
-    } catch (error) {
-      /* приватный режим */
-    }
+    writeKey(LECTURE_READ_KEY, JSON.stringify(data));
     notifyChange();
   }
 };
@@ -565,11 +618,7 @@ const saveExamBest = (lectureId, percent) => {
   const previous = Number(data[id]) || 0;
   if (value <= previous) return;
   data[id] = value;
-  try {
-    localStorage.setItem(EXAM_BEST_KEY, JSON.stringify(data));
-  } catch (error) {
-    /* приватный режим */
-  }
+  writeKey(EXAM_BEST_KEY, JSON.stringify(data));
   notifyChange();
 };
 
@@ -627,21 +676,13 @@ const loadExplanation = () => {
    реагировать на локальный прогресс терминов. Для облака — отдельный notify. */
 const saveExplanation = (data) => {
   const payload = sanitizeExplanation(data);
-  try {
-    localStorage.setItem(EXPLANATION_KEY, JSON.stringify(payload));
-  } catch (error) {
-    /* приватный режим — прогресс живёт только в памяти экрана */
-  }
+  writeKey(EXPLANATION_KEY, JSON.stringify(payload));
   notifyExplanationChange();
   return payload;
 };
 
 const clearExplanation = () => {
-  try {
-    localStorage.removeItem(EXPLANATION_KEY);
-  } catch (error) {
-    /* ignore */
-  }
+  removeKey(EXPLANATION_KEY);
 };
 
 const explanationRecord = (termId, ok) => {
@@ -710,11 +751,7 @@ const loadExplanationCode = () => {
    реагировать на локальный прогресс вкладки «Код». */
 const saveExplanationCode = (data) => {
   const payload = sanitizeExplanationCode(data);
-  try {
-    localStorage.setItem(EXPLANATION_CODE_KEY, JSON.stringify(payload));
-  } catch (error) {
-    /* приватный режим — прогресс живёт только в памяти экрана */
-  }
+  writeKey(EXPLANATION_CODE_KEY, JSON.stringify(payload));
   notifyExplanationChange();
   return payload;
 };
@@ -740,11 +777,7 @@ const explanationCodeLastSet = (setId) => {
 };
 
 const clearExplanationCode = () => {
-  try {
-    localStorage.removeItem(EXPLANATION_CODE_KEY);
-  } catch (error) {
-    /* ignore */
-  }
+  removeKey(EXPLANATION_CODE_KEY);
 };
 
 /* ---------- Прогресс вкладки «Фразы» (отдельный ключ v2) ---------- */
@@ -845,11 +878,7 @@ const loadExplanationPhrase = () => {
    чтобы старая вкладка не теряла свой прогресс. */
 const saveExplanationPhrase = (data) => {
   const payload = sanitizeExplanationPhrase(data);
-  try {
-    localStorage.setItem(EXPLANATION_PHRASE_KEY, JSON.stringify(payload));
-  } catch (error) {
-    /* приватный режим — прогресс живёт только в памяти экрана */
-  }
+  writeKey(EXPLANATION_PHRASE_KEY, JSON.stringify(payload));
   notifyExplanationChange();
   return payload;
 };
@@ -887,12 +916,8 @@ const explanationPhraseLastSet = (setId) => {
 };
 
 const clearExplanationPhrase = () => {
-  try {
-    localStorage.removeItem(EXPLANATION_PHRASE_LEGACY_KEY);
-    localStorage.removeItem(EXPLANATION_PHRASE_KEY);
-  } catch (error) {
-    /* ignore */
-  }
+  removeKey(EXPLANATION_PHRASE_LEGACY_KEY);
+  removeKey(EXPLANATION_PHRASE_KEY);
 };
 
 /* ---------- SRS «Разбора» ---------- */
@@ -938,11 +963,7 @@ const saveExplanationSrs = (data) => {
     phrases: data.phrases || {},
     updatedAt: Date.now(),
   };
-  try {
-    localStorage.setItem(EXPLANATION_SRS_KEY, JSON.stringify(payload));
-  } catch (error) {
-    /* приватный режим */
-  }
+  writeKey(EXPLANATION_SRS_KEY, JSON.stringify(payload));
   notifyExplanationChange();
   return payload;
 };
@@ -972,11 +993,7 @@ const explanationSrsDue = (now = Date.now()) => {
 };
 
 const clearExplanationSrs = () => {
-  try {
-    localStorage.removeItem(EXPLANATION_SRS_KEY);
-  } catch (error) {
-    /* ignore */
-  }
+  removeKey(EXPLANATION_SRS_KEY);
 };
 
 /* В облако едет компактный прогресс «Разбора»: без legacy-warmup и без
@@ -1058,11 +1075,7 @@ const applySnapshot = (data) => {
       const readAt = Math.max(Number(record && record.readAt) || 0, Number(local[id] && local[id].readAt) || 0);
       if (readAt) merged[id] = { ...(merged[id] || {}), readAt };
     }
-    try {
-      localStorage.setItem(LECTURE_READ_KEY, JSON.stringify(merged));
-    } catch (error) {
-      /* ignore */
-    }
+    writeKey(LECTURE_READ_KEY, JSON.stringify(merged));
   }
   if (data.exams && typeof data.exams === "object") {
     const local = loadExamBest();
@@ -1070,22 +1083,19 @@ const applySnapshot = (data) => {
     for (const [id, value] of Object.entries(data.exams)) {
       merged[id] = Math.max(Number(local[id]) || 0, Number(value) || 0);
     }
-    try {
-      localStorage.setItem(EXAM_BEST_KEY, JSON.stringify(merged));
-    } catch (error) {
-      /* ignore */
-    }
+    writeKey(EXAM_BEST_KEY, JSON.stringify(merged));
   }
 
   /* снимок с облака: сохраняем его отметки, чтобы сравнение было честным */
   setUpdated(data.updatedAt);
   if (Number(data.resetAt) > 0) {
-    try {
-      localStorage.setItem(RESET_KEY, String(Number(data.resetAt)));
-    } catch (error) {
-      /* ignore */
-    }
+    writeKey(RESET_KEY, Number(data.resetAt));
   }
+
+  /* Полный снимок с прогрессом записался целиком — битый блоб заменён
+     согласованными данными (обычно это merge с облаком), запрет на пуш
+     можно снять. Без progress снимок не восстанавливает сломанный ключ. */
+  if (data.progress && !storageWriteFailed) storageCorrupted = false;
   } finally {
     suppressExplanationSync = previousSuppress;
   }
@@ -1102,36 +1112,93 @@ const resetTimestamp = () => {
 };
 
 const markReset = () => {
-  try {
-    localStorage.setItem(RESET_KEY, String(Date.now()));
-    setUpdated(Date.now());
-  } catch (error) {
-    /* ignore */
-  }
+  writeKey(RESET_KEY, Date.now());
+  setUpdated(Date.now());
 };
 
 const hasReset = () => resetTimestamp() > 0;
 
 const clearAll = () => {
+  [
+    STORAGE_KEY,
+    SRS_KEY,
+    DRAFT_KEY,
+    DAILY_KEY,
+    QUIZ_DAILY_KEY,
+    LECTURE_READ_KEY,
+    EXAM_BEST_KEY,
+    PRACTICE_KEY,
+    EXPLANATION_KEY,
+    EXPLANATION_CODE_KEY,
+    EXPLANATION_PHRASE_LEGACY_KEY,
+    EXPLANATION_PHRASE_KEY,
+    EXPLANATION_SRS_KEY,
+    UPDATED_KEY,
+  ].forEach((key) => removeKey(key));
+
+  /* Это осознанный сброс: разрешаем один пустой пуш, иначе облако
+     посчитает пустой снимок случайной потерей и не обновится. */
+  storageCorrupted = false;
+  lastBrokenKey = null;
+  allowEmptyPush = true;
+};
+
+/* Проба записи на старте: узнаём о приватном режиме/переполнении до того,
+   как человек решил задачу, а не после. */
+const storageProbe = () => {
   try {
-    localStorage.removeItem(STORAGE_KEY);
-    localStorage.removeItem(SRS_KEY);
-    localStorage.removeItem(DRAFT_KEY);
-    localStorage.removeItem(DAILY_KEY);
-    localStorage.removeItem(QUIZ_DAILY_KEY);
-    localStorage.removeItem(LECTURE_READ_KEY);
-    localStorage.removeItem(EXAM_BEST_KEY);
-    localStorage.removeItem(PRACTICE_KEY);
-    localStorage.removeItem(EXPLANATION_KEY);
-    localStorage.removeItem(EXPLANATION_CODE_KEY);
-    localStorage.removeItem(EXPLANATION_PHRASE_LEGACY_KEY);
-    localStorage.removeItem(EXPLANATION_PHRASE_KEY);
-    localStorage.removeItem(EXPLANATION_SRS_KEY);
-    localStorage.removeItem(UPDATED_KEY);
+    localStorage.setItem(PROBE_KEY, "1");
+    localStorage.removeItem(PROBE_KEY);
+    storageProbeOk = true;
+    if (failedWrites.size === 0) storageWriteFailed = false;
+    return true;
   } catch (error) {
-    /* ignore */
+    storageProbeOk = false;
+    storageWriteFailed = true;
+    lastStorageError = error;
+    dispatchStorageError();
+    return false;
   }
 };
+
+/* «Повторить»: переписываем то, что не записалось, и проверяем, читается ли
+   битый блоб. Текущий снимок не трогаем — иначе можно затереть данные пустотой. */
+const retryStorage = () => {
+  const probe = storageProbe();
+  const pending = [...failedWrites.entries()];
+  pending.forEach(([key, value]) => {
+    if (key !== PROBE_KEY) writeKey(key, value);
+  });
+
+  if (storageCorrupted) {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) JSON.parse(raw);
+      storageCorrupted = false;
+    } catch (error) {
+      /* блоб всё ещё нечитаем — флаг остаётся */
+    }
+  }
+
+  return probe && !storageWriteFailed && !storageCorrupted;
+};
+
+const getStorageState = () => ({
+  writeFailed: storageWriteFailed,
+  corrupted: storageCorrupted,
+  probeOk: storageProbeOk,
+  lastError: lastStorageError,
+  lastBrokenKey,
+  allowEmptyPush,
+});
+
+const isStorageWriteFailed = () => storageWriteFailed;
+const isStorageCorrupted = () => storageCorrupted;
+const isAllowEmptyPush = () => allowEmptyPush;
+const consumeAllowEmptyPush = () => {
+  allowEmptyPush = false;
+};
+const getLastStorageError = () => lastStorageError;
 
 export {
   loadProgress,
@@ -1185,5 +1252,15 @@ export {
   resetTimestamp,
   recordActivity,
   migrateStorage,
+  storageProbe,
+  retryStorage,
+  getStorageState,
+  isStorageWriteFailed,
+  isStorageCorrupted,
+  isAllowEmptyPush,
+  consumeAllowEmptyPush,
+  getLastStorageError,
+  STORAGE_ERROR_TITLE,
+  STORAGE_ERROR_TEXT,
   SCHEMA_VERSION,
 };

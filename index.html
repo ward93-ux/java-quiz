@@ -27,7 +27,7 @@
       } catch (error) {}
     })();
   </script>
-  <link rel="stylesheet" href="css/styles.css?v=0.184" />
+  <link rel="stylesheet" href="css/styles.css?v=0.185" />
 </head>
 <body>
   <header class="topbar">
@@ -71,13 +71,22 @@
       </span>
     </div>
 
+    <div class="offline-bar offline-bar--storage" id="storage-bar" role="alert" hidden>
+      <svg class="offline-bar__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#cloud-error"/></svg>
+      <span class="offline-bar__body">
+        <b class="offline-bar__title"></b>
+        <span class="offline-bar__text"></span>
+      </span>
+      <button class="btn offline-bar__action" id="storage-retry" type="button">Повторить</button>
+    </div>
+
     <main id="app" class="screen"></main>
     <div id="status" class="sr-only" role="status" aria-live="polite"></div>
 
     <footer class="footer">
       <span>Учебный тренажёр · вопросы с пояснениями</span>
       <span class="footer__hint">Клавиши 1–4 — выбор, Enter — ответ/дальше</span>
-      <span class="footer__version" title="Версия приложения">0.184</span>
+      <span class="footer__version" title="Версия приложения">0.185</span>
     </footer>
 
     <nav class="app-nav" id="app-nav" aria-label="Разделы">
@@ -99,7 +108,7 @@
   <div id="modal-root"></div>
   <div id="toast-root" class="toast-root" aria-live="polite"></div>
 
-  <script src="js/vendor/telegram-web-app.js?v=0.184"></script>
-  <script type="module" src="js/app.js?v=0.184"></script>
+  <script src="js/vendor/telegram-web-app.js?v=0.185"></script>
+  <script type="module" src="js/app.js?v=0.185"></script>
 </body>
 </html>

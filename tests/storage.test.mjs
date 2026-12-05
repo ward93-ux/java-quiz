@@ -4,6 +4,7 @@ import {
   migrateStorage,
   SCHEMA_VERSION,
   loadProgress,
+  saveProgress,
   loadPractice,
   saveTaskCode,
   markTaskSolved,
@@ -17,6 +18,12 @@ import {
   saveExplanation,
   explanationRecord,
   clearAll,
+  getStorageState,
+  storageProbe,
+  retryStorage,
+  consumeAllowEmptyPush,
+  STORAGE_ERROR_TITLE,
+  STORAGE_ERROR_TEXT,
 } from "../js/storage.js";
 
 let passed = 0;
@@ -38,16 +45,37 @@ const assert = (condition, message) => {
 };
 
 const local = new Map();
+const failKeys = new Set();
+const events = [];
+globalThis.document = {
+  dispatchEvent: (event) => {
+    events.push(event.type);
+  },
+};
 globalThis.localStorage = {
   getItem: (key) => (local.has(key) ? local.get(key) : null),
-  setItem: (key, value) => local.set(key, String(value)),
-  removeItem: (key) => local.delete(key),
+  setItem: (key, value) => {
+    if (failKeys.has(key)) throw new Error(`QuotaExceededError: ${key}`);
+    local.set(key, String(value));
+  },
+  removeItem: (key) => {
+    if (failKeys.has(key)) throw new Error(`QuotaExceededError: ${key}`);
+    local.delete(key);
+  },
   clear: () => local.clear(),
+  get length() {
+    return local.size;
+  },
+  key: (index) => [...local.keys()][index] ?? null,
 };
 
 const SCHEMA_KEY = "java-quiz.schema.v1";
 
-const reset = () => local.clear();
+const reset = () => {
+  local.clear();
+  failKeys.clear();
+  events.length = 0;
+};
 
 test("чистое хранилище получает текущую версию", () => {
   reset();
@@ -153,6 +181,101 @@ test("snapshot включает Разбор, applySnapshot его примен�
   clearAll();
   applySnapshot({ explanation: cloud.explanation });
   assert(loadExplanation().terms["term-001"].bad === 1, "Разбор не применился");
+});
+
+/* ---------- Надёжность записи (задача 93) ---------- */
+
+test("ошибка записи: флаг, lastStorageError и событие javaquiz:storage-error", () => {
+  clearAll();
+  events.length = 0;
+  failKeys.add("java-quiz.v1");
+
+  saveProgress({ topics: { computer: { best: 50, attempts: 1 } }, attempts: 1, correct: 1 });
+
+  const state = getStorageState();
+  assert(state.writeFailed, "флаг storageWriteFailed не выставлен");
+  assert(
+    state.lastError && String(state.lastError.message).includes("QuotaExceededError"),
+    `lastStorageError: ${state.lastError}`
+  );
+  assert(events.includes("javaquiz:storage-error"), "событие javaquiz:storage-error не ушло");
+  assert(!local.has("java-quiz.v1"), "запись не должна была пройти");
+});
+
+test("повтор записи переписывает отложенный ключ и снимает флаг", () => {
+  clearAll();
+  failKeys.add("java-quiz.v1");
+  saveProgress({ topics: { computer: { best: 50, attempts: 1 } }, attempts: 1, correct: 1 });
+  assert(getStorageState().writeFailed, "подготовка: флаг не выставлен");
+
+  failKeys.delete("java-quiz.v1");
+  assert(retryStorage() === true, "повтор не восстановил запись");
+  assert(local.get("java-quiz.v1")?.includes("computer"), "прогресс не записался");
+  assert(!getStorageState().writeFailed, "флаг не снят после успешной записи");
+});
+
+test("проба записи возвращает false и не падает", () => {
+  clearAll();
+  failKeys.add("java-quiz.probe.v1");
+
+  let result = true;
+  try {
+    result = storageProbe();
+  } catch (error) {
+    throw new Error(`storageProbe упала: ${error.message}`);
+  }
+
+  assert(result === false, "проба не вернула false");
+  assert(getStorageState().probeOk === false, "probeOk не выставлен");
+
+  failKeys.delete("java-quiz.probe.v1");
+  assert(storageProbe() === true, "успешная проба не вернула true");
+  assert(getStorageState().probeOk === true, "probeOk не снят");
+  assert(!local.has("java-quiz.probe.v1"), "служебный ключ пробы остался");
+});
+
+test("битый JSON: копия broken.*, пустой прогресс, оригинал не затёрт", () => {
+  clearAll();
+  local.set("java-quiz.v1", "{сломано");
+
+  const progress = loadProgress();
+  assert(progress.attempts === 0 && Object.keys(progress.topics).length === 0, "ожидался пустой прогресс");
+
+  const broken = [...local.keys()].filter((key) => key.startsWith("java-quiz.v1.broken."));
+  assert(broken.length === 1, `копий broken.*: ${broken.length}`);
+  assert(local.get(broken[0]) === "{сломано", "в копию попали не те данные");
+  assert(local.get("java-quiz.v1") === "{сломано", "оригинал затёрт до восстановления");
+  assert(getStorageState().corrupted, "флаг storageCorrupted не выставлен");
+
+  loadProgress();
+  const again = [...local.keys()].filter((key) => key.startsWith("java-quiz.v1.broken."));
+  assert(again.length === 1, `повторная загрузка наплодила копий: ${again.length}`);
+});
+
+test("полный снимок после повреждения снимает запрет на пуш", () => {
+  assert(getStorageState().corrupted, "подготовка: ожидался флаг повреждения");
+
+  applySnapshot({
+    progress: { topics: { computer: { best: 80, attempts: 1 } }, attempts: 1, correct: 1 },
+    updatedAt: 5,
+  });
+
+  assert(!getStorageState().corrupted, "флаг повреждения не снят после полного снимка");
+  assert(loadProgress().topics.computer.best === 80, "снимок не записался");
+});
+
+test("clearAll разрешает пустой пуш", () => {
+  consumeAllowEmptyPush();
+  assert(getStorageState().allowEmptyPush === false, "подготовка: флаг уже стоял");
+
+  clearAll();
+  assert(getStorageState().allowEmptyPush === true, "clearAll не разрешил пустой пуш");
+});
+
+test("тексты баннера вынесены в storage и не пустые", () => {
+  assert(STORAGE_ERROR_TITLE.includes("Не удалось сохранить прогресс"), STORAGE_ERROR_TITLE);
+  assert(STORAGE_ERROR_TEXT.includes("освободите место"), STORAGE_ERROR_TEXT);
+  assert(STORAGE_ERROR_TEXT.includes("Telegram"), STORAGE_ERROR_TEXT);
 });
 
 console.log(`\n${passed} / ${passed + failed} проверок прошло`);

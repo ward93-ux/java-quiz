@@ -1,8 +1,14 @@
 /* Синхронизация прогресса через Cloudflare Worker + D1.
    Работает только внутри Telegram: Worker проверяет подпись initData. */
 
-import { TOPICS } from "./data.js?v=0.184";
-import { isTelegram } from "./telegram.js?v=0.184";
+import { TOPICS } from "./data.js?v=0.185";
+import { isTelegram } from "./telegram.js?v=0.185";
+import {
+  isStorageWriteFailed,
+  isStorageCorrupted,
+  isAllowEmptyPush,
+  consumeAllowEmptyPush,
+} from "./storage.js?v=0.185";
 
 export { isTelegram };
 
@@ -306,6 +312,27 @@ export const loadCloud = async () => {
 
 const MAX_SNAPSHOT_BYTES = 60 * 1024;
 
+/* «Пустой» — ровно те три раздела, ради которых облако и нужно. Остальные
+   поля (отметки лекций, дневная активность) сами по себе не повод затирать
+   облако: без тем, SRS и практики снимок считается пустым. */
+export const isSnapshotEmpty = (snap) => {
+  if (!snap) return true;
+  const topics = snap.progress && snap.progress.topics;
+  const hasTopics = topics && typeof topics === "object" && Object.keys(topics).length > 0;
+  const hasSrs = snap.srs && typeof snap.srs === "object" && Object.keys(snap.srs).length > 0;
+  const hasPractice =
+    snap.practice && typeof snap.practice === "object" && Object.keys(snap.practice).length > 0;
+  return !hasTopics && !hasSrs && !hasPractice;
+};
+
+/* Причина, по которой снимок нельзя отправлять. Код используется и как
+   error.code, чтобы интерфейс показал нужный статус. */
+export const cloudPushBlockedReason = (snap, allowEmpty = false) => {
+  if (isStorageWriteFailed() || isStorageCorrupted()) return "storage-broken";
+  if (isSnapshotEmpty(snap) && !allowEmpty && !isAllowEmptyPush()) return "empty-snapshot";
+  return "";
+};
+
 export const saveCloud = async (snapshot) => {
   if (!isTelegram()) throw new Error("not-telegram");
 
@@ -356,8 +383,21 @@ const attemptSave = async (getSnapshot, onDone, timings) => {
   saving = true;
 
   try {
-    await saveCloud(getSnapshot());
+    const payload = getSnapshot();
+    const blocked = cloudPushBlockedReason(payload, Boolean(timings && timings.allowEmpty));
+    if (blocked) {
+      const error = new Error(blocked);
+      error.code = blocked;
+      /* Битое хранилище оставляем в очереди: после восстановления отправим.
+         Пустой снимок отправлять нечего — снимаем пометку. */
+      setPending(blocked !== "empty-snapshot");
+      if (onDone) onDone(error);
+      return;
+    }
+
+    await saveCloud(payload);
     setPending(false);
+    consumeAllowEmptyPush();
     retryIndex = 0;
     if (onDone) onDone(null);
   } catch (error) {

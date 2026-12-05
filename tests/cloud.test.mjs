@@ -1,6 +1,36 @@
 /* Проверка синхронизации через Worker. Запуск: node tests/cloud.test.mjs */
 
-import { mergeSnapshots, isTelegram, loadCloud, saveCloud, scheduleSave, flushCloud, hasPending } from "../js/cloud.js";
+import { readFileSync } from "node:fs";
+
+import {
+  mergeSnapshots,
+  isTelegram,
+  loadCloud,
+  saveCloud,
+  scheduleSave,
+  flushCloud,
+  hasPending,
+  isSnapshotEmpty,
+  cloudPushBlockedReason,
+} from "../js/cloud.js";
+
+/* cloud.js импортирует storage.js с текущим ?v=<версия>. Если здесь
+   захардкодить версию, после bump тест получает второй экземпляр модуля:
+   clearAll/saveProgress меняют одни флаги, а cloud.js читает другие.
+   Поэтому берём ровно тот же специфаер, что и продакшн-модуль. */
+const cloudUrl = new URL("../js/cloud.js", import.meta.url);
+const cloudSource = readFileSync(cloudUrl, "utf8");
+const storageSpecifier = cloudSource.match(/from\s+["'](\.\/storage\.js(?:\?[^"']*)?)["']/);
+const storageUrl = storageSpecifier
+  ? new URL(storageSpecifier[1], cloudUrl)
+  : new URL("../js/storage.js", import.meta.url);
+const {
+  loadProgress,
+  saveProgress,
+  clearAll,
+  consumeAllowEmptyPush,
+  getStorageState,
+} = await import(storageUrl.href);
 
 let passed = 0;
 let failed = 0;
@@ -27,6 +57,12 @@ const snapshot = (overrides = {}) => ({
   ...overrides,
 });
 
+const emptySnapshot = () => ({
+  progress: { topics: {}, attempts: 0, correct: 0 },
+  srs: {},
+  practice: {},
+});
+
 /* Мок Telegram + fetch */
 
 const calls = [];
@@ -34,13 +70,24 @@ let stored = null;
 let nextStatus = 200;
 
 const local = new Map();
+const failKeys = new Set();
 
 const installTelegram = () => {
   globalThis.localStorage = {
     getItem: (key) => (local.has(key) ? local.get(key) : null),
-    setItem: (key, value) => local.set(key, String(value)),
-    removeItem: (key) => local.delete(key),
+    setItem: (key, value) => {
+      if (failKeys.has(key)) throw new Error(`QuotaExceededError: ${key}`);
+      local.set(key, String(value));
+    },
+    removeItem: (key) => {
+      if (failKeys.has(key)) throw new Error(`QuotaExceededError: ${key}`);
+      local.delete(key);
+    },
     clear: () => local.clear(),
+    get length() {
+      return local.size;
+    },
+    key: (index) => [...local.keys()][index] ?? null,
   };
   globalThis.window = { Telegram: { WebApp: { initData: "mock-init-data" } } };
   globalThis.fetch = async (url, options) => {
@@ -65,9 +112,18 @@ const removeTelegram = () => {
   delete globalThis.fetch;
   delete globalThis.localStorage;
   local.clear();
+  failKeys.clear();
   calls.length = 0;
   stored = null;
   nextStatus = 200;
+};
+
+/* Даём догореть таймерам предыдущего кейса и начинаем с чистого хранилища:
+   флаги записи/повреждения и разрешение на пустой пуш не должны течь. */
+const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+const resetStorageState = () => {
+  clearAll();
+  consumeAllowEmptyPush();
 };
 
 await test("слияние: максимум по темам и попыткам", () => {
@@ -173,6 +229,35 @@ await test("вне Telegram облако недоступно", async () => {
     threw = error.message === "not-telegram";
   }
   assert(threw, "loadCloud не отказал вне Telegram");
+});
+
+await test("пустой снимок не пушится, пока это не осознанный сброс", async () => {
+  await settle();
+  removeTelegram();
+  installTelegram();
+  resetStorageState();
+
+  assert(isSnapshotEmpty(emptySnapshot()), "пустой снимок не распознан");
+  assert(cloudPushBlockedReason(emptySnapshot()) === "empty-snapshot", "пустой снимок не заблокирован");
+
+  /* в облаке уже есть данные — пустой снимок не должен их затереть */
+  await saveCloud(snapshot());
+  const cloudBefore = JSON.stringify(stored);
+  calls.length = 0;
+
+  let error = null;
+  await new Promise((resolve) => {
+    scheduleSave(emptySnapshot, (value) => {
+      error = value;
+      resolve();
+    }, { saveDelay: 0, retryDelays: [] });
+  });
+
+  assert(calls.length === 0, `пустой снимок ушёл в облако: ${calls.length}`);
+  assert(error && error.code === "empty-snapshot", `код ошибки: ${error && error.code}`);
+  assert(JSON.stringify(stored) === cloudBefore, "облачные данные изменились");
+  assert(!hasPending(), "пометка осталась после заблокированного пуша");
+  removeTelegram();
 });
 
 await test("сохранение отправляет снимок и initData", async () => {
@@ -349,6 +434,105 @@ await test("слияние: отметки лекций и лучшие экза
   assert(merged.lectures["1"].readAt === 200, "потеряна отметка лекции 2");
   assert(merged.exams["0"] === 100, "не взял лучший экзамен");
   assert(merged.exams["1"] === 75, "потерян экзамен лекции 2");
+});
+
+await test("clearAll пушит пустой снимок", async () => {
+  await settle();
+  removeTelegram();
+  installTelegram();
+  resetStorageState();
+  clearAll();
+  assert(getStorageState().allowEmptyPush, "clearAll не разрешил пустой пуш");
+
+  calls.length = 0;
+  const result = await new Promise((resolve) => {
+    scheduleSave(emptySnapshot, resolve, { saveDelay: 0, retryDelays: [] });
+  });
+
+  assert(result === null, `ошибка: ${result && result.code}`);
+  assert(calls.length === 1, `ожидался 1 запрос, получено ${calls.length}`);
+  assert(calls[0].body.mode === "save", "пустой снимок ушёл не как save");
+  assert(!getStorageState().allowEmptyPush, "разрешение не снято после пуша");
+  removeTelegram();
+});
+
+await test("сброс из прошлой сессии: пустой снимок уходит с allowEmpty", async () => {
+  await settle();
+  removeTelegram();
+  installTelegram();
+  resetStorageState();
+
+  calls.length = 0;
+  const result = await new Promise((resolve) => {
+    scheduleSave(emptySnapshot, resolve, { saveDelay: 0, retryDelays: [], allowEmpty: true });
+  });
+
+  assert(result === null, `ошибка: ${result && result.code}`);
+  assert(calls.length === 1, `ожидался 1 запрос, получено ${calls.length}`);
+  removeTelegram();
+});
+
+await test("сбой записи: снимок не уходит в облако", async () => {
+  await settle();
+  removeTelegram();
+  installTelegram();
+  resetStorageState();
+  failKeys.add("java-quiz.v1");
+
+  saveProgress({ topics: { computer: { best: 50, attempts: 1 } }, attempts: 1, correct: 1 });
+  assert(getStorageState().writeFailed, "флаг storageWriteFailed не выставлен");
+
+  calls.length = 0;
+  let error = null;
+  await new Promise((resolve) => {
+    scheduleSave(() => snapshot(), (value) => {
+      error = value;
+      resolve();
+    }, { saveDelay: 0, retryDelays: [] });
+  });
+
+  assert(calls.length === 0, `облако перезаписано при сбое: ${calls.length}`);
+  assert(error && error.code === "storage-broken", `код ошибки: ${error && error.code}`);
+  assert(hasPending(), "пометка должна остаться до восстановления записи");
+
+  /* после успешной записи пуш снова разрешён */
+  failKeys.delete("java-quiz.v1");
+  saveProgress({ topics: { computer: { best: 50, attempts: 1 } }, attempts: 1, correct: 1 });
+  assert(!getStorageState().writeFailed, "флаг не снят после успешной записи");
+
+  calls.length = 0;
+  const result = await new Promise((resolve) => {
+    scheduleSave(() => snapshot(), resolve, { saveDelay: 0, retryDelays: [] });
+  });
+  assert(result === null, `повторная отправка: ${result && result.code}`);
+  assert(calls.length === 1, `после восстановления запросов: ${calls.length}`);
+  removeTelegram();
+});
+
+await test("битый прогресс не пушится до восстановления", async () => {
+  await settle();
+  removeTelegram();
+  installTelegram();
+  resetStorageState();
+
+  globalThis.localStorage.setItem("java-quiz.v1", "{сломано");
+  assert(loadProgress().attempts === 0, "битый прогресс должен читаться пустым");
+  assert(getStorageState().corrupted, "флаг storageCorrupted не выставлен");
+
+  calls.length = 0;
+  let error = null;
+  await new Promise((resolve) => {
+    scheduleSave(() => snapshot(), (value) => {
+      error = value;
+      resolve();
+    }, { saveDelay: 0, retryDelays: [] });
+  });
+
+  assert(calls.length === 0, `битый прогресс ушёл в облако: ${calls.length}`);
+  assert(error && error.code === "storage-broken", `код ошибки: ${error && error.code}`);
+
+  resetStorageState();
+  removeTelegram();
 });
 
 console.log(`\n${passed} / ${passed + failed} проверок прошло`);

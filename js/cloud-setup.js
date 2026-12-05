@@ -9,7 +9,7 @@ import {
   clearExplanationCode,
   clearExplanationPhrase,
   clearExplanationSrs,
-} from "./storage.js?v=0.184";
+} from "./storage.js?v=0.185";
 import {
   loadCloud,
   mergeSnapshots,
@@ -17,9 +17,12 @@ import {
   scheduleSave,
   flushCloud,
   hasPending,
-} from "./cloud.js?v=0.184";
-import { setupTelegram } from "./telegram.js?v=0.184";
-import { syncIcon } from "./icons.js?v=0.184";
+} from "./cloud.js?v=0.185";
+import { setupTelegram } from "./telegram.js?v=0.185";
+import { syncIcon } from "./icons.js?v=0.185";
+
+const STORAGE_BLOCKED_STATUS = "Облако не обновлено — сначала восстановите сохранение";
+const EMPTY_BLOCKED_STATUS = "Облако не обновлено — пустой прогресс не отправлен";
 
 export const createCloudSetup = ({ cloudBadge, isTelegram, onBack, render }) => {
   let lastCloudError = "";
@@ -81,7 +84,7 @@ const setupCloud = () => {
           }
           setCloudBadge("synced", "Прогресс сброшен и синхронизирован");
         },
-        { saveDelay: 0, retryDelays: [2000, 10000] }
+        { saveDelay: 0, retryDelays: [2000, 10000], allowEmpty: true }
       );
       return;
     }
@@ -153,6 +156,17 @@ const setupCloud = () => {
           lastCloudError = loadError.message || String(loadError);
           setCloudBadge("error", `Не удалось применить сброс: ${lastCloudError}`);
         });
+      return;
+    }
+
+    if (error && (error.code === "storage-broken" || error.code === "empty-snapshot")) {
+      /* Снимок не отправлен намеренно: сначала надо починить локальное
+         сохранение (или это осознанный сброс, разрешённый clearAll). */
+      lastCloudError = "";
+      setCloudBadge(
+        "error",
+        error.code === "storage-broken" ? STORAGE_BLOCKED_STATUS : EMPTY_BLOCKED_STATUS
+      );
       return;
     }
 
