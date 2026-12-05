@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0b">
+<title>Вадим. Николай. Это вам — Java Time × ПШЕ</title>
+<meta name="description" content="Шуточное промо тренажёра Java Time: почему не стоит скипать курс ПШЕ и как приложение поможет дойти до конца.">
+<style>
+  :root{
+    --bg:#0a0a0b;
+    --surface:#121214;
+    --line:#232326;
+    --line-2:#2e2e33;
+    --text:#f2f0ec;
+    --text-2:#b3afa7;
+    --muted:#7a756d;
+    --accent:#f89820;
+    --accent-ink:#1a1206;
+    --ok:#4fbf7a;
+    --bad:#e2614f;
+    --font-ui:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    --font-mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;background:var(--bg);color:var(--text);
+    font:16px/1.55 var(--font-ui);
+    -webkit-font-smoothing:antialiased;
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+  .prog{position:fixed;inset:0 0 auto;height:2px;background:var(--accent);width:0;z-index:50;transition:width .12s linear}
+  .wrap{max-width:560px;margin:0 auto;padding:0 20px}
+  .top{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--line);
+       font:600 10px/1 var(--font-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .top b{color:var(--accent);font-weight:600}
+
+  h1,h2,h3{margin:0;letter-spacing:-.02em;line-height:1.12}
+  h1{font-size:clamp(34px,9.4vw,46px);letter-spacing:-.035em;line-height:1.02;font-weight:750;margin:18px 0 0}
+  h2{font-size:clamp(21px,6vw,26px);font-weight:700;margin:0 0 6px}
+  h3{font-size:17px;font-weight:660;margin:0 0 4px}
+  p{margin:0 0 12px;color:var(--text-2)}
+  p:last-child{margin-bottom:0}
+  .lead{color:var(--text);font-size:17px;line-height:1.5}
+  .eyebrow{font:600 10px/1 var(--font-mono);letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+  section{padding:34px 0;border-bottom:1px solid var(--line)}
+  section:last-of-type{border-bottom:0}
+  .small{font:500 12px/1.5 var(--font-mono);color:var(--muted);letter-spacing:.02em}
+  .num{font-family:var(--font-mono);font-variant-numeric:tabular-nums;color:var(--text)}
+
+  .hero{padding:26px 0 34px}
+  .hero .meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+  .chip{font:500 11px/1 var(--font-mono);letter-spacing:.04em;color:var(--text-2);
+        border:1px solid var(--line-2);border-radius:999px;padding:7px 10px}
+
+  .list{list-style:none;margin:14px 0 0;padding:0}
+  .list li{display:grid;grid-template-columns:20px minmax(0,1fr);gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+  .list li:first-child{border-top:0}
+  .list .m{font-family:var(--font-mono);font-size:14px}
+  .yes .m{color:var(--ok)}
+  .no .m{color:var(--bad)}
+  .no span{color:var(--text)}
+
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:0;margin-top:14px;border-top:1px solid var(--line)}
+  .stat{padding:14px 0;border-bottom:1px solid var(--line)}
+  .stat:nth-child(odd){padding-right:12px}
+  .stat .v{font:700 26px/1 var(--font-mono);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+  .stat .k{display:block;margin-top:6px;font-size:12px;line-height:1.35;color:var(--muted)}
+
+  .rules{counter-reset:r;margin:14px 0 0;padding:0;list-style:none}
+  .rules li{counter-increment:r;display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+  .rules li:first-child{border-top:0}
+  .rules li::before{content:counter(r);font:600 13px/1.5 var(--font-mono);color:var(--accent)}
+
+  .cta{display:grid;gap:10px;margin-top:18px}
+  .btn{display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:12px;
+       font:600 16px/1 var(--font-ui);text-decoration:none;border:1px solid transparent;
+       transition:transform .12s ease,background-color .12s ease,border-color .12s ease}
+  .btn:active{transform:translateY(1px)}
+  .btn--primary{background:var(--accent);color:var(--accent-ink)}
+  .btn--ghost{color:var(--text);border-color:var(--line-2);background:transparent}
+
+  .quote{border-left:2px solid var(--accent);padding-left:14px;margin:16px 0 0}
+  .quote p{color:var(--text);font-size:16px}
+
+  footer{padding:26px 0 40px;color:var(--muted);font:500 12px/1.6 var(--font-mono)}
+  footer a{color:var(--text-2)}
+
+  .reveal{opacity:0;transform:translateY(10px);transition:opacity .5s ease,transform .5s ease}
+  .reveal.is-in{opacity:1;transform:none}
+  @media (prefers-reduced-motion:reduce){
+    .reveal{opacity:1;transform:none;transition:none}
+    .prog{transition:none}
+  }
+  @media (max-width:360px){
+    body{font-size:15px}
+    .stats{grid-template-columns:1fr}
+    .stat{padding:12px 0}
+  }
+</style>
+</head>
+<body>
+<div class="prog" id="prog"></div>
+
+<div class="wrap">
+  <div class="top"><span>Java Time × <b>ПШЕ</b></span><span>для Вадима и Николая</span></div>
+
+  <header class="hero">
+    <p class="eyebrow">Промо, которого вы не просили</p>
+    <h1>Вадим. Николай.<br>Это вам.</h1>
+    <p class="lead" style="margin-top:16px">Курс ПШЕ оплачен. Java не открыта. Офферы сами себя не получат.</p>
+    <div class="meta">
+      <span class="chip">10 минут в день</span>
+      <span class="chip">без установки</span>
+      <span class="chip">прямо в Telegram</span>
+    </div>
+  </header>
+
+  <section class="reveal">
+    <h2>Диагноз</h2>
+    <ul class="list">
+      <li class="yes"><span class="m">✓</span><span>Курс ПШЕ оплачен</span></li>
+      <li class="yes"><span class="m">✓</span><span>Вебинар посмотрен</span></li>
+      <li class="yes"><span class="m">✓</span><span>«Начну с понедельника» — третий месяц</span></li>
+      <li class="no"><span class="m">✗</span><span>IDE открыта хотя бы раз</span></li>
+    </ul>
+    <p class="small" style="margin-top:12px">Диагноз не приговор. Приговор — это когда курс закончился, а ты всё ещё «планируешь».</p>
+  </section>
+
+  <section class="reveal">
+    <h2>Почему скипать нельзя</h2>
+    <p>QA Automation без кода — это ручное тестирование с более красивой визиткой.</p>
+    <p>На собеседовании не спрашивают, смотрел ли ты вебинар. Просят написать. И смотрят, что получилось.</p>
+    <p>Сертификат не работает. Работает код, который запускается.</p>
+    <div class="quote">
+      <p>Курс ПШЕ — это не про «посмотреть». Это про «дойти». Разница обнаруживается на первом же созвоне.</p>
+    </div>
+  </section>
+
+  <section class="reveal">
+    <h2>Что уже лежит в приложении</h2>
+    <div class="stats">
+      <div class="stat"><div class="v">4</div><span class="k">лекции и 14 тем — от переменных до классов</span></div>
+      <div class="stat"><div class="v">132</div><span class="k">вопроса с пояснением, почему ответ такой</span></div>
+      <div class="stat"><div class="v">26</div><span class="k">задач: пишешь код и запускаешь прямо в телефоне</span></div>
+      <div class="stat"><div class="v">10</div><span class="k">задач «Первой практики» — вход без страха</span></div>
+      <div class="stat"><div class="v">1→60</div><span class="k">дней: повторение через 1, 3, 7, 21, 60</span></div>
+      <div class="stat"><div class="v">0</div><span class="k">установок: открыл в Telegram и учишься</span></div>
+    </div>
+  </section>
+
+  <section class="reveal">
+    <h2>Как это помогает ПШЕ</h2>
+    <p><b>До занятия.</b> Десять минут: одна тема, пять вопросов. Приходишь на созвон не с пустой головой.</p>
+    <p><b>После занятия.</b> Одна задача в редакторе. Не «понял», а «написал и запустил».</p>
+    <p><b>Через неделю.</b> SRS вернёт то, что уже выветрилось: через 1, 3, 7, 21 и 60 дней.</p>
+    <p><b>Каждый день.</b> Прогресс показывает, где ты себе врёшь: «изучаю Java» против «решил 3 задачи».</p>
+  </section>
+
+  <section class="reveal">
+    <h2>Правила тренажёра</h2>
+    <ol class="rules">
+      <li>Лекция 2 не открывается без лекции 1. Как оффер без кода.</li>
+      <li>75 % на экзамене — это не 75 % жизни. Это 75 % темы.</li>
+      <li>Код, который не запускался, не считается написанным.</li>
+      <li>Подсказка — не читерство. Читерство — прийти на созвон с «я не успел».</li>
+      <li>SRS не даст забыть, даже если очень хочется.</li>
+    </ol>
+  </section>
+
+  <section class="reveal">
+    <h2>У неё получилось</h2>
+    <p>Основательница ПШЕ прошла путь до JetBrains, Semrush и Deutsche Bank. У неё — офферы, о которых вы читали в отзывах.</p>
+    <p>У вас — открытая вкладка с курсом и этот текст. Никто не требует быть как она. Требуется ровно одно: начать.</p>
+  </section>
+
+  <section class="reveal">
+    <h2>С чего начать</h2>
+    <p>Открой приложение и пройди лекцию 1. Десять минут. Дальше оно само потащит: экзамен, практика, повторение.</p>
+    <div class="cta">
+      <a class="btn btn--primary" href="./index.html">Открыть тренажёр</a>
+      <a class="btn btn--ghost" href="./index.html">Начать с лекции 1</a>
+    </div>
+    <p class="small" style="margin-top:14px">Бесплатно. Без регистрации. Прогресс сохраняется в Telegram и в облаке.</p>
+  </section>
+
+  <footer>
+    <p>608 автотестов сторожат этот тренажёр. Ваши отговорки — нет.</p>
+    <p>Java Time · <a href="./index.html">открыть приложение</a></p>
+  </footer>
+</div>
+
+<script>
+  const prog = document.getElementById('prog');
+  const onScroll = () => {
+    const h = document.documentElement;
+    const max = h.scrollHeight - h.clientHeight;
+    prog.style.width = (max > 0 ? (h.scrollTop / max) * 100 : 0) + '%';
+  };
+  addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  const items = document.querySelectorAll('.reveal');
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) { entry.target.classList.add('is-in'); io.unobserve(entry.target); }
+      });
+    }, { rootMargin: '0px 0px -10% 0px' });
+    items.forEach((el) => io.observe(el));
+  } else {
+    items.forEach((el) => el.classList.add('is-in'));
+  }
+</script>
+</body>
+</html>
