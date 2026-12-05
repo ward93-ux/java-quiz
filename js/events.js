@@ -1,8 +1,7 @@
 /* События приложения: клики, клавиатура, input кода, история. */
 
-import { toast, closeModal, isModalOpen, showModal } from "./ui.js?v=0.175";
+import { toast, closeModal, isModalOpen, showModal } from "./ui.js?v=0.176";
 import {
-  saveTaskCode,
   saveDraft,
   loadDraft,
   clearAll,
@@ -10,9 +9,21 @@ import {
   markReset,
   markLectureRead,
   snapshot,
-} from "./storage.js?v=0.175";
-import { scheduleSave } from "./cloud.js?v=0.175";
-import { isTelegram } from "./telegram.js?v=0.175";
+} from "./storage.js?v=0.176";
+import { scheduleSave } from "./cloud.js?v=0.176";
+import { isTelegram } from "./telegram.js?v=0.176";
+import {
+  getTaskEditor,
+  destroyTaskEditor,
+  flushTaskDraft,
+  isTaskCodeModified,
+  isTaskRunning,
+  applyTaskStarter,
+  showTaskSolution,
+  toggleTaskWrap,
+  toggleTaskCondition,
+  toggleTaskDiff,
+} from "./screens/practice.js?v=0.176";
 
 /* Guard от повторного перехода: второй клик по тому же действию и тем же
    данным после перерисовки игнорируется — история не растёт дважды (AC-23). */
@@ -31,6 +42,22 @@ const NAV_GUARD_ACTIONS = new Set([
   "next",
 ]);
 const NAV_GUARD_MS = 350;
+
+const LEAVE_TASK_ACTIONS = new Set([
+  "exit-task",
+  "nav-home",
+  "nav-practice",
+  "nav-progress",
+  "nav-explanation",
+  "home",
+  "open-lecture",
+  "open-summary",
+  "open-practice",
+  "open-lecture-practice",
+  "open-practice-block",
+  "lecture-back",
+  "exit-practice",
+]);
 let lastNavigation = { key: "", at: 0 };
 
 const navigationKey = (target) => {
@@ -183,6 +210,12 @@ document.addEventListener("click", (event) => {
   const target = event.target.closest("[data-action]");
   if (!target) return;
   if (isRepeatedNavigation(target)) return;
+
+  /* Уход с экрана задачи: сначала сохраняем черновик и снимаем режим кода
+     (is-code-mode / --vvh), потом навигация — иначе прокрутка может залипнуть. */
+  if (state.screen === "task" && LEAVE_TASK_ACTIONS.has(target.dataset.action)) {
+    destroyTaskEditor();
+  }
 
   switch (target.dataset.action) {
     case "start":
@@ -439,12 +472,7 @@ document.addEventListener("click", (event) => {
       runTaskCheck();
       break;
     case "show-solution": {
-      const task = taskById(state.practiceId);
-      const editor = app.querySelector(".code-editor");
-      if (task && editor && task.solution) {
-        editor.value = task.solution;
-        if (!state.previewBlock) saveTaskCode(task.id, task.solution);
-        renderTaskResult("");
+      if (!isTaskRunning() && showTaskSolution(state)) {
         toast("Решение вставлено — разберись, как оно работает");
       }
       break;
@@ -469,20 +497,44 @@ document.addEventListener("click", (event) => {
       break;
     case "reset-task": {
       const task = taskById(state.practiceId);
-      const editor = app.querySelector(".code-editor");
-      if (task && editor) {
-        editor.value = task.starter;
-        if (!state.previewBlock) saveTaskCode(task.id, task.starter);
-        renderTaskResult("");
+      if (!task || !getTaskEditor() || isTaskRunning()) break;
+      /* код не менялся — сброс сразу, без листа (R-14) */
+      if (!isTaskCodeModified()) {
+        applyTaskStarter(state, { focus: false });
+        break;
       }
+      showModal({
+        sheet: true,
+        grab: true,
+        title: "Сбросить код?",
+        body: '<p class="modal__p">Код вернётся к заготовке. Изменения в редакторе будут потеряны.</p>',
+        actions: [
+          { label: "Отмена" },
+          { label: "Сбросить", variant: "danger", onClick: () => applyTaskStarter(state) },
+        ],
+        returnFocus: app.querySelector(".code-editor"),
+        onClose: () => {
+          const editor = getTaskEditor();
+          if (editor) editor.focusAt(editor.getCaret());
+        },
+      });
       break;
     }
+    case "toggle-wrap":
+      toggleTaskWrap();
+      break;
+    case "toggle-cond":
+      toggleTaskCondition();
+      break;
+    case "toggle-diff":
+      toggleTaskDiff();
+      break;
     case "show-hint": {
-      const task = taskById(state.practiceId);
-      const editor = app.querySelector(".code-editor");
-      if (task && editor) saveTaskCode(task.id, editor.value);
-      state.hintsShown += 1;
-      renderTask();
+      if (taskById(state.practiceId) && !isTaskRunning()) {
+        flushTaskDraft();
+        state.hintsShown += 1;
+        render();
+      }
       break;
     }
     case "review":
@@ -559,16 +611,6 @@ document.addEventListener("click", (event) => {
     default:
       break;
   }
-});
-
-let codeSaveTimer = null;
-app.addEventListener("input", (event) => {
-  if (!event.target.classList || !event.target.classList.contains("code-editor")) return;
-  const task = taskById(state.practiceId);
-  if (!task) return;
-  const value = event.target.value;
-  window.clearTimeout(codeSaveTimer);
-  codeSaveTimer = window.setTimeout(() => saveTaskCode(task.id, value), 300);
 });
 
 document.addEventListener("keydown", (event) => {
@@ -658,6 +700,7 @@ document.addEventListener("keydown", (event) => {
 });
 
 window.addEventListener("popstate", () => {
+  destroyTaskEditor();
   saveDraft(state);
   stopTimer();
   closeModal();

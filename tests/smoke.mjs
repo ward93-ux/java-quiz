@@ -363,7 +363,7 @@ try {
   await evaluate("document.querySelectorAll('.task-row')[0].click()");
   await sleep(400);
   await check("практика: задача и редактор", () =>
-    evaluate("!!document.querySelector('.code-editor') && document.querySelector('.code-editor').value.includes('class Main')")
+    evaluate("!!document.querySelector('.code-editor') && document.querySelector('.code-editor').textContent.includes('class Main')")
   );
   await check("практика: подсказки свёрнуты", () =>
     evaluate("!!document.querySelector('.hints') && !document.querySelector('.hints').open")
@@ -450,7 +450,7 @@ try {
   await check("практика: задача блока", async () => {
     const kicker = await evaluate("document.querySelector('.task-kicker')?.textContent || ''");
     const chip = await evaluate("document.querySelector('.task-chip--req')?.textContent || ''");
-    const editor = await evaluate("document.querySelector('.code-editor')?.value.includes('MathOperations') === true");
+    const editor = await evaluate("document.querySelector('.code-editor')?.textContent.includes('MathOperations') === true");
     return { ok: kicker === "Первая практика · Задача 1 из 10" && chip.includes("обязательная") && editor, value: kicker };
   });
   await check("практика: задача блока без «Лекции»", () =>

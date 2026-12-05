@@ -1,5 +1,5 @@
 /* UI-примитивы: модальные окна, тосты, буфер обмена. */
-import { escapeHtml } from "./util.js?v=0.175";
+import { escapeHtml } from "./util.js?v=0.176";
 
 /* ---------- Модальные окна и тосты ---------- */
 
@@ -7,6 +7,7 @@ const modalRoot = document.getElementById("modal-root");
 const toastRoot = document.getElementById("toast-root");
 
 let lastFocused = null;
+let lastCloseHandler = null;
 
 const focusable = (root) =>
   [...root.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')].filter(
@@ -52,13 +53,27 @@ const closeModal = () => {
     lastFocused.focus();
   }
   lastFocused = null;
+
+  const onClose = lastCloseHandler;
+  lastCloseHandler = null;
+  if (typeof onClose === "function") onClose();
 };
 
-const showModal = ({ title, body, actions = [], input, returnFocus, sheet = false }) => {
+const showModal = ({
+  title,
+  body,
+  actions = [],
+  input,
+  returnFocus,
+  sheet = false,
+  grab = false,
+  onClose = null,
+}) => {
   modalRoot.innerHTML = `
     <div class="modal${sheet ? " modal--sheet" : ""}">
       <div class="modal__backdrop" data-modal-close></div>
       <div class="modal__card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        ${grab ? '<div class="sheet__grab" aria-hidden="true"></div>' : ""}
         <h2 class="modal__title" id="modal-title">${escapeHtml(title)}</h2>
         <div class="modal__text">${body}</div>
         ${input ? `<input class="modal__input" readonly value="${escapeHtml(input)}" onclick="this.select()" />` : ""}
@@ -67,6 +82,7 @@ const showModal = ({ title, body, actions = [], input, returnFocus, sheet = fals
     </div>`;
   document.body.classList.add("is-locked");
   lastFocused = returnFocus || document.activeElement;
+  lastCloseHandler = typeof onClose === "function" ? onClose : null;
   document.addEventListener("keydown", onModalKeydown);
 
   const box = modalRoot.querySelector(".modal__actions");

@@ -91,13 +91,21 @@ const ruleFor = (selector) => rules.find((rule) => rule.selector.replace(/\s+/g,
 
 test("маркеры WAVE 2b существуют, END — последняя содержательная строка", () => {
   assert(start >= 0 && end > start, "нет маркеров WAVE 2b");
-  /* Волна 2c добавляет один закрытый блок после END волны 2b. */
-  const tail = css.slice(end + END.length).trim();
+  /* Волны 2c/2d добавляют по одному закрытому блоку после END волны 2b. */
+  let tail = css.slice(end + END.length).trim();
   const wave2cStart = "/* === WAVE 2c v1.0: прогресс — начало === */";
   const wave2cEnd = "/* === WAVE 2c v1.0: прогресс — конец === */";
-  const wave2cOnly =
-    !tail || (tail.startsWith(wave2cStart) && tail.endsWith(wave2cEnd) && tail.indexOf(wave2cStart, 1) < 0);
-  assert(wave2cOnly, "после END есть контент вне блока WAVE 2c");
+  const wave2dStart = "/* === WAVE 2d v1.0: задача практики — начало === */";
+  const wave2dEnd = "/* === WAVE 2d v1.0: задача практики — конец === */";
+  const strip = (startMarker, endMarker, label) => {
+    assert(tail.startsWith(startMarker), `после END есть контент вне ${label}`);
+    const at = tail.indexOf(endMarker, startMarker.length);
+    assert(at > 0, `блок ${label} не закрыт`);
+    tail = tail.slice(at + endMarker.length).trim();
+  };
+  if (tail) strip(wave2cStart, wave2cEnd, "WAVE 2c");
+  if (tail) strip(wave2dStart, wave2dEnd, "WAVE 2d");
+  assert(tail === "", "после последнего END есть контент");
 });
 
 test("все правила блока scoped: .lecture-screen / .summary-screen / .modal--sheet", () => {

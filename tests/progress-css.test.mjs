@@ -101,7 +101,17 @@ const hasDeclaration = (rule, name, valuePattern) =>
 
 test("маркеры WAVE 2c существуют, END — последняя содержательная строка", () => {
   assert(start >= 0 && end > start, "нет маркеров WAVE 2c");
-  assert(css.slice(end + END.length).trim() === "", "после END есть контент");
+  /* Волна 2d добавляет один закрытый блок после END волны 2c. */
+  let tail = css.slice(end + END.length).trim();
+  const wave2dStart = "/* === WAVE 2d v1.0: задача практики — начало === */";
+  const wave2dEnd = "/* === WAVE 2d v1.0: задача практики — конец === */";
+  if (tail) {
+    assert(tail.startsWith(wave2dStart), "после END есть контент вне блока WAVE 2d");
+    const at = tail.indexOf(wave2dEnd, wave2dStart.length);
+    assert(at > 0, "блок WAVE 2d не закрыт");
+    tail = tail.slice(at + wave2dEnd.length).trim();
+  }
+  assert(tail === "", "после END есть контент");
 });
 
 test("все правила блока scoped: .progress-screen / .modal--sheet .prg-sheet__ / .modal--sheet .modal__", () => {

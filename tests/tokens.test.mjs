@@ -253,6 +253,7 @@ test("AC-06: маркеры блока и закрывающий маркер п
     [WAVE_START_MARKER, WAVE_END_MARKER, "WAVE 2"],
     [WAVE2B_START_MARKER, WAVE2B_END_MARKER, "WAVE 2b"],
     [WAVE2C_START_MARKER, WAVE2C_END_MARKER, "WAVE 2c"],
+    ["/* === WAVE 2d v1.0: задача практики — начало === */", "/* === WAVE 2d v1.0: задача практики — конец === */", "WAVE 2d"],
   ];
   chain.forEach(([waveStart, waveEnd, label]) => {
     const from = tail.indexOf(waveStart);

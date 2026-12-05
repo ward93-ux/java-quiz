@@ -3935,3 +3935,847 @@ body.is-telegram.is-tg-fullscreen .topbar {
 .modal--sheet .modal__actions .btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* === WAVE 2c v1.0: прогресс — конец === */
+
+/* === WAVE 2d v1.0: задача практики — начало === */
+/* Экран задачи: одна колонка 390/320, bleed-компоненты край в край.
+   Все правила скоупятся .task-view (кроме body.is-code-mode и листа сброса). */
+
+.task-view {
+  --task-pad: 16px;
+  --task-bleed-l: max(16px, env(safe-area-inset-left));
+  --task-bleed-r: max(16px, env(safe-area-inset-right));
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - var(--topbar-h, 52px));
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+
+.task-view .task-head {
+  display: block;
+  margin: 0;
+}
+
+.task-view .task-kicker {
+  margin: 0 0 8px;
+  color: var(--text-3);
+  font: 12px/1.4 var(--font-mono);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.task-view .task-title {
+  margin: 0 0 8px;
+  font-size: 22px;
+  line-height: 1.12;
+  letter-spacing: -.028em;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.task-view .task-head__row {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.task-view .task-head__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+  flex: none;
+}
+
+.task-view .task-desc {
+  margin: 0 0 10px;
+  max-width: none;
+  color: var(--text-2);
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+.task-view .task-desc p { margin: 0 0 8px; }
+.task-view .task-desc p:last-child { margin-bottom: 0; }
+
+.task-view .task-desc code {
+  font: 13px/1.4 var(--font-mono);
+  color: var(--text);
+  background: var(--surface-2);
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+
+.task-view .task-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 10px;
+}
+
+.task-view .task-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--line-2);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-2);
+  font: 12px/1 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.task-view .task-chip--req { color: var(--accent); border-color: var(--accent-line); }
+.task-view .task-chip--optional { border-style: dashed; color: var(--text-2); }
+.task-view .task-chip--done { color: var(--ok); border-color: var(--ok); background: transparent; }
+
+/* панель блока «Первой практики» */
+.task-view .block-panel {
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.task-view .block-panel__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.task-view .block-panel__label { font-size: 15px; color: var(--text); }
+
+.task-view .block-panel__value {
+  font: 12px/1.4 var(--font-mono);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.task-view .block-panel__seg {
+  display: flex;
+  gap: 2px;
+  margin-top: 9px;
+}
+
+.task-view .block-panel__seg i {
+  flex: 1;
+  height: 4px;
+  border-radius: 1px;
+  background: var(--surface-2);
+}
+
+.task-view .block-panel__seg i.is-done { background: var(--accent); }
+
+.task-view .block-panel__note {
+  margin: 10px 0 0;
+  font: 12px/1.5 var(--font-mono);
+  color: var(--text-3);
+}
+
+/* редактор */
+.task-view .task-editor {
+  position: relative;
+  margin: 0 calc(-1 * var(--task-bleed-r)) 0 calc(-1 * var(--task-bleed-l));
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: var(--code-bg);
+  overflow: visible;
+}
+
+.task-view .edhead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--line);
+  color: var(--text-3);
+  font: 12px/1.4 var(--font-mono);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.task-view .task-link {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: 12px/1.4 var(--font-mono);
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.task-view .task-link:hover { color: var(--accent); }
+.task-view .task-link[aria-disabled="true"] { color: var(--text-3); pointer-events: none; }
+
+.task-view .switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-3);
+  font: 11px/1.3 var(--font-mono);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.task-view .sw {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 32px;
+  height: 18px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--accent);
+}
+
+.task-view .sw i {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent-ink);
+}
+
+.task-view .switch[aria-checked="false"] .sw {
+  background: var(--surface-2);
+  border: 1px solid var(--line-2);
+}
+
+.task-view .switch[aria-checked="false"] .sw i {
+  right: auto;
+  left: 2px;
+  background: var(--text-3);
+}
+
+.task-view .code-editor {
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 0;
+  background: var(--code-bg);
+  color: var(--code-fg);
+  font-family: var(--font-mono);
+  font-size: 16px;
+  line-height: 24px;
+  tab-size: 4;
+  -moz-tab-size: 4;
+  white-space: pre;
+  overflow: auto;
+  resize: none;
+  outline: none;
+  caret-color: var(--accent);
+}
+
+.task-view .code-editor:focus { outline: none; border: 0; }
+
+/* M1: в Chrome contenteditable всегда считается focus-visible, поэтому при тапе
+   появлялась оранжевая рамка, которой нет в контракте C-02. Индикатор фокуса
+   здесь — каретка, а не обводка вокруг всего блока кода. */
+.task-view .code-editor:focus-visible { outline: none; }
+
+.task-view .ed-line {
+  min-height: 24px;
+  white-space: pre;
+  tab-size: 4;
+}
+
+.task-view .ed-line--cont {
+  padding-left: 38px;
+  border-left: 2px solid var(--accent);
+  margin-left: -2px;
+  color: var(--text-2);
+}
+
+.task-view .ed-seg { white-space: pre; }
+
+.task-view .ed-measure { pointer-events: none; }
+
+.task-view .ed-fade {
+  position: absolute;
+  top: 44px;
+  right: 0;
+  bottom: 0;
+  width: 34px;
+  background: linear-gradient(90deg, transparent, var(--code-bg) 78%);
+  pointer-events: none;
+}
+
+.task-view .edge__arrow {
+  position: absolute;
+  right: 8px;
+  top: calc(50% - 18px);
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line-2);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--text-2);
+  font: 14px/1 var(--font-mono);
+  pointer-events: none;
+}
+
+.task-view .ed-fade[hidden],
+.task-view .edge__arrow[hidden] { display: none; }
+
+.task-view .wrapnote {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 calc(-1 * var(--task-bleed-r)) 0 calc(-1 * var(--task-bleed-l));
+  padding: 4px 16px;
+  min-height: 42px;
+  background: var(--surface);
+  color: var(--text-2);
+  font: 12px/1.4 var(--font-ui);
+}
+
+.task-view .wrapnote[hidden] { display: none; }
+
+.task-view .wrapnote svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  color: var(--text-3);
+}
+
+/* нижний док: панель вставки + действия */
+.task-view .task-dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  margin: auto calc(-1 * var(--task-bleed-r)) 0 calc(-1 * var(--task-bleed-l));
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+}
+
+.task-view .ins {
+  position: relative;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 2px;
+  padding: 0 12px;
+  background: var(--surface);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  scroll-snap-type: x mandatory;
+}
+
+.task-view .ins::-webkit-scrollbar { display: none; }
+
+.task-view .ins__k {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--control);
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: 12px/1 var(--font-mono);
+  scroll-snap-align: start;
+  cursor: pointer;
+}
+
+.task-view .ins__k--tab { font-size: 11px; letter-spacing: .02em; }
+
+.task-view .ins__more { display: none; pointer-events: none; }
+
+.task-view .actionbar {
+  display: flex;
+  gap: 8px;
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line-2);
+  background: var(--surface);
+}
+
+.task-view .actionbar--kb {
+  padding-top: 7px;
+  padding-bottom: 7px;
+}
+
+.task-view .actionbar .btn {
+  min-height: 44px;
+  border-radius: 8px;
+  font: 600 16px/1.2 var(--font-ui);
+  letter-spacing: -.01em;
+}
+
+.task-view .actionbar .btn--primary { flex: 1; }
+.task-view .actionbar .btn--secondary { flex: 1.25; font-size: 14px; }
+
+.task-view .btn .spin {
+  width: 13px;
+  height: 13px;
+  border-color: currentColor;
+  border-right-color: transparent;
+}
+
+/* результат */
+.task-view .task-result { margin: 0; outline: none; }
+.task-view .task-result:empty { display: none; }
+
+.task-view .pending {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 96px;
+  margin-top: 10px;
+  padding: 8px 0 8px 14px;
+  border-left: 2px solid var(--line-2);
+  color: var(--text-2);
+  font: 14px/1.5 var(--font-mono);
+}
+
+.task-view .spin {
+  display: inline-block;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--text-3);
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: task-spin .8s linear infinite;
+}
+
+@keyframes task-spin {
+  to { transform: rotate(360deg); }
+}
+
+.task-view .feedback {
+  margin-top: 18px;
+  padding: 4px 0 0 14px;
+  border-left: 2px solid var(--bad);
+  background: none;
+  border-radius: 0;
+}
+
+.task-view .feedback--ok { border-left-color: var(--ok); }
+
+.task-view .feedback__status {
+  margin: 0 0 10px;
+  color: var(--bad);
+  font: 12px/1.4 var(--font-mono);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.task-view .feedback--ok .feedback__status { color: var(--ok); }
+
+.task-view .flabel {
+  margin: 0 0 2px;
+  color: var(--text-2);
+  font: 11px/1.4 var(--font-mono);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.task-view .ftext {
+  margin: 0 0 12px;
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.task-view .codeout {
+  margin: 6px 0 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--code-bg);
+  color: var(--code-fg);
+  font: 14px/1.5 var(--font-mono);
+  white-space: pre;
+  overflow-x: auto;
+}
+
+.task-view .codeout + .ftext { margin-top: 10px; }
+
+/* diff в одну колонку */
+.task-view .ds {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 2px solid var(--line-2);
+}
+
+.task-view .ds__sum {
+  margin: 0 0 12px;
+  color: var(--text-2);
+  font: 14px/1.5 var(--font-ui);
+  overflow-wrap: anywhere;
+}
+
+.task-view .ds__sum b {
+  color: var(--text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.task-view .pair { margin-top: 10px; }
+.task-view .ds > .pair:first-of-type { margin-top: 0; }
+
+.task-view .prow {
+  display: grid;
+  grid-template-columns: 26px 78px 18px minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+  padding: 8px 10px;
+  border-left: 2px solid transparent;
+  border-radius: 0 4px 4px 0;
+}
+
+.task-view .prow--exp { background: var(--ok-fill); border-left-color: var(--ok); }
+.task-view .prow--got { background: var(--bad-fill); border-left-color: var(--bad); }
+.task-view .prow--miss { background: var(--surface-2); border-left: 2px dashed var(--line-2); }
+.task-view .prow--extra { background: var(--surface-2); border-left: 2px dashed var(--bad); }
+.task-view .ds > .prow--miss,
+.task-view .ds > .prow--extra { margin-top: 10px; }
+
+.task-view .pnum {
+  color: var(--text-3);
+  font: 12px/1.5 var(--font-mono);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.task-view .ptag {
+  color: var(--text-3);
+  font: 11px/1.5 var(--font-mono);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  padding-top: 1px;
+  white-space: nowrap;
+}
+
+.task-view .pmark { font: 12px/1.5 var(--font-mono); text-align: center; }
+.task-view .prow--exp .pmark { color: var(--ok); }
+.task-view .prow--got .pmark { color: var(--bad); }
+.task-view .prow--miss .pmark,
+.task-view .prow--extra .pmark { color: var(--text-3); }
+
+.task-view .ptext {
+  min-width: 0;
+  color: var(--text);
+  font: 14px/1.5 var(--font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.task-view .prow--miss .ptext,
+.task-view .prow--extra .ptext { color: var(--text-2); }
+.task-view .prow--got .ptext--empty { color: var(--text-3); }
+
+/* R-6: 11 px метки на заливках state-строк должны проходить AA.
+   --text-3 давал 3.67–4.26 : 1 на ok-fill/bad-fill; --text-2 даёт 5.99–6.52. */
+.task-view .prow--exp .pnum,
+.task-view .prow--exp .ptag,
+.task-view .prow--got .pnum,
+.task-view .prow--got .ptag,
+.task-view .sline--ok .snum,
+.task-view .sline--ok .stag,
+.task-view .sline--bad .snum,
+.task-view .sline--bad .stag { color: var(--text-2); }
+
+.task-view .dshow {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 14px;
+  border: 1px solid var(--control);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-2);
+  font: 600 14px/1.2 var(--font-ui);
+  cursor: pointer;
+}
+
+.task-view .slist {
+  border: 1px solid var(--line-2);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.task-view .sline {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 8px;
+  padding: 2px 8px;
+  border-left: 2px solid transparent;
+  border-bottom: 1px solid var(--line);
+}
+
+.task-view .sline:last-child { border-bottom: 0; }
+.task-view .sline--ok { background: var(--ok-fill); border-left-color: var(--ok); }
+.task-view .sline--bad { background: var(--bad-fill); border-left-color: var(--bad); }
+.task-view .sline--miss { background: var(--surface-2); border-left: 2px dashed var(--line-2); }
+.task-view .sline--extra { background: var(--surface-2); border-left: 2px dashed var(--bad); }
+
+.task-view .snum {
+  color: var(--text-3);
+  font: 12px/1.45 var(--font-mono);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.task-view .stext {
+  min-width: 0;
+  color: var(--text);
+  font: 14px/1.45 var(--font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.task-view .stag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 0 4px;
+  border: 1px dashed var(--line-2);
+  border-radius: 3px;
+  color: var(--text-3);
+  font: 11px/1.4 var(--font-mono);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  vertical-align: 1px;
+}
+
+/* ошибки запуска */
+.task-view .err {
+  margin-top: 10px;
+  padding: 4px 0 0 14px;
+  border-left: 2px solid var(--bad);
+}
+
+.task-view .err__title {
+  margin: 0 0 10px;
+  color: var(--bad);
+  font: 12px/1.4 var(--font-mono);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.task-view .err__pre {
+  max-height: 240px;
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: 13px/1.45 var(--font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow-y: auto;
+}
+
+.task-view .err__text {
+  margin: 0 0 8px;
+  color: var(--text-2);
+  font: 14px/1.5 var(--font-ui);
+}
+
+.task-view .err__text:last-child { margin-bottom: 0; }
+
+.task-view .err__text code {
+  font: 13px/1.4 var(--font-mono);
+  color: var(--text);
+  background: var(--surface-2);
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+
+/* в состоянии «неверно» панель вставки скрыта до фокуса редактора */
+.task-view.has-wrong:not(.is-code-mode) .ins { display: none; }
+
+/* режим кода */
+body.is-code-mode { overflow: hidden; }
+
+.task-view .ctx {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  margin: 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.task-view .ctx__t {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -.01em;
+}
+
+.task-view .ctx__u {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: 11px/1.3 var(--font-mono);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.task-view .cond--code {
+  display: none;
+  margin: 0;
+  padding: 0 var(--task-pad) 10px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.task-view.is-code-mode .cond--code:not([hidden]) {
+  display: block;
+  max-height: calc(.3 * var(--vvh, 100dvh));
+  overflow-y: auto;
+}
+
+.task-view.is-code-mode {
+  height: calc(var(--vvh, 100dvh) - var(--topbar-h, 52px));
+  min-height: 0;
+  /* без overflow:hidden: он обрезал bleed редактора до ширины контента
+     .task-view (390 → 358); вертикаль держит body.is-code-mode */
+  overflow: visible;
+}
+
+.task-view.is-code-mode .task-head,
+.task-view.is-code-mode .hints,
+.task-view.is-code-mode .wrapnote,
+.task-view.is-code-mode #task-result { display: none; }
+
+.task-view.is-code-mode .ctx { display: flex; flex: none; }
+
+.task-view.is-code-mode .task-editor {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  margin-top: 0;
+  border-bottom: 0;
+}
+
+.task-view.is-code-mode .edhead { flex: none; }
+
+.task-view.is-code-mode .code-editor {
+  flex: 1 1 auto;
+  min-height: 192px;
+}
+
+.task-view.is-code-mode .task-dock {
+  flex: none;
+  margin-top: 0;
+}
+
+.task-view.is-code-mode.cond-open .code-editor { min-height: 144px; }
+
+/* .app уже отдаёт 12 px на 341–359.98: возвращаем полям 16 px по ТЗ */
+@media (min-width: 341px) and (max-width: 359.98px) {
+  .task-view {
+    margin-left: 4px;
+    margin-right: 4px;
+  }
+}
+
+/* 320 */
+@media (max-width: 340px) {
+  .task-view {
+    --task-pad: 12px;
+    --task-bleed-l: max(12px, env(safe-area-inset-left));
+    --task-bleed-r: max(12px, env(safe-area-inset-right));
+  }
+
+  .task-view .task-title { font-size: 21px; }
+  .task-view .switch { gap: 5px; font-size: 10px; }
+  .task-view .edhead { gap: 8px; padding: 0 10px; }
+  .task-view .task-link { font-size: 11px; }
+  .task-view .code-editor { padding: 0 10px; }
+  .task-view .wrapnote { padding: 4px 12px; }
+  .task-view .actionbar { flex-direction: column; gap: 8px; padding-left: 12px; padding-right: 12px; }
+  .task-view .actionbar .btn { flex: none; width: 100%; }
+  .task-view .prow { grid-template-columns: 22px 64px 16px minmax(0, 1fr); gap: 6px; padding: 7px 8px; }
+  .task-view .ptag { font-size: 11px; letter-spacing: .02em; }
+  .task-view .ins { padding: 0 12px; }
+  .task-view .ins.is-scroll:not(.is-end)::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 34px;
+    background: linear-gradient(90deg, transparent, var(--surface) 78%);
+    pointer-events: none;
+  }
+  .task-view .ins.is-scroll:not(.is-end) .ins__more {
+    position: absolute;
+    right: 5px;
+    top: 6px;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--line-2);
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--text-2);
+    font: 14px/1 var(--font-mono);
+    pointer-events: none;
+  }
+  .task-view .ds > .prow--miss,
+  .task-view .ds > .prow--extra { margin-top: 10px; }
+}
+
+/* лист сброса: разрешён вне .task-view (F14) */
+.modal--sheet .sheet__grab {
+  width: 36px;
+  height: 4px;
+  margin: 0 auto 14px;
+  border-radius: 2px;
+  background: var(--line-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .task-view .spin { animation: none; }
+}
+/* === WAVE 2d v1.0: задача практики — конец === */

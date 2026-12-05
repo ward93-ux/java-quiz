@@ -91,9 +91,17 @@ test("AC-03: маркеры WAVE 2 и закрывающий маркер пос
   }
   const wave2cStart = "/* === WAVE 2c v1.0: прогресс — начало === */";
   const wave2cEnd = "/* === WAVE 2c v1.0: прогресс — конец === */";
-  const wave2cOnly =
-    !tail || (tail.startsWith(wave2cStart) && tail.endsWith(wave2cEnd) && tail.indexOf(wave2cStart, 1) < 0);
-  assert(wave2cOnly, "после WAVE 2b есть контент вне блока WAVE 2c");
+  const wave2dStart = "/* === WAVE 2d v1.0: задача практики — начало === */";
+  const wave2dEnd = "/* === WAVE 2d v1.0: задача практики — конец === */";
+  const strip = (startMarker, endMarker, label) => {
+    assert(tail.startsWith(startMarker), `после WAVE 2b есть контент вне блока ${label}`);
+    const at = tail.indexOf(endMarker, startMarker.length);
+    assert(at > 0, `блок ${label} не закрыт`);
+    tail = tail.slice(at + endMarker.length).trim();
+  };
+  if (tail) strip(wave2cStart, wave2cEnd, "WAVE 2c");
+  if (tail) strip(wave2dStart, wave2dEnd, "WAVE 2d");
+  assert(tail === "", "после WAVE 2d есть контент");
   assert(css.indexOf(START) === startIndex, "начальный маркер WAVE 2 встречается дважды");
 });
 
