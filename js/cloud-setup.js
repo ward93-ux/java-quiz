@@ -9,6 +9,8 @@ import {
   clearExplanationCode,
   clearExplanationPhrase,
   clearExplanationSrs,
+  clearPractice,
+  clearPracticeLast,
 } from "./storage.js?v=0.189";
 import {
   loadCloud,
@@ -61,6 +63,9 @@ const setupCloud = () => {
   const handleRemote = (remote) => {
     /* сброс сделали на другом устройстве — оно важнее старых локальных данных */
     if (remote && shouldTakeRemoteReset(snapshot(), remote)) {
+      /* практика и «Продолжить» удаляются до применения снимка (AC-74) */
+      clearPractice();
+      clearPracticeLast();
       applySnapshot(remote);
       /* локальный прогресс «Разбора» чистим вместе с остальным, иначе он
          «воскреснет» после сброса с другого устройства */
@@ -147,6 +152,8 @@ const setupCloud = () => {
       loadCloud()
         .then((remote) => {
           if (remote) {
+            clearPractice();
+            clearPracticeLast();
             applySnapshot(remote);
             render();
           }

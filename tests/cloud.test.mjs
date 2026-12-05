@@ -13,6 +13,7 @@ import {
   isSnapshotEmpty,
   cloudPushBlockedReason,
 } from "../js/cloud.js";
+import { createCloudSetup } from "../js/cloud-setup.js";
 
 /* cloud.js импортирует storage.js с текущим ?v=<версия>. Если здесь
    захардкодить версию, после bump тест получает второй экземпляр модуля:
@@ -30,6 +31,13 @@ const {
   clearAll,
   consumeAllowEmptyPush,
   getStorageState,
+  loadPractice,
+  applySnapshot,
+  saveTaskCode,
+  markTaskSolved,
+  savePracticeLast,
+  loadPracticeLast,
+  snapshot: storageSnapshot,
 } = await import(storageUrl.href);
 
 let passed = 0;
@@ -89,7 +97,11 @@ const installTelegram = () => {
     },
     key: (index) => [...local.keys()][index] ?? null,
   };
-  globalThis.window = { Telegram: { WebApp: { initData: "mock-init-data" } } };
+  globalThis.window = {
+    Telegram: { WebApp: { initData: "mock-init-data" } },
+    matchMedia: () => ({ matches: false }),
+    addEventListener: () => {},
+  };
   globalThis.fetch = async (url, options) => {
     const body = JSON.parse(options.body);
     calls.push({ url, body });
@@ -217,6 +229,161 @@ await test("слияние: задачи объединяются, код не �
   const merged = mergeSnapshots(local, remote);
   assert(merged.practice["l0-t1"].code === "remote", "потерян удалённый код");
   assert(merged.practice["l0-t2"].solved, "потеряна локальная задача");
+});
+
+const installDocument = () => {
+  globalThis.document = {
+    addEventListener: () => {},
+    dispatchEvent: () => {},
+    body: { classList: { add: () => {}, toggle: () => {} } },
+    documentElement: { style: { setProperty: () => {} } },
+  };
+};
+
+/* ---------- Практика: production-путь applySnapshot(mergeSnapshots(...)) ---------- */
+
+await test("AC-57: merge сохраняет solvedAt=max и не переносит srs", () => {
+  installTelegram();
+  resetStorageState();
+  saveTaskCode("l0-t1", "черновик");
+  markTaskSolved("l0-t1", { now: 1000 });
+
+  const local = storageSnapshot();
+  const remote = { ...local, practice: { "l0-t1": { solved: true, solvedAt: 2000 } } };
+  const merged = mergeSnapshots(local, remote);
+
+  assert(merged.practice["l0-t1"].solvedAt === 2000, `solvedAt: ${merged.practice["l0-t1"].solvedAt}`);
+  assert(!("srs" in merged.practice["l0-t1"]), "srs попал в слияние");
+  Object.values(merged.practice).forEach((record) => {
+    assert(!("srs" in record), "srs есть у записи практики");
+  });
+});
+
+await test("AC-58: локальные srs и code сохраняются, чужой srs игнорируется", () => {
+  installTelegram();
+  resetStorageState();
+  saveTaskCode("l0-t1", "class Main { /* мой код */ }");
+  markTaskSolved("l0-t1", { now: 1000 });
+
+  const localRecord = loadPractice()["l0-t1"];
+  const localSrs = JSON.stringify(localRecord.srs);
+  assert(localRecord.srs && localRecord.srs.step === 1, "подготовка: нет локального srs");
+
+  const remote = {
+    ...storageSnapshot(),
+    practice: {
+      "l0-t1": { solved: true, solvedAt: 5000, srs: { step: 9, due: 1 }, code: "чужой код" },
+    },
+    updatedAt: 5000,
+  };
+  applySnapshot(mergeSnapshots(storageSnapshot(), remote));
+
+  const record = loadPractice()["l0-t1"];
+  assert(record.code === "class Main { /* мой код */ }", `code: ${record.code}`);
+  assert(JSON.stringify(record.srs) === localSrs, `srs: ${JSON.stringify(record.srs)}`);
+  assert(record.solvedAt === 5000, `solvedAt: ${record.solvedAt}`);
+  assert(record.srs.step === 1 && record.srs.due !== 1, "вредный srs применён");
+});
+
+await test("AC-72: solvedAt из облака не теряется, solved:1 не становится true", () => {
+  installTelegram();
+  resetStorageState();
+  saveTaskCode("l0-t2", "черновик");
+
+  const remote = {
+    ...emptySnapshot(),
+    practice: {
+      "l0-t2": { solved: true, solvedAt: 200 },
+      "l0-t3": { solved: 1 },
+    },
+    updatedAt: 200,
+  };
+  applySnapshot(mergeSnapshots(storageSnapshot(), remote));
+
+  const data = loadPractice();
+  assert(data["l0-t2"].solvedAt === 200, `solvedAt: ${data["l0-t2"].solvedAt}`);
+  assert(data["l0-t2"].code === "черновик", "черновик потерян");
+  assert(!("solved" in data["l0-t3"]), `solved: ${data["l0-t3"].solved}`);
+  assert(!("srs" in data["l0-t3"]), "srs создан у remote-only записи");
+});
+
+await test("AC-73: remote-only запись не создаёт srs ни при слиянии, ни при applySnapshot", () => {
+  installTelegram();
+  resetStorageState();
+
+  const remote = {
+    ...emptySnapshot(),
+    practice: { "l0-t9": { solved: true, srs: { step: 9, due: 1 } } },
+    updatedAt: 1,
+  };
+  const merged = mergeSnapshots(storageSnapshot(), remote);
+
+  assert(merged.practice["l0-t9"].solved === true, "remote-only не решена");
+  assert(!("srs" in merged.practice["l0-t9"]), "srs пришёл из облака");
+
+  applySnapshot(merged);
+  const record = loadPractice()["l0-t9"];
+  assert(record.solved === true, "remote-only не применилась");
+  assert(!("srs" in record), "applySnapshot создал srs");
+});
+
+await test("AC-74: сброс с другого устройства чистит practice и practice-last до снимка", async () => {
+  await settle();
+  removeTelegram();
+  installTelegram();
+  resetStorageState();
+  globalThis.localStorage.removeItem("java-quiz.pending.v1");
+
+  saveTaskCode("l0-t1", "class Main {}");
+  markTaskSolved("l0-t1", { now: 1000 });
+  savePracticeLast("l0-t1");
+  assert(loadPractice()["l0-t1"], "подготовка: нет локальной практики");
+  assert(loadPracticeLast()?.id === "l0-t1", "подготовка: нет practice-last");
+
+  const local = storageSnapshot();
+  stored = {
+    ...emptySnapshot(),
+    resetAt: Number(local.updatedAt) + 10000,
+    updatedAt: Number(local.updatedAt) + 10000,
+  };
+
+  installDocument();
+  let renders = 0;
+  const setup = createCloudSetup({
+    cloudBadge: null,
+    isTelegram: () => true,
+    onBack: () => {},
+    render: () => {
+      renders += 1;
+    },
+  });
+  setup.setupCloud();
+
+  const started = Date.now();
+  while (!renders && Date.now() - started < 1000) {
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  assert(renders > 0, "handleRemote не вызвал render");
+
+  assert(Object.keys(loadPractice()).length === 0, "practice.v1 не очищен");
+  assert(loadPracticeLast() === null, "practice-last.v1 не очищен");
+  assert(Object.keys(storageSnapshot().practice).length === 0, "старые решения воскресли в снимке");
+
+  delete globalThis.document;
+  removeTelegram();
+});
+
+await test("AC-74: clearPractice/clearPracticeLast вызываются до applySnapshot", () => {
+  const source = readFileSync(new URL("../js/cloud-setup.js", import.meta.url), "utf8");
+  const resetStart = source.indexOf("shouldTakeRemoteReset");
+  const clearPractice = source.indexOf("clearPractice();", resetStart);
+  const clearLast = source.indexOf("clearPracticeLast();", resetStart);
+  const apply = source.indexOf("applySnapshot(remote);", resetStart);
+
+  assert(resetStart >= 0, "нет ветки shouldTakeRemoteReset");
+  assert(clearPractice > resetStart, "нет clearPractice в ветке сброса");
+  assert(clearLast > clearPractice, "нет clearPracticeLast в ветке сброса");
+  assert(apply > clearLast, "applySnapshot идёт раньше очистки");
 });
 
 await test("вне Telegram облако недоступно", async () => {

@@ -268,11 +268,11 @@ test("продолжение: lastSetId, затем первый незакры�
 
 /* ---------- Storage ---------- */
 
-test("storage: схема 3, объяснение входит в snapshot", () => {
+test("storage: схема 4, объяснение входит в snapshot", () => {
   reset();
   explanationRecord("term-001", true);
   const cloud = snapshot();
-  assert(SCHEMA_VERSION === 3, `SCHEMA_VERSION=${SCHEMA_VERSION}`);
+  assert(SCHEMA_VERSION === 4, `SCHEMA_VERSION=${SCHEMA_VERSION}`);
   assert(cloud.explanation && cloud.explanation.terms["term-001"].ok === 1, "объяснение не попало в снимок");
   assert(Object.keys(cloud).length === 13, `ключей снимка ${Object.keys(cloud).length}`);
 });

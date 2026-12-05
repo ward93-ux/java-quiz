@@ -372,7 +372,7 @@ const fixtureScript = () => `(() => {
     };
     localStorage.clear();
 
-    set("java-quiz.schema.v1", "3");
+    set("java-quiz.schema.v1", "4");
     set("java-quiz.theme.v1", "dark");
 
     const topics = {};

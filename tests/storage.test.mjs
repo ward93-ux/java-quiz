@@ -8,6 +8,11 @@ import {
   loadPractice,
   saveTaskCode,
   markTaskSolved,
+  markTaskRepeatFailed,
+  loadPracticeLast,
+  savePracticeLast,
+  clearPractice,
+  clearPracticeLast,
   markLectureRead,
   loadLectureRead,
   saveExamBest,
@@ -47,6 +52,7 @@ const assert = (condition, message) => {
 const local = new Map();
 const failKeys = new Set();
 const events = [];
+let writeCount = 0;
 globalThis.document = {
   dispatchEvent: (event) => {
     events.push(event.type);
@@ -56,6 +62,7 @@ globalThis.localStorage = {
   getItem: (key) => (local.has(key) ? local.get(key) : null),
   setItem: (key, value) => {
     if (failKeys.has(key)) throw new Error(`QuotaExceededError: ${key}`);
+    writeCount += 1;
     local.set(key, String(value));
   },
   removeItem: (key) => {
@@ -75,7 +82,27 @@ const reset = () => {
   local.clear();
   failKeys.clear();
   events.length = 0;
+  writeCount = 0;
 };
+
+const PRACTICE_KEY = "java-quiz.practice.v1";
+const PRACTICE_LAST_KEY = "java-quiz.practice-last.v1";
+
+/* Локальная полночь и календарное +N дней — та же арифметика, что в ТЗ §7.3. */
+const midnight = (timestamp) => {
+  const date = new Date(timestamp);
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+};
+const plusDays = (timestamp, days) => {
+  const date = new Date(midnight(timestamp));
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days).getTime();
+};
+
+/* D = 05.12.2026, 15:00 локального времени. */
+const D = new Date(2026, 11, 5, 15, 0, 0, 0).getTime();
+
+const readPractice = () => JSON.parse(local.get(PRACTICE_KEY) || "{}");
+const writePractice = (data) => local.set(PRACTICE_KEY, JSON.stringify(data));
 
 test("чистое хранилище получает текущую версию", () => {
   reset();
@@ -100,11 +127,252 @@ test("повторный запуск идемпотентен", () => {
   assert(second.from === SCHEMA_VERSION && second.to === SCHEMA_VERSION, JSON.stringify(second));
 });
 
-test("версия 2 мигрирует до 3", () => {
+test("версия 2 мигрирует до 4", () => {
   reset();
   local.set(SCHEMA_KEY, "2");
   const result = migrateStorage();
-  assert(result.from === 2 && result.to === 3, JSON.stringify(result));
+  assert(result.from === 2 && result.to === 4, JSON.stringify(result));
+});
+
+/* ---------- Миграция 3 → 4: SRS задач (AC-50…AC-52) ---------- */
+
+test("AC-51: миграция 3→4 бэкфиллит решённые и не трогает черновики", () => {
+  reset();
+  local.set(SCHEMA_KEY, "3");
+  writePractice({
+    "l0-t1": { solved: true, code: "class Main {}" },
+    "l0-t2": { code: "черновик" },
+  });
+
+  const result = migrateStorage(D);
+
+  assert(result.from === 3 && result.to === 4, JSON.stringify(result));
+  assert(local.get(SCHEMA_KEY) === "4", "версия схемы не записана");
+
+  const data = loadPractice();
+  assert(data["l0-t1"].solved === true, "решение потеряно");
+  assert(data["l0-t1"].code === "class Main {}", "код потерян");
+  assert(data["l0-t1"].srs?.step === 1, `step: ${data["l0-t1"].srs?.step}`);
+  assert(data["l0-t1"].srs?.due === plusDays(D, 3), `due: ${data["l0-t1"].srs?.due}`);
+  assert(!("srs" in data["l0-t2"]), "черновик получил srs");
+  assert(data["l0-t2"].code === "черновик", "код черновика потерян");
+});
+
+test("AC-51: у сломанного srs у решённой записи бэкфилл восстанавливает шаг 1", () => {
+  reset();
+  local.set(SCHEMA_KEY, "3");
+  writePractice({
+    "l0-t1": { solved: true, srs: { step: -1, due: Number.NaN } },
+    "l0-t2": { solved: false, srs: { step: 2, due: D } },
+  });
+
+  migrateStorage(D);
+
+  const data = loadPractice();
+  assert(data["l0-t1"].srs?.step === 1, "битый srs не переписан");
+  assert(data["l0-t1"].srs?.due === plusDays(D, 3), "due не бэкфиллен");
+  assert(!("srs" in data["l0-t2"]), "srs без solved остался");
+});
+
+test("AC-51: повторный запуск миграции не пишет в localStorage", () => {
+  reset();
+  local.set(SCHEMA_KEY, "3");
+  writePractice({ "l0-t1": { solved: true, code: "x" } });
+  migrateStorage(D);
+
+  const before = writeCount;
+  const second = migrateStorage(D);
+
+  assert(second.from === 4 && second.to === 4, JSON.stringify(second));
+  assert(writeCount === before, `повторный запуск сделал ${writeCount - before} записей`);
+});
+
+test("AC-52: ошибка записи practice.v1 не поднимает версию и повторяет бэкфилл", () => {
+  reset();
+  local.set(SCHEMA_KEY, "3");
+  writePractice({ "l0-t1": { solved: true, code: "x" } });
+  failKeys.add(PRACTICE_KEY);
+
+  const blocked = migrateStorage(D);
+
+  assert(blocked.from === 3 && blocked.to === 3, JSON.stringify(blocked));
+  assert(local.get(SCHEMA_KEY) === "3", "версия поднялась без записи практики");
+  assert(!readPractice()["l0-t1"].srs, "бэкфилл прошёл мимо ошибки");
+
+  failKeys.delete(PRACTICE_KEY);
+  const done = migrateStorage(D);
+
+  assert(done.from === 3 && done.to === 4, JSON.stringify(done));
+  assert(local.get(SCHEMA_KEY) === "4", "версия не догнала после повтора");
+  assert(loadPractice()["l0-t1"].srs?.step === 1, "бэкфилл не применился");
+  assert(loadPractice()["l0-t1"].srs?.due === plusDays(D, 3), "due не тот");
+});
+
+test("миграция не перезаписывает битый practice.v1, но поднимает схему", () => {
+  reset();
+  local.set(SCHEMA_KEY, "3");
+  local.set(PRACTICE_KEY, "{сломано");
+
+  const result = migrateStorage(D);
+
+  assert(result.to === 4, JSON.stringify(result));
+  assert(local.get(PRACTICE_KEY) === "{сломано", "битый блоб перезаписан");
+});
+
+/* ---------- SRS задач: лестница, провал, инварианты записи ---------- */
+
+test("SRS задачи: 3/7/14/30, успех в срок двигает шаг и дату", () => {
+  reset();
+  markTaskSolved("l0-t1", { now: D });
+  let record = loadPractice()["l0-t1"];
+  assert(record.solved === true && record.solvedAt === D, "успех не записан");
+  assert(record.srs?.step === 1 && record.srs.due === plusDays(D, 3), "первый шаг не +3");
+
+  markTaskSolved("l0-t1", { now: plusDays(D, 3) + 12 * 3600 * 1000 });
+  record = loadPractice()["l0-t1"];
+  assert(record.srs?.step === 2 && record.srs.due === plusDays(D, 10), "второй шаг не +7");
+
+  writePractice({ "l0-t2": { solved: true, solvedAt: D, srs: { step: 3, due: midnight(D) } } });
+  markTaskSolved("l0-t2", { now: D });
+  record = loadPractice()["l0-t2"];
+  assert(record.srs?.step === 4 && record.srs.due === plusDays(D, 30), "четвёртый шаг не +30");
+
+  writePractice({ "l0-t3": { solved: true, solvedAt: D, srs: { step: 5, due: midnight(D) } } });
+  markTaskSolved("l0-t3", { now: D });
+  record = loadPractice()["l0-t3"];
+  assert(record.srs?.step === 6 && record.srs.due === plusDays(D, 30), "пятая ступень не 30");
+});
+
+test("SRS задачи: досрочный успех не двигает шаг и дату, но обновляет solvedAt", () => {
+  reset();
+  writePractice({ "l0-t1": { solved: true, solvedAt: 1, srs: { step: 2, due: plusDays(D, 3) } } });
+
+  markTaskSolved("l0-t1", { now: D });
+
+  const record = loadPractice()["l0-t1"];
+  assert(record.srs?.step === 2, `step: ${record.srs?.step}`);
+  assert(record.srs?.due === plusDays(D, 3), "досрочный успех сдвинул due");
+  assert(record.solvedAt === D, "solvedAt не обновлён");
+});
+
+test("SRS задачи: провал повтора — шаг 0 и завтра, solved не снимается", () => {
+  reset();
+  writePractice({ "l0-t1": { solved: true, solvedAt: 111, code: "x", srs: { step: 2, due: midnight(D) } } });
+
+  const changed = markTaskRepeatFailed("l0-t1", D + 3600 * 1000);
+
+  assert(changed === true, "провал не записан");
+  const record = loadPractice()["l0-t1"];
+  assert(record.srs?.step === 0 && record.srs.due === plusDays(D, 1), "не завтра/шаг 0");
+  assert(record.solved === true, "solved снят");
+  assert(record.solvedAt === 111, "solvedAt изменён");
+  assert(record.code === "x", "черновик потерян");
+});
+
+test("SRS задачи: досрочный провал и провал без srs не меняют запись", () => {
+  reset();
+  writePractice({ "l0-t1": { solved: true, solvedAt: 111, srs: { step: 2, due: plusDays(D, 3) } } });
+  assert(markTaskRepeatFailed("l0-t1", D) === false, "досрочный провал сработал");
+  assert(loadPractice()["l0-t1"].srs.due === plusDays(D, 3), "досрочный провал сдвинул due");
+
+  const before = writeCount;
+  assert(markTaskRepeatFailed("l0-t2", D) === false, "провал без srs сработал");
+  assert(writeCount === before, "провал без srs сделал запись");
+});
+
+test("AC-47: задача блока не получает srs даже при прямом markTaskSolved", () => {
+  reset();
+  saveTaskCode("fp-t1", "class Main {}");
+  markTaskSolved("fp-t1", { now: D });
+  const record = loadPractice()["fp-t1"];
+  assert(record.solved === true && record.solvedAt === D, "задача блока не решена");
+  assert(!("srs" in record), "srs появился у задачи блока");
+  assert(record.code === "class Main {}", "код задачи блока потерян");
+});
+
+test("assisted-успех (counted:false): solved без solvedAt/srs, повтор — no-op", () => {
+  reset();
+  assert(markTaskSolved("l0-t1", { now: D, counted: false }) === true, "solved не записан");
+  let record = loadPractice()["l0-t1"];
+  assert(record.solved === true, "solved нет");
+  assert(!("solvedAt" in record), "assisted-успех записал solvedAt");
+  assert(!("srs" in record), "assisted-успех создал srs");
+
+  const before = writeCount;
+  assert(markTaskSolved("l0-t1", { now: D, counted: false }) === false, "повтор не no-op");
+  assert(writeCount === before, "повтор сделал запись");
+});
+
+test("snapshot практики: только solved/solvedAt, без srs и code (AC-56)", () => {
+  reset();
+  saveTaskCode("l0-t1", "class Main {}");
+  markTaskSolved("l0-t1", { now: D });
+
+  const cloud = snapshot();
+  const record = cloud.practice["l0-t1"];
+  assert(record.solved === true && record.solvedAt === D, "solved/solvedAt потеряны");
+  assert(!("srs" in record), "srs уехал в облако");
+  assert(!("code" in record), "code уехал в облако");
+});
+
+/* ---------- «Продолжить»: practice-last (AC-60) ---------- */
+
+test("AC-60: practice-last пишется тихо, вне снимка и без облачного пуша", () => {
+  reset();
+  const updatedBefore = snapshot().updatedAt;
+
+  assert(savePracticeLast("l0-t7") === true, "запись не удалась");
+
+  const raw = JSON.parse(local.get(PRACTICE_LAST_KEY));
+  assert(raw.v === 1 && raw.id === "l0-t7" && Number.isFinite(raw.at), JSON.stringify(raw));
+  assert(loadPracticeLast()?.id === "l0-t7", "id не читается");
+  assert(snapshot().updatedAt === updatedBefore, "practice-last разбудил облако");
+  assert(!("practiceLast" in snapshot()), "practice-last попал в снимок");
+});
+
+test("AC-60: practice-last валидируется по PRACTICE_TASKS, а не по блокам", () => {
+  reset();
+  assert(savePracticeLast("fp-t1") === false, "задача блока записана");
+  assert(savePracticeLast("nope") === false, "неизвестный id записан");
+  assert(!local.has(PRACTICE_LAST_KEY), "создан ключ для невалидного id");
+
+  local.set(PRACTICE_LAST_KEY, JSON.stringify({ v: 1, id: "fp-t1", at: 1 }));
+  assert(loadPracticeLast() === null, "fp-* принят при чтении");
+  local.set(PRACTICE_LAST_KEY, JSON.stringify({ v: 1, id: "nope", at: 1 }));
+  assert(loadPracticeLast() === null, "неизвестный id принят при чтении");
+
+  savePracticeLast("l0-t7");
+  clearAll();
+  assert(!local.has(PRACTICE_LAST_KEY), "clearAll не удалил practice-last");
+});
+
+test("AC-60: ошибка setItem в practice-last тихая — без плашки и флага", () => {
+  reset();
+  const failedBefore = getStorageState().writeFailed;
+  const errorsBefore = events.filter((name) => name === "javaquiz:storage-error").length;
+  failKeys.add(PRACTICE_LAST_KEY);
+
+  assert(savePracticeLast("l0-t7") === false, "ошибка не вернула false");
+  assert(!local.has(PRACTICE_LAST_KEY), "ключ всё-таки записан");
+  assert(getStorageState().writeFailed === failedBefore, "флаг записи изменился");
+  assert(
+    events.filter((name) => name === "javaquiz:storage-error").length === errorsBefore,
+    "ушло событие ошибки хранилища"
+  );
+});
+
+test("clearPractice/clearPracticeLast удаляют практику и «Продолжить»", () => {
+  reset();
+  saveTaskCode("l0-t1", "class Main {}");
+  markTaskSolved("l0-t1", { now: D });
+  savePracticeLast("l0-t1");
+
+  clearPractice();
+  clearPracticeLast();
+
+  assert(Object.keys(loadPractice()).length === 0, "practice.v1 не очищен");
+  assert(loadPracticeLast() === null, "practice-last не очищен");
+  assert(Object.keys(snapshot().practice).length === 0, "снимок не пуст");
 });
 
 

@@ -144,7 +144,7 @@ const PROFILES = {
 const writeProfile = (profile) => {
   local.clear();
   if (!profile) return;
-  local.set("java-quiz.schema.v1", "3");
+  local.set("java-quiz.schema.v1", "4");
   local.set("java-quiz.updated.v1", "1796416186912");
   if (profile.read) local.set("java-quiz.lectures.v1", JSON.stringify(profile.read));
   if (profile.exams) local.set("java-quiz.exams.v1", JSON.stringify(profile.exams));
@@ -479,11 +479,11 @@ test("AC-36: все action героя из контракта, тост не п�
 
 /* ---------- AC-68: схема и старый снимок ---------- */
 
-test("AC-68: SCHEMA_VERSION 3, старый набор ключей читается без миграции", () => {
+test("AC-68: SCHEMA_VERSION 4, старый набор ключей читается без миграции", () => {
   writeProfile(PROFILES["SEED-MID"]);
-  assert(SCHEMA_VERSION === 3, `SCHEMA_VERSION=${SCHEMA_VERSION}`);
+  assert(SCHEMA_VERSION === 4, `SCHEMA_VERSION=${SCHEMA_VERSION}`);
   const migrated = migrateStorage();
-  assert(migrated.to === 3, `migrateStorage.to=${migrated.to}`);
+  assert(migrated.to === 4, `migrateStorage.to=${migrated.to}`);
   const model = modelFor("SEED-MID");
   assert(model.stats.lecturesDone === 0, `lecturesDone=${model.stats.lecturesDone}`);
   assert(model.stats.questionsTotal === 132, `questionsTotal=${model.stats.questionsTotal}`);

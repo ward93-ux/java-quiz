@@ -674,7 +674,7 @@ test("storage: числа клэмпятся, пустые записи вычи
   assert(data.warmup["phrase-004"].ok === 1000000, "warmup clamp");
 });
 
-test("storage: бакеты независимы, схема 3 и фразы в снимке", () => {
+test("storage: бакеты независимы, схема 4 и фразы в снимке", () => {
   reset();
   explanationPhraseSituationRecord("phrase-001", true);
   const situationsOnly = JSON.stringify(loadExplanationPhrase().situations);
@@ -685,7 +685,7 @@ test("storage: бакеты независимы, схема 3 и фразы в 
   assert(JSON.stringify(loadExplanationPhrase().cards) === cardsOnly, "разминка изменила карточки");
 
   const cloud = snapshot();
-  assert(SCHEMA_VERSION === 3, `SCHEMA_VERSION=${SCHEMA_VERSION}`);
+  assert(SCHEMA_VERSION === 4, `SCHEMA_VERSION=${SCHEMA_VERSION}`);
   assert(cloud.explanationPhrase && cloud.explanationPhrase.situations["phrase-001"].ok === 1, "фразы не попали в снимок");
   assert(Object.keys(cloud).length === 13, `ключей снимка ${Object.keys(cloud).length}`);
 });

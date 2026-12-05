@@ -368,11 +368,11 @@ test("вопросы по строкам: 15 вопросов, 4 вариант�
   assert(new Set([...EXPLANATION_CODE_EXERCISES.map((exercise) => explanationCodeQuestion(exercise, EXPLANATION_CODE_EXERCISES).prompt), ...questions.map((question) => question.prompt)]).size === 2, "не два типа вопросов");
 });
 
-test("storage: схема 3, код входит в облачный снимок", () => {
+test("storage: схема 4, код входит в облачный снимок", () => {
   reset();
   explanationCodeRecord("code-01", true);
   const cloud = snapshot();
-  assert(SCHEMA_VERSION === 3, `SCHEMA_VERSION=${SCHEMA_VERSION}`);
+  assert(SCHEMA_VERSION === 4, `SCHEMA_VERSION=${SCHEMA_VERSION}`);
   assert(cloud.explanationCode && cloud.explanationCode.exercises["code-01"].ok === 1, "код не попал в снимок");
   assert(Object.keys(cloud).length === 13, `ключей снимка ${Object.keys(cloud).length}`);
 });

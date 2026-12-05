@@ -231,6 +231,29 @@ const mergeDaily = (local, remote) => {
   return daily;
 };
 
+const practiceTime = (value) => (Number.isFinite(value) ? value : 0);
+
+/* Практика в снимке — только solved/solvedAt (AC-56). Слияние собирает запись
+   из трёх полей снимка и никогда не переносит srs/code (AC-57/AC-72/AC-73). */
+const mergePracticeRecord = (local, remote) => {
+  const record = { code: local.code || remote.code || "" };
+  if (local.solved === true || remote.solved === true) record.solved = true;
+  const solvedAt = Math.max(practiceTime(local.solvedAt), practiceTime(remote.solvedAt));
+  if (solvedAt > 0) record.solvedAt = solvedAt;
+  return record;
+};
+
+const mergePractice = (local, remote) => {
+  const result = {};
+  const ids = new Set([...Object.keys(remote || {}), ...Object.keys(local || {})]);
+  for (const id of ids) {
+    const localRecord = (local && local[id]) || {};
+    const remoteRecord = (remote && remote[id]) || {};
+    result[id] = mergePracticeRecord(localRecord, remoteRecord);
+  }
+  return result;
+};
+
 export const mergeSnapshots = (local, remote) => {
   if (!remote) return local;
   if (!local) return remote;
@@ -246,14 +269,7 @@ export const mergeSnapshots = (local, remote) => {
     srs[id] = mergeSrsRecord(record, srs[id]);
   }
 
-  const practice = { ...(remote.practice || {}) };
-  for (const [id, record] of Object.entries(local.practice || {})) {
-    const other = practice[id] || {};
-    practice[id] = {
-      solved: Boolean(record.solved || other.solved),
-      code: record.code || other.code || "",
-    };
-  }
+  const practice = mergePractice(local.practice, remote.practice);
 
   const daily = mergeDaily(local.daily, remote.daily);
 

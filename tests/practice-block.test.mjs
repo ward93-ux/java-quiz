@@ -398,7 +398,8 @@ test("storage: fp-* лежат в java-quiz.practice.v1, новых ключей
   const data = loadPractice();
   assert(data["fp-t1"].solved === true, "решение не сохранилось");
   assert(data["fp-t1"].code === "class Main {}", "код не сохранился");
-  assert(SCHEMA_VERSION === 3, `SCHEMA_VERSION: ${SCHEMA_VERSION}`);
+  assert(!("srs" in data["fp-t1"]), "srs появился у задачи блока");
+  assert(SCHEMA_VERSION === 4, `SCHEMA_VERSION: ${SCHEMA_VERSION}`);
   assert([...local.keys()].every((key) => key.startsWith("java-quiz.")), "появился посторонний ключ");
 });
 

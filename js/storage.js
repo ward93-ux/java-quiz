@@ -9,10 +9,13 @@ import {
   EXPLANATION_PHRASES,
   EXPLANATION_PHRASE_SETS,
 } from "./explanation-phrase-content.js?v=0.189";
+import { PRACTICE_TASKS } from "./practice.js?v=0.189";
+import { BLOCK_TASKS } from "./practice-blocks.js?v=0.189";
+import { backfillSrs, isValidSrs, next as nextPracticeSrs } from "./practice-srs.js?v=0.189";
 
 const UPDATED_KEY = "java-quiz.updated.v1";
 const SCHEMA_KEY = "java-quiz.schema.v1";
-const SCHEMA_VERSION = 3;
+const SCHEMA_VERSION = 4;
 const STORAGE_KEY = "java-quiz.v1";
 const LECTURE_KEY = "java-quiz.lecture.v1";
 const SRS_KEY = "java-quiz.srs.v1";
@@ -20,6 +23,12 @@ const DRAFT_KEY = "java-quiz.draft.v1";
 const SRS_INTERVALS = [1, 3, 7, 21, 60];
 const SRS_WRONG_DELAY = 10 * 60 * 1000;
 const PRACTICE_KEY = "java-quiz.practice.v1";
+/* «Продолжить»: последняя открытая лекционная задача. Локальный ключ:
+   не входит в snapshot/applySnapshot/mergeSnapshots/share/worker. */
+const PRACTICE_LAST_KEY = "java-quiz.practice-last.v1";
+const PRACTICE_TASK_IDS = new Set(PRACTICE_TASKS.map((task) => task.id));
+/* Задачи «Первой практики» вне SRS: их srs не создаётся и не двигается. */
+const BLOCK_TASK_IDS = new Set(BLOCK_TASKS.map((task) => task.id));
 const DAILY_KEY = "java-quiz.daily.v1";
 const QUIZ_DAILY_KEY = "java-quiz.quizdaily.v1";
 const LECTURE_READ_KEY = "java-quiz.lectures.v1";
@@ -150,7 +159,7 @@ const backupBrokenBlob = (key, raw) => {
   return backupKey;
 };
 
-const migrateStorage = () => {
+const migrateStorage = (now = Date.now()) => {
   let version = 0;
   try {
     version = Number(localStorage.getItem(SCHEMA_KEY)) || 0;
@@ -166,10 +175,19 @@ const migrateStorage = () => {
         return false;
       }
     });
-    version = hasData ? 1 : SCHEMA_VERSION;
+    if (hasData) {
+      version = 1;
+    } else {
+      /* Чистое хранилище: сразу текущая версия, ключ записывается (AC-50). */
+      writeKey(SCHEMA_KEY, SCHEMA_VERSION);
+      return { from: SCHEMA_VERSION, to: SCHEMA_VERSION };
+    }
   }
 
   const from = version;
+
+  /* Уже текущая схема — выйти без записи (AC-51, повторный запуск). */
+  if (version >= SCHEMA_VERSION) return { from, to: version };
 
   if (version < 2) {
     /* v2: структура данных совместима, здесь будут будущие преобразования */
@@ -179,6 +197,59 @@ const migrateStorage = () => {
   if (version < 3) {
     /* v3: отметки прочтения лекций и лучший экзамен по каждой лекции */
     version = 3;
+  }
+
+  if (version < 4) {
+    /* v4: SRS задач. Сначала пишем practice.v1, только после успеха — версию;
+       при quota/приватном режиме версия не растёт и бэкфилл повторится. */
+    let raw = null;
+    try {
+      raw = localStorage.getItem(PRACTICE_KEY);
+    } catch (error) {
+      return { from, to: version };
+    }
+
+    if (raw !== null) {
+      let parsed;
+      try {
+        parsed = JSON.parse(raw);
+      } catch (error) {
+        /* Битый блоб не перезаписываем: версию всё же можно поднять. */
+        parsed = null;
+      }
+
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        const migrated = {};
+        let changed = false;
+
+        for (const [id, record] of Object.entries(parsed)) {
+          if (!record || typeof record !== "object" || Array.isArray(record)) {
+            migrated[id] = record;
+            continue;
+          }
+
+          const copy = { ...record };
+          /* solvedAt не выдумываем: §8.4 требует оставить его как есть. */
+          if (copy.solved === true) {
+            if (!isValidSrs(copy.srs)) {
+              copy.srs = backfillSrs(now);
+              changed = true;
+            }
+          } else if (Object.prototype.hasOwnProperty.call(copy, "srs")) {
+            /* srs без solved — мусор (AC-54): при записи только валидные поля. */
+            delete copy.srs;
+            changed = true;
+          }
+          migrated[id] = copy;
+        }
+
+        if (changed && !writeKey(PRACTICE_KEY, JSON.stringify(migrated))) {
+          return { from, to: version };
+        }
+      }
+    }
+
+    version = 4;
   }
 
   writeKey(SCHEMA_KEY, version);
@@ -541,6 +612,44 @@ const savePractice = (data) => {
   notifyChange();
 };
 
+/* Сброс с другого устройства: practice.v1 вместе с локальным srs. */
+const clearPractice = () => {
+  removeKey(PRACTICE_KEY);
+};
+
+/* «Продолжить»: тихая запись, без failedWrites/событий/облачного пуша. */
+const loadPracticeLast = () => {
+  try {
+    const raw = localStorage.getItem(PRACTICE_LAST_KEY);
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    if (!data || typeof data !== "object" || data.v !== 1) return null;
+    if (!PRACTICE_TASK_IDS.has(data.id)) return null;
+    if (!Number.isFinite(data.at) || data.at <= 0) return null;
+    return { v: 1, id: data.id, at: data.at };
+  } catch (error) {
+    return null;
+  }
+};
+
+const savePracticeLast = (id) => {
+  if (!PRACTICE_TASK_IDS.has(id)) return false;
+  try {
+    localStorage.setItem(
+      PRACTICE_LAST_KEY,
+      JSON.stringify({ v: 1, id, at: Date.now() })
+    );
+    return true;
+  } catch (error) {
+    /* тихая запись: плашку хранилища и облако не трогаем */
+    return false;
+  }
+};
+
+const clearPracticeLast = () => {
+  removeKey(PRACTICE_LAST_KEY);
+};
+
 const saveTaskCode = (id, code) => {
   const data = loadPractice();
   data[id] = { ...(data[id] || {}), code };
@@ -565,18 +674,57 @@ const markTasksSolved = (entries) => {
   savePractice(data);
 };
 
-const markTaskSolved = (id) => {
+const practiceStamp = (value) => {
+  const stamp = value instanceof Date ? value.getTime() : Number(value);
+  return Number.isFinite(stamp) && stamp > 0 ? stamp : Date.now();
+};
+
+/* Успех: solved=true, solvedAt=now, SRS — по лестнице 3/7/14/30.
+   counted === false (подсказка/решение) только фиксирует solved, если его не было.
+   У задач блока srs не создаётся и не двигается (§7.6, AC-47). */
+const markTaskSolved = (id, { now = Date.now(), counted = true } = {}) => {
   const data = loadPractice();
-  data[id] = { ...(data[id] || {}), solved: true, solvedAt: Date.now() };
+  const previous =
+    data[id] && typeof data[id] === "object" && !Array.isArray(data[id]) ? data[id] : {};
+  const at = practiceStamp(now);
+
+  if (counted === false) {
+    if (previous.solved === true) return false;
+    data[id] = { ...previous, solved: true };
+    savePractice(data);
+    return true;
+  }
+
+  const record = { ...previous, solved: true, solvedAt: at };
+  if (!BLOCK_TASK_IDS.has(id)) {
+    record.srs = nextPracticeSrs(previous.srs, true, at);
+  }
+  data[id] = record;
   savePractice(data);
+  return true;
+};
+
+/* Провал повтора: только запись с валидным srs и наступившим due.
+   solved/solvedAt не трогаем, шаг — 0, следующий повтор — завтра. */
+const markTaskRepeatFailed = (id, now = Date.now()) => {
+  const at = practiceStamp(now);
+  const data = loadPractice();
+  const previous = data[id];
+  if (!previous || previous.solved !== true) return false;
+  if (!isValidSrs(previous.srs) || previous.srs.due > at) return false;
+  data[id] = { ...previous, srs: nextPracticeSrs(previous.srs, false, at) };
+  savePractice(data);
+  return true;
 };
 
 const cloudPractice = (practice) => {
   const result = {};
   for (const [id, record] of Object.entries(practice || {})) {
-    if (!record || !record.solved) continue;
+    if (!record || record.solved !== true) continue;
     result[id] = { solved: true };
-    if (record.solvedAt) result[id].solvedAt = record.solvedAt;
+    if (Number.isFinite(record.solvedAt) && record.solvedAt > 0) {
+      result[id].solvedAt = record.solvedAt;
+    }
   }
   return result;
 };
@@ -1057,12 +1205,35 @@ const applySnapshot = (data) => {
   if (data.practice) {
     const local = loadPractice();
     const merged = { ...local };
-    for (const [id, record] of Object.entries(data.practice)) {
-      merged[id] = {
-        ...(local[id] || {}),
-        ...record,
-        code: (local[id] && local[id].code) || record.code || "",
-      };
+    for (const [id, incoming] of Object.entries(data.practice)) {
+      const localRecord =
+        local[id] && typeof local[id] === "object" && !Array.isArray(local[id]) ? local[id] : {};
+      const remoteRecord =
+        incoming && typeof incoming === "object" && !Array.isArray(incoming) ? incoming : {};
+      /* srs всегда локальный: облачный (старый/чужой/повреждённый) отбрасываем. */
+      const rest = { ...remoteRecord };
+      delete rest.srs;
+
+      const record = { ...localRecord, ...rest };
+      const localCode = typeof localRecord.code === "string" ? localRecord.code : "";
+      const remoteCode = typeof rest.code === "string" ? rest.code : "";
+      record.code = localCode || remoteCode || "";
+
+      const solved = localRecord.solved === true || rest.solved === true;
+      if (solved) record.solved = true;
+      else delete record.solved;
+
+      const solvedAt = Math.max(
+        Number.isFinite(localRecord.solvedAt) ? localRecord.solvedAt : 0,
+        Number.isFinite(rest.solvedAt) ? rest.solvedAt : 0
+      );
+      if (solvedAt > 0) record.solvedAt = solvedAt;
+      else delete record.solvedAt;
+
+      if (solved && isValidSrs(localRecord.srs)) record.srs = localRecord.srs;
+      else delete record.srs;
+
+      merged[id] = record;
     }
     savePractice(merged);
   }
@@ -1128,6 +1299,7 @@ const clearAll = () => {
     LECTURE_READ_KEY,
     EXAM_BEST_KEY,
     PRACTICE_KEY,
+    PRACTICE_LAST_KEY,
     EXPLANATION_KEY,
     EXPLANATION_CODE_KEY,
     EXPLANATION_PHRASE_LEGACY_KEY,
@@ -1217,7 +1389,12 @@ export {
   loadPractice,
   saveTaskCode,
   markTaskSolved,
+  markTaskRepeatFailed,
   markTasksSolved,
+  loadPracticeLast,
+  savePracticeLast,
+  clearPractice,
+  clearPracticeLast,
   loadSrs,
   snapshot,
   applySnapshot,
