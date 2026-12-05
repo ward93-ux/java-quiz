@@ -2,8 +2,8 @@
    Без DOM и localStorage: тесты импортируют модуль без стабов (R16).
    Единственный источник словесного статуса лекции (F09). */
 
-import { PASS_PERCENT } from "./lecture-state.js?v=0.189";
-import { plural } from "./util.js?v=0.189";
+import { PASS_PERCENT } from "./lecture-state.js?v=0.190";
+import { plural } from "./util.js?v=0.190";
 
 export const LECTURE_STATUS = {
   locked: "закрыта",

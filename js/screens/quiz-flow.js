@@ -1,7 +1,7 @@
 /* Логика квиза: запуск, таймер, ответы, завершение, выход. */
 
-import { TOPICS } from "../data.js?v=0.189";
-import { shuffle, formatTime } from "../util.js?v=0.189";
+import { TOPICS } from "../data.js?v=0.190";
+import { shuffle, formatTime } from "../util.js?v=0.190";
 import {
   loadProgress,
   saveProgress,
@@ -11,10 +11,10 @@ import {
   saveExamBest,
   saveDraft,
   clearDraft,
-} from "../storage.js?v=0.189";
-import { lectureState } from "../lecture-state.js?v=0.189";
-import { toast, showModal, closeModal, isModalOpen } from "../ui.js?v=0.189";
-import { hapticSuccess, hapticError } from "../telegram.js?v=0.189";
+} from "../storage.js?v=0.190";
+import { lectureState } from "../lecture-state.js?v=0.190";
+import { toast, showModal, closeModal, isModalOpen } from "../ui.js?v=0.190";
+import { hapticSuccess, hapticError } from "../telegram.js?v=0.190";
 
 /* Лекция для контекста шапки: единственный источник — TOPICS.lesson (F07). */
 const lectureOfTopic = (topicId) => {
