@@ -191,16 +191,16 @@ const LEGACY_KEPT = new Set([".task-result code"]);
 
 test("компонент «Задача практики» — в базовой секции, а не в хвосте-патче", () => {
   const head = css.indexOf(".task-view {");
-  const firstPatch = css.search(/\/\* === (?:PILOT|WAVE)\b/);
+  const firstPatch = css.search(/\/\* === PILOT\b/);
   assert(head >= 0, "нет .task-view");
-  assert(firstPatch >= 0, "в файле не осталось маркеров волн");
+  assert(firstPatch >= 0, "в файле не осталось маркера PILOT");
   assert(head < firstPatch, "правила задачи остались после маркера-патча");
 });
 
-test("маркеров схлопнутой задачи нет; WAVE 2 END — последняя секция", () => {
-  assert(!css.includes("WAVE 2d"), "маркер схлопнутой волны задачи вернулся");
-  const end = "/* === WAVE 2 v0.2: квиз и результат — конец === */";
-  assert(css.trimEnd().endsWith(end), "после WAVE 2 END есть контент");
+test("маркеров схлопнутых волн нет; PILOT END — последняя секция", () => {
+  assert(!css.includes("WAVE"), "маркер схлопнутой волны вернулся");
+  const end = "/* === PILOT v0.3: главная и оболочка — конец === */";
+  assert(css.trimEnd().endsWith(end), "после PILOT END есть контент");
 });
 
 test(".task-view объявлен ровно один раз top-level", () => {

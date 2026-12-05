@@ -233,29 +233,16 @@ test("AC-05: body без radial-gradient, --dim-opacity 0.62, нет transition:
 
 const START_MARKER = "/* === PILOT v0.3: главная и оболочка — начало === */";
 const END_MARKER = "/* === PILOT v0.3: главная и оболочка — конец === */";
-/* Волна 2: после END пилота идёт блок WAVE 2 до своего END, после которого —
-   только перевод строки. Волны 2b, 2c и 2d схлопнуты, их маркеров нет. */
-const WAVE_START_MARKER = "/* === WAVE 2 v0.2: квиз и результат — начало === */";
-const WAVE_END_MARKER = "/* === WAVE 2 v0.2: квиз и результат — конец === */";
+/* Все волны схлопнуты: после END пилота — только конец файла. */
 
 test("AC-06: маркеры блока и закрывающий маркер последний", () => {
   const start = css.indexOf(START_MARKER);
   const end = css.indexOf(END_MARKER);
   assert(start >= 0, "нет начального маркера");
   assert(end > start, "нет конечного маркера");
-  let tail = css.slice(end + END_MARKER.length);
-  const chain = [[WAVE_START_MARKER, WAVE_END_MARKER, "WAVE 2"]];
-  chain.forEach(([waveStart, waveEnd, label]) => {
-    const from = tail.indexOf(waveStart);
-    if (from < 0) return;
-    const to = tail.indexOf(waveEnd, from);
-    assert(to > from, `блок ${label} не закрыт`);
-    tail = tail.slice(0, from) + tail.slice(to + waveEnd.length);
-  });
+  const tail = css.slice(end + END_MARKER.length);
   assert(tail.trim() === "", "после закрывающего маркера есть контент");
-  ["WAVE 2b", "WAVE 2c", "WAVE 2d"].forEach((marker) => {
-    assert(!css.includes(marker), `маркер ${marker} вернулся в файл`);
-  });
+  assert(!css.includes("WAVE"), "маркер волны вернулся в файл");
 });
 
 test("AC-06: удалённые селекторы и остатки хвоста шапки", () => {

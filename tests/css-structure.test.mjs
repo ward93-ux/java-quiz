@@ -40,8 +40,6 @@ const assert = (condition, message) => {
 const KNOWN_MARKERS = new Map([
   ["/* === PILOT v0.3: главная и оболочка — начало === */", 1],
   ["/* === PILOT v0.3: главная и оболочка — конец === */", 1],
-  ["/* === WAVE 2 v0.2: квиз и результат — начало === */", 1],
-  ["/* === WAVE 2 v0.2: квиз и результат — конец === */", 1],
 ]);
 
 const MARKER_PATTERN = /PILOT v0\.3|WAVE\s*2[A-Za-z0-9.]*|[—–-]\s*(?:начало|конец)/i;
@@ -81,7 +79,6 @@ const KNOWN_DUPLICATES = [
   ["(none)", ".phrase-mode__title", 2],
   ["(none)", ".phrase-modes", 2],
   ["(none)", ".pill", 2],
-  ["(none)", ".result", 2],
   ["(none)", ".section-card", 2],
   ["(none)", ".section-card__arrow", 2],
   ["(none)", ".section-card__bar", 2],
