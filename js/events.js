@@ -193,6 +193,9 @@ export const setupEvents = (deps) => {
   const resetEverything = () => {
     clearAll();
     markReset();
+    /* clearAll снимает флаги хранилища — сообщаем баннеру, иначе плашка
+       остаётся видимой до перезагрузки (D4, AC-53). */
+    document.dispatchEvent(new Event("javaquiz:changed"));
     resetLessonGroups();
     state.screen = "home";
     history.replaceState({ screen: "home" }, "");
