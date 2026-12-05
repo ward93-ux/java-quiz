@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Java Time — редизайн: каркасы 390</title>
+<style>
+  :root{
+    --font-ui:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    --font-mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    --board:#e8e5de; --frame:#fbfaf7; --ink:#22262b; --ink2:#565d64; --ink3:#858b92;
+    --line:#d6d1c6; --line2:#b6b0a3; --fill:#e4e0d7; --fill2:#d3cec2; --dash:#a49d8f;
+    --pad:16px;
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  html,body{margin:0}
+  body{background:var(--board);color:var(--ink);font:14px/1.5 var(--font-ui);-webkit-font-smoothing:antialiased}
+  .doc{max-width:1220px;margin:0 auto;padding:36px 24px 88px}
+  .doc-head{border-bottom:1px solid var(--line2);padding-bottom:22px}
+  .k{font:10px/1.4 var(--font-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink3);margin:0}
+  .doc-h{font-size:30px;line-height:1.12;letter-spacing:-.025em;margin:10px 0 12px;font-weight:700}
+  .doc-lead{font-size:15px;line-height:1.6;color:var(--ink2);max-width:66ch;margin:0}
+  .doc-meta{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:16px;font:11px/1.4 var(--font-mono);color:var(--ink2)}
+  .legend{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:18px;font:11px/1.5 var(--font-mono);color:var(--ink2)}
+  .legend span{display:inline-flex;align-items:center;gap:7px}
+  .sw{width:22px;height:10px;border:1px solid var(--line2);display:inline-block}
+  .sw--fill{background:var(--fill);border-color:var(--fill2)}
+  .sw--dash{border:1px dashed var(--dash);background:transparent}
+  .sw--ink{background:var(--ink);border-color:var(--ink)}
+  .mk{display:inline-grid;place-items:center;min-width:15px;height:15px;padding:0 3px;border-radius:3px;background:var(--ink);color:var(--frame);font:9px/1 var(--font-mono);vertical-align:2px;margin-left:4px}
+
+  .sec{display:grid;grid-template-columns:390px minmax(280px,1fr);gap:20px 44px;padding-top:38px;margin-top:38px;border-top:1px solid var(--line2);align-items:start}
+  .sec__head{grid-column:1/-1;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:2px}
+  .sec__head .idx{font:11px/1 var(--font-mono);color:var(--ink3);letter-spacing:.08em}
+  .sec__head h2{font-size:19px;line-height:1.25;letter-spacing:-.015em;margin:0;font-weight:700}
+  .sec__head p{margin:0;font-size:13px;line-height:1.5;color:var(--ink2);flex:1 1 340px;min-width:220px}
+  .notes{font-size:13px;line-height:1.55;color:var(--ink2);max-width:52ch}
+  .notes h3{font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-family:var(--font-mono);color:var(--ink3);margin:0 0 10px;font-weight:400}
+  .notes ol{margin:0;padding-left:18px}
+  .notes li{margin:0 0 9px}
+  .notes li b{color:var(--ink);font-weight:600}
+  .notes .rule{margin-top:16px;padding-top:12px;border-top:1px solid var(--line);font-size:12px;color:var(--ink3)}
+
+  /* ---------- телефон ---------- */
+  .phone{width:390px;max-width:100%;height:844px;background:var(--frame);border:1px solid var(--line2);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;position:relative}
+  .phone__safe{height:18px;flex:none;border-bottom:1px dashed var(--line);display:flex;justify-content:space-between;align-items:center;padding:0 12px;font:9px/1 var(--font-mono);letter-spacing:.08em;color:var(--ink3)}
+  .view{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column}
+  .view::-webkit-scrollbar{width:0}
+  .pad{padding-left:var(--pad);padding-right:var(--pad)}
+  .top{min-height:46px;flex:none;display:flex;align-items:center;gap:6px;padding:4px 8px 4px 4px;border-bottom:1px solid var(--line);background:var(--frame)}
+  .top--brand{padding-left:12px;gap:10px}
+  .brand{font-size:15px;font-weight:700;letter-spacing:-.02em;display:flex;align-items:center;gap:8px;min-height:44px}
+  .brand i{width:20px;height:20px;display:grid;place-items:center;border:1px solid var(--line2);border-radius:4px;color:var(--ink)}
+  .back{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 8px 0 6px;min-width:0;font-size:13px;font-weight:600;letter-spacing:-.01em}
+  .back svg{width:18px;height:18px;flex:none}
+  .back span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .iconbtn{width:44px;height:44px;flex:none;display:grid;place-items:center;border:1px solid var(--line);border-radius:8px;margin-left:auto;color:var(--ink2)}
+  .iconbtn svg{width:18px;height:18px}
+  .ph-body{display:flex;flex-direction:column}
+
+  /* ---------- элементы каркаса ---------- */
+  .h1{font-size:22px;line-height:1.15;letter-spacing:-.025em;margin:5px 0 7px;font-weight:700}
+  .h2{font-size:17px;line-height:1.25;letter-spacing:-.015em;margin:0 0 6px;font-weight:700}
+  .lead{font-size:13px;line-height:1.55;color:var(--ink2);margin:0 0 10px}
+  .meta{font:11px/1.4 var(--font-mono);color:var(--ink3);margin:0}
+  .sh{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:22px 0 8px}
+  .sh h3{font-size:15px;margin:0;font-weight:700;letter-spacing:-.01em}
+  .sh span{font:10px/1.4 var(--font-mono);color:var(--ink3);letter-spacing:.06em;text-transform:uppercase}
+  .bar{display:block;height:8px;background:var(--fill);border-radius:2px;margin:0 0 6px}
+  .bar--sm{height:6px}
+  .bar--ink{background:var(--fill2)}
+  .panel{border:1px solid var(--line2);border-radius:10px;padding:13px 14px;margin:10px 0 0}
+  .panel--dash{border-style:dashed;border-color:var(--dash)}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-top:18px}
+  .stat{padding:10px 10px 10px 0}
+  .stat+.stat{border-left:1px solid var(--line);padding-left:12px}
+  .stat b{display:block;font:600 16px/1.2 var(--font-mono);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+  .stat span{display:block;font:10px/1.35 var(--font-mono);color:var(--ink3);margin-top:3px}
+  .list{border-top:1px solid var(--line);margin-top:4px}
+  .row{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:10px;padding:11px var(--pad);border-bottom:1px solid var(--line);position:relative;align-items:start}
+  .row--plain{grid-template-columns:minmax(0,1fr) auto}
+  .row--now::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--ink)}
+  .num{font:10px/1.5 var(--font-mono);color:var(--ink3);padding-top:4px;letter-spacing:.04em}
+  .row>span{min-width:0}
+  .rt{display:block;font-size:14px;font-weight:600;line-height:1.3;letter-spacing:-.01em;overflow-wrap:anywhere}
+  .rm{display:block;font:10px/1.5 var(--font-mono);color:var(--ink3);margin-top:2px;overflow-wrap:anywhere}
+  .state{justify-self:end;font:10px/1.4 var(--font-mono);color:var(--ink2);text-align:right;white-space:nowrap;padding-top:3px}
+  .state--mute{color:var(--ink3)}
+  .chev{color:var(--ink3);font:14px/1 var(--font-mono);padding-top:2px}
+  .meter{height:3px;background:var(--fill);position:relative;margin-top:8px;border-radius:1px;overflow:visible}
+  .meter i{position:absolute;left:0;top:0;bottom:0;background:var(--ink);border-radius:1px}
+  .meter b{position:absolute;top:-3px;bottom:-3px;width:1px;background:var(--ink2)}
+  .mrow{display:flex;justify-content:space-between;margin-top:5px;font:10px/1.4 var(--font-mono);color:var(--ink3)}
+  .seg{display:flex;gap:2px;margin-top:8px}
+  .seg i{flex:1;height:4px;background:var(--fill);border-radius:1px}
+  .seg i.on{background:var(--ink)}
+  .seg i.now{background:var(--ink);opacity:.45}
+  .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;border-radius:8px;border:1px solid var(--line2);background:transparent;font:600 14px/1.2 var(--font-ui);letter-spacing:-.01em;color:var(--ink);margin-top:12px;padding:0 14px;text-align:center}
+  .btn--primary{background:var(--ink);border-color:var(--ink);color:var(--frame)}
+  .btn--disabled{background:var(--fill);border-color:var(--fill2);color:var(--ink3)}
+  .btn--ghost{border-color:transparent;color:var(--ink2)}
+  .note{display:flex;gap:9px;padding:10px 12px;border-left:2px solid var(--line2);background:var(--fill);border-radius:0 6px 6px 0;font:11px/1.45 var(--font-mono);color:var(--ink2);margin:10px 0 0}
+  .note b{font-weight:600;color:var(--ink)}
+  .tag{display:inline-block;font:9px/1.3 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);border:1px solid var(--line2);border-radius:3px;padding:2px 5px}
+  .chip{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px;border:1px solid var(--line2);border-radius:4px;font:10px/1 var(--font-mono);color:var(--ink2);white-space:nowrap}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+  .chip--filter{height:44px;padding:0 12px;border-radius:6px;font-size:10.5px}
+  .opt{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;align-items:start;min-height:52px;padding:12px;border:1px solid var(--line2);border-radius:8px;margin-top:8px;background:var(--frame)}
+  .opt__key{width:24px;height:24px;display:grid;place-items:center;border:1px solid var(--line2);border-radius:4px;font:11px/1 var(--font-mono);color:var(--ink2)}
+  .opt__t{font-size:13px;line-height:1.4}
+  .opt--sel{border-color:var(--ink);box-shadow:inset 2px 0 0 var(--ink);background:var(--fill)}
+  .opt--ok{box-shadow:inset 2px 0 0 var(--ink);border-color:var(--ink2)}
+  .opt--bad{box-shadow:inset 2px 0 0 var(--ink);border-color:var(--ink2);opacity:.75}
+  .code{border:1px solid var(--line2);border-radius:8px;background:var(--fill);padding:10px 12px;font:11px/1.6 var(--font-mono);color:var(--ink);white-space:pre;overflow-x:auto;margin-top:8px}
+  .editor{border:1px solid var(--line2);border-radius:8px;overflow:hidden;margin-top:8px}
+  .editor__head{display:flex;justify-content:space-between;align-items:center;padding:7px 10px;border-bottom:1px solid var(--line2);font:10px/1.3 var(--font-mono);color:var(--ink3);letter-spacing:.06em;text-transform:uppercase}
+  .editor__body{display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px;background:var(--fill);padding:9px 10px;font:10.5px/1.65 var(--font-mono);white-space:pre;overflow-x:auto}
+  .gutter{color:var(--ink3);text-align:right;user-select:none}
+  .tabs{flex:none;display:flex;border-top:1px solid var(--line2);background:var(--frame);padding-bottom:env(safe-area-inset-bottom)}
+  .tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:56px;font:10px/1.2 var(--font-mono);letter-spacing:.04em;color:var(--ink3);position:relative;padding:4px 2px}
+  .tab svg{width:20px;height:20px}
+  .tab--on{color:var(--ink)}
+  .tab--on::before{content:"";position:absolute;top:0;left:10px;right:10px;height:2px;background:var(--ink)}
+  .tab em{width:5px;height:5px;border-radius:50%;background:var(--ink);position:absolute;top:12px;right:calc(50% - 22px)}
+  .actbar{flex:none;border-top:1px solid var(--line2);background:var(--frame);padding:10px var(--pad) calc(10px + env(safe-area-inset-bottom))}
+  .actbar__row{display:flex;gap:8px;align-items:center}
+  .actbar__row .btn{margin-top:0}
+  .actbar .btn--primary{flex:1.4}
+  .actbar .btn{flex:1}
+  .actbar__hint{text-align:center;font:10px/1.5 var(--font-mono);color:var(--ink3);margin:0 0 6px}
+  .fb{border-left:2px solid var(--ink2);padding:2px 0 4px 12px;margin-top:14px}
+  .fb__status{font:10px/1.4 var(--font-mono);letter-spacing:.1em;text-transform:uppercase;margin:0 0 8px}
+  .fb__label{font:9px/1.4 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);margin:0 0 3px}
+  .fb__t{font-size:13px;line-height:1.5;margin:0 0 10px}
+  .big{font:600 52px/1 var(--font-mono);letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+  .big small{font-size:22px;letter-spacing:-.02em}
+  .protocol{border-top:1px solid var(--line2);margin-top:14px;font:10.5px/1.5 var(--font-mono)}
+  .protocol div{display:grid;grid-template-columns:80px minmax(0,1fr);gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+  .protocol dt{color:var(--ink3)}
+  .accordion{border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-top:4px}
+  .acc{border-bottom:1px solid var(--line);padding:11px var(--pad)}
+  .acc:last-child{border-bottom:0}
+  .acc__q{font-size:13px;font-weight:600;line-height:1.35;display:flex;gap:8px;justify-content:space-between}
+  .acc__a{margin-top:8px;font-size:12px;color:var(--ink2);line-height:1.5}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);border-left:1px solid var(--line);margin-top:16px}
+  .grid2>div{padding:10px 12px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .grid2 b{display:block;font:600 16px/1.2 var(--font-mono);font-variant-numeric:tabular-nums}
+  .grid2 span{display:block;font:9px/1.4 var(--font-mono);color:var(--ink3);margin-top:2px}
+  .activity{display:flex;align-items:flex-end;gap:4px;height:54px;margin-top:12px}
+  .activity i{flex:1;background:var(--fill);border-radius:1px 1px 0 0;height:12px}
+  .activity i.on{background:var(--ink);height:34px}
+  .activity i.zero{height:10px}
+  .foot{padding:18px var(--pad) 26px;font:10px/1.5 var(--font-mono);color:var(--ink3);display:flex;justify-content:space-between;gap:10px}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .kicker-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}
+  .progressline{height:2px;background:var(--fill);margin:0;position:relative}
+  .progressline i{position:absolute;left:0;top:0;bottom:0;width:38%;background:var(--ink)}
+  @media (max-width:900px){
+    .sec{grid-template-columns:1fr}
+    .phone{margin:0 auto}
+    .notes{max-width:none}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M4 6.5h16M4 12h16M4 17.5h10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+  <symbol id="i-term" viewBox="0 0 24 24"><path d="M5 7l4.5 5L5 17M12.5 17H19" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M5 19v-7M10 19V5M15 19v-9M20 19v-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="M9 8l-4 4 4 4M15 8l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-theme" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 11v5M12 8h.01" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</defs></svg>
+
+<div class="doc">
+  <header class="doc-head">
+    <p class="k">Java Time · редизайн · каркасы · 04.12.2026</p>
+    <h1 class="doc-h">Каркасы 390 px: маршрут ученика</h1>
+    <p class="doc-lead">Скелеты ключевых экранов, квиза в двух состояниях, «Первой практики» и четырёх сессий. Цвет, тени и финальная типографика не показаны намеренно: проверяем иерархию, зоны нажатия и глубину. Тексты и числа — из снимков приложения 0.170; абзацы заменены серыми линиями.</p>
+    <div class="doc-meta">
+      <span>основная ширина 390</span><span>floor 320</span><span>Telegram Mini App</span><span>safe-area сверху и снизу</span><span>тач ≥ 44</span>
+    </div>
+    <div class="legend">
+      <span><i class="sw sw--fill"></i>контент / заполнитель</span>
+      <span><i class="sw sw--ink"></i>акцент / активный элемент</span>
+      <span><i class="sw sw--dash"></i>зона safe-area и sticky</span>
+      <span><span class="mk">n</span> аннотация справа</span>
+    </div>
+  </header>
+
+  <!-- ================= WF-01 ================= -->
+  <section class="sec" id="wf-home">
+    <div class="sec__head"><span class="idx">WF-01</span><h2>Главная — «Курс»</h2><p>Первый экран отвечает на «что делать сейчас», а не «что вообще есть». Курс — маршрут 01–04, тренажёры — отдельными зонами.</p></div>
+    <div class="phone">
+      <div class="phone__safe"><span>safe top</span><span>390</span></div>
+      <div class="top top--brand">
+        <div class="brand"><i><svg viewBox="0 0 12 12" width="11" height="11"><path d="M2 2l4 4-4 4M7 10h3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i>Java Time</div>
+        <button class="iconbtn" aria-label="Тема"><svg><use href="#i-theme"/></svg></button>
+      </div>
+      <div class="view">
+        <div class="pad">
+          <p class="k" style="margin-top:16px">Сейчас</p>
+          <h3 class="h1">Как выбрать язык</h3>
+          <p class="meta">в процессе · 3 темы · 27 вопросов</p>
+          <div class="meter" style="max-width:100%"><i style="width:0%"></i><b style="left:75%"></b></div>
+          <div class="mrow"><span>Темы 0 / 3</span><span>порог 75%</span></div>
+          <p class="note">Пройди каждую тему на 75% — тогда откроется экзамен.</p>
+          <button class="btn btn--primary">Продолжить</button>
+          <span class="tag" style="margin-top:10px;display:inline-block">приоритет: due &gt; текущая лекция</span>
+        </div>
+
+        <div class="pad">
+          <div class="stats">
+            <div class="stat"><b>0 / 4</b><span>лекций</span></div>
+            <div class="stat"><b>132</b><span>вопроса</span></div>
+            <div class="stat"><b>11%</b><span>точность</span></div>
+          </div>
+        </div>
+
+        <div class="pad">
+          <div class="sh"><h3>Обучение</h3><span>порог 75%</span></div>
+        </div>
+        <div class="list">
+          <div class="row row--now">
+            <span class="num">01</span>
+            <span><span class="rt">Как выбрать язык</span><span class="rm">3 темы · 27 вопросов</span><span class="seg"><i class="on"></i><i></i><i></i><i></i></span></span>
+            <span class="state">в процессе</span>
+          </div>
+          <div class="row">
+            <span class="num">02</span>
+            <span><span class="rt">Java и её характеристики</span><span class="rm">6 тем · 51 вопрос</span><span class="rm">откроется после экзамена лекции 1</span></span>
+            <span class="state">закрыта</span>
+          </div>
+          <div class="row">
+            <span class="num">03</span>
+            <span><span class="rt">Переменные и примитивы</span><span class="rm">3 темы · 33 вопроса · 0 / 12 практики</span><span class="rm">откроется после экзамена лекции 2</span></span>
+            <span class="state">закрыта</span>
+          </div>
+          <div class="row">
+            <span class="num">04</span>
+            <span><span class="rt">Классы и методы</span><span class="rm">2 темы · 21 вопрос · 0 / 6 практики</span><span class="rm">откроется после экзамена лекции 3</span></span>
+            <span class="state">закрыта</span>
+          </div>
+        </div>
+
+        <div class="pad">
+          <div class="sh"><h3>Практика</h3><span>после лекции 4</span></div>
+          <div class="panel panel--dash">
+            <div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline">
+              <span class="rt">Первая практика</span><span class="state">закрыта</span>
+            </div>
+            <div class="rm" style="margin-top:4px">10 задач · 6 обязательных · 4 необязательных</div>
+            <div class="rm" style="margin-top:6px">Откроется после экзамена лекции 4 — порог 75%</div>
+          </div>
+          <div class="sh"><h3>Тренировка</h3><span>132 вопроса</span></div>
+        </div>
+        <div class="list" style="margin-top:0">
+          <div class="row row--plain">
+            <span><span class="rt">Повторение</span><span class="rm">На сегодня всё повторено — возвращайся завтра.</span></span>
+            <span class="state state--mute">всё сделано</span>
+          </div>
+          <div class="row row--plain">
+            <span><span class="rt">Все темы подряд</span><span class="rm">Случайные вопросы из всех лекций — проверка перед зачётом.</span></span>
+            <span class="state state--mute">132 вопроса</span>
+          </div>
+        </div>
+        <div class="foot"><span>Учебный тренажёр · вопросы с пояснениями</span><span>0.170</span></div>
+      </div>
+      <nav class="tabs" aria-label="Разделы">
+        <span class="tab tab--on"><svg><use href="#i-list"/></svg>Курс</span>
+        <span class="tab"><svg><use href="#i-term"/></svg>Практика</span>
+        <span class="tab"><svg><use href="#i-chart"/></svg>Прогресс</span>
+      </nav>
+    </div>
+    <div class="notes">
+      <h3>Аннотации</h3>
+      <ol>
+        <li><b>Один приоритетный шаг.</b> «Сейчас» — вычисленный следующий шаг (просроченное повторение → текущая лекция → экзамен → блок). Раньше на главной было 8 равноправных карточек и ни одной подсказки, с чего начать.<span class="mk">1</span></li>
+        <li><b>Сводка вместо чипов.</b> Три числа — одна линейка с волосяными разделителями, без трёх капсул: капсулы конкурировали с карточками за внимание.<span class="mk">2</span></li>
+        <li><b>Маршрут 01–04.</b> Номер в левой колонке + сегментный мини-прогресс (конспект / темы / практика / экзамен) заменяют строку шагов и дублирующую полосу прогресса.<span class="mk">3</span></li>
+        <li><b>«Разбор» — вкладка, а не карточка в курсе.</b> Она появляется после экзамена лекции 4; на кадре раннего состояния её нет. Свободный тренажёр больше не читается как «лекция 5».<span class="mk">4</span></li>
+        <li><b>Нижний док 56 px + safe-area.</b> Главные разделы — в зоне большого пальца; верхняя навигация удалена.<span class="mk">5</span></li>
+        <li><b>Практика — одна зона.</b> Блок после лекции 4 остаётся на главной, но с обязательными/необязательными в одной строке, а не двумя списками.</li>
+      </ol>
+      <p class="rule">Что проверить на макете: hero не должен превышать 260 px, иначе курс уходит под сгиб.</p>
+    </div>
+  </section>
+
+  <!-- ================= WF-02 ================= -->
+  <section class="sec" id="wf-lecture">
+    <div class="sec__head"><span class="idx">WF-02</span><h2>Лекция</h2><p>Один экран = один маршрут внутри лекции: конспект → темы → экзамен. Все три шага видны сразу, закрытый шаг объясняет причину.</p></div>
+    <div class="phone">
+      <div class="phone__safe"><span>safe top</span><span>390</span></div>
+      <div class="top">
+        <div class="back"><svg><use href="#i-back"/></svg><span>Лекция 1 · Как выбрать язык</span></div>
+        <button class="iconbtn" aria-label="Тема"><svg><use href="#i-theme"/></svg></button>
+      </div>
+      <div class="view">
+        <div class="pad">
+          <p class="k" style="margin-top:16px">Лекция 1</p>
+          <h1 class="h1" style="font-size:24px">Как выбрать язык</h1>
+          <p class="lead">Зачем программисту понимать устройство памяти и уровни языков. Как требования задачи определяют выбор инструмента.</p>
+          <p class="meta">в процессе · 3 темы · 2 мин чтения</p>
+        </div>
+        <div class="pad">
+          <div class="progressline" style="margin-top:16px"><i></i></div>
+          <div class="mrow"><span>Конспект</span><span>Темы 0 / 3</span><span>Экзамен</span></div>
+        </div>
+        <div class="pad">
+          <div class="sh"><h3>Конспект</h3><span>прочитано</span></div>
+          <div class="panel" style="margin-top:0">
+            <div class="rt">Коротко о главном</div>
+            <div style="margin-top:8px"><span class="bar" style="width:100%"></span><span class="bar" style="width:92%"></span><span class="bar" style="width:64%"></span></div>
+            <div class="state" style="text-align:left;margin-top:8px">Открыть конспект →</div>
+          </div>
+          <div class="sh"><h3>Темы</h3><span>0 / 3</span></div>
+          <p class="meta" style="margin-bottom:8px">Пройди каждую тему на 75% — тогда откроется экзамен.</p>
+        </div>
+        <div class="list" style="margin-top:0">
+          <div class="row row--plain"><span><span class="rt">Как работает компьютер</span><span class="rm">11% · порог 75%</span></span><span class="state">пройти →</span></div>
+          <div class="row row--plain"><span><span class="rt">Языки и синтаксис</span><span class="rm">не начато · порог 75%</span></span><span class="state">пройти →</span></div>
+          <div class="row row--plain"><span><span class="rt">Как выбрать язык</span><span class="rm">не начато · порог 75%</span></span><span class="state">пройти →</span></div>
+        </div>
+        <div class="pad">
+          <div class="sh"><h3>Практика</h3><span></span></div>
+          <p class="lead" style="font-size:12px">Для этой лекции практика не предусмотрена.</p>
+          <div class="sh"><h3>Экзамен</h3><span>20 вопросов · 75%</span></div>
+          <div class="panel panel--dash">
+            <p class="meta" style="font-size:10.5px">Откроется, когда все темы будут на 75% и конспект прочитан.</p>
+            <button class="btn btn--disabled" style="margin-top:12px">Экзамен закрыт<span class="mk">4</span></button>
+          </div>
+        </div>
+        <div class="foot"><span>Учебный тренажёр · вопросы с пояснениями</span><span>0.170</span></div>
+      </div>
+    </div>
+    <div class="notes">
+      <h3>Аннотации</h3>
+      <ol>
+        <li><b>Маршрут в 2 px.</b> Волосяная линия «конспект — темы — экзамен» вместо трёх карточек-этапов: прогресс читается одним взглядом.<span class="mk">1</span></li>
+        <li><b>Порядок = логика доступа.</b> Конспект физически выше тем: его можно читать всегда, даже когда лекция закрыта.<span class="mk">2</span></li>
+        <li><b>Строки тем без карточек.</b> Отступы и разделители вместо восьми вложенных скруглённых блоков.<span class="mk">3</span></li>
+        <li><b>Disabled объяснён текстом.</b> Пунктирная рамка + причина рядом; кнопка не выглядит как «нажми меня».<span class="mk">4</span></li>
+        <li><b>Нет sticky-CTA.</b> Экран короткий, действие всегда в первом экране; липкая кнопка здесь только закрывала бы контент.</li>
+      </ol>
+      <p class="rule">Открытое состояние «лекция закрыта» — в файле состояний (WF-S4).</p>
+    </div>
+  </section>
+
+  <!-- ================= WF-03 ================= -->
+  <section class="sec" id="wf-quiz">
+    <div class="sec__head"><span class="idx">WF-03</span><h2>Квиз — вопрос без ответа</h2><p>Фокусный режим: ни дока, ни логотипа. Вопрос, четыре варианта, липкая кнопка в зоне большого пальца.</p></div>
+    <div class="phone">
+      <div class="phone__safe"><span>safe top</span><span>390</span></div>
+      <div class="top">
+        <div class="back"><svg><use href="#i-back"/></svg><span>Лекция 1 · Как выбрать язык</span></div>
+      </div>
+      <div class="view">
+        <div class="pad">
+          <div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-top:12px">
+            <span style="font:600 14px/1.3 var(--font-ui)">Как работает компьютер</span>
+            <span class="meta">1 / 9</span>
+          </div>
+          <div class="seg" style="margin-top:8px"><i class="now"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <p class="k" style="margin-top:16px">Вопрос 1 из 9</p>
+          <h2 class="h2" style="font-size:20px;margin-top:8px">Что относится к постоянной памяти?</h2>
+        </div>
+        <div class="pad">
+          <div class="opt"><span class="opt__key">A</span><span class="opt__t">Оперативная память RAM</span></div>
+          <div class="opt"><span class="opt__key">B</span><span class="opt__t">Регистры процессора</span></div>
+          <div class="opt"><span class="opt__key">C</span><span class="opt__t">Жёсткий диск и SSD</span></div>
+          <div class="opt"><span class="opt__key">D</span><span class="opt__t">Кэш процессора</span></div>
+        </div>
+        <div style="flex:1"></div>
+      </div>
+      <div class="actbar">
+        <p class="actbar__hint">выбери один вариант</p>
+        <div class="actbar__row"><button class="btn btn--disabled">Проверить</button></div>
+      </div>
+    </div>
+    <div class="notes">
+      <h3>Аннотации</h3>
+      <ol>
+        <li><b>Сегментный прогресс 9 вопросов.</b> Видно, где ты в серии и сколько осталось, без процентов и полосы-обманки.<span class="mk">1</span></li>
+        <li><b>Без дока, back = выход.</b> Табы не конкурируют с ответом; выход подтверждается только если ответ начат.<span class="mk">2</span></li>
+        <li><b>Липкая панель действий.</b> 44 px, safe-area, всегда в нижней трети; на длинном вопросе с кодом кнопка не уезжает.<span class="mk">3</span></li>
+        <li><b>Disabled с причиной.</b> Подпись над кнопкой объясняет, почему действие недоступно; сама кнопка — нейтральная заливка, не «тёмная плашка».<span class="mk">4</span></li>
+        <li><b>Вариант ≥ 52 px.</b> Ключ A/B/C/D — 24 px в рамке, вся строка кликабельна.</li>
+      </ol>
+      <p class="rule">Состояние «выбрано, но не проверено»: рамка акцента + полоса 2 px слева, ключ залит.</p>
+    </div>
+  </section>
+
+  <!-- ================= WF-04 ================= -->
+  <section class="sec" id="wf-quiz-answer">
+    <div class="sec__head"><span class="idx">WF-04</span><h2>Квиз — после ответа</h2><p>Разбор не должен вытеснять кнопку «Дальше». Фидбэк — текстовый блок с цветной линией, а не большая красная карточка.</p></div>
+    <div class="phone">
+      <div class="phone__safe"><span>safe top</span><span>390</span></div>
+      <div class="top">
+        <div class="back"><svg><use href="#i-back"/></svg><span>Лекция 1 · Как выбрать язык</span></div>
+      </div>
+      <div class="view">
+        <div class="pad">
+          <div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-top:12px">
+            <span style="font:600 14px/1.3 var(--font-ui)">Как работает компьютер</span>
+            <span class="meta">1 / 9</span>
+          </div>
+          <div class="seg" style="margin-top:8px"><i class="now"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <p class="k" style="margin-top:16px">Вопрос 1 из 9</p>
+          <h2 class="h2" style="font-size:20px;margin-top:8px">Что относится к постоянной памяти?</h2>
+        </div>
+        <div class="pad">
+          <div class="opt opt--bad"><span class="opt__key">A</span><span class="opt__t">Оперативная память RAM <span class="tag" style="margin-left:6px">твой выбор</span></span></div>
+          <div class="opt" style="opacity:.55"><span class="opt__key">B</span><span class="opt__t">Регистры процессора</span></div>
+          <div class="opt opt--ok"><span class="opt__key">C</span><span class="opt__t">Жёсткий диск и SSD <span class="tag" style="margin-left:6px">верно</span></span></div>
+          <div class="opt" style="opacity:.55"><span class="opt__key">D</span><span class="opt__t">Кэш процессора</span></div>
+          <div class="fb">
+            <p class="fb__status">Неверно</p>
+            <p class="fb__label">Правильный ответ</p>
+            <p class="fb__t">Жёсткий диск и SSD</p>
+            <p class="fb__t">Постоянная память — это жёсткий диск или SSD. Оперативная память, кэш и регистры — тоже память, но другие её виды.</p>
+            <p class="fb__label">Почему твой вариант не подошёл</p>
+            <p class="fb__t">RAM — оперативная память: она теряет данные при выключении, поэтому не постоянная.</p>
+          </div>
+        </div>
+        <div style="flex:1"></div>
+      </div>
+      <div class="actbar">
+        <div class="actbar__row"><button class="btn btn--primary">Дальше →</button></div>
+      </div>
+    </div>
+    <div class="notes">
+      <h3>Аннотации</h3>
+      <ol>
+        <li><b>Ошибки не «кричат».</b> Цвет остаётся, но площадь заливки убрана: читать пояснение в красном поле на 390 тяжело.<span class="mk">1</span></li>
+        <li><b>Смысл не только цветом.</b> «Твой выбор» / «верно», крестик и галочка, полоса слева; приглушение неверных вариантов — 55 % текста.<span class="mk">2</span></li>
+        <li><b>Панель действий меняется на одну кнопку.</b> «Пропустить»/«Проверить» исчезают, «Дальше» занимает всю ширину.<span class="mk">3</span></li>
+        <li><b>Фидбэк в aria-live.</b> Скринридер слышит «Верно/Неверно» и правильный ответ; фокус переходит на «Дальше».<span class="mk">4</span></li>
+        <li><b>Порядок вариантов не меняется.</b> A–D остаются на месте — сравнение «мой / верный» не требует памяти.</li>
+      </ol>
+      <p class="rule">Состояние «верно» — та же конструкция с зелёной линией и галочкой.</p>
+    </div>
+  </section>
+
+  <!-- ================= WF-05 ================= -->
+  <section class="sec" id="wf-result">
+    <div class="sec__head"><span class="idx">WF-05</span><h2>Результат</h2><p>Счёт, порог и что делать дальше — в первом экране. Разбор ошибок свёрнут, чтобы 8 карточек не растягивали страницу на 2 376 px.</p></div>
+    <div class="phone">
+      <div class="phone__safe"><span>safe top</span><span>390</span></div>
+      <div class="top">
+        <div class="back"><svg><use href="#i-back"/></svg><span>Лекция 1 · результат</span></div>
+        <button class="iconbtn" aria-label="Тема"><svg><use href="#i-theme"/></svg></button>
+      </div>
+      <div class="view">
+        <div class="pad">
+          <p class="big" style="margin:18px 0 4px">11<small>%</small></p>
+          <p class="meta">1 из 9 вопросов · порог 75%</p>
+          <div class="protocol">
+            <div><span>score</span><span>11% (1/9)</span></div>
+            <div><span>status</span><span>FAIL · threshold 75%</span></div>
+            <div><span>questions</span><span>9</span></div>
+            <div><span>до порога</span><span>+6 верных</span></div>
+          </div>
+          <p class="note"><b>Как работает компьютер</b> — 8 / 9. Программа — это набор инструкций. Процессор выполняет их одну за другой, используя данные …</p>
+          <button class="btn btn--primary">Повторить ошибки (8)</button>
+          <div style="display:flex;gap:8px">
+            <button class="btn">Пройти заново</button>
+            <button class="btn">К темам</button>
+          </div>
+          <div class="sh"><h3>Разбор ошибок</h3><span>8 · свернуть</span></div>
+        </div>
+        <div class="accordion">
+          <div class="acc">
+            <div class="acc__q">Из чего состоит программа? <span class="chev">−</span></div>
+            <div class="acc__a"><b>Твой ответ:</b> Из файлов настроек<br><b>Правильно:</b> Из набора инструкций, которые процессор выполняет последовательно<br><span class="bar" style="margin-top:8px;width:100%"></span><span class="bar" style="width:88%"></span></div>
+          </div>
+          <div class="acc"><div class="acc__q">Что относится к постоянной памяти? <span class="chev">+</span></div></div>
+          <div class="acc"><div class="acc__q">Чем постоянная память отличается от оперативной? <span class="chev">+</span></div></div>
+          <div class="acc"><div class="acc__q">К чему приводит неаккуратная работа с памятью? <span class="chev">+</span></div></div>
+        </div>
+        <div class="foot"><span>Учебный тренажёр · вопросы с пояснениями</span><span>0.170</span></div>
+      </div>
+    </div>
+    <div class="notes">
+      <h3>Аннотации</h3>
+      <ol>
+        <li><b>Счёт без «терминального окна».</b> Моноширинный протокол остаётся, но без фальшивых кнопок macOS и рамки-декорации: данные — это данные.<span class="mk">1</span></li>
+        <li><b>Порог рядом со счётом.</b> «До порога +6 верных» отвечает на вопрос «сколько не хватило», которого сейчас нет.<span class="mk">2</span></li>
+        <li><b>Ошибки по темам.</b> Строка ошибки остаётся сводкой: тема, счёт, первая подсказка.<span class="mk">3</span></li>
+        <li><b>Аккордеон.</b> Открыт первый разбор, остальные — в один тап; первый экран влезает целиком.<span class="mk">4</span></li>
+        <li><b>Действия сразу после счёта.</b> «Повторить ошибки» — primary, потому что это самый вероятный следующий шаг.</li>
+      </ol>
+      <p class="rule">Пройденный экзамен: primary «Дальше: Первая практика» вместо «Повторить ошибки», если ошибок нет.</p>
+    </div>
+  </section>
+
+  <!-- ================= WF-06 ================= -->
+  <section class="sec" id="wf-progress">
+    <div class="sec__head"><span class="idx">WF-06</span><h2>Прогресс</h2><p>Сводка → что делать → темы по лекциям. Сейчас 26 одинаковых карточек с «—» занимают 2 522 px и не отвечают ни на один вопрос.</p></div>
+    <div class="phone">
+      <div class="phone__safe"><span>safe top</span><span>390</span></div>
+      <div class="top top--brand">
+        <div class="brand"><i><svg viewBox="0 0 12 12" width="11" height="11"><path d="M2 2l4 4-4 4M7 10h3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i>Java Time</div>
+        <button class="iconbtn" aria-label="Тема"><svg><use href="#i-theme"/></svg></button>
+      </div>
+      <div class="view">
+        <div class="pad">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:14px">
+            <h1 class="h1" style="font-size:20px;margin:0">Мой прогресс</h1><span class="meta">сегодня</span>
+          </div>
+          <div class="grid2">
+            <div><b>0%</b><span>точность · за неделю 0%</span></div>
+            <div><b>1</b><span>ответов</span></div>
+            <div><b>0 / 26</b><span>задач решено</span></div>
+            <div><b>0</b><span>на повторение</span></div>
+          </div>
+          <div class="sh"><h3>Активность</h3><span>14 дней</span></div>
+          <div class="activity">
+            <i class="zero"></i><i class="zero"></i><i class="zero"></i><i class="zero"></i><i class="zero"></i><i class="zero"></i><i class="zero"></i><i class="zero"></i><i class="zero"></i><i class="zero"></i><i class="zero"></i><i class="zero"></i><i class="zero"></i><i class="on"></i>
+          </div>
+          <div class="mrow"><span>21 нояб.</span><span>сегодня: 1</span></div>
+          <div class="mrow" style="margin-top:3px"><span>серия: 1 день · за неделю: 1</span></div>
+          <div class="sh"><h3>Следующие шаги</h3><span>26</span></div>
+        </div>
+        <div class="list" style="margin-top:0">
+          <div class="row row--plain"><span><span class="rt">Как работает компьютер</span><span class="rm">не начато · цель 75%</span></span><span class="state">начать →</span></div>
+          <div class="row row--plain"><span><span class="rt">Языки и синтаксис</span><span class="rm">не начато · цель 75%</span></span><span class="state">начать →</span></div>
+          <div class="row row--plain"><span><span class="rt">Основы Java</span><span class="rm">не начато · цель 75%</span></span><span class="state">начать →</span></div>
+        </div>
+        <div class="pad">
+          <div class="sh"><h3>Темы по лекциям</h3><span>26 тем</span></div>
+        </div>
+        <div class="list" style="margin-top:0">
+          <div class="row row--plain"><span><span class="rt">Лекция 1 · Как выбрать язык</span><span class="rm">0 из 3 на пороге 75%</span></span><span class="state">0 / 3 <span class="chev">⌄</span></span></div>
+          <div class="row row--plain"><span><span class="rt">Лекция 2 · Java и её характеристики</span><span class="rm">0 из 6 на пороге 75%</span></span><span class="state">0 / 6 <span class="chev">⌄</span></span></div>
+          <div class="row row--plain"><span><span class="rt">Лекция 3 · Переменные и примитивы</span><span class="rm">0 из 3 на пороге 75%</span></span><span class="state">0 / 3 <span class="chev">⌄</span></span></div>
+          <div class="row row--plain"><span><span class="rt">Лекция 4 · Классы и методы</span><span class="rm">0 из 2 на пороге 75%</span></span><span class="state">0 / 2 <span class="chev">⌄</span></span></div>
+        </div>
+        <div class="pad">
+          <div class="sh"><h3>Ещё</h3><span></span></div>
+          <div class="row row--plain" style="padding-left:0;padding-right:0"><span class="rt" style="font-weight:400">Экзамен</span><span class="chev">›</span></div>
+          <div class="row row--plain" style="padding-left:0;padding-right:0"><span class="rt" style="font-weight:400">Поделиться прогрессом</span><span class="chev">›</span></div>
+          <div class="note" style="margin-top:14px"><b>Сброс прогресса</b> — отдельный экран с подтверждением, не соседняя кнопка с «Поделиться».</div>
+        </div>
+        <div class="foot"><span>Учебный тренажёр · вопросы с пояснениями</span><span>0.170</span></div>
+      </div>
+      <nav class="tabs" aria-label="Разделы">
+        <span class="tab"><svg><use href="#i-list"/></svg>Курс</span>
+        <span class="tab"><svg><use href="#i-term"/></svg>Практика</span>
+        <span class="tab tab--on"><svg><use href="#i-chart"/></svg>Прогресс</span>
+      </nav>
+    </div>
+    <div class="notes">
+      <h3>Аннотации</h3>
+      <ol>
+        <li><b>Матрица 2×2 на волосяных линиях.</b> Четыре числа в одной сетке, а не четыре карточки с разной шириной контента.<span class="mk">1</span></li>
+        <li><b>Активность без осей.</b> 14 столбиков, «сегодня» — акцент; подписи текстом, как и было.<span class="mk">2</span></li>
+        <li><b>«Следующие шаги» — сразу под активностью.</b> До 3 адресных действий с целью 75 %.<span class="mk">3</span></li>
+        <li><b>Лекции свёрнуты.</b> Заголовок группы показывает 0/3; внутри — строки тем с целью-насечкой. 26 строк доступны, но не занимают 2 500 px.<span class="mk">4</span></li>
+        <li><b>Разрушительное — отдельно.</b> «Сбросить прогресс» уходит на свой экран/лист с подтверждением; рядом с «Поделиться» оставаться не должно.<span class="mk">5</span></li>
+      </ol>
+      <p class="rule">Пустое состояние (0 ответов) и ошибка облака — WF-S2, WF-S3.</p>
+    </div>
+  </section>
+
+  <!-- ================= WF-07 ================= -->
+  <section class="sec" id="wf-practice">
+    <div class="sec__head"><span class="idx">WF-07</span><h2>Практика — список</h2><p>26 задач: группы по уровню, фильтр, одна строка описания. Сейчас — 4 604 px сплошного полотна без единого фильтра.</p></div>
+    <div class="phone">
+      <div class="phone__safe"><span>safe top</span><span>390</span></div>
+      <div class="top top--brand">
+        <div class="brand"><i><svg viewBox="0 0 12 12" width="11" height="11"><path d="M2 2l4 4-4 4M7 10h3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i>Java Time</div>
+        <button class="iconbtn" aria-label="Тема"><svg><use href="#i-theme"/></svg></button>
+      </div>
+      <div class="view">
+        <div class="pad">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:14px">
+            <h1 class="h1" style="font-size:20px;margin:0">Практика</h1><span class="meta">0 / 26</span>
+          </div>
+          <p class="lead" style="font-size:12px;margin-top:6px">Задачи сгруппированы по лекциям. Пиши код прямо здесь, запускай — проверим по выводу программы.</p>
+          <div class="chips">
+            <span class="chip chip--filter" style="border-color:var(--ink);color:var(--ink)">все · 26</span>
+            <span class="chip chip--filter">не решено · 26</span>
+            <span class="chip chip--filter">решено · 0</span>
+          </div>
+        </div>
+        <div class="pad">
+          <div class="sh"><h3>Синтаксис и переменные</h3><span>0 / 12</span></div>
+          <p class="meta">после лекции 3 · println, переменные, типы</p>
+        </div>
+        <div class="list" style="margin-top:10px">
+          <div class="row"><span class="num">01</span><span><span class="rt">Hello, World!</span><span class="rm">Первая программа: замени … на текст Hello, World! и запусти.</span></span><span class="state state--mute">просто · 5 мин</span></div>
+          <div class="row"><span class="num">02</span><span><span class="rt">Две строки</span><span class="rm">Добавь ещё один println, чтобы второй строкой вывести Quiz.</span></span><span class="state state--mute">просто · 5 мин</span></div>
+          <div class="row"><span class="num">03</span><span><span class="rt">Число без кавычек</span><span class="rm">Программа печатает 0. Замени его на 42 — но без кавычек.</span></span><span class="state state--mute">просто · 5 мин</span></div>
+          <div class="row"><span class="num">04</span><span><span class="rt">Выражение</span><span class="rm">Выведи результат 2 + 2, не вычисляя его вручную.</span></span><span class="state state--mute">просто · 5 мин</span></div>
+          <div class="row"><span class="num">05</span><span><span class="rt">Переменная int</span><span class="rm">Переменная age уже объявлена. Выведи её значение — допиши println.</span></span><span class="state state--mute">просто · 5 мин</span></div>
+          <div class="row"><span class="num">06</span><span><span class="rt">Строка и число</span><span class="rm">Есть name и age. Выведи одной строкой Alex 25 — через конкатенацию с +.</span></span><span class="state state--mute">средне · 7 мин</span></div>
+        </div>
+        <div class="pad">
+          <div class="sh"><h3>Классы и методы</h3><span>0 / 6</span></div>
+          <p class="meta">после лекции 4 · класс, поля, методы, return</p>
+        </div>
+        <div class="list" style="margin-top:10px">
+          <div class="row"><span class="num">07</span><span><span class="rt">Класс и объект</span><span class="rm">Student — класс с двумя полями, объект s уже создан.</span></span><span class="state state--mute">просто · 8 мин</span></div>
+        </div>
+        <div class="pad">
+          <div class="sh"><h3>Условия и циклы</h3><span>0 / 8</span></div>
+          <p class="meta">вне курса · if/else, for, while</p>
+        </div>
+        <div class="foot"><span>Учебный тренажёр · вопросы с пояснениями</span><span>0.170</span></div>
+      </div>
+      <nav class="tabs" aria-label="Разделы">
+        <span class="tab"><svg><use href="#i-list"/></svg>Курс</span>
+        <span class="tab tab--on"><svg><use href="#i-term"/></svg>Практика</span>
+        <span class="tab"><svg><use href="#i-chart"/></svg>Прогресс</span>
+      </nav>
+    </div>
+    <div class="notes">
+      <h3>Аннотации</h3>
+      <ol>
+        <li><b>Группа по уровню, а не «Лекция 9».</b> В курсе 4 лекции, а практика показывает «Лекция 9 · Условия и циклы» — тупик в терминологии. Группа называется уровнем, подпись говорит, к какой лекции относится.<span class="mk">1</span></li>
+        <li><b>Фильтр 3 состояния.</b> «все / не решено / решено» — 26 задач не помещаются в один экран, но фильтр всегда под рукой (липнет под шапкой).<span class="mk">2</span></li>
+        <li><b>Описание в одну строку.</b> Полный текст — на экране задачи; в списке хватает одного предложения.<span class="mk">3</span></li>
+        <li><b>Мета справа.</b> «просто · 5 мин» в моно-колонке — список сканируется по вертикали.<span class="mk">4</span></li>
+        <li><b>Группы-заголовки липнут.</b> При скролле видно, в какой группе находишься; отступ 24 px отделяет группы без карточек.</li>
+      </ol>
+      <p class="rule">Риск: фильтр добавляет состояние в URL — см. таблицу deep-link в REDESIGN.md.</p>
+    </div>
+  </section>
+
+  <!-- ================= WF-08 ================= -->
+  <section class="sec" id="wf-task">
+    <div class="sec__head"><span class="idx">WF-08</span><h2>Задача практики</h2><p>Условие, подсказки, редактор, sticky «Проверить». Код не переносится по буквам: строки скроллятся внутри редактора.</p></div>
+    <div class="phone">
+      <div class="phone__safe"><span>safe top</span><span>390</span></div>
+      <div class="top">
+        <div class="back"><svg><use href="#i-back"/></svg><span>Практика</span></div>
+        <button class="iconbtn" aria-label="Тема"><svg><use href="#i-theme"/></svg></button>
+      </div>
+      <div class="view">
+        <div class="pad">
+          <p class="k" style="margin-top:14px">Лекция 3 · Задача 1</p>
+          <h1 class="h1" style="font-size:22px">Hello, World!</h1>
+          <p class="lead">Первая программа: замени <b>…</b> на текст <b>Hello, World!</b> и запусти.</p>
+          <p class="lead">Строка пишется в двойных кавычках, в конце — точка с запятой.</p>
+          <div class="chips"><span class="chip">просто</span><span class="chip">~5 мин</span><span class="chip">println, переменные, типы</span></div>
+          <div class="panel" style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px">
+            <span class="rt" style="font-size:12px;letter-spacing:.04em">ПОДСКАЗКИ (1)</span><span class="chev">⌄</span>
+          </div>
+          <div class="editor">
+            <div class="editor__head"><span>Код</span><span>Сбросить код</span></div>
+            <div class="editor__body" style="grid-template-columns:minmax(0,1fr);white-space:pre-wrap">class Main {
+    public static void main(String[] args) {
+        System.out.println("...");
+    }
+}</div>
+          </div>
+          <div class="note"><b>Результат проверки</b> появится здесь, над кнопкой: имя теста, ожидаемый и фактический вывод, следующая задача.</div>
+        </div>
+        <div style="flex:1"></div>
+      </div>
+      <div class="actbar">
+        <div class="actbar__row"><button class="btn btn--primary">Проверить</button></div>
+      </div>
+    </div>
+    <div class="notes">
+      <h3>Аннотации</h3>
+      <ol>
+        <li><b>Код переносится по словам.</b> Сейчас строка рвётся посреди токена и теряет отступ. Редактор переносит по пробелам и не расширяет страницу.<span class="mk">1</span></li>
+        <li><b>Без номеров строк.</b> При переносе номера разъезжаются с кодом. Номер строки остаётся в тексте ошибки («Строка 3»), а не в гуттере.<span class="mk">2</span></li>
+        <li><b>«Сбросить код» — в шапке редактора.</b> Не конкурирует с primary и не выглядит как второе действие экрана.<span class="mk">3</span></li>
+        <li><b>Sticky «Проверить».</b> Клавиатура и длинное условие не прячут кнопку; после запуска она меняется на «Проверяю…», затем на «К следующей задаче».<span class="mk">4</span></li>
+        <li><b>Место под результат.</b> `aria-live="polite"`, блок над панелью действий, чтобы фокус не терялся.</li>
+      </ol>
+      <p class="rule">Ошибка запуска и неверный вывод — WF-S7, WF-S8.</p>
+    </div>
+  </section>
+
+  <!-- ================= WF-09 ================= -->
+  <section class="sec" id="wf-hub">
+    <div class="sec__head"><span class="idx">WF-09</span><h2>Хаб «Разбора»</h2><p>Один план на сегодня, три свободных раздела строками. Сюда же встаёт «Пора повторить», когда SRS накопил долг.</p></div>
+    <div class="phone">
+      <div class="phone__safe"><span>safe top</span><span>390</span></div>
+      <div class="top top--brand">
+        <div class="brand"><i><svg viewBox="0 0 12 12" width="11" height="11"><path d="M2 2l4 4-4 4M7 10h3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i>Java Time</div>
+        <button class="iconbtn" aria-label="Тема"><svg><use href="#i-theme"/></svg></button>
+      </div>
+      <div class="view">
+        <div class="pad">
+          <p class="k" style="margin-top:16px">Разбор · сегодня</p>
+          <h1 class="h1" style="font-size:24px">Один план на сегодня</h1>
+          <p class="lead">Короткая тренировка по коду — всего 5 минут.</p>
+          <div class="panel" style="border-color:var(--ink2)">
+            <p class="k">5 минут сегодня</p>
+            <div class="h2" style="margin-top:6px">Смешанная тренировка</div>
+            <p class="lead" style="margin:4px 0 0">3 термина · 1 разбор кода · 3 ситуации. Всё понемногу</p>
+            <div class="mrow" style="margin-top:10px"><span>~5 минут · 0 / 7</span></div>
+            <button class="btn btn--primary" style="margin-top:12px">Начать</button>
+          </div>
+          <div class="sh"><h3>Разделы</h3><span>свободный доступ</span></div>
+        </div>
+        <div class="list" style="margin-top:0">
+          <div class="row row--plain"><span><span class="rt">Термины</span><span class="rm">0 из 95 · 10 наборов</span><span class="meter"><i style="width:0%"></i></span></span><span class="chev">›</span></div>
+          <div class="row row--plain"><span><span class="rt">Код</span><span class="rm">0 из 15 · 3 сессии</span><span class="meter"><i style="width:0%"></i></span></span><span class="chev">›</span></div>
+          <div class="row row--plain"><span><span class="rt">Фразы</span><span class="rm">0 из 59 · 7 порций</span><span class="meter"><i style="width:0%"></i></span></span><span class="chev">›</span></div>
+        </div>
+        <div class="pad">
+          <div class="note"><b>Свободный режим.</b> Выбери раздел, пройди короткую порцию и возвращайся к слабым местам. Прогресс хранится на устройстве.<br><span style="opacity:.8">термины → код → фразы → повторение</span></div>
+        </div>
+        <div class="foot"><span>Учебный тренажёр · вопросы с пояснениями</span><span>0.170</span></div>
+      </div>
+      <nav class="tabs" aria-label="Разделы">
+        <span class="tab"><svg><use href="#i-list"/></svg>Курс</span>
+        <span class="tab"><svg><use href="#i-term"/></svg>Практика</span>
+        <span class="tab"><svg><use href="#i-chart"/></svg>Прогресс</span>
+        <span class="tab tab--on"><svg><use href="#i-code"/></svg>Разбор</span>
+      </nav>
+    </div>
+    <div class="notes">
+      <h3>Аннотации</h3>
+      <ol>
+        <li><b>Один primary.</b> «Начать» — смешанная тренировка; разделы остаются вторичными строками.<span class="mk">1</span></li>
+        <li><b>Слот для долга SRS.</b> «Пора повторить: N» встаёт между hero и разделами и перебивает план, когда долг есть.<span class="mk">2</span></li>
+        <li><b>Три строки вместо трёх одинаковых карточек.</b> A-карточки сейчас визуально равны hero и создают «карточную тюрьму».<span class="mk">3</span></li>
+        <li><b>Полоса — тонкая, без заливки фона.</b> Прогресс раздела не выглядит как отдельный виджет.<span class="mk">4</span></li>
+        <li><b>Хаб открывается только после гейта.</b> До экзамена лекции 4 вкладки нет — это уже работает и сохраняется.</li>
+      </ol>
+      <p class="rule">Вкладка в dock появляется после гейта и получает точку «новое» — см. матрицу компонентов.</p>
+    </div>
+  </section>
+
+  <!-- ================= WF-10 ================= -->
+  <section class="sec" id="wf-session">
+    <div class="sec__head"><span class="idx">WF-10</span><h2>Сессия терминов</h2><p>Тот же фокусный каркас, что у квиза: сегменты, вопрос, варианты, две кнопки в нижней трети. Длинные формулировки не ломают сетку.</p></div>
+    <div class="phone">
+      <div class="phone__safe"><span>safe top</span><span>390</span></div>
+      <div class="top">
+        <div class="back"><svg><use href="#i-back"/></svg><span>Термины · Классы и поля</span></div>
+      </div>
+      <div class="view">
+        <div class="pad">
+          <div class="seg" style="margin-top:14px"><i class="now"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <p class="k" style="margin-top:12px">Термин 1 из 9</p>
+          <div style="margin-top:14px"><span class="tag">Термин</span></div>
+          <h2 class="h2" style="font-size:19px;margin-top:8px">Что означает: «Делать класс абстрактным»?</h2>
+        </div>
+        <div class="pad">
+          <div class="opt"><span class="opt__key">A</span><span class="opt__t">Писать JavaDoc-комментарии с описанием назначения класса.</span></div>
+          <div class="opt"><span class="opt__key">B</span><span class="opt__t">Написать переменную на уровне класса.</span></div>
+          <div class="opt"><span class="opt__key">C</span><span class="opt__t">Добавить final, чтобы запретить наследование от этого класса.</span></div>
+          <div class="opt"><span class="opt__key">D</span><span class="opt__t">Добавить модификатор abstract, чтобы нельзя было создать объект этого класса напрямую.</span></div>
+        </div>
+        <div style="flex:1"></div>
+      </div>
+      <div class="actbar">
+        <p class="actbar__hint">выбери один вариант</p>
+        <div class="actbar__row"><button class="btn">Пропустить</button><button class="btn btn--disabled">Ответить</button></div>
+      </div>
+    </div>
+    <div class="notes">
+      <h3>Аннотации</h3>
+      <ol>
+        <li><b>Нижняя панель — две кнопки.</b> «Пропустить» (secondary) и «Ответить» (primary) в одной строке: до обоих действий большой палец достаёт без перехвата.<span class="mk">1</span></li>
+        <li><b>Длинный вариант D — 3 строки.</b> Сетка с ключом 24 px и `min-width: 0` не даёт тексту вылезти.<span class="mk">2</span></li>
+        <li><b>Сегменты вместо процента.</b> 9 терминов — 9 сегментов; видно конец сессии.<span class="mk">3</span></li>
+        <li><b>Тег над вопросом.</b> «Термин» — короткий, не спорит с заголовком.<span class="mk">4</span></li>
+        <li><b>Без дока.</b> Сессия — глубина 3, выход только назад; прогресс сессии не сбрасывается при повторном входе.</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ================= WF-11 ================= -->
+  <section class="sec" id="wf-block">
+    <div class="sec__head"><span class="idx">WF-11</span><h2>«Первая практика»</h2><p>Домашний блок: две полосы (обязательные / по желанию), две группы задач, sticky «Продолжить».</p></div>
+    <div class="phone">
+      <div class="phone__safe"><span>safe top</span><span>390</span></div>
+      <div class="top">
+        <div class="back"><svg><use href="#i-back"/></svg><span>Практика · Первая практика</span></div>
+        <button class="iconbtn" aria-label="Тема"><svg><use href="#i-theme"/></svg></button>
+      </div>
+      <div class="view">
+        <div class="pad">
+          <p class="k" style="margin-top:14px">Практика · после лекции 4</p>
+          <h1 class="h1">Первая практика</h1>
+          <p class="lead">Домашнее задание «Первая Java программа»</p>
+          <p class="meta">открыта · 10 задач · 6 обязательных · 4 необязательных</p>
+          <div class="panel" style="margin-top:14px">
+            <div style="display:flex;justify-content:space-between;align-items:baseline"><span class="rt" style="font-weight:400">Обязательные</span><span class="meta" style="color:var(--ink)">0 / 6</span></div>
+            <div class="meter" style="height:4px"><i style="width:0%"></i></div>
+            <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:12px"><span class="rt" style="font-weight:400">По желанию</span><span class="meta">0 / 4</span></div>
+            <div class="meter" style="height:3px"><i style="width:0%;background:var(--ink3)"></i></div>
+            <p class="note" style="margin-top:12px">Начни с обязательных — они закрывают блок.</p>
+          </div>
+          <div class="panel" style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px">
+            <span class="rt" style="font-size:12px;font-weight:400">Освежить память · 7 правил</span><span class="chev">⌄</span>
+          </div>
+          <div class="sh"><h3>Обязательные</h3><span>0 / 6</span></div>
+          <p class="meta">Эти задачи закрывают блок — нужно решить все шесть.</p>
+        </div>
+        <div class="list" style="margin-top:10px">
+          <div class="row"><span class="num">01</span><span><span class="rt">Арифметика: четыре операции</span><span class="tag" style="margin-top:4px">обязательная</span><span class="rm" style="margin-top:4px">В классе Math0perations четыре статических метода.</span></span><span class="chev">→</span></div>
+          <div class="row"><span class="num">02</span><span><span class="rt">Максимум из трёх чисел</span><span class="tag" style="margin-top:4px">обязательная</span><span class="rm" style="margin-top:4px">Метод findMax принимает три числа.</span></span><span class="chev">→</span></div>
+          <div class="row"><span class="num">03</span><span><span class="rt">Площадь и периметр квадрата</span><span class="tag" style="margin-top:4px">обязательная</span><span class="rm" style="margin-top:4px">В классе Square два метода.</span></span><span class="chev">→</span></div>
+          <div class="row"><span class="num">04</span><span><span class="rt">Секунды в минуты</span><span class="tag" style="margin-top:4px">обязательная</span><span class="rm" style="margin-top:4px">Метод convertSecondsToMinutes.</span></span><span class="chev">→</span></div>
+        </div>
+        <div class="pad">
+          <div class="sh"><h3>По желанию</h3><span>0 / 4</span></div>
+          <p class="meta">На закрытие блока не влияют — можно вернуться в любой момент.</p>
+        </div>
+        <div class="foot"><span>Учебный тренажёр · вопросы с пояснениями</span><span>0.170</span></div>
+      </div>
+      <div class="actbar">
+        <div class="actbar__row"><button class="btn btn--primary">Продолжить: задача 1</button></div>
+      </div>
+    </div>
+    <div class="notes">
+      <h3>Аннотации</h3>
+      <ol>
+        <li><b>Две полосы в одном блоке.</b> Обязательные 4 px, по желанию 3 px и нейтральная — иерархия без второго экрана.<span class="mk">1</span></li>
+        <li><b>Обязательность текстом + рамка.</b> Сплошная метка для обязательных, пунктир для «по желанию»; не только цвет.<span class="mk">2</span></li>
+        <li><b>Sticky «Продолжить: задача 1».</b> Блок длинный; кнопка ведёт в первую нерешённую обязательную.<span class="mk">3</span></li>
+        <li><b>«Освежить память» — details.</b> Остаётся свёрнутым, не занимает первый экран.<span class="mk">4</span></li>
+        <li><b>Прогресс блока виден на главной.</b> Одна и та же модель (обязательные/необязательные) на двух экранах.</li>
+      </ol>
+    </div>
+  </section>
+
+
+  <!-- ================= WF-12..15: дополнительные сессии ================= -->
+  <section class="sec" id="wf-code-session">
+    <div class="sec__head"><span class="idx">WF-12</span><h2>Сессия «Кода»</h2><p>Тот же фокусный каркас, что у терминов, но тело — сниппет и выводы программ. Отдельный экран, потому что вопрос задаётся кодом, а фидбэк — разбором по строкам.</p></div>
+    <div class="phone">
+      <div class="phone__safe"><span>safe top</span><span>390</span></div>
+      <div class="top"><div class="back"><svg><use href="#i-back"/></svg><span>Код · Q1–Q5</span></div></div>
+      <div class="view">
+        <div class="pad">
+          <div class="seg" style="margin-top:14px"><i class="now"></i><i></i><i></i><i></i><i></i></div>
+          <p class="k" style="margin-top:12px">Код 1 из 5</p>
+          <div style="margin-top:14px"><span class="tag">Код</span></div>
+          <h2 class="h2" style="font-size:18px;margin-top:8px">Что выведет этот код?</h2>
+          <div class="code" style="font-size:9.5px">public class Q1 {
+    String title;
+    public static void main(String[] args) {
+        Q1 q = new Q1();
+        q.title = "Hello";
+        System.out.println(q.title);
+    }
+}</div>
+        </div>
+        <div class="pad">
+          <div class="opt"><span class="opt__key">A</span><span class="opt__t">Hello</span></div>
+          <div class="opt"><span class="opt__key">B</span><span class="opt__t">Local<br>Field</span></div>
+          <div class="opt"><span class="opt__key">C</span><span class="opt__t">10</span></div>
+          <div class="opt"><span class="opt__key">D</span><span class="opt__t">0</span></div>
+          <div class="note">Фидбэк после ответа: «Верно/Неверно», вывод программы в <code>pre</code> и «Разбор по строкам» — фрагмент и пояснение.</div>
+        </div>
+        <div style="flex:1"></div>
+      </div>
+      <div class="actbar">
+        <p class="actbar__hint">выбери один вариант</p>
+        <div class="actbar__row"><button class="btn">Пропустить</button><button class="btn btn--disabled">Ответить</button></div>
+      </div>
+    </div>
+    <div class="notes">
+      <h3>Аннотации</h3>
+      <ol>
+        <li><b>Шапка: «Код · Q1–Q5».</b> Контекст сессии, дока нет — глубина 3.<span class="mk">1</span></li>
+        <li><b>Сниппет — тот же блок, что в квизе.</b> Горизонтальный скролл внутри, страница не расширяется; кегль меньше, чем в редакторе, потому что это чтение, а не ввод.<span class="mk">2</span></li>
+        <li><b>Варианты — реальные выводы других сниппетов.</b> Перенос строки в выводе сохраняется (`pre-line`), дистракторы не выдуманы.<span class="mk">3</span></li>
+        <li><b>Панель двух действий</b> как у терминов; после ответа «Пропустить» исчезает, остаётся «Дальше».<span class="mk">4</span></li>
+      </ol>
+      <p class="rule">Язык тот же, что у терминов в 05 (кадр 14); отличается только тело вопроса.</p>
+    </div>
+  </section>
+
+  <section class="sec" id="wf-phrases">
+    <div class="sec__head"><span class="idx">WF-13</span><h2>Сессия «Фраз» — ситуации</h2><p>Ситуация вместо вопроса, четыре реальные фразы, фидбэк «Фраза / Группа». Отличие от карточек — выбор, а не самооценка.</p></div>
+    <div class="phone">
+      <div class="phone__safe"><span>safe top</span><span>390</span></div>
+      <div class="top"><div class="back"><svg><use href="#i-back"/></svg><span>Фразы · Ситуации</span></div></div>
+      <div class="view">
+        <div class="pad">
+          <div class="seg" style="margin-top:14px"><i class="now"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <p class="k" style="margin-top:12px">Ситуация 1 из 9</p>
+          <div style="margin-top:14px"><span class="tag">Ситуация</span></div>
+          <h2 class="h2" style="font-size:17px;margin-top:8px">Нужно начать объявление нового класса и назвать его.</h2>
+        </div>
+        <div class="pad">
+          <div class="opt"><span class="opt__key">A</span><span class="opt__t">Я создаю новый класс с именем …</span></div>
+          <div class="opt"><span class="opt__key">B</span><span class="opt__t">Я объявляю переменную типа … с именем …</span></div>
+          <div class="opt"><span class="opt__key">C</span><span class="opt__t">Я объявляю метод с модификатором доступа …, возвращаемым типом … и именем …</span></div>
+          <div class="opt"><span class="opt__key">D</span><span class="opt__t">Это поле класса — оно хранит состояние объекта</span></div>
+          <div class="note">Фидбэк: «Фраза» + «Группа» (например, «Начало программы»). Ошибка не блокирует: порция идёт дальше.</div>
+        </div>
+        <div style="flex:1"></div>
+      </div>
+      <div class="actbar">
+        <p class="actbar__hint">выбери одну фразу</p>
+        <div class="actbar__row"><button class="btn">Пропустить</button><button class="btn btn--disabled">Ответить</button></div>
+      </div>
+    </div>
+    <div class="notes">
+      <h3>Аннотации</h3>
+      <ol>
+        <li><b>Заголовок — ситуация, тег «Ситуация».</b> Не вопрос и не термин: пользователь выбирает формулировку.<span class="mk">1</span></li>
+        <li><b>Четыре реальные фразы из разных групп.</b> Дистракторы не из группы ответа; длинная C переносится на 3 строки.<span class="mk">2</span></li>
+        <li><b>Фидбэк «Фраза / Группа».</b> Показывает эталон и группу, к которой он относится.<span class="mk">3</span></li>
+        <li><b>«Пропустить» есть</b> — в отличие от карточек, где вместо выбора самооценка.<span class="mk">4</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="wf-cards">
+    <div class="sec__head"><span class="idx">WF-14</span><h2>Сессия «Фраз» — карточки</h2><p>Ситуация → эталон → «Знал / Ещё раз». Нет вариантов и нет пропуска: это тренировка формулировки, а не выбор.</p></div>
+    <div class="phone">
+      <div class="phone__safe"><span>safe top</span><span>390</span></div>
+      <div class="top"><div class="back"><svg><use href="#i-back"/></svg><span>Фразы · Карточки</span></div></div>
+      <div class="view">
+        <div class="pad">
+          <div class="seg" style="margin-top:14px"><i class="now"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <p class="k" style="margin-top:12px">Карточка 1 из 8</p>
+          <div style="margin-top:14px"><span class="tag">Ситуация</span></div>
+          <h2 class="h2" style="font-size:17px;margin-top:8px">Нужно начать объявление нового класса и назвать его.</h2>
+          <div class="panel" style="margin-top:16px">
+            <p class="k">Эталон</p>
+            <p style="font-size:14px;font-weight:600;line-height:1.4;margin:6px 0 0">Я создаю новый класс с именем …</p>
+            <p class="rm" style="margin-top:6px">группа: Начало программы</p>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:12px">
+            <button class="btn" style="margin-top:0">Знал</button>
+            <button class="btn" style="margin-top:0">Ещё раз</button>
+          </div>
+          <p class="note">До раскрытия здесь одна primary-кнопка «Показать эталон». После — эталон и две равные кнопки самооценки.</p>
+        </div>
+        <div style="flex:1"></div>
+      </div>
+    </div>
+    <div class="notes">
+      <h3>Аннотации</h3>
+      <ol>
+        <li><b>Та же шапка и сегменты</b>, что у ситуаций; переключение режима — сменой секции, без дока.<span class="mk">1</span></li>
+        <li><b>Нет вариантов.</b> Тело — ситуация и раскрываемый эталон с группой.<span class="mk">2</span></li>
+        <li><b>Нет «Пропустить».</b> Вместо ответа — «Знал / Ещё раз»; обе кнопки 44 px в нижней трети.<span class="mk">3</span></li>
+        <li><b>Сводка «Знал X из M»</b> вместо «верно/ошибки»: здесь нет правильного ответа, есть самооценка.<span class="mk">4</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="wf-srs">
+    <div class="sec__head"><span class="idx">WF-15</span><h2>SRS-повторение</h2><p>Смешанная очередь из терминов, кода и ситуаций. Вид вопроса — в подписи прогресса, тело зависит от вида, сводка — по видам.</p></div>
+    <div class="phone">
+      <div class="phone__safe"><span>safe top</span><span>390</span></div>
+      <div class="top"><div class="back"><svg><use href="#i-back"/></svg><span>Разбор · Повторение</span></div></div>
+      <div class="view">
+        <div class="pad">
+          <div class="seg" style="margin-top:14px"><i class="now"></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <p class="k" style="margin-top:12px">Повторение · 7</p>
+          <div class="mrow"><span>1 из 7</span><span>Термин</span></div>
+          <div style="margin-top:14px"><span class="tag">Термин</span></div>
+          <h2 class="h2" style="font-size:18px;margin-top:8px">Что означает: «Делать класс абстрактным»?</h2>
+        </div>
+        <div class="pad">
+          <div class="opt"><span class="opt__key">A</span><span class="opt__t">Писать JavaDoc-комментарии с описанием назначения класса.</span></div>
+          <div class="opt"><span class="opt__key">B</span><span class="opt__t">Написать переменную на уровне класса.</span></div>
+          <div class="opt"><span class="opt__key">C</span><span class="opt__t">Добавить final, чтобы запретить наследование от этого класса.</span></div>
+          <div class="opt"><span class="opt__key">D</span><span class="opt__t">Добавить модификатор abstract, чтобы нельзя было создать объект этого класса напрямую.</span></div>
+          <div class="note">Сводка: «Повторение завершено», «Верно X из Y», счётчики ошибок и пропусков, разбивка по видам и «Следующий повтор через …».</div>
+        </div>
+        <div style="flex:1"></div>
+      </div>
+      <div class="actbar">
+        <p class="actbar__hint">выбери один вариант</p>
+        <div class="actbar__row"><button class="btn">Пропустить</button><button class="btn btn--disabled">Ответить</button></div>
+      </div>
+    </div>
+    <div class="notes">
+      <h3>Аннотации</h3>
+      <ol>
+        <li><b>Счётчик «Повторение · 7»</b> и подпись вида — вместо «Термин 1 из 9»: очередь смешанная, важно, что за вопрос.<span class="mk">1</span></li>
+        <li><b>Тело зависит от вида:</b> термин — определение и 4 варианта; код — сниппет и выводы; ситуация — 4 фразы. Каркас один, меняется только вопрос.<span class="mk">2</span></li>
+        <li><b>Пропуск разрешён</b> и считается в сводке отдельным счётчиком.<span class="mk">3</span></li>
+        <li><b>Сводка по видам</b> и следующий интервал — отличие от обычной сессии терминов.<span class="mk">4</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <footer style="margin-top:48px;padding-top:20px;border-top:1px solid var(--line2);font:11px/1.6 var(--font-mono);color:var(--ink3)">
+    Java Time · каркасы 390 · версия макета 04.12.2026 · статический HTML, системные шрифты, inline SVG, без внешних зависимостей.
+  </footer>
+</div>
+</body>
+</html>

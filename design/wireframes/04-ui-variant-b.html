@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Java Time — вариант B «Протокол»</title>
+<style>
+  :root{
+    --font-ui:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    --font-serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,ui-serif,serif;
+    --font-mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    --board:#e4e0d6; --board-ink:#1c1a16; --board-muted:#6a6459; --board-line:#c4bcad;
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  html,body{margin:0}
+  body{background:var(--board);color:var(--board-ink);font:14px/1.55 var(--font-ui);-webkit-font-smoothing:antialiased}
+  .doc{max-width:920px;margin:0 auto;padding:36px 20px 80px}
+  .k{font:11px/1.4 var(--font-ui);letter-spacing:.14em;text-transform:uppercase;color:var(--board-muted);margin:0}
+  h1.doc-h{font-family:var(--font-serif);font-size:32px;line-height:1.1;letter-spacing:-.015em;margin:10px 0 10px;font-weight:600}
+  .lead{font-size:15px;line-height:1.6;color:#3c382f;max-width:68ch;margin:0 0 12px}
+  .spec{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 28px;margin:22px 0 0;border-top:1px solid var(--board-line);padding-top:18px}
+  .spec div{font-size:12.5px;line-height:1.5}
+  .spec b{display:block;font:11px/1.4 var(--font-ui);letter-spacing:.1em;text-transform:uppercase;color:var(--board-muted);margin-bottom:4px;font-weight:400}
+  .frames{display:flex;flex-wrap:wrap;gap:28px 32px;margin-top:26px}
+  .frame{width:390px;margin:0}
+  .frame figcaption{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0 0 8px;font:11px/1.4 var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--board-muted)}
+  .frame figcaption b{font-family:var(--font-serif);font-weight:600;color:var(--board-ink);letter-spacing:0;text-transform:none;font-size:14px}
+  .boardrule{margin:38px 0 0;border-top:1px solid var(--board-line);padding-top:18px;font-size:13px;line-height:1.65;color:#3c382f}
+  .boardrule b{color:var(--board-ink)}
+  .cmp{border-collapse:collapse;width:100%;margin-top:12px;font-size:12.5px;line-height:1.5}
+  .cmp th,.cmp td{border-bottom:1px solid var(--board-line);padding:8px 10px;text-align:left;vertical-align:top}
+  .cmp th{font:11px/1.4 var(--font-ui);letter-spacing:.1em;text-transform:uppercase;color:var(--board-muted);font-weight:400}
+
+  /* ================= токены B ================= */
+  .screen{
+    --bg:#f7f4ed; --surface:#fffdf8; --surface-2:#efe9dc;
+    --line:#ded7c8; --line-2:#c7bfae; --control:#8a8172;
+    --text:#1b1a17; --text-2:#55504a; --text-3:#6b645b;
+    --accent:#a8451c; --accent-soft:rgba(168,69,28,.08); --accent-line:rgba(168,69,28,.4);
+    --ink:#22201b; --ink-ink:#faf7f0;
+    --ok:#2f6b45; --ok-soft:rgba(47,107,69,.10);
+    --bad:#9c2f23; --bad-soft:rgba(156,47,35,.08);
+    --code-bg:#efe9dc; --code-fg:#241f19;
+    width:390px;height:844px;display:flex;flex-direction:column;overflow:hidden;position:relative;
+    background:var(--bg);color:var(--text);font-family:var(--font-ui);font-size:16px;line-height:1.6;
+    border:1px solid #a89f90;border-radius:14px
+  }
+  .screen[data-theme="dark"]{
+    --bg:#171512; --surface:#1f1c18; --surface-2:#262219;
+    --line:#302b24; --line-2:#423b31; --control:#7a7266;
+    --text:#f1ece2; --text-2:#b7afa0; --text-3:#918879;
+    --accent:#e0913f; --accent-soft:rgba(224,145,63,.12); --accent-line:rgba(224,145,63,.42);
+    --ink:#f1ece2; --ink-ink:#1c1a16;
+    --ok:#7fb08d; --ok-soft:rgba(127,176,141,.12);
+    --bad:#e08072; --bad-soft:rgba(224,128,114,.12);
+    --code-bg:#100e0c; --code-fg:#e9e2d6;
+    border-color:#3d372f
+  }
+  .screen svg{display:block}
+  .status{height:22px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 20px;font:10px/1 var(--font-mono);color:var(--text-3);letter-spacing:.04em}
+  .status span{display:inline-flex;align-items:center;gap:5px}
+  .bars{display:inline-flex;gap:2px;align-items:flex-end}
+  .bars i{width:3px;background:var(--text-3);border-radius:1px}
+  .bars i:nth-child(1){height:4px}.bars i:nth-child(2){height:6px}.bars i:nth-child(3){height:8px}
+  .top{height:56px;flex:none;display:flex;align-items:center;gap:8px;padding:0 12px 0 10px;border-bottom:1px solid var(--line)}
+  .top--brand{padding-left:20px;gap:10px}
+  .back{display:flex;align-items:center;gap:8px;min-height:44px;min-width:44px;max-width:calc(100% - 54px);padding:0 8px 0 2px;font-size:14px;font-weight:500;color:var(--text)}
+  .back__ctx{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .back svg{width:18px;height:18px;flex:none;color:var(--text-2)}
+  .brand{display:flex;align-items:baseline;gap:9px;min-height:44px;font-family:var(--font-serif);font-size:23px;font-weight:600;letter-spacing:-.015em}
+  .brand .mark{width:20px;height:20px;display:grid;place-items:center;border:1px solid var(--text);border-radius:0;color:var(--text);align-self:center}
+  .top__spacer{margin-left:auto}
+  .iconbtn{width:44px;height:44px;flex:none;display:grid;place-items:center;border:0;background:none;border-radius:2px;color:var(--text-2);padding:0}
+  .iconbtn:active{background:var(--surface-2)}
+  .body{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:0 20px}
+  .body::-webkit-scrollbar{width:0}
+
+  .head{padding-top:20px}
+  .kicker{font:11px/1.4 var(--font-ui);letter-spacing:.14em;text-transform:uppercase;color:var(--text-3);margin:0}
+  .h1{font-family:var(--font-serif);font-size:30px;line-height:1.1;letter-spacing:-.02em;margin:8px 0 10px;font-weight:600;overflow-wrap:anywhere}
+  .h1--sm{font-size:24px;letter-spacing:-.015em}
+  .lead{font-size:16px;line-height:1.6;color:var(--text-2);margin:0 0 10px}
+  .sub{font:12px/1.5 var(--font-mono);color:var(--text-3);margin:0}
+  .statline{display:flex;flex-wrap:wrap;gap:2px 8px;font:12px/1.5 var(--font-ui);color:var(--text-3);margin:10px 0 0;letter-spacing:.01em}
+  .statline b{font-weight:500;color:var(--text-2)}
+
+  .sh{display:flex;align-items:baseline;gap:12px;margin:30px 0 8px}
+  .sh h2{font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;margin:0;color:var(--text-2);white-space:nowrap}
+  .sh .rule{flex:1;border-bottom:1px solid var(--line-2);margin-bottom:4px}
+  .sh .cnt{font:12px/1.4 var(--font-mono);color:var(--text-3)}
+
+  /* оглавление с отточиями */
+  .toc{display:grid;grid-template-columns:32px minmax(0,1fr) auto;grid-template-areas:"num main val" "num meta meta";column-gap:8px;align-items:baseline;width:100%;padding:15px 0 14px;border-top:1px solid var(--line);background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;color:inherit;font:inherit;position:relative}
+  .toc:last-child{border-bottom:1px solid var(--line)}
+  .toc--now{background:linear-gradient(90deg,var(--accent-soft),transparent 72%);box-shadow:inset 2px 0 0 var(--accent)}
+  .toc__num{grid-area:num;font:11px/1.5 var(--font-mono);color:var(--text-3);letter-spacing:.05em}
+  .toc--now .toc__num{color:var(--accent)}
+  .toc__main{grid-area:main;display:flex;align-items:baseline;gap:7px;min-width:0}
+  .toc__title{font-family:var(--font-serif);font-size:18px;line-height:1.25;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .toc__leader{flex:1;min-width:10px;border-bottom:1px dotted var(--line-2);margin-bottom:5px}
+  .toc__val{grid-area:val;font:500 12px/1.4 var(--font-mono);color:var(--text-2);white-space:nowrap;letter-spacing:.02em}
+  .toc--now .toc__val{color:var(--accent)}
+  .toc__meta{grid-area:meta;font:12px/1.5 var(--font-ui);color:var(--text-3);margin-top:3px;overflow-wrap:anywhere}
+  .toc__meta em{font-style:normal;color:var(--text-2)}
+
+  /* штампы и шкала */
+  .stamp{display:inline-flex;gap:3px;margin-right:7px;vertical-align:1px}
+  .stamp i{width:7px;height:7px;border:1px solid var(--line-2);display:block}
+  .stamp i.on{background:var(--ink);border-color:var(--ink)}
+  .ruler{position:relative;height:1px;background:var(--line-2);margin-top:12px}
+  .ruler__fill{position:absolute;left:0;top:-1px;height:3px;background:var(--accent);width:var(--w,0%)}
+  .ruler__mark{position:absolute;left:75%;top:-5px;width:1px;height:11px;background:var(--text-2)}
+  .rulerrow{display:flex;justify-content:space-between;gap:10px;margin-top:7px;font:12px/1.4 var(--font-mono);color:var(--text-3)}
+
+  /* бухгалтерская таблица */
+  .ledger{border-top:1px solid var(--line-2);margin-top:18px}
+  .ledger div{display:flex;align-items:baseline;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .ledger .lab{font:11px/1.4 var(--font-ui);letter-spacing:.1em;text-transform:uppercase;color:var(--text-3);white-space:nowrap}
+  .ledger .dots{flex:1;border-bottom:1px dotted var(--line-2);margin-bottom:4px;min-width:10px}
+  .ledger b{font:500 15px/1.2 var(--font-mono);font-variant-numeric:tabular-nums;letter-spacing:-.01em;white-space:nowrap}
+
+  /* кнопки: чернильный штамп */
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;padding:0 16px;border:1px solid var(--ink);border-radius:2px;background:transparent;color:var(--text);font:500 15px/1.2 var(--font-ui);letter-spacing:.01em;text-align:center}
+  .btn--ink{background:var(--ink);color:var(--ink-ink)}
+  .btn--ghost{border-color:transparent;color:var(--accent);min-height:44px}
+  .btn--outline{border-color:var(--control);color:var(--text)}
+  .btn--danger{border-color:var(--bad);color:var(--bad)}
+  .btn:active{transform:translateY(1px)}
+  .btn:disabled{background:transparent;border-color:var(--line-2);color:var(--text-3)}
+  .btnrow{display:flex;gap:8px;margin-top:12px}
+  .btnrow .btn{margin-top:0}
+  .link{display:inline-flex;align-items:center;gap:6px;min-height:44px;font:500 15px/1.2 var(--font-ui);color:var(--accent);text-decoration:none}
+
+  /* герой — полоса во всю ширину */
+  .hero{background:var(--surface-2);border-top:2px solid var(--ink);border-bottom:1px solid var(--line-2);margin:14px -20px 0;padding:18px 20px 20px}
+  .hero .h1{margin-top:6px}
+  .hero .btn{margin-top:16px}
+  .hero__top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+
+  /* код */
+  .code{background:var(--code-bg);border:1px solid var(--line-2);border-radius:2px;padding:12px;overflow-x:auto;font:13px/1.7 var(--font-mono);color:var(--code-fg);white-space:pre;margin-top:14px;tab-size:2}
+  .editor{border-top:1px solid var(--line-2);border-bottom:1px solid var(--line-2);margin-top:16px;padding:10px 0 12px;background:var(--code-bg)}
+  .editor__head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 2px 6px}
+  .editor__head span{font:11px/1.4 var(--font-ui);letter-spacing:.14em;text-transform:uppercase;color:var(--text-3)}
+  .editor__link{font:12px/1.4 var(--font-mono);color:var(--accent);min-height:44px;display:inline-flex;align-items:center}
+  .editor__grid{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;overflow-x:auto;font:13px/1.7 var(--font-mono);color:var(--code-fg);white-space:pre;padding:0 2px}
+  .gutter{color:var(--text-3);text-align:right;user-select:none}
+
+  /* варианты — строки с отточием, без коробок */
+  .opt{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;width:100%;min-height:56px;padding:15px 2px 14px;border:0;border-bottom:1px dotted var(--line-2);background:none;color:var(--text);text-align:left;font:16px/1.5 var(--font-ui);position:relative;align-items:baseline}
+  .opt:first-of-type{border-top:1px dotted var(--line-2);margin-top:14px}
+  .opt__key{font:12px/1.6 var(--font-mono);color:var(--text-3);letter-spacing:.02em}
+  .opt__t{min-width:0;overflow-wrap:anywhere}
+  .opt--sel{color:var(--accent);background:var(--accent-soft);box-shadow:inset 2px 0 0 var(--accent);padding-left:12px}
+  .opt--sel .opt__key{color:var(--accent)}
+  .opt--ok{box-shadow:inset 2px 0 0 var(--ok);padding-left:12px}
+  .opt--ok .opt__key{color:var(--ok)}
+  .opt--bad{box-shadow:inset 2px 0 0 var(--bad);padding-left:12px}
+  .opt--bad .opt__key{color:var(--bad)}
+  .opt--dim{opacity:.62}
+  .badge{display:inline-block;margin-left:6px;font:11px/1.3 var(--font-ui);letter-spacing:.06em;text-transform:lowercase;color:var(--text-2);border-bottom:1px solid var(--line-2)}
+  .opt--ok .badge{color:var(--ok);border-color:var(--ok)}
+  .opt--bad .badge{color:var(--bad);border-color:var(--bad)}
+
+  /* вердикт */
+  .verdict{margin-top:24px;border-top:2px solid var(--bad);padding-top:14px}
+  .verdict--ok{border-top-color:var(--ok)}
+  .verdict__head{display:flex;align-items:baseline;gap:10px;margin-bottom:10px}
+  .verdict__word{font-family:var(--font-serif);font-size:22px;line-height:1.2;color:var(--bad);letter-spacing:-.01em}
+  .verdict--ok .verdict__word{color:var(--ok)}
+  .verdict__line{flex:1;border-bottom:1px solid var(--line)}
+  .flabel{font:11px/1.4 var(--font-ui);letter-spacing:.12em;text-transform:uppercase;color:var(--text-3);margin:0 0 3px}
+  .ftext{font-size:16px;line-height:1.6;margin:0 0 12px;overflow-wrap:anywhere}
+  .ftext--lead{font-family:var(--font-serif);font-size:19px;line-height:1.35;letter-spacing:-.01em}
+  .fdiv{border-top:1px solid var(--line);margin:4px 0 12px}
+
+  /* панель и док */
+  .actionbar{flex:none;border-top:1px solid var(--line-2);padding:12px 20px 22px;background:var(--bg)}
+  .hint{font:11px/1.4 var(--font-ui);letter-spacing:.1em;text-transform:uppercase;color:var(--text-3);text-align:center;margin:0 0 9px}
+  .tabs{flex:none;display:flex;gap:6px;border-top:1px solid var(--line-2);padding:8px 12px 22px;background:var(--bg)}
+  .tab{flex:1;position:relative;display:flex;align-items:center;justify-content:center;gap:0;min-height:44px;padding:8px 2px 0;font:11px/1.2 var(--font-ui);letter-spacing:.12em;text-transform:uppercase;color:var(--text-3);text-align:center}
+  .tab--on{color:var(--accent)}
+  .tab--on::before{content:"";width:5px;height:5px;background:var(--accent);display:inline-block;margin-right:6px}
+  .tab b{width:5px;height:5px;border-radius:50%;background:var(--accent);display:inline-block;margin-left:5px}
+  .tab--on b{margin-left:3px}
+
+  .note{display:flex;gap:10px;padding:12px 0 12px 12px;border-left:2px solid var(--accent-line);font:13px/1.6 var(--font-ui);color:var(--text-2);margin-top:16px}
+  .note svg{width:15px;height:15px;flex:none;margin-top:2px;color:var(--accent)}
+  .note b{color:var(--text);font-weight:500}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+  .chip{display:inline-flex;align-items:center;height:26px;padding:0 8px;border:1px solid var(--line-2);border-radius:0;font:12px/1 var(--font-mono);color:var(--text-2);white-space:nowrap}
+  .chip--filter{height:40px;padding:0 11px}
+  .chip--on{border-color:var(--accent);color:var(--accent)}
+  .foot{padding:24px 0 30px;margin-top:30px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;font:11px/1.5 var(--font-mono);color:var(--text-3)}
+  .activity{display:flex;align-items:flex-end;gap:3px;height:52px;margin-top:14px;border-bottom:1px solid var(--line-2);padding-bottom:0}
+  .activity i{flex:1;background:var(--line-2);height:5px;display:block}
+  .activity i.on{background:var(--accent);height:30px}
+  .actlabels{display:flex;justify-content:space-between;margin-top:8px;font:12px/1.4 var(--font-mono);color:var(--text-3)}
+  .grouphead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:22px 0 2px}
+  .grouphead h3{font-family:var(--font-serif);font-size:18px;font-weight:600;margin:0;letter-spacing:-.01em}
+  .grouphead span{font:12px/1.4 var(--font-mono);color:var(--text-3)}
+  @media (max-width:860px){.doc{padding:24px 14px 60px}.frame{width:100%;max-width:390px}.spec{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-theme" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 11v5M12 8h.01" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+</defs></svg>
+
+<div class="doc">
+  <p class="k">Java Time · редизайн · направление B · 04.12.2026</p>
+  <h1 class="doc-h">B «Протокол» — учебник с полями</h1>
+  <p class="lead">Тот же курс, прочитанный как лабораторный журнал: светлая тёплая бумага, серифные заголовки, оглавление с отточиями, чернильная кнопка вместо янтарной. Янтарь остаётся чернилами для пометок — номера, текущая строка, штампы.</p>
+  <div class="spec">
+    <div><b>Идея</b>Конспект инженера: разделы, номера на полях, отточия, аккуратная бухгалтерия прогресса. Читать долго — удобно, сканировать быстро — можно.</div>
+    <div><b>Опора</b>Учебник, лабораторный журнал, оглавление книги. Тёплая бумага + чернила + ржавой янтарь как одна краска.</div>
+    <div><b>Типографика</b>Заголовки — системный сериф 24–30 / 600 / −0.02em; тело — sans 16/1.6; данные — mono 12–15 с tabular-nums; подписи — sans 11 капслоком.</div>
+    <div><b>Геометрия</b>4 px сетка; радиусы 0–2 (кнопки, блоки), 0 у строк. Отступы 20 px, между секциями 30. Теней нет, глубина — правилом 2 px и бумажной подложкой.</div>
+    <div><b>Движение</b>180 ms ease-out, только opacity и transform. Печать «проявляется» — без сдвигов макета, `prefers-reduced-motion` выключает.</div>
+    <div><b>TG-риски</b>Светлая полярность первична: в тёмном TG включается своя тёмная бумага, не инверсия. Сериф есть в iOS/Android системно; fallback — Georgia.</div>
+  </div>
+
+  <div class="frames">
+    <!-- HOME LIGHT -->
+    <figure class="frame">
+      <figcaption><b>Главная · «Сейчас»</b><span>светлая</span></figcaption>
+      <div class="screen" data-theme="light">
+        <div class="status"><span>9:41</span><span class="bars"><i></i><i></i><i></i></span></div>
+        <div class="top top--brand">
+          <div class="brand"><span class="mark"><svg width="11" height="11" viewBox="0 0 12 12"><path d="M2 2l4 4-4 4M7 10h3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Java Time</div>
+          <span class="top__spacer"></span>
+          <button class="iconbtn" aria-label="Тема: авто. Переключить"><svg width="18" height="18"><use href="#i-theme"/></svg></button>
+        </div>
+        <div class="body">
+          <div class="head">
+            <div class="hero">
+              <div class="hero__top"><p class="kicker">Сейчас</p><span class="sub">порог 75%</span></div>
+              <h1 class="h1">Как выбрать язык</h1>
+              <p class="statline"><span>в процессе</span><span>·</span><span>3 темы</span><span>·</span><span>27 вопросов</span></p>
+              <div class="ruler"><span class="ruler__fill" style="--w:0%"></span><span class="ruler__mark"></span></div>
+              <div class="rulerrow"><span><span class="stamp"><i class="on"></i><i></i><i></i></span>темы 0 / 3</span><span>75%</span></div>
+              <button class="btn btn--ink">Продолжить →</button>
+            </div>
+            <div class="sh"><h2>Сводка</h2><span class="rule"></span><span class="cnt"></span></div>
+            <div class="ledger">
+              <div><span class="lab">Лекций</span><span class="dots"></span><b>0 / 4</b></div>
+              <div><span class="lab">Вопросов</span><span class="dots"></span><b>132</b></div>
+              <div><span class="lab">Точность</span><span class="dots"></span><b>11%</b></div>
+            </div>
+            <div class="sh"><h2>Содержание</h2><span class="rule"></span><span class="cnt">4 лекции</span></div>
+          </div>
+          <div class="toc toc--now">
+            <span class="toc__num">01</span>
+            <span class="toc__main"><span class="toc__title">Как выбрать язык</span><span class="toc__leader"></span></span>
+            <span class="toc__val">0 / 3</span>
+            <span class="toc__meta"><em>3 темы</em> · 27 вопросов · в процессе</span>
+          </div>
+          <div class="toc">
+            <span class="toc__num">02</span>
+            <span class="toc__main"><span class="toc__title">Java и её характеристики</span><span class="toc__leader"></span></span>
+            <span class="toc__val">закрыта</span>
+            <span class="toc__meta">6 тем · 51 вопрос · откроется после экзамена лекции 1</span>
+          </div>
+          <div class="toc">
+            <span class="toc__num">03</span>
+            <span class="toc__main"><span class="toc__title">Переменные и примитивы</span><span class="toc__leader"></span></span>
+            <span class="toc__val">закрыта</span>
+            <span class="toc__meta">3 темы · 33 вопроса · 0 / 12 практики · откроется после экзамена лекции 2</span>
+          </div>
+          <div class="toc">
+            <span class="toc__num">04</span>
+            <span class="toc__main"><span class="toc__title">Классы и методы</span><span class="toc__leader"></span></span>
+            <span class="toc__val">закрыта</span>
+            <span class="toc__meta">2 темы · 21 вопрос · 0 / 6 практики · откроется после экзамена лекции 3</span>
+          </div>
+          <div class="sh"><h2>Практика</h2><span class="rule"></span><span class="cnt">после лекции 4</span></div>
+          <button class="toc">
+            <span class="toc__num">05</span>
+            <span class="toc__main"><span class="toc__title">Первая практика</span><span class="toc__leader"></span></span>
+            <span class="toc__val">закрыта</span>
+            <span class="toc__meta">10 задач · 6 обязательных · 4 необязательных · откроется после экзамена лекции 4</span>
+          </button>
+          <div class="sh"><h2>Тренировка</h2><span class="rule"></span><span class="cnt">132 вопроса</span></div>
+          <div class="toc">
+            <span class="toc__num">06</span>
+            <span class="toc__main"><span class="toc__title">Повторение</span><span class="toc__leader"></span></span>
+            <span class="toc__val">0</span>
+            <span class="toc__meta">На сегодня всё повторено — возвращайся завтра.</span>
+          </div>
+          <div class="toc">
+            <span class="toc__num">07</span>
+            <span class="toc__main"><span class="toc__title">Все темы подряд</span><span class="toc__leader"></span></span>
+            <span class="toc__val">132</span>
+            <span class="toc__meta">Случайные вопросы из всех лекций — проверка перед зачётом.</span>
+          </div>
+          <div class="foot"><span>Учебный тренажёр · вопросы с пояснениями</span><span>0.170</span></div>
+        </div>
+        <nav class="tabs" aria-label="Разделы">
+          <span class="tab tab--on">Курс</span>
+          <span class="tab">Практика</span>
+          <span class="tab">Прогресс</span>
+        </nav>
+      </div>
+    </figure>
+
+    <!-- HOME DARK -->
+    <figure class="frame">
+      <figcaption><b>Главная · «Сейчас»</b><span>тёмная</span></figcaption>
+      <div class="screen" data-theme="dark">
+        <div class="status"><span>9:41</span><span class="bars"><i></i><i></i><i></i></span></div>
+        <div class="top top--brand">
+          <div class="brand"><span class="mark"><svg width="11" height="11" viewBox="0 0 12 12"><path d="M2 2l4 4-4 4M7 10h3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Java Time</div>
+          <span class="top__spacer"></span>
+          <button class="iconbtn" aria-label="Тема: авто. Переключить"><svg width="18" height="18"><use href="#i-theme"/></svg></button>
+        </div>
+        <div class="body">
+          <div class="head">
+            <div class="hero">
+              <div class="hero__top"><p class="kicker">Сейчас</p><span class="sub">порог 75%</span></div>
+              <h1 class="h1">Как выбрать язык</h1>
+              <p class="statline"><span>в процессе</span><span>·</span><span>3 темы</span><span>·</span><span>27 вопросов</span></p>
+              <div class="ruler"><span class="ruler__fill" style="--w:0%"></span><span class="ruler__mark"></span></div>
+              <div class="rulerrow"><span><span class="stamp"><i class="on"></i><i></i><i></i></span>темы 0 / 3</span><span>75%</span></div>
+              <button class="btn btn--ink">Продолжить →</button>
+            </div>
+            <div class="sh"><h2>Сводка</h2><span class="rule"></span><span class="cnt"></span></div>
+            <div class="ledger">
+              <div><span class="lab">Лекций</span><span class="dots"></span><b>0 / 4</b></div>
+              <div><span class="lab">Вопросов</span><span class="dots"></span><b>132</b></div>
+              <div><span class="lab">Точность</span><span class="dots"></span><b>11%</b></div>
+            </div>
+            <div class="sh"><h2>Содержание</h2><span class="rule"></span><span class="cnt">4 лекции</span></div>
+          </div>
+          <div class="toc toc--now">
+            <span class="toc__num">01</span>
+            <span class="toc__main"><span class="toc__title">Как выбрать язык</span><span class="toc__leader"></span></span>
+            <span class="toc__val">0 / 3</span>
+            <span class="toc__meta"><em>3 темы</em> · 27 вопросов · в процессе</span>
+          </div>
+          <div class="toc">
+            <span class="toc__num">02</span>
+            <span class="toc__main"><span class="toc__title">Java и её характеристики</span><span class="toc__leader"></span></span>
+            <span class="toc__val">закрыта</span>
+            <span class="toc__meta">6 тем · 51 вопрос · откроется после экзамена лекции 1</span>
+          </div>
+          <div class="toc">
+            <span class="toc__num">03</span>
+            <span class="toc__main"><span class="toc__title">Переменные и примитивы</span><span class="toc__leader"></span></span>
+            <span class="toc__val">закрыта</span>
+            <span class="toc__meta">3 темы · 33 вопроса · 0 / 12 практики · откроется после экзамена лекции 2</span>
+          </div>
+          <div class="toc">
+            <span class="toc__num">04</span>
+            <span class="toc__main"><span class="toc__title">Классы и методы</span><span class="toc__leader"></span></span>
+            <span class="toc__val">закрыта</span>
+            <span class="toc__meta">2 темы · 21 вопрос · 0 / 6 практики · откроется после экзамена лекции 3</span>
+          </div>
+          <div class="sh"><h2>Практика</h2><span class="rule"></span><span class="cnt">после лекции 4</span></div>
+          <button class="toc">
+            <span class="toc__num">05</span>
+            <span class="toc__main"><span class="toc__title">Первая практика</span><span class="toc__leader"></span></span>
+            <span class="toc__val">закрыта</span>
+            <span class="toc__meta">10 задач · 6 обязательных · 4 необязательных · откроется после экзамена лекции 4</span>
+          </button>
+          <div class="foot"><span>Учебный тренажёр · вопросы с пояснениями</span><span>0.170</span></div>
+        </div>
+        <nav class="tabs" aria-label="Разделы">
+          <span class="tab tab--on">Курс</span>
+          <span class="tab">Практика</span>
+          <span class="tab">Прогресс</span>
+        </nav>
+      </div>
+    </figure>
+
+    <!-- QUIZ LIGHT -->
+    <figure class="frame">
+      <figcaption><b>Квиз · вопрос</b><span>светлая</span></figcaption>
+      <div class="screen" data-theme="light">
+        <div class="status"><span>9:41</span><span class="bars"><i></i><i></i><i></i></span></div>
+        <div class="top">
+          <div class="back"><svg><use href="#i-back"/></svg><span class="back__ctx">Лекция 1 · Как выбрать язык</span></div>
+          <span class="top__spacer"></span>
+          <button class="iconbtn" aria-label="Тема"><svg width="18" height="18"><use href="#i-theme"/></svg></button>
+        </div>
+        <div class="body">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding-top:16px">
+            <span class="kicker">Вопрос 1 из 9</span><span class="sub">Как работает компьютер</span>
+          </div>
+          <h1 class="h1 h1--sm" style="margin-top:8px">Что относится к постоянной памяти?</h1>
+          <div class="ruler"><span class="ruler__fill" style="--w:11%"></span></div>
+          <div class="opt"><span class="opt__key">A</span><span class="opt__t">Оперативная память RAM</span></div>
+          <div class="opt"><span class="opt__key">B</span><span class="opt__t">Регистры процессора</span></div>
+          <div class="opt"><span class="opt__key">C</span><span class="opt__t">Жёсткий диск и SSD</span></div>
+          <div class="opt"><span class="opt__key">D</span><span class="opt__t">Кэш процессора</span></div>
+          <div style="height:26px"></div>
+        </div>
+        <div class="actionbar">
+          <p class="hint">выбери один вариант</p>
+          <div class="btnrow"><button class="btn btn--ink" disabled>Проверить</button></div>
+        </div>
+      </div>
+    </figure>
+
+    <!-- QUIZ DARK ANSWERED -->
+    <figure class="frame">
+      <figcaption><b>Квиз · после ответа</b><span>тёмная</span></figcaption>
+      <div class="screen" data-theme="dark">
+        <div class="status"><span>9:41</span><span class="bars"><i></i><i></i><i></i></span></div>
+        <div class="top">
+          <div class="back"><svg><use href="#i-back"/></svg><span class="back__ctx">Лекция 1 · Как выбрать язык</span></div>
+          <span class="top__spacer"></span>
+          <button class="iconbtn" aria-label="Тема"><svg width="18" height="18"><use href="#i-theme"/></svg></button>
+        </div>
+        <div class="body">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding-top:16px">
+            <span class="kicker">Вопрос 1 из 9</span><span class="sub">Как работает компьютер</span>
+          </div>
+          <h1 class="h1 h1--sm" style="margin-top:8px">Что относится к постоянной памяти?</h1>
+          <div class="ruler"><span class="ruler__fill" style="--w:11%"></span></div>
+          <div class="opt opt--bad"><span class="opt__key">A</span><span class="opt__t">Оперативная память RAM<span class="badge">твой выбор</span></span></div>
+          <div class="opt opt--dim"><span class="opt__key">B</span><span class="opt__t">Регистры процессора</span></div>
+          <div class="opt opt--ok"><span class="opt__key">C</span><span class="opt__t">Жёсткий диск и SSD<span class="badge">верно</span></span></div>
+          <div class="opt opt--dim"><span class="opt__key">D</span><span class="opt__t">Кэш процессора</span></div>
+          <div class="verdict">
+            <div class="verdict__head"><span class="verdict__word">Неверно</span><span class="verdict__line"></span></div>
+            <p class="flabel">правильный ответ</p>
+            <p class="ftext ftext--lead">Жёсткий диск и SSD</p>
+            <p class="ftext">Постоянная память — это жёсткий диск или SSD. Оперативная память, кэш и регистры — тоже память, но другие её виды.</p>
+            <div class="fdiv"></div>
+            <p class="flabel">почему твой вариант не подошёл</p>
+            <p class="ftext" style="margin-bottom:0">RAM — оперативная память: она теряет данные при выключении, поэтому не постоянная.</p>
+          </div>
+        </div>
+        <div class="actionbar">
+          <div class="btnrow"><button class="btn btn--ink">Дальше →</button></div>
+        </div>
+      </div>
+    </figure>
+
+    <!-- PROGRESS LIGHT -->
+    <figure class="frame">
+      <figcaption><b>Прогресс · сводка</b><span>светлая</span></figcaption>
+      <div class="screen" data-theme="light">
+        <div class="status"><span>9:41</span><span class="bars"><i></i><i></i><i></i></span></div>
+        <div class="top top--brand">
+          <div class="brand"><span class="mark"><svg width="11" height="11" viewBox="0 0 12 12"><path d="M2 2l4 4-4 4M7 10h3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Java Time</div>
+          <span class="top__spacer"></span>
+          <button class="iconbtn" aria-label="Тема"><svg width="18" height="18"><use href="#i-theme"/></svg></button>
+        </div>
+        <div class="body">
+          <div class="head" style="padding-top:16px">
+            <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px">
+              <h1 class="h1 h1--sm" style="margin:0">Мой прогресс</h1><span class="sub">сегодня</span>
+            </div>
+            <div class="ledger">
+              <div><span class="lab">Точность</span><span class="dots"></span><b>11%</b></div>
+              <div><span class="lab">За неделю</span><span class="dots"></span><b>11%</b></div>
+              <div><span class="lab">Ответов</span><span class="dots"></span><b>9</b></div>
+              <div><span class="lab">Задач решено</span><span class="dots"></span><b>0 / 26</b></div>
+              <div><span class="lab">На повторение</span><span class="dots"></span><b>0</b></div>
+            </div>
+            <div class="sh"><h2>Активность</h2><span class="rule"></span><span class="cnt">14 дней</span></div>
+            <div class="activity"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i></div>
+            <div class="actlabels"><span>21 нояб.</span><span>сегодня: 9</span></div>
+            <p class="sub" style="margin-top:6px">серия: 1 день · за неделю: 9</p>
+            <div class="sh"><h2>Следующие шаги</h2><span class="rule"></span><span class="cnt">26</span></div>
+          </div>
+          <div class="toc">
+            <span class="toc__num">01</span>
+            <span class="toc__main"><span class="toc__title">Как работает компьютер</span><span class="toc__leader"></span></span>
+            <span class="toc__val">11% →</span>
+            <span class="toc__meta">11% · до цели 6 вопросов</span>
+          </div>
+          <div class="toc">
+            <span class="toc__num">02</span>
+            <span class="toc__main"><span class="toc__title">Языки и синтаксис</span><span class="toc__leader"></span></span>
+            <span class="toc__val">начать →</span>
+            <span class="toc__meta">не начато · цель 75%</span>
+          </div>
+          <div class="toc">
+            <span class="toc__num">03</span>
+            <span class="toc__main"><span class="toc__title">Основы Java</span><span class="toc__leader"></span></span>
+            <span class="toc__val">начать →</span>
+            <span class="toc__meta">не начато · цель 75%</span>
+          </div>
+          <div class="sh"><h2>Темы по лекциям</h2><span class="rule"></span><span class="cnt">26</span></div>
+          <div class="toc">
+            <span class="toc__num">Л1</span>
+            <span class="toc__main"><span class="toc__title">Как выбрать язык</span><span class="toc__leader"></span></span>
+            <span class="toc__val">0 / 3 ⌄</span>
+            <span class="toc__meta">0 из 3 на пороге 75%</span>
+          </div>
+          <div class="toc">
+            <span class="toc__num">Л2</span>
+            <span class="toc__main"><span class="toc__title">Java и её характеристики</span><span class="toc__leader"></span></span>
+            <span class="toc__val">0 / 6 ⌄</span>
+            <span class="toc__meta">0 из 6 на пороге 75%</span>
+          </div>
+          <div class="foot"><span>Учебный тренажёр · вопросы с пояснениями</span><span>0.170</span></div>
+        </div>
+        <nav class="tabs" aria-label="Разделы">
+          <span class="tab">Курс</span>
+          <span class="tab">Практика</span>
+          <span class="tab tab--on">Прогресс</span>
+        </nav>
+      </div>
+    </figure>
+
+    <!-- PROGRESS DARK -->
+    <figure class="frame">
+      <figcaption><b>Прогресс · сводка</b><span>тёмная</span></figcaption>
+      <div class="screen" data-theme="dark">
+        <div class="status"><span>9:41</span><span class="bars"><i></i><i></i><i></i></span></div>
+        <div class="top top--brand">
+          <div class="brand"><span class="mark"><svg width="11" height="11" viewBox="0 0 12 12"><path d="M2 2l4 4-4 4M7 10h3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Java Time</div>
+          <span class="top__spacer"></span>
+          <button class="iconbtn" aria-label="Тема"><svg width="18" height="18"><use href="#i-theme"/></svg></button>
+        </div>
+        <div class="body">
+          <div class="head" style="padding-top:16px">
+            <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px">
+              <h1 class="h1 h1--sm" style="margin:0">Мой прогресс</h1><span class="sub">сегодня</span>
+            </div>
+            <div class="ledger">
+              <div><span class="lab">Точность</span><span class="dots"></span><b>11%</b></div>
+              <div><span class="lab">За неделю</span><span class="dots"></span><b>11%</b></div>
+              <div><span class="lab">Ответов</span><span class="dots"></span><b>9</b></div>
+              <div><span class="lab">Задач решено</span><span class="dots"></span><b>0 / 26</b></div>
+              <div><span class="lab">На повторение</span><span class="dots"></span><b>0</b></div>
+            </div>
+            <div class="sh"><h2>Активность</h2><span class="rule"></span><span class="cnt">14 дней</span></div>
+            <div class="activity"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i></div>
+            <div class="actlabels"><span>21 нояб.</span><span>сегодня: 9</span></div>
+            <p class="sub" style="margin-top:6px">серия: 1 день · за неделю: 9</p>
+            <div class="sh"><h2>Следующие шаги</h2><span class="rule"></span><span class="cnt">26</span></div>
+          </div>
+          <div class="toc">
+            <span class="toc__num">01</span>
+            <span class="toc__main"><span class="toc__title">Как работает компьютер</span><span class="toc__leader"></span></span>
+            <span class="toc__val">11% →</span>
+            <span class="toc__meta">11% · до цели 6 вопросов</span>
+          </div>
+          <div class="toc">
+            <span class="toc__num">02</span>
+            <span class="toc__main"><span class="toc__title">Языки и синтаксис</span><span class="toc__leader"></span></span>
+            <span class="toc__val">начать →</span>
+            <span class="toc__meta">не начато · цель 75%</span>
+          </div>
+          <div class="toc">
+            <span class="toc__num">03</span>
+            <span class="toc__main"><span class="toc__title">Основы Java</span><span class="toc__leader"></span></span>
+            <span class="toc__val">начать →</span>
+            <span class="toc__meta">не начато · цель 75%</span>
+          </div>
+          <div class="sh"><h2>Темы по лекциям</h2><span class="rule"></span><span class="cnt">26</span></div>
+          <div class="toc">
+            <span class="toc__num">Л1</span>
+            <span class="toc__main"><span class="toc__title">Как выбрать язык</span><span class="toc__leader"></span></span>
+            <span class="toc__val">0 / 3 ⌄</span>
+            <span class="toc__meta">0 из 3 на пороге 75%</span>
+          </div>
+          <div class="toc">
+            <span class="toc__num">Л2</span>
+            <span class="toc__main"><span class="toc__title">Java и её характеристики</span><span class="toc__leader"></span></span>
+            <span class="toc__val">0 / 6 ⌄</span>
+            <span class="toc__meta">0 из 6 на пороге 75%</span>
+          </div>
+          <div class="foot"><span>Учебный тренажёр · вопросы с пояснениями</span><span>0.170</span></div>
+        </div>
+        <nav class="tabs" aria-label="Разделы">
+          <span class="tab">Курс</span>
+          <span class="tab">Практика</span>
+          <span class="tab tab--on">Прогресс</span>
+        </nav>
+      </div>
+    </figure>
+  </div>
+
+  <div class="boardrule">
+    <p><b>Чем это не «тот же янтарь».</b> Полярность, гарнитура заголовков, роль акцента и способ показа прогресса другие: бумага вместо графита, сериф вместо sans в заголовках, акцент — чернила для пометок, а не заливка primary; primary-кнопка — чернильный штамп. Прогресс — штампы и отточия, а не моно-шкала.</p>
+    <table class="cmp">
+      <tr><th></th><th>A «Стенд»</th><th>B «Протокол»</th></tr>
+      <tr><td>Полярность</td><td>тёмная первична</td><td>светлая первична</td></tr>
+      <tr><td>Заголовки</td><td>sans 20–24 / 700</td><td>сериф 24–30 / 600</td></tr>
+      <tr><td>Primary</td><td>янтарная заливка</td><td>чернильная заливка</td></tr>
+      <tr><td>Прогресс</td><td>шкала с насечкой 75 %</td><td>штампы + отточия</td></tr>
+      <tr><td>Ритм</td><td>плотный, 13 px в строке</td><td>воздушный, 15–18 px</td></tr>
+      <tr><td>Что придётся переделать</td><td>всю карточную систему, шапку, док</td><td>типографику, карточки, док, кнопки</td></tr>
+    </table>
+  </div>
+</div>
+</body>
+</html>

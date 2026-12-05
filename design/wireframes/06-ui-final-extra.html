@@ -1,0 +1,1192 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Java Time — дополнительные экраны «Стенд»</title>
+<style>
+  :root{
+    --font-ui:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    --font-mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    --board:#e6e3dc; --board-ink:#1d2024; --board-muted:#5f656c; --board-line:#c3bcae;
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  html,body{margin:0}
+  body{background:var(--board);color:var(--board-ink);font:14px/1.55 var(--font-ui);-webkit-font-smoothing:antialiased}
+  .doc{max-width:920px;margin:0 auto;padding:36px 20px 80px}
+  .k{font:11px/1.4 var(--font-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--board-muted);margin:0}
+  h1.doc-h{font-size:28px;line-height:1.15;letter-spacing:-.025em;margin:10px 0 10px;font-weight:700}
+  .lead{font-size:15px;line-height:1.6;color:#3f444a;max-width:66ch;margin:0 0 12px}
+  .spec{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 28px;margin:22px 0 0;border-top:1px solid var(--board-line);padding-top:18px}
+  .spec div{font-size:12.5px;line-height:1.5}
+  .spec b{display:block;font:11px/1.4 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--board-muted);margin-bottom:4px;font-weight:400}
+  .frames{display:flex;flex-wrap:wrap;gap:28px 32px;margin-top:26px}
+  .frame{width:390px;margin:0}
+  .frame figcaption{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0 0 8px;font:11px/1.4 var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--board-muted)}
+  .frame figcaption b{font-weight:600;color:var(--board-ink);letter-spacing:.02em;text-transform:none;font-size:12px}
+  .boardrule{margin:38px 0 0;border-top:1px solid var(--board-line);padding-top:18px;font-size:13px;line-height:1.6;color:#3f444a}
+  .boardrule b{color:var(--board-ink)}
+
+  /* ================= токены варианта A ================= */
+  .screen{
+    --bg:#0d0f12; --surface:#14171b; --surface-2:#1a1f24;
+    --line:#252a31; --line-2:#343b44; --control:#5d6773;
+    --text:#e9edf2; --text-2:#a7b2be; --text-3:#7f8a96;
+    --accent:#f89820; --accent-soft:rgba(248,152,32,.13); --accent-line:rgba(248,152,32,.45); --accent-ink:#20160a;
+    --ok:#4cc38a; --ok-soft:rgba(76,195,138,.12); --ok-fill:rgba(76,195,138,.22); --bad-fill:rgba(255,107,95,.22); --on-ok:#062016; --on-bad:#2a0a07;
+    --bad:#ff6b5f; --bad-soft:rgba(255,107,95,.12);
+    --code-bg:#0a0c0f; --code-fg:#dfe6ed; --tint:rgba(255,255,255,.045);
+    --fs-12:12px; --fs-14:14px; --fs-16:16px; --fs-18:18px; --fs-20:20px; --fs-24:24px; --fs-32:32px; --fs-48:48px;
+    width:390px;height:844px;display:flex;flex-direction:column;overflow:hidden;position:relative;
+    background:var(--bg);color:var(--text);font-family:var(--font-ui);font-size:var(--fs-16);line-height:1.55;
+    border:1px solid #3a3f45;border-radius:14px
+  }
+  .screen[data-theme="light"]{
+    --bg:#f3f1ec; --surface:#fbfaf7; --surface-2:#eae6dd;
+    --line:#ded9ce; --line-2:#cbc4b6; --control:#8e8677;
+    --text:#191c20; --text-2:#4e565f; --text-3:#5f6871;
+    --accent:#a34f06; --accent-soft:rgba(163,79,6,.09); --accent-line:rgba(163,79,6,.38); --accent-ink:#fffdf8;
+    --ok:#16703f; --ok-soft:rgba(22,112,63,.10); --ok-fill:rgba(22,112,63,.12); --bad-fill:rgba(167,42,32,.12); --on-ok:#ffffff; --on-bad:#ffffff;
+    --bad:#a72a20; --bad-soft:rgba(167,42,32,.09);
+    --code-bg:#e9e5dc; --code-fg:#1c2024; --tint:rgba(25,28,32,.045);
+    border-color:#a9a196
+  }
+  .screen svg{display:block}
+  .status{height:22px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 20px;font:10px/1 var(--font-mono);color:var(--text-3);letter-spacing:.04em}
+  .status span{display:inline-flex;align-items:center;gap:5px}
+  .bars{display:inline-flex;gap:2px;align-items:flex-end}
+  .bars i{width:3px;background:var(--text-3);border-radius:1px}
+  .bars i:nth-child(1){height:4px}.bars i:nth-child(2){height:6px}.bars i:nth-child(3){height:8px}
+  .top{height:52px;flex:none;display:flex;align-items:center;gap:6px;padding:0 10px 0 8px;border-bottom:1px solid var(--line)}
+  .top--brand{padding-left:14px;gap:10px}
+  .back{display:flex;align-items:center;gap:7px;min-height:44px;padding:0 8px 0 2px;min-width:44px;max-width:calc(100% - 54px);font-size:14px;font-weight:600;letter-spacing:-.01em;color:var(--text)}
+  .back__ctx{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .back svg{width:18px;height:18px;flex:none;color:var(--text-2)}
+  .brand{display:flex;align-items:center;gap:9px;min-height:44px;font-size:15px;font-weight:700;letter-spacing:-.025em}
+  .brand .mark{width:22px;height:22px;display:grid;place-items:center;border:1px solid var(--accent-line);border-radius:5px;color:var(--accent)}
+  .top__spacer{margin-left:auto}
+  .iconbtn{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:8px;color:var(--text-2);border:0;background:none;padding:0}
+  .iconbtn:active{background:var(--tint)}
+  .body{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:0 16px}
+  .body--flush{padding:0}
+  .body::-webkit-scrollbar{width:0}
+
+  /* шапка экрана */
+  .head{padding-top:18px}
+  .kicker{font:12px/1.4 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--text-3);margin:0}
+  .h1{font-size:var(--fs-24);line-height:1.12;letter-spacing:-.028em;margin:8px 0 8px;font-weight:700;overflow-wrap:anywhere}
+  .h1--sm{font-size:var(--fs-20);letter-spacing:-.022em}
+  .lead{font-size:var(--fs-16);line-height:1.5;color:var(--text-2);margin:0 0 10px}
+  .sub{font:12px/1.45 var(--font-mono);color:var(--text-3);margin:0;letter-spacing:.01em}
+  .statline{display:flex;flex-wrap:wrap;gap:4px 10px;font:12px/1.5 var(--font-mono);color:var(--text-3);margin:8px 0 0}
+  .statline b{font-weight:500;color:var(--text-2)}
+
+  .sh{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:26px 0 10px}
+  .sh h2{font-size:var(--fs-16);font-weight:600;letter-spacing:-.015em;margin:0}
+  .sh .cnt{font:12px/1.4 var(--font-mono);color:var(--text-3);letter-spacing:.02em;text-transform:lowercase}
+  .sh .cnt--accent{color:var(--accent)}
+
+  /* данные */
+  .strip{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line-2);border-bottom:1px solid var(--line);margin:18px 0 0}
+  .strip--2{grid-template-columns:1fr 1fr}
+  .cell{padding:11px 12px 11px 0}
+  .cell+.cell{border-left:1px solid var(--line);padding-left:12px}
+  .v{display:block;font:600 var(--fs-20)/1.05 var(--font-mono);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+  .l{display:block;font:12px/1.35 var(--font-mono);color:var(--text-3);margin-top:5px}
+  .matrix{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line-2);border-left:1px solid var(--line);margin:16px 0 0}
+  .matrix .cell{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 14px}
+  .matrix .v{font-size:var(--fs-18)}
+  .matrix .l{margin-top:4px}
+
+  /* строки-швы */
+  .rows{margin:0 -16px}
+  .row{position:relative;display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:12px;align-items:start;padding:13px 16px;border-bottom:1px solid var(--line);min-height:62px;width:100%;text-align:left;background:none;border-left:0;border-right:0;border-top:0;color:inherit;font:inherit}
+  .row--plain{grid-template-columns:minmax(0,1fr) auto}
+  .row--now::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--accent)}
+  .row--now{background:linear-gradient(90deg,var(--accent-soft),transparent 62%)}
+  .num{font:12px/1.45 var(--font-mono);color:var(--text-3);padding-top:2px;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+  .row__body{min-width:0}
+  .title{display:block;font-size:var(--fs-16);font-weight:600;line-height:1.3;letter-spacing:-.015em;overflow-wrap:anywhere}
+  .subb{display:block;font:12px/1.45 var(--font-mono);color:var(--text-3);margin-top:3px;overflow-wrap:anywhere}
+  .right{justify-self:end;font:12px/1.4 var(--font-mono);color:var(--text-3);white-space:nowrap;text-align:right;padding-top:3px;display:flex;align-items:center;gap:6px}
+  .right--on{color:var(--accent)}
+  .right svg{width:14px;height:14px;color:var(--text-3)}
+  .chev{color:var(--text-3);font:14px/1 var(--font-mono)}
+
+  /* прогресс */
+  .meter{position:relative;height:3px;border-radius:1px;background:var(--surface-2);margin-top:9px}
+  .meter__fill{position:absolute;left:0;top:0;bottom:0;width:var(--w,0%);background:var(--accent);border-radius:1px}
+  .meter__fill--mute{background:var(--text-3)}
+  .meter__goal{position:absolute;left:75%;top:-4px;bottom:-4px;width:1px;background:var(--text-2);opacity:.8}
+  .meterrow{display:flex;justify-content:space-between;gap:10px;margin-top:6px;font:12px/1.4 var(--font-mono);color:var(--text-3);font-variant-numeric:tabular-nums}
+  .seg{display:flex;gap:2px;margin-top:9px;max-width:208px}
+  .seg i{flex:1;height:4px;border-radius:1px;background:var(--surface-2)}
+  .seg i.done{background:var(--accent)}
+  .seg i.now{background:var(--accent-line)}
+  .seg i.done-mute{background:var(--text-3)}
+
+  /* кнопки */
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;padding:0 16px;border:1px solid transparent;border-radius:8px;font:600 var(--fs-16)/1.2 var(--font-ui);letter-spacing:-.01em;background:var(--surface-2);color:var(--text);text-align:center}
+  .btn--primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .btn--secondary{background:transparent;border-color:var(--control);color:var(--text)}
+  .btn--ghost{background:transparent;color:var(--text-2);min-height:44px}
+  .btn--danger{background:transparent;border-color:var(--bad);color:var(--bad)}
+  .btn--sm{min-height:40px;font-size:var(--fs-14);width:auto;padding:0 14px}
+  .btn:active{transform:translateY(1px)}
+  .btn:disabled{background:var(--surface-2);border-color:var(--line);color:var(--text-3)}
+  .btnrow{display:flex;gap:8px;margin-top:10px}
+  .btnrow .btn{margin-top:0}
+
+  /* герой */
+  .hero{border:1px solid var(--line-2);border-top:2px solid var(--accent);border-radius:4px 4px 10px 10px;background:var(--surface);padding:14px 14px 13px;margin-top:6px}
+  .hero .h1{margin-top:6px}
+  .hero .btn{margin-top:14px}
+
+  /* код */
+  .code{position:relative;background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:12px;overflow-x:auto;font:13px/1.65 var(--font-mono);color:var(--code-fg);white-space:pre;margin-top:12px;tab-size:2}
+  .editor{border:1px solid var(--line-2);border-radius:8px;background:var(--code-bg);margin-top:10px;padding:10px 12px 12px}
+  .editor__head{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:10px}
+  .editor__head span{font:12px/1.4 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--text-3)}
+  .editor__link{font:12px/1.4 var(--font-mono);color:var(--accent);min-height:44px;display:inline-flex;align-items:center;padding:0 2px}
+  .editor__code{font:16px/1.5 var(--font-mono);color:var(--code-fg);white-space:pre-wrap;overflow-wrap:normal;word-break:normal}
+  .gutter{color:var(--text-3);text-align:right;user-select:none}
+
+  /* варианты ответа */
+  .opt{display:grid;grid-template-columns:26px minmax(0,1fr);gap:12px;align-items:start;width:100%;min-height:56px;padding:14px 12px;border:1px solid var(--control);border-radius:8px;background:var(--surface);color:var(--text);text-align:left;font:var(--fs-16)/1.4 var(--font-ui);margin-top:8px}
+  .opt__key{width:26px;height:26px;display:grid;place-items:center;border:1px solid var(--control);border-radius:4px;font:12px/1 var(--font-mono);color:var(--text-2)}
+  .opt__t{min-width:0;overflow-wrap:anywhere}
+  .opt--sel{border-color:var(--accent);background:var(--accent-soft);box-shadow:inset 2px 0 0 var(--accent)}
+  .opt--sel .opt__key{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .opt--ok{border:2px solid var(--ok);background:var(--ok-fill);box-shadow:inset 4px 0 0 var(--ok)}
+  .opt--ok .opt__key{background:var(--ok);border-color:var(--ok);color:var(--on-ok);font-size:14px}
+  .opt--bad{border:2px solid var(--bad);background:var(--bad-fill);box-shadow:inset 4px 0 0 var(--bad)}
+  .opt--bad .opt__key{background:var(--bad);border-color:var(--bad);color:var(--on-bad);font-size:14px}
+  .opt--dim{opacity:.62}
+  .badge{display:inline-block;vertical-align:1px;margin-left:6px;font:11px/1.3 var(--font-mono);letter-spacing:.02em;text-transform:lowercase;color:var(--text-2);border:1px solid var(--line-2);border-radius:3px;padding:2px 5px}
+
+  /* фидбэк */
+  .feedback{margin-top:18px;padding:4px 0 0 14px;border-left:2px solid var(--bad)}
+  .feedback--ok{border-left-color:var(--ok)}
+  .feedback__status{font:12px/1.4 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--bad);margin:0 0 10px}
+  .feedback--ok .feedback__status{color:var(--ok)}
+  .flabel{font:12px/1.4 var(--font-mono);letter-spacing:.04em;color:var(--text-3);margin:0 0 2px}
+  .ftext{font-size:var(--fs-16);line-height:1.5;margin:0 0 12px;overflow-wrap:anywhere}
+  .fdiv{border-top:1px solid var(--line);margin:2px 0 12px}
+
+  /* панель действий и док */
+  .actionbar{flex:none;border-top:1px solid var(--line-2);padding:10px 16px 22px;background:var(--surface)}
+  .actionbar--plain{padding-bottom:20px}
+  .hint{font:12px/1.4 var(--font-mono);color:var(--text-3);text-align:center;margin:0 0 8px}
+  .actionbar .btnrow{margin-top:0}
+  .tabs{flex:none;display:flex;border-top:1px solid var(--line-2);padding:6px 4px 20px;background:var(--surface)}
+  .tab{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:56px;padding:6px 4px 0;font:12px/1 var(--font-mono);letter-spacing:.02em;color:var(--text-3);text-align:center}
+  .tab svg{width:20px;height:20px}
+  .tab--on{color:var(--accent)}
+  .tab--on::before{content:"";position:absolute;top:0;left:14px;right:14px;height:2px;background:var(--accent)}
+  .tab b{position:absolute;top:9px;right:calc(50% - 25px);width:6px;height:6px;border-radius:50%;background:var(--accent)}
+
+  /* прочее */
+  .note{display:flex;gap:10px;padding:11px 12px;border-left:2px solid var(--line-2);background:var(--surface-2);border-radius:0 6px 6px 0;font:12px/1.5 var(--font-mono);color:var(--text-2);margin-top:12px}
+  .note svg{width:15px;height:15px;flex:none;margin-top:1px;color:var(--text-3)}
+  .note b{color:var(--text);font-weight:500}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+  .chip{display:inline-flex;align-items:center;height:26px;padding:0 8px;border:1px solid var(--line-2);border-radius:4px;font:12px/1 var(--font-mono);color:var(--text-2);white-space:nowrap}
+  .chip--on{height:44px;padding:0 12px;border-color:var(--accent);color:var(--accent);border-radius:6px}
+  .chip--filter{height:44px;padding:0 12px;border-radius:6px}
+  .foot{padding:22px 0 28px;display:flex;justify-content:space-between;gap:10px;font:12px/1.5 var(--font-mono);color:var(--text-3);border-top:1px solid var(--line);margin-top:26px}
+  .activity{display:flex;align-items:flex-end;gap:4px;height:56px;margin-top:12px}
+  .activity i{flex:1;position:relative;height:56px;display:block}
+  .activity i::before{content:"";position:absolute;left:50%;transform:translateX(-50%);bottom:0;width:2px;height:8px;background:var(--line-2);border-radius:1px}
+  .activity i.on::before{width:6px;height:34px;background:var(--accent)}
+  .actlabels{display:flex;justify-content:space-between;gap:10px;margin-top:8px;font:12px/1.4 var(--font-mono);color:var(--text-3)}
+
+  /* 320: контейнерные правила — кадр сжимается, компоненты те же */
+  .screen{container-type:inline-size}
+  .screen--320{width:320px}
+
+  /* ---- ответ: два варианта явности (сравнение) ---- */
+  .opt--fill-ok{border:2px solid var(--ok);background:var(--ok-fill);box-shadow:inset 4px 0 0 var(--ok)}
+  .opt--fill-ok .opt__key{background:var(--ok);border-color:var(--ok);color:var(--on-ok);font-size:14px}
+  .opt--fill-bad{border:2px solid var(--bad);background:var(--bad-fill);box-shadow:inset 4px 0 0 var(--bad)}
+  .opt--fill-bad .opt__key{background:var(--bad);border-color:var(--bad);color:var(--on-bad);font-size:14px}
+  .opt--frame-ok{border:2px solid var(--ok);box-shadow:inset 4px 0 0 var(--ok);background:transparent}
+  .opt--frame-ok .opt__key{border:1.5px solid var(--ok);color:var(--ok);font-size:14px}
+  .opt--frame-bad{border:2px solid var(--bad);box-shadow:inset 4px 0 0 var(--bad);background:transparent}
+  .opt--frame-bad .opt__key{border:1.5px solid var(--bad);color:var(--bad);font-size:14px}
+  .shortfall{font:12px/1.4 var(--font-mono);color:var(--accent);margin:6px 0 0;letter-spacing:.02em}
+  .shortfall--ok{color:var(--ok)}
+  .badge--ok{color:var(--ok);border-color:var(--ok)}
+  .badge--bad{color:var(--bad);border-color:var(--bad)}
+  .flabel{text-transform:uppercase;letter-spacing:.08em;font-size:11px;color:var(--text-2)}
+  /* ---- разбор ошибок ---- */
+  .mistakes{margin-top:22px;border-top:2px solid var(--line-2)}
+  .mistakes__head{display:flex;align-items:center;gap:10px;padding:14px 0 10px;border-bottom:1px solid var(--line)}
+  .mistakes__head h2{font-size:var(--fs-16);font-weight:600;letter-spacing:-.015em;margin:0}
+  .mistakes__count{font:12px/1.4 var(--font-mono);color:var(--text-3);font-variant-numeric:tabular-nums}
+  .mistakes__toggle{margin-left:auto;min-height:44px;display:inline-flex;align-items:center;gap:6px;font:12px/1.4 var(--font-mono);color:var(--text-3)}
+  .mistake{border-bottom:1px solid var(--line)}
+  .mistake__row{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:start;width:100%;padding:12px 0;min-height:56px;text-align:left;background:none;border:0;color:inherit;font:inherit}
+  .mistake__x{width:20px;height:20px;display:grid;place-items:center;border:1px solid var(--bad);border-radius:4px;color:var(--bad);font:12px/1 var(--font-mono);margin-top:2px;flex:none}
+  .mistake__q{display:block;font-size:15px;line-height:1.35;font-weight:600;letter-spacing:-.01em}
+  .mistake--open .mistake__sum{display:none}
+  .mistake__sum{display:block;margin-top:3px;font-size:13px;line-height:1.45;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mistake__chev{color:var(--text-3);font:14px/1 var(--font-mono);padding-top:4px}
+  .mistake__body{padding:0 0 14px 32px}
+  .mline{display:grid;grid-template-columns:88px minmax(0,1fr);gap:10px;padding:5px 0;font-size:14px;line-height:1.5}
+  .mlabel{font:11px/1.4 var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--text-3);padding-top:2px}
+  .mtext{color:var(--text-2);margin:0}
+  .mtext--bad{color:var(--bad)}
+  .mtext--ok{color:var(--ok)}
+  .mexplain{margin:10px 0 0;padding-top:10px;border-top:1px solid var(--line);font-size:14px;line-height:1.5;color:var(--text-2)}
+  @container (max-width:340px){
+    .body{padding-left:12px;padding-right:12px}
+    .rows{margin-left:-12px;margin-right:-12px}
+    .row{padding-left:12px;padding-right:12px}
+    .top--brand{padding-left:12px}
+    .actionbar{padding-left:12px;padding-right:12px}
+    .tab{font-size:11px}
+    .h1{font-size:21px}
+    .h1--sm{font-size:19px}
+    .strip{grid-template-columns:1fr 1fr}
+    .strip .cell:nth-child(3){grid-column:1/-1;border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:10px}
+    .matrix .cell{padding:10px}
+    .matrix .v{font-size:var(--fs-16)}
+    .right{white-space:normal}
+    .opt{padding:12px 10px;gap:10px}
+    .note{padding:9px 10px}
+    .segs{}
+  }
+  @media (max-width:860px){.doc{padding:24px 14px 60px}.frames{gap:24px}.frame{width:100%;max-width:390px}.spec{grid-template-columns:1fr}}
+
+  /* ---- расширение системы A для полного набора экранов ---- */
+  .route{display:flex;gap:2px;margin-top:18px}
+  .route__i{flex:1;min-width:0;border-top:2px solid var(--surface-2);padding-top:8px;font:12px/1.4 var(--font-mono);color:var(--text-3);letter-spacing:.02em}
+  .route__i--done{border-top-color:var(--accent);color:var(--text-2)}
+  .route__i--now{border-top-color:var(--accent-line);color:var(--text)}
+  .tag{display:inline-block;font:12px/1.3 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent);border:1px solid var(--accent-line);border-radius:3px;padding:2px 6px}
+  .alert{display:flex;gap:10px;align-items:flex-start;padding:12px 13px;border:1px dashed var(--line-2);border-radius:8px;margin-top:14px;font:14px/1.5 var(--font-ui);color:var(--text-2)}
+  .alert svg{width:17px;height:17px;flex:none;margin-top:2px;color:var(--text-3)}
+  .alert b{display:block;color:var(--text);font-weight:600;margin-bottom:2px;font-size:15px}
+  .bignum{font:600 var(--fs-48)/1 var(--font-mono);letter-spacing:-.05em;font-variant-numeric:tabular-nums;margin:18px 0 6px;display:block}
+  .bignum small{font-size:var(--fs-24);letter-spacing:-.02em}
+  .protocol{margin-top:18px;border-top:1px solid var(--line-2);font:13px/1.55 var(--font-mono)}
+  .protocol>div{display:grid;grid-template-columns:92px minmax(0,1fr);gap:12px;padding:8px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+  .protocol dt{color:var(--text-3)}
+  .protocol .ok{color:var(--ok)}
+  .protocol .bad{color:var(--bad)}
+  .acc{border-bottom:1px solid var(--line)}
+  .acc__h{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:14px 0;min-height:52px;font-size:15px;font-weight:600;line-height:1.35}
+  .acc__b{padding:0 0 14px;font-size:15px;line-height:1.5;color:var(--text-2)}
+  .acc__b b{color:var(--text);font-weight:600}
+  .panel{border:1px solid var(--line-2);border-radius:8px;background:var(--surface);padding:14px;margin-top:14px}
+  .panel__row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0}
+  .panel__note{font:12px/1.5 var(--font-mono);color:var(--text-3);margin:10px 0 0}
+  .panel .seg i{background:var(--line-2)}
+  .panel .meter{background:var(--line-2)}
+  .groupbar{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:11px 0 9px;margin:0 -16px;padding-left:16px;padding-right:16px;background:var(--bg);border-bottom:1px solid var(--line-2)}
+  .groupbar h2{font-size:var(--fs-14);font-weight:600;margin:0;letter-spacing:-.01em}
+  .groupbar span{font:12px/1.4 var(--font-mono);color:var(--text-3)}
+  .groupnote{font:12px/1.5 var(--font-mono);color:var(--text-3);margin:8px 0 0}
+  .mutedline{font-size:var(--fs-14);line-height:1.5;color:var(--text-3);margin:0 0 6px}
+  .note--bad{border-left-color:var(--bad)}
+  .note--accent{border-left-color:var(--accent)}
+  .framecap{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0 0 8px;font:11px/1.4 var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--board-muted)}
+  .framecap b{font-weight:600;color:var(--board-ink);text-transform:none;letter-spacing:.01em;font-size:12px}
+  .chapter{margin:44px 0 0;padding-top:16px;border-top:1px solid var(--board-line);display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+  .chapter h2{font-size:18px;letter-spacing:-.015em;margin:0;font-weight:700}
+  .chapter span{font:11px/1.4 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--board-muted)}
+  .chapter p{margin:0;flex:1 1 320px;font-size:12.5px;line-height:1.5;color:#3f444a}
+
+  /* ---- 06: экзамен, сессии, слои. Токены и компоненты те же, что в 05 ---- */
+  .readline{height:2px;flex:none;background:var(--surface-2)}
+  .readline i{display:block;height:2px;background:var(--accent)}
+  .timer{display:inline-flex;align-items:center;gap:6px;font:500 var(--fs-14)/1 var(--font-mono);color:var(--accent);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+  .tag--ok{color:var(--ok);border-color:var(--ok)}
+  .tag--req{color:var(--accent);border-color:var(--accent-line)}
+  .feedback--ok{border-left-color:var(--ok)}
+  .feedback--ok .feedback__status{color:var(--ok)}
+  .examhead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding-top:14px}
+  .examhead b{font-size:var(--fs-14);font-weight:600;letter-spacing:-.01em}
+  .cblock{padding:18px 0;border-top:1px solid var(--line)}
+  .cblock h2{font-size:var(--fs-18);line-height:1.3;letter-spacing:-.015em;margin:0 0 8px}
+  .cblock p{font-size:var(--fs-16);line-height:1.55;color:var(--text-2);margin:0}
+  .cblock .code{margin-top:12px}
+  .lines{margin-top:14px;border-top:1px solid var(--line)}
+  .lines .lrow{padding:10px 0;border-bottom:1px solid var(--line)}
+  .lines .lcode{display:inline-block;max-width:100%;font:12px/1.5 var(--font-mono);background:var(--surface-2);color:var(--text);padding:2px 6px;border-radius:4px;margin-bottom:5px;white-space:pre-wrap;overflow-wrap:anywhere}
+  .lines .ltext{font-size:var(--fs-14);line-height:1.5;color:var(--text-2);margin:0}
+  .stage{font:12px/1.4 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--text-3);margin:18px 0 8px}
+  .pcard{border:1px solid var(--line-2);border-radius:8px;background:var(--surface);padding:16px}
+  .pcard__sit{font-size:var(--fs-20);line-height:1.3;letter-spacing:-.02em;font-weight:600;margin:8px 0 0;overflow-wrap:anywhere}
+  .pcard__div{display:block;height:1px;background:var(--line);margin:16px 0}
+  .pcard__phrase{font-size:var(--fs-18);line-height:1.4;font-weight:600;margin:6px 0 8px;overflow-wrap:anywhere}
+  .pcard__group{font:12px/1.4 var(--font-mono);color:var(--text-3);margin:0}
+  .pcard__hint{font-size:var(--fs-14);line-height:1.5;color:var(--text-3);margin:12px 0 0}
+  .mode{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:12px;width:100%;text-align:left;padding:14px;border:1px solid var(--line-2);border-radius:8px;background:var(--surface);margin-top:10px;color:inherit;font:inherit;align-items:start}
+  .mode--on{border-color:var(--accent);box-shadow:inset 2px 0 0 var(--accent);background:var(--accent-soft)}
+  .mode__dot{width:18px;height:18px;border:1px solid var(--control);border-radius:50%;margin-top:3px;position:relative}
+  .mode--on .mode__dot{border-color:var(--accent)}
+  .mode--on .mode__dot::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--accent)}
+  .mode__t{font-size:var(--fs-16);font-weight:600;display:block}
+  .mode__d{font-size:var(--fs-14);line-height:1.45;color:var(--text-2);display:block;margin-top:3px}
+  .mode__p{font:12px/1.4 var(--font-mono);color:var(--text-3);display:block;margin-top:6px}
+  .breakdown{list-style:none;margin:18px 0 0;padding:0;border-top:1px solid var(--line-2)}
+  .breakdown li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font:13px/1.4 var(--font-mono);color:var(--text-2)}
+  .banner{display:flex;gap:10px;align-items:flex-start;padding:11px 12px;border:1px dashed var(--line-2);border-radius:8px;margin:12px 0 0;font:13px/1.5 var(--font-ui);color:var(--text-2)}
+  .banner svg{width:17px;height:17px;flex:none;margin-top:2px;color:var(--text-3)}
+  .banner b{display:block;color:var(--text);font-size:14px;margin-bottom:2px}
+  .updatebar{flex:none;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border-top:1px solid var(--line-2);background:var(--surface)}
+  .updatebar__t{flex:1;font-size:var(--fs-14);color:var(--text)}
+  .updatebar .btn{width:auto;min-height:44px;padding:0 14px;font-size:var(--fs-14)}
+  .updatebar__x{width:44px;height:44px;display:grid;place-items:center;color:var(--text-3);border:0;background:none;padding:0}
+  .scrim{position:absolute;inset:0;z-index:40;background:rgba(0,0,0,.55);display:flex;align-items:flex-end}
+  .sheet{width:100%;background:var(--surface);border-top:1px solid var(--line-2);border-radius:12px 12px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom))}
+  .sheet h3{font-size:var(--fs-18);letter-spacing:-.02em;margin:0 0 8px}
+  .sheet p{font:14px/1.5 var(--font-ui);color:var(--text-2);margin:0 0 6px}
+  .sheet .hintx{font:12px/1.45 var(--font-mono);color:var(--text-3);margin:12px 0 0}
+  .sheet .btnrow{margin-top:14px}
+  .sheet .btn--danger{background:transparent;border-color:var(--bad);color:var(--bad)}
+  .stepnote{font:12px/1.45 var(--font-mono);color:var(--text-3);margin:8px 0 0}
+  @container (max-width:340px){
+    .pcard__sit{font-size:var(--fs-18)}
+    .sheet{padding-left:12px;padding-right:12px}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-theme" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M4 6.5h16M4 12h16M4 17.5h10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+  <symbol id="i-term" viewBox="0 0 24 24"><path d="M5 7l4.5 5L5 17M12.5 17H19" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M5 19v-7M10 19V5M15 19v-9M20 19v-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="M9 8l-4 4 4 4M15 8l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 11v5M12 8h.01" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 4v11M8 8l4-4 4 4M5 15v4h14v-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-off" viewBox="0 0 24 24"><path d="M5 5l14 14M8.5 5.5A7 7 0 0 1 19 11v2M12 19a7 7 0 0 1-6-3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+</defs></svg>
+<div class="doc">
+  <p class="k">Java Time · редизайн · направление A · дополнительные экраны · 04.12.2026</p>
+  <h1 class="doc-h">A «Стенд» — недостающие экраны</h1>
+  <p class="lead">21 кадр: 17 тёмных (эталон) и 4 светлых (проверка). 11 недостающих экранов, PASS-результат, фидбэк сессии кода, 4 слоя, два варианта подсветки — оба в тёмной. Те же токены, компоненты и правила, что в <code>05-ui-final.html</code>; 390 px, обе полярности, реальные тексты из кода (для этих экранов снимков нет).</p>
+  <div class="spec">
+    <div><b>Что добавлено</b>Конспект, экзамен, PASS-результат, задача «Первой практики», раздел «Код», сессия «Кода» (вопрос и фидбэк), раздел «Фразы», фразы-ситуации, фразы-карточки, SRS, смешанная тренировка (шаг и сводка).</div>
+    <div><b>Слои и состояния</b>Офлайн-баннер, «Доступно обновление», лист «Сбросить прогресс?», экран закрытого экзамена с причиной.</div>
+    <div><b>Тексты</b>Из <code>js/screens/*</code> и контент-модулей: <code>explanation-code-content</code>, <code>explanation-phrase-content</code>, <code>practice-blocks</code>. Ничего не придумано, кроме трёх микрокопий состояний — они помечены в REDESIGN §9.3.</div>
+    <div><b>Покрытие</b>Каждый из 22 экранов имеет файл и номер кадра — таблица в REDESIGN §9.6.</div>
+  </div>
+
+  <div class="chapter"><h2>Курс</h2><span>01</span><p>Конспект лекции — единственный экран курса, которого не было в 05.</p></div>
+  <div class="frames">
+    <figure class="frame">
+      <div class="framecap"><b>01 · Конспект</b><span>тёмная</span></div>
+      <div class="screen" data-theme="dark">
+        <div class="status"><span>9:41</span><span class="bars"><i></i><i></i><i></i></span></div>
+        <div class="top">
+          <div class="back"><svg><use href="#i-back"/></svg><span class="back__ctx">Конспект · Лекция 1</span></div>
+          <span class="top__spacer"></span>
+          <button class="iconbtn" aria-label="Тема"><svg width="18" height="18"><use href="#i-theme"/></svg></button>
+        </div>
+        <div class="readline"><i style="width:38%"></i></div>
+        <div class="body">
+          <div class="head">
+            <p class="kicker">Лекция 1 · конспект</p>
+            <h1 class="h1">Как выбрать язык</h1>
+            <p class="statline"><span>8 блоков</span><span>·</span><span>2 мин чтения</span><span>·</span><span>прочитано</span></p>
+          </div>
+          <section class="cblock">
+            <h2>Процесс и программа</h2>
+            <p>Процесс — это выполнение процессором инструкций программы. Программа задаёт последовательность команд, а данные для них берутся из памяти.</p>
+          </section>
+          <section class="cblock">
+            <h2>Память компьютера</h2>
+            <p>Память хранит и данные, и инструкции. Оперативная память (RAM) содержит временные данные выполняемых задач, а постоянная — жёсткий диск или SSD — сохраняет их между запусками. Аккуратная работа с памятью делает программу быстрее и устойчивее.</p>
+          </section>
+          <section class="cblock">
+            <h2>Машинный код</h2>
+            <p>Машинный код — это набор двоичных команд, которые понимает процессор. Каждая команда отвечает за одну простую операцию вроде сложения или переноса данных. Писать программы в таком виде вручную слишком трудоёмко, поэтому появились языки программирования.</p>
+          </section>
+          <section class="cblock">
+            <h2>Синтаксис языка</h2>
+            <p>Синтаксис — это набор правил, по которым записывают выражения, циклы, методы и другие конструкции. Единообразные и простые правила облегчают чтение кода и снижают число ошибок.</p>
+            <div class="code">System.out.println("Hello, Java!");</div>
+          </section>
+          <div style="height:12px"></div>
+        </div>
+        <div class="actionbar actionbar--plain"><div class="btnrow"><button class="btn btn--primary">Вернуться к лекции →</button></div></div>
+      </div>
+    </figure>
+  </div>
+
+  <div class="chapter"><h2>Экзамен</h2><span>02–03</span><p>Вопрос с таймером и выбранным ответом; PASS-результат с разблокировкой практики.</p></div>
+  <div class="frames">
+    <figure class="frame">
+      <div class="framecap"><b>02 · Экзамен · вопрос</b><span>тёмная</span></div>
+      <div class="screen" data-theme="dark">
+        <div class="status"><span>9:41</span><span class="bars"><i></i><i></i><i></i></span></div>
+        <div class="top">
+          <div class="back"><svg><use href="#i-back"/></svg><span class="back__ctx">Экзамен · Лекция 1</span></div>
+          <span class="top__spacer"></span>
+          <button class="iconbtn" aria-label="Тема"><svg width="18" height="18"><use href="#i-theme"/></svg></button>
+        </div>
+        <div class="body">
+          <div class="examhead"><b>Экзамен</b><span class="timer">19:42</span></div>
+          <div class="seg" style="margin-top:10px;max-width:none"><i class="done"></i><i class="done"></i><i class="now"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <p class="kicker" style="margin-top:18px">Вопрос 3 из 20</p>
+          <div style="margin-top:10px"><span class="tag tag--req">Экзамен</span></div>
+          <h1 class="h1 h1--sm" style="margin-top:8px">Что относится к постоянной памяти?</h1>
+          <div class="opt" style="margin-top:16px"><span class="opt__key">A</span><span class="opt__t">Оперативная память RAM</span></div>
+          <div class="opt"><span class="opt__key">B</span><span class="opt__t">Регистры процессора</span></div>
+          <div class="opt opt--sel"><span class="opt__key">C</span><span class="opt__t">Жёсткий диск и SSD</span></div>
+          <div class="opt"><span class="opt__key">D</span><span class="opt__t">Кэш процессора</span></div>
+          <p class="stepnote">Ответ можно изменить до «Далее». Проверка — после завершения экзамена.</p>
+        </div>
+        <div class="actionbar actionbar--plain"><div class="btnrow"><button class="btn btn--primary">Далее →</button></div></div>
+      </div>
+    </figure>
+
+    <figure class="frame">
+      <div class="framecap"><b>03 · Результат экзамена · PASS</b><span>тёмная</span></div>
+      <div class="screen" data-theme="dark">
+        <div class="status"><span>9:41</span><span class="bars"><i></i><i></i><i></i></span></div>
+        <div class="top">
+          <div class="back"><svg><use href="#i-back"/></svg><span class="back__ctx">Экзамен · Лекция 1</span></div>
+          <span class="top__spacer"></span>
+          <button class="iconbtn" aria-label="Тема"><svg width="18" height="18"><use href="#i-theme"/></svg></button>
+        </div>
+        <div class="body">
+          <span class="bignum" style="color:var(--ok)">85<small>%</small></span>
+          <p class="statline" style="margin-top:0"><span>17 из 20 вопросов</span><span>·</span><span>порог 75%</span></p>
+          <p class="shortfall shortfall--ok">запас — +2 верных</p>
+          <div class="protocol">
+            <div><dt>score</dt><dd style="margin:0">85% (17/20)</dd></div>
+            <div><dt>status</dt><dd style="margin:0"><span class="ok">PASS</span></dd></div>
+            <div><dt>threshold</dt><dd style="margin:0">75%</dd></div>
+            <div><dt>questions</dt><dd style="margin:0">20</dd></div>
+            <div><dt>time</dt><dd style="margin:0">12:38</dd></div>
+          </div>
+          <div style="margin-top:14px"><button class="btn btn--primary">Дальше: Первая практика →</button></div>
+          <div class="btnrow"><button class="btn btn--secondary">Новый экзамен</button><button class="btn btn--secondary">К темам</button></div>
+
+          <div class="mistakes">
+            <div class="mistakes__head">
+              <h2>Разбор ошибок</h2>
+              <span class="mistakes__count">3 из 20</span>
+              <span class="mistakes__toggle">свернуть <span class="chev">⌃</span></span>
+            </div>
+            <div class="mistake mistake--open">
+              <button class="mistake__row">
+                <span class="mistake__x">✕</span>
+                <span><span class="mistake__q">Почему знание устройства памяти важно для программиста?</span><span class="mistake__sum">твой: Убирает необходимость писать код → правильно: Помогает…</span></span>
+                <span class="mistake__chev">⌃</span>
+              </button>
+              <div class="mistake__body">
+                <div class="mline"><span class="mlabel">твой ответ</span><p class="mtext mtext--bad">Убирает необходимость писать код</p></div>
+                <div class="mline"><span class="mlabel">правильный</span><p class="mtext mtext--ok">Помогает писать более быстрые и надёжные программы</p></div>
+                <p class="mexplain">Понимание памяти помогает правильно организовать данные: программы быстрее находят нужное, занимают меньше места и не ломаются от беспорядка.</p>
+              </div>
+            </div>
+            <div class="mistake">
+              <button class="mistake__row">
+                <span class="mistake__x">✕</span>
+                <span><span class="mistake__q">Что такое машинный код?</span><span class="mistake__sum">твой: Промежуточный байт-код JVM → правильно: Бинарные инструкции…</span></span>
+                <span class="mistake__chev">⌄</span>
+              </button>
+            </div>
+            <div class="mistake">
+              <button class="mistake__row">
+                <span class="mistake__x">✕</span>
+                <span><span class="mistake__q">Что хранится в оперативной памяти (RAM)?</span><span class="mistake__sum">твой: Только операционная система → правильно: Временные данные…</span></span>
+                <span class="mistake__chev">⌄</span>
+              </button>
+            </div>
+          </div>
+          <div class="foot"><span>Учебный тренажёр · вопросы с пояснениями</span><span>0.170</span></div>
+        </div>
+      </div>
+    </figure>
+  </div>
+
+  <div class="chapter"><h2>Практика</h2><span>04</span><p>Задача «Первой практики»: редактор 16 px, обязательность, прогресс блока и фидбэк проверки.</p></div>
+  <div class="frames">
+    <figure class="frame">
+      <div class="framecap"><b>04 · Задача «Первой практики»</b><span>светлая</span></div>
+      <div class="screen" data-theme="light">
+        <div class="status"><span>9:41</span><span class="bars"><i></i><i></i><i></i></span></div>
+        <div class="top">
+          <div class="back"><svg><use href="#i-back"/></svg><span class="back__ctx">Задача · Первая практика</span></div>
+          <span class="top__spacer"></span>
+          <button class="iconbtn" aria-label="Тема"><svg width="18" height="18"><use href="#i-theme"/></svg></button>
+        </div>
+        <div class="body">
+          <div class="head">
+            <p class="kicker">Первая практика · Задача 1</p>
+            <div style="display:flex;gap:8px;align-items:baseline;justify-content:space-between;gap:12px">
+              <h1 class="h1 h1--sm" style="font-size:22px;margin-bottom:0">Арифметика: четыре операции</h1>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px"><span class="tag tag--req">обязательная</span><span class="tag tag--ok">решено</span></div>
+            <p class="lead" style="font-size:15px;margin-top:10px">В классе MathOperations четыре статических метода. Верни в каждом результат: сумму, разность, произведение и целое частное.</p>
+            <p class="lead" style="font-size:15px">main уже вызывает методы с числами 6 и 3 и печатает четыре строки — менять его не нужно.</p>
+            <p class="sub">Блок: обязательные 1 / 6 · необязательные 0 / 4</p>
+            <div class="chips"><span class="chip">средне</span><span class="chip">~10 мин</span></div>
+          </div>
+          <button class="row row--plain" style="border-top:1px solid var(--line);margin:16px -16px 0;width:calc(100% + 32px);min-height:52px">
+            <span class="row__body"><span class="title" style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;font-family:var(--font-mono);color:var(--text-3)">Подсказки (2)</span></span>
+            <span class="right">⌄</span>
+          </button>
+          <div class="editor">
+            <div class="editor__head"><span>Код</span><span class="editor__link">Сбросить код</span></div>
+            <div class="editor__code">class MathOperations {
+    static int add(int a, int b) {
+        return a + b;
+    }
+
+    static int subtract(int a, int b) {
+        return a - b;
+    }</div>
+          </div>
+          <div class="feedback feedback--ok">
+            <p class="feedback__status">Верно</p>
+            <p class="flabel">вывод программы</p>
+            <div class="code" style="margin-top:6px">9
+3
+18
+2</div>
+            <p class="ftext" style="margin-top:12px">Обязательные: 1 из 6. До закрытия блока — ещё 5 задач.</p>
+          </div>
+          <div style="height:12px"></div>
+        </div>
+        <div class="actionbar actionbar--plain"><div class="btnrow"><button class="btn btn--secondary">Проверить</button><button class="btn btn--primary">К практике →</button></div></div>
+      </div>
+    </figure>
+  </div>
+
+  <div class="chapter"><h2>Разбор: разделы и сессии</h2><span>05–11</span><p>Раздел «Код», сессия кода с разбором по строкам, раздел «Фразы», ситуации, карточки, SRS.</p></div>
+  <div class="frames">
+    <figure class="frame">
+      <div class="framecap"><b>05 · Разбор · раздел «Код»</b><span>тёмная</span></div>
+      <div class="screen" data-theme="dark">
+        <div class="status"><span>9:41</span><span class="bars"><i></i><i></i><i></i></span></div>
+        <div class="top">
+          <div class="back"><svg><use href="#i-back"/></svg><span class="back__ctx">Разбор · Код</span></div>
+          <span class="top__spacer"></span>
+          <button class="iconbtn" aria-label="Тема"><svg width="18" height="18"><use href="#i-theme"/></svg></button>
+        </div>
+        <div class="body">
+          <div class="head">
+            <p class="kicker">Разбор · раздел</p>
+            <h1 class="h1">Код</h1>
+            <p class="lead" style="font-size:15px">15 сниппетов в 3 сессиях: что выведет программа и почему.</p>
+            <div class="panel" style="margin-top:12px">
+              <div class="panel__row"><span style="font-size:15px">Код</span><span class="sub">0 / 15</span></div>
+              <div class="meter" style="margin-top:8px"><span class="meter__fill" style="--w:0%"></span></div>
+            </div>
+            <p class="groupnote">Свободный режим: все три сессии открыты, ошибки ничего не блокируют. Прогресс хранится на этом устройстве.</p>
+            <div class="sh"><h2>Сессии</h2><span class="cnt">свободный доступ</span></div>
+            <p class="groupnote" style="margin-top:0">Сессия пройдена, когда все её сниппеты отвечены верно хотя бы раз; ошибки не блокируют.</p>
+          </div>
+          <div class="rows" style="margin-top:10px">
+            <button class="row"><span class="num">01</span><span class="row__body"><span class="title">Q1–Q5</span><span class="subb">5 сниппетов · 0 / 5 · не начат</span><span class="meter"><span class="meter__fill" style="--w:0%"></span></span></span><span class="chev">→</span></button>
+            <button class="row"><span class="num">02</span><span class="row__body"><span class="title">Q6–Q10</span><span class="subb">5 сниппетов · 0 / 5 · не начат</span><span class="meter"><span class="meter__fill" style="--w:0%"></span></span></span><span class="chev">→</span></button>
+            <button class="row"><span class="num">03</span><span class="row__body"><span class="title">Q11–Q15</span><span class="subb">5 сниппетов · 0 / 5 · не начат</span><span class="meter"><span class="meter__fill" style="--w:0%"></span></span></span><span class="chev">→</span></button>
+          </div>
+          <div class="foot"><span>Учебный тренажёр · вопросы с пояснениями</span><span>0.170</span></div>
+        </div>
+        <div class="actionbar actionbar--plain"><div class="btnrow"><button class="btn btn--primary" style="flex:1">Начать: Q1–Q5</button><button class="btn btn--secondary" style="flex:1">Разбор по строкам</button></div></div>
+      </div>
+    </figure>
+
+    <figure class="frame">
+      <div class="framecap"><b>06 · Сессия «Кода» · вопрос</b><span>тёмная</span></div>
+      <div class="screen" data-theme="dark">
+        <div class="status"><span>9:41</span><span class="bars"><i></i><i></i><i></i></span></div>
+        <div class="top">
+          <div class="back"><svg><use href="#i-back"/></svg><span class="back__ctx">Код · Q1–Q5</span></div>
+          <span class="top__spacer"></span>
+        </div>
+        <div class="body">
+          <div class="seg" style="margin-top:14px;max-width:none"><i class="now"></i><i></i><i></i><i></i><i></i></div>
+          <p class="kicker" style="margin-top:14px">Код 1 из 5</p>
+          <div style="margin-top:12px"><span class="tag">Код</span></div>
+          <h1 class="h1 h1--sm" style="font-size:19px;margin-top:8px">Что выведет этот код?</h1>
+          <div class="code" style="font-size:13px">public class Q1 {
+    String title;
+    public static void main(String[] args) {
+        Q1 q = new Q1();
+        q.title = "Hello";
+        System.out.println(q.title);
+    }
+}</div>
+          <div class="opt" style="margin-top:14px"><span class="opt__key">A</span><span class="opt__t">Hello</span></div>
+          <div class="opt"><span class="opt__key">B</span><span class="opt__t">Local<br>Field</span></div>
+          <div class="opt"><span class="opt__key">C</span><span class="opt__t">10</span></div>
+          <div class="opt"><span class="opt__key">D</span><span class="opt__t">0</span></div>
+          <div style="height:16px"></div>
+        </div>
+        <div class="actionbar">
+          <p class="hint">выбери один вариант</p>
+          <div class="btnrow"><button class="btn btn--secondary">Пропустить</button><button class="btn btn--primary" disabled>Ответить</button></div>
+        </div>
+      </div>
+    </figure>
+
+    <figure class="frame">
+      <div class="framecap"><b>07 · Сессия «Кода» · фидбэк</b><span>тёмная</span></div>
+      <div class="screen" data-theme="dark">
+        <div class="status"><span>9:41</span><span class="bars"><i></i><i></i><i></i></span></div>
+        <div class="top">
+          <div class="back"><svg><use href="#i-back"/></svg><span class="back__ctx">Код · Q1–Q5</span></div>
+          <span class="top__spacer"></span>
+        </div>
+        <div class="body">
+          <div class="seg" style="margin-top:14px;max-width:none"><i class="done"></i><i></i><i></i><i></i><i></i></div>
+          <p class="kicker" style="margin-top:14px">Код 1 из 5</p>
+          <div style="margin-top:12px"><span class="tag">Код</span></div>
+          <h1 class="h1 h1--sm" style="font-size:19px;margin-top:8px">Что выведет этот код?</h1>
+          <div class="code" style="font-size:13px">public class Q1 {
+    String title;
+    public static void main(String[] args) {
+        Q1 q = new Q1();
+        q.title = "Hello";
+        System.out.println(q.title);
+    }
+}</div>
+          <div class="opt opt--ok" style="margin-top:14px"><span class="opt__key">✓</span><span class="opt__t">Hello<span class="badge badge--ok">верный</span></span></div>
+          <div class="opt opt--bad"><span class="opt__key">✕</span><span class="opt__t">Local<br>Field<span class="badge badge--bad">твой выбор</span></span></div>
+          <div class="opt opt--dim"><span class="opt__key">C</span><span class="opt__t">10</span></div>
+          <div class="opt opt--dim"><span class="opt__key">D</span><span class="opt__t">0</span></div>
+          <div class="feedback">
+            <p class="feedback__status">✕ Неверно</p>
+            <p class="flabel">вывод программы</p>
+            <div class="code" style="margin-top:6px">Hello</div>
+            <p class="flabel" style="margin-top:14px">разбор по строкам</p>
+            <div class="lines">
+              <div class="lrow"><span class="lcode">String title;</span><p class="ltext">Внутри класса объявляется нестатическое поле title типа String, по умолчанию null.</p></div>
+              <div class="lrow"><span class="lcode">q.title = "Hello";</span><p class="ltext">Полю title созданного объекта присваивается значение "Hello".</p></div>
+              <div class="lrow"><span class="lcode">System.out.println(q.title);</span><p class="ltext">В консоль выводится значение поля title, то есть Hello.</p></div>
+            </div>
+          </div>
+        </div>
+        <div class="actionbar actionbar--plain"><div class="btnrow"><button class="btn btn--primary">Дальше →</button></div></div>
+      </div>
+    </figure>
+
+    <figure class="frame">
+      <div class="framecap"><b>08 · Разбор · раздел «Фразы»</b><span>тёмная</span></div>
+      <div class="screen" data-theme="dark">
+        <div class="status"><span>9:41</span><span class="bars"><i></i><i></i><i></i></span></div>
+        <div class="top">
+          <div class="back"><svg><use href="#i-back"/></svg><span class="back__ctx">Разбор · Фразы</span></div>
+          <span class="top__spacer"></span>
+          <button class="iconbtn" aria-label="Тема"><svg width="18" height="18"><use href="#i-theme"/></svg></button>
+        </div>
+        <div class="body">
+          <div class="head">
+            <p class="kicker">Разбор · раздел</p>
+            <h1 class="h1">Фразы</h1>
+            <p class="lead" style="font-size:15px">Говори о коде готовыми фразами — в ситуациях и на карточках.</p>
+            <div class="panel" style="margin-top:12px">
+              <div class="panel__row"><span style="font-size:15px">Освоено</span><span class="sub">0 / 59</span></div>
+              <div class="meter" style="margin-top:8px"><span class="meter__fill" style="--w:0%"></span></div>
+            </div>
+            <div class="sh"><h2>Режим</h2><span class="cnt">свободный доступ</span></div>
+          </div>
+          <button class="mode mode--on">
+            <span class="mode__dot"></span>
+            <span><span class="mode__t">Ситуации</span><span class="mode__d">Выбери фразу, которая подходит к ситуации.</span><span class="mode__p">0 из 59 освоено</span></span>
+            <span class="chev">›</span>
+          </button>
+          <button class="mode">
+            <span class="mode__dot"></span>
+            <span><span class="mode__t">Карточки</span><span class="mode__d">Проговари фразу по ситуации, затем открой эталон.</span><span class="mode__p">0 из 59 просмотрено · знал 0</span></span>
+            <span class="chev">›</span>
+          </button>
+          <p class="note"><svg><use href="#i-info"/></svg><span><b>Свободный режим.</b> Порции по 8–9 фраз, ошибки не блокируют. Прогресс хранится на этом устройстве.</span></p>
+          <div class="foot"><span>Учебный тренажёр · вопросы с пояснениями</span><span>0.170</span></div>
+        </div>
+        <div class="actionbar actionbar--plain"><div class="btnrow"><button class="btn btn--primary">Продолжить: Ситуации</button></div></div>
+      </div>
+    </figure>
+
+    <figure class="frame">
+      <div class="framecap"><b>09 · Фразы · ситуации</b><span>тёмная</span></div>
+      <div class="screen" data-theme="dark">
+        <div class="status"><span>9:41</span><span class="bars"><i></i><i></i><i></i></span></div>
+        <div class="top">
+          <div class="back"><svg><use href="#i-back"/></svg><span class="back__ctx">Фразы · Ситуации</span></div>
+          <span class="top__spacer"></span>
+        </div>
+        <div class="body">
+          <div class="seg" style="margin-top:14px;max-width:none"><i class="now"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <p class="kicker" style="margin-top:14px">Ситуации · Порция 1</p>
+          <p class="sub" style="margin-top:4px">Ситуация 1 из 9</p>
+          <div style="margin-top:12px"><span class="tag">Ситуация</span></div>
+          <h1 class="h1 h1--sm" style="font-size:19px;margin-top:8px">Нужно начать объявление нового класса и назвать его.</h1>
+          <p class="lead" style="font-size:14px;margin-top:6px">Какая фраза подходит к ситуации?</p>
+          <div class="opt opt--bad" style="margin-top:12px"><span class="opt__key">✕</span><span class="opt__t">Я объявляю переменную типа … с именем …<span class="badge badge--bad">твой выбор</span></span></div>
+          <div class="opt opt--dim"><span class="opt__key">B</span><span class="opt__t">Я объявляю метод с модификатором доступа …, возвращаемым типом … и именем …</span></div>
+          <div class="opt opt--ok"><span class="opt__key">✓</span><span class="opt__t">Я создаю новый класс с именем …<span class="badge badge--ok">верный</span></span></div>
+          <div class="opt opt--dim"><span class="opt__key">D</span><span class="opt__t">Это поле класса — оно хранит состояние объекта</span></div>
+          <div class="feedback">
+            <p class="feedback__status">✕ Неверно</p>
+            <p class="flabel">фраза</p>
+            <p class="ftext" style="font-weight:600">Я создаю новый класс с именем …</p>
+            <p class="flabel">группа</p>
+            <p class="ftext" style="margin-bottom:0">Начало программы</p>
+          </div>
+        </div>
+        <div class="actionbar actionbar--plain"><div class="btnrow"><button class="btn btn--primary">Дальше →</button></div></div>
+      </div>
+    </figure>
+
+    <figure class="frame">
+      <div class="framecap"><b>10 · Фразы · карточки</b><span>тёмная</span></div>
+      <div class="screen" data-theme="dark">
+        <div class="status"><span>9:41</span><span class="bars"><i></i><i></i><i></i></span></div>
+        <div class="top">
+          <div class="back"><svg><use href="#i-back"/></svg><span class="back__ctx">Фразы · Карточки</span></div>
+          <span class="top__spacer"></span>
+        </div>
+        <div class="body">
+          <div class="seg" style="margin-top:14px;max-width:none"><i class="now"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <p class="kicker" style="margin-top:14px">Карточки · Порция 1</p>
+          <p class="sub" style="margin-top:4px">Карточка 1 из 8</p>
+          <p class="stage">Проговори вслух</p>
+          <div class="pcard">
+            <span class="tag">Ситуация</span>
+            <p class="pcard__sit">Нужно начать объявление нового класса и назвать его.</p>
+            <span class="pcard__div"></span>
+            <span class="tag">Эталон</span>
+            <p class="pcard__phrase">«Я создаю новый класс с именем …»</p>
+            <p class="pcard__group">Группа · Начало программы</p>
+          </div>
+          <p class="note"><svg><use href="#i-info"/></svg><span>Карточки не блокируют прогресс — можно повторять. До раскрытия внизу одна кнопка «Показать эталон».</span></p>
+        </div>
+        <div class="actionbar actionbar--plain"><div class="btnrow"><button class="btn btn--primary">Знал</button><button class="btn btn--secondary">Ещё раз</button></div></div>
+      </div>
+    </figure>
+
+    <figure class="frame">
+      <div class="framecap"><b>11 · SRS-повторение</b><span>тёмная</span></div>
+      <div class="screen" data-theme="dark">
+        <div class="status"><span>9:41</span><span class="bars"><i></i><i></i><i></i></span></div>
+        <div class="top">
+          <div class="back"><svg><use href="#i-back"/></svg><span class="back__ctx">Разбор · Повторение</span></div>
+          <span class="top__spacer"></span>
+        </div>
+        <div class="body">
+          <div class="seg" style="margin-top:14px;max-width:none"><i class="now"></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <p class="kicker" style="margin-top:14px">Повторение · 7</p>
+          <p class="sub" style="margin-top:4px">1 из 7 · Термин</p>
+          <div style="margin-top:12px"><span class="tag">Термин</span></div>
+          <h1 class="h1 h1--sm" style="font-size:18px;margin-top:8px">Что означает: «Делать класс абстрактным»?</h1>
+          <div class="opt" style="margin-top:14px"><span class="opt__key">A</span><span class="opt__t">Писать JavaDoc-комментарии с описанием назначения класса.</span></div>
+          <div class="opt"><span class="opt__key">B</span><span class="opt__t">Написать переменную на уровне класса.</span></div>
+          <div class="opt"><span class="opt__key">C</span><span class="opt__t">Добавить final, чтобы запретить наследование от этого класса.</span></div>
+          <div class="opt"><span class="opt__key">D</span><span class="opt__t">Добавить модификатор abstract, чтобы нельзя было создать объект этого класса напрямую.</span></div>
+          <p class="stepnote">Очередь смешанная: следующий вопрос может быть кодом или ситуацией — вид указан в подписи.</p>
+        </div>
+        <div class="actionbar">
+          <p class="hint">выбери один вариант</p>
+          <div class="btnrow"><button class="btn btn--secondary">Пропустить</button><button class="btn btn--primary" disabled>Ответить</button></div>
+        </div>
+      </div>
+    </figure>
+  </div>
+
+  <div class="chapter"><h2>Смешанная тренировка</h2><span>12–13</span><p>Шаг из семи и сводка «Верно X из 7» с разбивкой по видам.</p></div>
+  <div class="frames">
+    <figure class="frame">
+      <div class="framecap"><b>12 · Смешанная · шаг</b><span>тёмная</span></div>
+      <div class="screen" data-theme="dark">
+        <div class="status"><span>9:41</span><span class="bars"><i></i><i></i><i></i></span></div>
+        <div class="top">
+          <div class="back"><svg><use href="#i-back"/></svg><span class="back__ctx">Разбор · Смешанная тренировка</span></div>
+          <span class="top__spacer"></span>
+        </div>
+        <div class="body">
+          <div class="seg" style="margin-top:14px;max-width:none"><i class="done"></i><i class="done"></i><i class="now"></i><i></i><i></i><i></i><i></i></div>
+          <p class="kicker" style="margin-top:14px">Смешанная тренировка · 5 минут</p>
+          <p class="sub" style="margin-top:4px">Шаг 3 из 7</p>
+          <div style="margin-top:12px"><span class="tag">Ситуация</span></div>
+          <h1 class="h1 h1--sm" style="font-size:18px;margin-top:8px">Нужно назвать метод, с которого JVM начинает выполнение программы.</h1>
+          <p class="lead" style="font-size:14px;margin-top:6px">Какая фраза подходит к ситуации?</p>
+          <div class="opt" style="margin-top:12px"><span class="opt__key">A</span><span class="opt__t">Это точка входа программы — метод main</span></div>
+          <div class="opt"><span class="opt__key">B</span><span class="opt__t">Я объявляю переменную типа … с именем …</span></div>
+          <div class="opt"><span class="opt__key">C</span><span class="opt__t">Это константа — одно и то же значение для всех объектов класса</span></div>
+          <div class="opt"><span class="opt__key">D</span><span class="opt__t">Я вызываю метод, указываю имя объекта или класса, ставлю точку, пишу имя метода и передаю аргументы в скобках</span></div>
+          <p class="stepnote">Тот же каркас, что у сессий: 7 шагов, виды чередуются, дока нет.</p>
+        </div>
+        <div class="actionbar">
+          <p class="hint">выбери одну фразу</p>
+          <div class="btnrow"><button class="btn btn--secondary">Пропустить</button><button class="btn btn--primary" disabled>Ответить</button></div>
+        </div>
+      </div>
+    </figure>
+
+    <figure class="frame">
+      <div class="framecap"><b>13 · Смешанная · сводка</b><span>тёмная</span></div>
+      <div class="screen" data-theme="dark">
+        <div class="status"><span>9:41</span><span class="bars"><i></i><i></i><i></i></span></div>
+        <div class="top">
+          <div class="back"><svg><use href="#i-back"/></svg><span class="back__ctx">Разбор · Смешанная тренировка</span></div>
+          <span class="top__spacer"></span>
+          <button class="iconbtn" aria-label="Тема"><svg width="18" height="18"><use href="#i-theme"/></svg></button>
+        </div>
+        <div class="body">
+          <div class="head">
+            <p class="kicker">Смешанная тренировка пройдена</p>
+            <h1 class="h1" style="font-size:26px">Верно 5 из 7</h1>
+            <p class="statline"><span>верно 5</span><span>·</span><span>ошибок 2</span><span>·</span><span>пропущено 0</span></p>
+            <div class="meter" style="margin-top:14px"><span class="meter__fill" style="--w:71%"></span></div>
+            <ul class="breakdown">
+              <li><span>термины</span><span>2 / 3</span></li>
+              <li><span>код</span><span>1 / 1</span></li>
+              <li><span>ситуации</span><span>2 / 3</span></li>
+            </ul>
+            <p class="note"><svg><use href="#i-info"/></svg><span>Прогресс мини-сессии не сохраняется: это разминка на пять минут.</span></p>
+          </div>
+          <div style="margin-top:18px"><button class="btn btn--primary">Ещё 5 минут</button></div>
+          <div class="btnrow"><button class="btn btn--secondary">К разделам</button><button class="btn btn--secondary">На главную</button></div>
+          <div class="foot"><span>Учебный тренажёр · вопросы с пояснениями</span><span>0.170</span></div>
+        </div>
+      </div>
+    </figure>
+  </div>
+
+  <div class="chapter"><h2>Слои и состояния</h2><span>14–17</span><p>Офлайн, обновление, подтверждение сброса, закрытый экзамен.</p></div>
+  <div class="frames">
+    <figure class="frame">
+      <div class="framecap"><b>14 · Офлайн</b><span>тёмная</span></div>
+      <div class="screen" data-theme="dark">
+        <div class="status"><span>9:41</span><span class="bars"><i></i><i></i><i></i></span></div>
+        <div class="top top--brand">
+          <div class="brand"><span class="mark"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 2l4 4-4 4M7 10h3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Java Time</div>
+          <span class="top__spacer"></span>
+          <button class="iconbtn" aria-label="Тема"><svg width="18" height="18"><use href="#i-theme"/></svg></button>
+        </div>
+        <div class="body">
+          <div class="banner"><svg><use href="#i-off"/></svg><span><b>Нет сети</b>Учёба и прогресс сохранятся на устройстве. Проверка кода станет доступна, когда сеть вернётся.</span></div>
+          <div class="head" style="padding-top:14px">
+            <p class="kicker">Сейчас</p>
+            <div class="hero">
+              <h1 class="h1">Как выбрать язык</h1>
+              <p class="statline"><span>в процессе</span><span>·</span><span>3 темы</span><span>·</span><span>27 вопросов</span></p>
+              <div class="meter"><span class="meter__fill" style="--w:0%"></span><span class="meter__goal"></span></div>
+              <div class="meterrow"><span>темы 0 / 3</span><span>порог 75%</span></div>
+              <button class="btn btn--primary">Продолжить</button>
+            </div>
+            <div class="sh"><h2>Обучение</h2><span class="cnt">порог 75%</span></div>
+          </div>
+          <div class="rows">
+            <button class="row row--now"><span class="num">01</span><span class="row__body"><span class="title">Как выбрать язык</span><span class="subb">3 темы · 27 вопросов</span></span><span class="right right--on">в процессе</span></button>
+            <button class="row"><span class="num">02</span><span class="row__body"><span class="title">Java и её характеристики</span><span class="subb">6 тем · 51 вопрос</span><span class="subb">откроется после экзамена лекции 1</span></span><span class="right">закрыта</span></button>
+          </div>
+          <div class="foot"><span>Учебный тренажёр · вопросы с пояснениями</span><span>0.170</span></div>
+        </div>
+        <nav class="tabs" aria-label="Разделы">
+          <span class="tab tab--on"><svg><use href="#i-list"/></svg>Курс</span>
+          <span class="tab"><svg><use href="#i-term"/></svg>Практика</span>
+          <span class="tab"><svg><use href="#i-chart"/></svg>Прогресс</span>
+        </nav>
+      </div>
+    </figure>
+
+    <figure class="frame">
+      <div class="framecap"><b>15 · «Доступно обновление»</b><span>светлая</span></div>
+      <div class="screen" data-theme="light">
+        <div class="status"><span>9:41</span><span class="bars"><i></i><i></i><i></i></span></div>
+        <div class="top top--brand">
+          <div class="brand"><span class="mark"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 2l4 4-4 4M7 10h3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Java Time</div>
+          <span class="top__spacer"></span>
+          <button class="iconbtn" aria-label="Тема"><svg width="18" height="18"><use href="#i-theme"/></svg></button>
+        </div>
+        <div class="body">
+          <div class="head" style="padding-top:14px">
+            <p class="kicker">Сейчас</p>
+            <div class="hero">
+              <h1 class="h1">Как выбрать язык</h1>
+              <p class="statline"><span>в процессе</span><span>·</span><span>3 темы</span></p>
+              <div class="meter"><span class="meter__fill" style="--w:0%"></span><span class="meter__goal"></span></div>
+              <div class="meterrow"><span>темы 0 / 3</span><span>порог 75%</span></div>
+              <button class="btn btn--primary">Продолжить</button>
+            </div>
+            <div class="sh"><h2>Тренировка</h2><span class="cnt">132 вопроса</span></div>
+          </div>
+          <div class="rows">
+            <button class="row row--plain"><span class="row__body"><span class="title">Все темы подряд</span><span class="subb">Случайные вопросы из всех лекций — проверка перед зачётом.</span></span><span class="right">132 вопроса</span></button>
+          </div>
+        </div>
+        <div class="updatebar">
+          <svg width="18" height="18" viewBox="0 0 24 24" style="color:var(--accent)"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span class="updatebar__t">Доступно обновление</span>
+          <button class="btn btn--primary">Обновить</button>
+          <button class="updatebar__x" aria-label="Скрыть уведомление"><svg width="16" height="16"><use href="#i-close"/></svg></button>
+        </div>
+        <nav class="tabs" aria-label="Разделы">
+          <span class="tab tab--on"><svg><use href="#i-list"/></svg>Курс</span>
+          <span class="tab"><svg><use href="#i-term"/></svg>Практика</span>
+          <span class="tab"><svg><use href="#i-chart"/></svg>Прогресс</span>
+        </nav>
+      </div>
+    </figure>
+
+    <figure class="frame">
+      <div class="framecap"><b>16 · Лист «Сбросить прогресс?»</b><span>тёмная</span></div>
+      <div class="screen" data-theme="dark">
+        <div class="status"><span>9:41</span><span class="bars"><i></i><i></i><i></i></span></div>
+        <div class="top">
+          <div class="back"><svg><use href="#i-back"/></svg><span class="back__ctx">Ещё</span></div>
+          <span class="top__spacer"></span>
+        </div>
+        <div class="body">
+          <div class="head" style="padding-top:14px">
+            <p class="kicker">Прогресс · ещё</p>
+            <h1 class="h1 h1--sm">Ещё</h1>
+          </div>
+          <div class="rows" style="margin-top:6px">
+            <button class="row row--plain"><span class="row__body"><span class="title">Экзамен</span><span class="subb">лучший 11%</span></span><span class="right">›</span></button>
+            <button class="row row--plain"><span class="row__body"><span class="title">Поделиться прогрессом</span><span class="subb">ссылка с зашитым результатом</span></span><span class="right">›</span></button>
+            <button class="row row--plain"><span class="row__body"><span class="title">Повторить синхронизацию</span><span class="subb">облако: сохранение не удалось</span></span><span class="right">›</span></button>
+            <button class="row row--plain" style="margin-top:14px"><span class="row__body"><span class="title" style="color:var(--bad)">Сбросить прогресс</span><span class="subb">удаляет ответы, задачи и повторения</span></span><span class="right">›</span></button>
+          </div>
+          <div class="note"><svg><use href="#i-info"/></svg><span>Разрушительный пункт отделён и не соседствует с «Поделиться».</span></div>
+        </div>
+        <div class="scrim">
+          <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="reset-title">
+            <h3 id="reset-title">Сбросить прогресс?</h3>
+            <p>Ответы, прогресс тем, решённые задачи и интервальные повторения будут удалены. Это действие необратимо.</p>
+            <p>Локально и в облаке Telegram — если синхронизация включена.</p>
+            <div class="btnrow"><button class="btn btn--secondary">Отмена</button><button class="btn btn--danger">Сбросить</button></div>
+            <p class="hintx">Esc закрывает, фокус возвращается на пункт «Сбросить прогресс».</p>
+          </div>
+        </div>
+      </div>
+    </figure>
+
+    <figure class="frame">
+      <div class="framecap"><b>17 · Экзамен закрыт</b><span>тёмная</span></div>
+      <div class="screen" data-theme="dark">
+        <div class="status"><span>9:41</span><span class="bars"><i></i><i></i><i></i></span></div>
+        <div class="top">
+          <div class="back"><svg><use href="#i-back"/></svg><span class="back__ctx">Экзамен · Лекция 1</span></div>
+          <span class="top__spacer"></span>
+          <button class="iconbtn" aria-label="Тема"><svg width="18" height="18"><use href="#i-theme"/></svg></button>
+        </div>
+        <div class="body">
+          <div class="examhead"><b>Экзамен</b><span class="sub">20 вопросов · 75%</span></div>
+          <div class="seg" style="margin-top:10px;max-width:none"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="panel" style="border-style:dashed;background:transparent;margin-top:22px">
+            <p class="kicker">Экзамен закрыт</p>
+            <p class="lead" style="font-size:16px;margin:8px 0 0">Откроется, когда все темы будут на 75% и конспект прочитан.</p>
+            <p class="sub" style="margin-top:8px">Сейчас: конспект прочитан, темы 0 из 3 на пороге, лучший результат — 11%.</p>
+          </div>
+          <div class="sh"><h2>Темы</h2><span class="cnt">0 / 3</span></div>
+          <div class="rows" style="margin-top:0">
+            <button class="row row--plain"><span class="row__body"><span class="title">Как работает компьютер</span><span class="subb">11% · порог 75%</span></span><span class="right right--on">пройти →</span></button>
+            <button class="row row--plain"><span class="row__body"><span class="title">Языки и синтаксис</span><span class="subb">не начато · порог 75%</span></span><span class="right right--on">пройти →</span></button>
+            <button class="row row--plain"><span class="row__body"><span class="title">Как выбрать язык</span><span class="subb">не начато · порог 75%</span></span><span class="right right--on">пройти →</span></button>
+          </div>
+        </div>
+        <div class="actionbar actionbar--plain"><div class="btnrow"><button class="btn btn--primary">К темам лекции</button></div></div>
+      </div>
+    </figure>
+  </div>
+
+
+  <div class="chapter"><h2>Подсветка ответа</h2><span>18–19</span><p>Один и тот же вопрос в двух вариантах: (A) заливка + бейдж, (B) плотная рамка + бейдж + полоса слева. Оба варианта — в тёмной, потому что тёмная основная. Светлая проверка выбранного — кадр 20.</p></div>
+  <div class="frames">
+    <figure class="frame">
+      <div class="framecap"><b>18 · Ответ · вариант A (заливка)</b><span>тёмная</span></div>
+      <div class="screen" data-theme="dark">
+        <div class="status"><span>9:41</span><span class="bars"><i></i><i></i><i></i></span></div>
+        <div class="top">
+          <div class="back"><svg><use href="#i-back"/></svg><span class="back__ctx">Лекция 1 · Как выбрать язык</span></div>
+          <span class="top__spacer"></span>
+          <button class="iconbtn" aria-label="Тема"><svg width="18" height="18"><use href="#i-theme"/></svg></button>
+        </div>
+        <div class="body">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding-top:14px">
+            <span style="font-size:14px;font-weight:600;letter-spacing:-.01em">Как работает компьютер</span>
+            <span class="sub">1 / 9</span>
+          </div>
+          <div class="seg" style="margin-top:10px;max-width:none"><i class="now"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <p class="kicker" style="margin-top:18px">Вопрос 1 из 9</p>
+          <h1 class="h1 h1--sm" style="margin-top:6px">Что относится к постоянной памяти?</h1>
+          <div class="opt opt--fill-bad" style="margin-top:14px"><span class="opt__key">✕</span><span class="opt__t">Оперативная память RAM<span class="badge badge--bad">твой выбор</span></span></div>
+          <div class="opt opt--dim"><span class="opt__key">B</span><span class="opt__t">Регистры процессора</span></div>
+          <div class="opt opt--fill-ok"><span class="opt__key">✓</span><span class="opt__t">Жёсткий диск и SSD<span class="badge badge--ok">верный</span></span></div>
+          <div class="opt opt--dim"><span class="opt__key">D</span><span class="opt__t">Кэш процессора</span></div>
+          <div class="feedback">
+            <p class="feedback__status">✕ Неверно</p>
+            <p class="flabel">правильный ответ</p>
+            <p class="ftext" style="font-weight:600">Жёсткий диск и SSD</p>
+            <p class="ftext">Постоянная память — это жёсткий диск или SSD. Оперативная память, кэш и регистры — тоже память, но другие её виды.</p>
+            <div class="fdiv"></div>
+            <p class="flabel">почему твой вариант не подошёл</p>
+            <p class="ftext" style="margin-bottom:0">RAM — оперативная память: она теряет данные при выключении, поэтому не постоянная.</p>
+          </div>
+        </div>
+        <div class="actionbar actionbar--plain"><div class="btnrow"><button class="btn btn--primary">Дальше →</button></div></div>
+      </div>
+    </figure>
+
+    <figure class="frame">
+      <div class="framecap"><b>19 · Ответ · вариант B (рамка)</b><span>тёмная</span></div>
+      <div class="screen" data-theme="dark">
+        <div class="status"><span>9:41</span><span class="bars"><i></i><i></i><i></i></span></div>
+        <div class="top">
+          <div class="back"><svg><use href="#i-back"/></svg><span class="back__ctx">Лекция 1 · Как выбрать язык</span></div>
+          <span class="top__spacer"></span>
+          <button class="iconbtn" aria-label="Тема"><svg width="18" height="18"><use href="#i-theme"/></svg></button>
+        </div>
+        <div class="body">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding-top:14px">
+            <span style="font-size:14px;font-weight:600;letter-spacing:-.01em">Как работает компьютер</span>
+            <span class="sub">1 / 9</span>
+          </div>
+          <div class="seg" style="margin-top:10px;max-width:none"><i class="now"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <p class="kicker" style="margin-top:18px">Вопрос 1 из 9</p>
+          <h1 class="h1 h1--sm" style="margin-top:6px">Что относится к постоянной памяти?</h1>
+          <div class="opt opt--frame-bad" style="margin-top:14px"><span class="opt__key">✕</span><span class="opt__t">Оперативная память RAM<span class="badge badge--bad">твой выбор</span></span></div>
+          <div class="opt opt--dim"><span class="opt__key">B</span><span class="opt__t">Регистры процессора</span></div>
+          <div class="opt opt--frame-ok"><span class="opt__key">✓</span><span class="opt__t">Жёсткий диск и SSD<span class="badge badge--ok">верный</span></span></div>
+          <div class="opt opt--dim"><span class="opt__key">D</span><span class="opt__t">Кэш процессора</span></div>
+          <div class="feedback">
+            <p class="feedback__status">✕ Неверно</p>
+            <p class="flabel">правильный ответ</p>
+            <p class="ftext" style="font-weight:600">Жёсткий диск и SSD</p>
+            <p class="ftext">Постоянная память — это жёсткий диск или SSD. Оперативная память, кэш и регистры — тоже память, но другие её виды.</p>
+            <div class="fdiv"></div>
+            <p class="flabel">почему твой вариант не подошёл</p>
+            <p class="ftext" style="margin-bottom:0">RAM — оперативная память: она теряет данные при выключении, поэтому не постоянная.</p>
+          </div>
+        </div>
+        <div class="actionbar actionbar--plain"><div class="btnrow"><button class="btn btn--primary">Дальше →</button></div></div>
+      </div>
+    </figure>
+  </div>
+
+
+  <div class="chapter"><h2>Светлая тема — только проверка</h2><span>20–21</span><p>Светлая — производная от тёмной: те же компоненты, проверка AA и отсутствия поломок. Характер и типографику здесь не полируем; эталонные решения — в тёмных кадрах.</p></div>
+  <div class="frames">
+<figure class="frame">
+      <div class="framecap"><b>20 · Ответ · вариант A · светлая</b><span>светлая</span></div>
+      <div class="screen" data-theme="light">
+        <div class="status"><span>9:41</span><span class="bars"><i></i><i></i><i></i></span></div>
+        <div class="top">
+          <div class="back"><svg><use href="#i-back"/></svg><span class="back__ctx">Лекция 1 · Как выбрать язык</span></div>
+          <span class="top__spacer"></span>
+          <button class="iconbtn" aria-label="Тема"><svg width="18" height="18"><use href="#i-theme"/></svg></button>
+        </div>
+        <div class="body">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding-top:14px">
+            <span style="font-size:14px;font-weight:600;letter-spacing:-.01em">Как работает компьютер</span>
+            <span class="sub">1 / 9</span>
+          </div>
+          <div class="seg" style="margin-top:10px;max-width:none"><i class="now"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <p class="kicker" style="margin-top:18px">Вопрос 1 из 9</p>
+          <h1 class="h1 h1--sm" style="margin-top:6px">Что относится к постоянной памяти?</h1>
+          <div class="opt opt--fill-bad" style="margin-top:14px"><span class="opt__key">✕</span><span class="opt__t">Оперативная память RAM<span class="badge badge--bad">твой выбор</span></span></div>
+          <div class="opt opt--dim"><span class="opt__key">B</span><span class="opt__t">Регистры процессора</span></div>
+          <div class="opt opt--fill-ok"><span class="opt__key">✓</span><span class="opt__t">Жёсткий диск и SSD<span class="badge badge--ok">верный</span></span></div>
+          <div class="opt opt--dim"><span class="opt__key">D</span><span class="opt__t">Кэш процессора</span></div>
+          <div class="feedback">
+            <p class="feedback__status">✕ Неверно</p>
+            <p class="flabel">правильный ответ</p>
+            <p class="ftext" style="font-weight:600">Жёсткий диск и SSD</p>
+            <p class="ftext">Постоянная память — это жёсткий диск или SSD. Оперативная память, кэш и регистры — тоже память, но другие её виды.</p>
+            <div class="fdiv"></div>
+            <p class="flabel">почему твой вариант не подошёл</p>
+            <p class="ftext" style="margin-bottom:0">RAM — оперативная память: она теряет данные при выключении, поэтому не постоянная.</p>
+          </div>
+        </div>
+        <div class="actionbar actionbar--plain"><div class="btnrow"><button class="btn btn--primary">Дальше →</button></div></div>
+      </div>
+    </figure>
+<figure class="frame">
+      <div class="framecap"><b>21 · Результат квиза · светлая</b><span>светлая</span></div>
+      <div class="screen" data-theme="light">
+        <div class="status"><span>9:41</span><span class="bars"><i></i><i></i><i></i></span></div>
+        <div class="top">
+          <div class="back"><svg><use href="#i-back"/></svg><span class="back__ctx">Лекция 1 · результат</span></div>
+          <span class="top__spacer"></span>
+          <button class="iconbtn" aria-label="Тема"><svg width="18" height="18"><use href="#i-theme"/></svg></button>
+        </div>
+        <div class="body">
+          <span class="bignum">11<small>%</small></span>
+          <p class="statline" style="margin-top:0"><span>1 из 9 вопросов</span><span>·</span><span>порог 75%</span></p>
+          <p class="shortfall">до порога — +6 верных</p>
+          <div class="protocol">
+            <div><dt>score</dt><dd style="margin:0">11% (1/9)</dd></div>
+            <div><dt>status</dt><dd style="margin:0"><span class="bad">FAIL</span></dd></div>
+            <div><dt>threshold</dt><dd style="margin:0">75%</dd></div>
+            <div><dt>questions</dt><dd style="margin:0">9</dd></div>
+          </div>
+          <div style="margin-top:16px"><button class="btn btn--primary">Повторить ошибки (8)</button></div>
+          <div class="btnrow"><button class="btn btn--secondary">Пройти заново</button><button class="btn btn--secondary">К темам</button></div>
+
+          <div class="mistakes">
+            <div class="mistakes__head">
+              <h2>Разбор ошибок</h2>
+              <span class="mistakes__count">8 из 9</span>
+              <span class="mistakes__toggle">свернуть <span class="chev">⌃</span></span>
+            </div>
+            <div class="mistake mistake--open">
+              <button class="mistake__row">
+                <span class="mistake__x">✕</span>
+                <span><span class="mistake__q">Из чего состоит программа?</span><span class="mistake__sum">твой: Из файлов настроек → правильно: Из набора инструкций…</span></span>
+                <span class="mistake__chev">⌃</span>
+              </button>
+              <div class="mistake__body">
+                <div class="mline"><span class="mlabel">твой ответ</span><p class="mtext mtext--bad">Из файлов настроек</p></div>
+                <div class="mline"><span class="mlabel">правильный</span><p class="mtext mtext--ok">Из набора инструкций, которые процессор выполняет последовательно</p></div>
+                <p class="mexplain">Программа — это набор инструкций. Процессор выполняет их одну за другой, используя данные из памяти.</p>
+              </div>
+            </div>
+            <div class="mistake">
+              <button class="mistake__row">
+                <span class="mistake__x">✕</span>
+                <span><span class="mistake__q">Что относится к постоянной памяти?</span><span class="mistake__sum">твой: Регистры процессора → правильно: Жёсткий диск и SSD</span></span>
+                <span class="mistake__chev">⌄</span>
+              </button>
+            </div>
+            <div class="mistake">
+              <button class="mistake__row">
+                <span class="mistake__x">✕</span>
+                <span><span class="mistake__q">Чем постоянная память отличается от оперативной?</span><span class="mistake__sum">твой: Используется только для временных данных → правильно: Сохраняет…</span></span>
+                <span class="mistake__chev">⌄</span>
+              </button>
+            </div>
+            <div class="mistake">
+              <button class="mistake__row">
+                <span class="mistake__x">✕</span>
+                <span><span class="mistake__q">К чему приводит неаккуратная работа с памятью?</span><span class="mistake__sum">твой: Файлы на диске удаляются → правильно: Программа…</span></span>
+                <span class="mistake__chev">⌄</span>
+              </button>
+            </div>
+            <div class="mistake">
+              <button class="mistake__row">
+                <span class="mistake__x">✕</span>
+                <span><span class="mistake__q">Почему знание устройства памяти важно для программиста?</span><span class="mistake__sum">твой: Убирает необходимость писать код → правильно: Помогает…</span></span>
+                <span class="mistake__chev">⌄</span>
+              </button>
+            </div>
+          </div>
+          <div class="foot"><span>Учебный тренажёр · вопросы с пояснениями</span><span>0.170</span></div>
+        </div>
+      </div>
+    </figure>
+  </div>
+
+  <div class="boardrule">
+    <p><b>Что здесь проверять.</b> Экран экзамена — тот же квиз, но с таймером и без разбора до конца; PASS-результат — та же матрица, но с зелёным статусом и CTA на блок. Сессии кода, фраз и SRS отличаются только шапкой, телом и фидбэком — каркас общий. Слои (офлайн, обновление, лист) живут в оболочке и не перерисовывают экран.</p>
+    <p><b>Покрытие.</b> Все 22 экрана и 4 слоя сведены в таблицу REDESIGN §9.6: экран → файл → номер кадра. Кадры 01–17 этого файла дополняют 01–16 файла 05; 18–19 — варианты подсветки, 20–21 — светлая проверка.</p>
+    <p><b>Выбран вариант A (заливка + бейдж).</b> В тёмной теме он читается быстрее: 22 % семантической заливки + 2 px рамка + 4 px полоса + глиф в ключе + слово в бейдже. Вариант B (плотная рамка без заливки) оставлен как альтернатива для сравнения; именно он повторяет проблему «слишком тихо». Светлая проверка A — кадр 20.</p>
+  </div>
+</div>
+</body>
+</html>
