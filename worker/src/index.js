@@ -4,6 +4,9 @@
    Переменные окружения:
      BOT_TOKEN — токен бота (секрет)
      DB        — привязка D1 (база java-quiz)
+     IP_SALT   — секрет для хеширования IP в счётчиках /api/run
+     RUN_ENABLED, RUN_PER_MIN, RUN_PER_HOUR, RUN_PER_DAY, RUN_DAY_GLOBAL —
+       лимиты /api/run (значения по умолчанию — в RUN_DEFAULTS)
 
    Схема:
      CREATE TABLE IF NOT EXISTS progress (
@@ -17,6 +20,7 @@
        last_reminded INTEGER NOT NULL DEFAULT 0,
        updated_at TEXT NOT NULL
      );
+     run_hits / run_stats — счётчики и агрегаты запусков кода.
 
    Напоминания о просроченных повторениях шлёт Cron Trigger раз в час. */
 
@@ -347,6 +351,91 @@ const PAIZA_CREATE = "https://api.paiza.io/runners/create";
 const PAIZA_DETAILS = "https://api.paiza.io/runners/get_details";
 const RUN_MAX_SOURCE = 20000;
 
+/* Лимиты /api/run. Окна фиксированные, привязаны к UTC, чтобы не зависеть
+   от времени запроса. Значения по умолчанию переопределяются env. */
+const WINDOW_MIN = 60 * 1000;
+const WINDOW_HOUR = 60 * 60 * 1000;
+const WINDOW_DAY = 24 * 60 * 60 * 1000;
+const RUN_HITS_TTL = 2 * 24 * 60 * 60 * 1000;
+const RUN_DEFAULTS = {
+  perMin: 20,
+  perHour: 200,
+  perDay: 100,
+  dayGlobal: 1000,
+};
+
+const limitInt = (value, fallback) => {
+  if (value === undefined || value === null || value === "") return fallback;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed >= 0 ? Math.floor(parsed) : fallback;
+};
+
+const runConfig = (env) => {
+  const enabledFlag = String((env && env.RUN_ENABLED) ?? "1").trim().toLowerCase();
+  return {
+    enabled: !["0", "false", "off"].includes(enabledFlag),
+    perMin: limitInt(env && env.RUN_PER_MIN, RUN_DEFAULTS.perMin),
+    perHour: limitInt(env && env.RUN_PER_HOUR, RUN_DEFAULTS.perHour),
+    perDay: limitInt(env && env.RUN_PER_DAY, RUN_DEFAULTS.perDay),
+    dayGlobal: limitInt(env && env.RUN_DAY_GLOBAL, RUN_DEFAULTS.dayGlobal),
+  };
+};
+
+const windowStart = (now, size) => Math.floor(now / size) * size;
+
+const secondsToNextWindow = (now, size) =>
+  Math.max(1, Math.ceil((windowStart(now, size) + size - now) / 1000));
+
+/* В D1 попадает только соль + хеш: сырой IP не храним и не логируем. */
+const runClientKey = async (request, env) => {
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  return sha256Hex(`${ip}${String((env && env.IP_SALT) || "")}`);
+};
+
+const consumeQuota = async (env, key, kind, start) => {
+  const row = await env.DB.prepare(
+    `INSERT INTO run_hits (key, window_kind, window_start, count)
+     VALUES (?, ?, ?, 1)
+     ON CONFLICT(key, window_kind, window_start) DO UPDATE SET count = count + 1
+     RETURNING count`
+  )
+    .bind(key, kind, start)
+    .first();
+  return Number(row && row.count) || 0;
+};
+
+const rateLimited = (now, size) => {
+  const response = json({ error: "rate-limited" }, 429);
+  response.headers.set("Retry-After", String(secondsToNextWindow(now, size)));
+  return response;
+};
+
+const globalBusy = (now) => {
+  const response = json({ error: "busy" }, 503);
+  response.headers.set("Retry-After", String(secondsToNextWindow(now, WINDOW_DAY)));
+  return response;
+};
+
+/* Один инкремент на запуск: задел под #94, пока без отдельного API. */
+const recordRunStat = async (env, { provider, ok, ms, at }) => {
+  if (!env || !env.DB) return;
+  const day = new Date(at).toISOString().slice(0, 10);
+  await env.DB.prepare(
+    `INSERT INTO run_stats (day, provider, ok, total, ms_sum)
+     VALUES (?, ?, ?, 1, ?)
+     ON CONFLICT(day, provider) DO UPDATE SET
+       total = total + 1,
+       ok = ok + excluded.ok,
+       ms_sum = ms_sum + excluded.ms_sum`
+  )
+    .bind(day, provider, ok ? 1 : 0, Math.max(0, Math.round(ms)))
+    .run();
+};
+
+const logRun = ({ provider, ok, kind, ms, bytes }) => {
+  console.log(JSON.stringify({ event: "run", provider, ok, kind, ms, bytes }));
+};
+
 const fetchJson = async (url, options = {}, timeoutMs = 25000) => {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -417,7 +506,8 @@ const runOnPaiza = async (source) => {
 };
 
 /* Два провайдера одновременно: Wandbox бывает холодным (20+ с),
-   Paiza отвечает быстро. Ждём первый успешный, ошибку отдаём, если оба упали. */
+   Paiza отвечает быстро. Ждём первый успешный, ошибку отдаём, если оба упали.
+   В результат добавляем имя выигравшего провайдера — только для лога. */
 const raceProviders = (attempts) =>
   new Promise((resolve, reject) => {
     let pending = attempts.length;
@@ -432,19 +522,22 @@ const raceProviders = (attempts) =>
       else reject(failures[0] || new Error("all-failed"));
     };
 
-    attempts.forEach((run) => {
+    attempts.forEach((attempt) => {
       Promise.resolve()
-        .then(run)
+        .then(attempt.run)
         .then((result) => {
           if (settled) return;
           if (result && result.ok) {
             settled = true;
-            resolve(result);
+            resolve({ ...result, provider: attempt.name });
           } else if (result) {
-            results.push(result);
+            results.push({ ...result, provider: attempt.name });
           }
         })
-        .catch((error) => failures.push(error))
+        .catch((error) => {
+          if (error && typeof error === "object") error.provider = attempt.name;
+          failures.push(error);
+        })
         .finally(() => {
           pending -= 1;
           if (pending === 0) finish();
@@ -452,7 +545,58 @@ const raceProviders = (attempts) =>
     });
   });
 
-const handleRun = async (request, env) => {
+const handleRun = async (request, env, ctx) => {
+  /* 1. Origin проверяем до чтения тела: чужой сайт не должен даже
+     запускать парсинг JSON. Запрос без Origin (curl, WebView) пропускаем —
+     для него работает лимит. */
+  const origin = request.headers.get("Origin");
+  if (origin && !allowedOrigins(env).includes(origin)) {
+    return json({ error: "forbidden-origin" }, 403);
+  }
+
+  if (request.method !== "POST") {
+    return json({ error: "method-not-allowed" }, 405);
+  }
+
+  /* 2. Content-Type. application/json с параметрами (charset) разрешён. */
+  const contentType = String(request.headers.get("Content-Type") || "")
+    .split(";")[0]
+    .trim()
+    .toLowerCase();
+  if (contentType !== "application/json") {
+    return json({ error: "unsupported-media-type" }, 415);
+  }
+
+  /* 3. Kill switch: выключено — провайдеры не трогаем вовсе. */
+  const config = runConfig(env);
+  if (!config.enabled) {
+    return json({ error: "disabled" }, 503);
+  }
+
+  /* 4. Лимиты. Счётчики пишем до чтения тела: спам «плохими» запросами
+     тоже не должен проходить бесплатно. */
+  const now = Date.now();
+  if (env && env.DB) {
+    try {
+      const key = await runClientKey(request, env);
+
+      const perMinute = await consumeQuota(env, key, "min", windowStart(now, WINDOW_MIN));
+      if (perMinute > config.perMin) return rateLimited(now, WINDOW_MIN);
+
+      const perHour = await consumeQuota(env, key, "hour", windowStart(now, WINDOW_HOUR));
+      if (perHour > config.perHour) return rateLimited(now, WINDOW_HOUR);
+
+      const perDay = await consumeQuota(env, key, "day", windowStart(now, WINDOW_DAY));
+      if (perDay > config.perDay) return rateLimited(now, WINDOW_DAY);
+
+      const globalDay = await consumeQuota(env, "global", "day", windowStart(now, WINDOW_DAY));
+      if (globalDay > config.dayGlobal) return globalBusy(now);
+    } catch (error) {
+      /* D1 недоступен — не раздаём бесплатные запуски. */
+      return json({ error: "busy" }, 503);
+    }
+  }
+
   const { body, error } = await readBody(request);
   if (error) return error;
 
@@ -460,10 +604,41 @@ const handleRun = async (request, env) => {
   if (!source.trim()) return json({ error: "empty-source" }, 400);
   if (source.length > RUN_MAX_SOURCE) return json({ error: "too-long" }, 413);
 
+  const startedAt = Date.now();
+  const bytes = new TextEncoder().encode(source).length;
+
+  const finish = (provider, result) => {
+    const ms = Date.now() - startedAt;
+    logRun({
+      provider,
+      ok: result.ok === true,
+      kind: result.ok ? "ok" : result.kind || "error",
+      ms,
+      bytes,
+    });
+    const pending = recordRunStat(env, {
+      provider,
+      ok: result.ok === true,
+      ms,
+      at: startedAt,
+    }).catch(() => {});
+    if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(pending);
+    return pending;
+  };
+
   try {
-    const result = await raceProviders([() => runOnWandbox(source), () => runOnPaiza(source)]);
+    const raced = await raceProviders([
+      { name: "wandbox", run: () => runOnWandbox(source) },
+      { name: "paiza", run: () => runOnPaiza(source) },
+    ]);
+    const { provider, ...result } = raced;
+    const pending = finish(provider || "none", result);
+    if (!(ctx && typeof ctx.waitUntil === "function")) await pending;
     return json(result);
   } catch (raceError) {
+    const provider = (raceError && raceError.provider) || "none";
+    const pending = finish(provider, { ok: false, kind: "busy" });
+    if (!(ctx && typeof ctx.waitUntil === "function")) await pending;
     return json({ error: "busy" }, 503);
   }
 };
@@ -639,7 +814,18 @@ const handleRemind = async (request, env) => {
 };
 
 const scheduled = async (event, env, ctx) => {
-  if (!env || !env.DB || !env.BOT_TOKEN) return;
+  if (!env || !env.DB) return;
+
+  /* Счётчики лимитов нужны только на 2 суток (самое длинное окно — день). */
+  try {
+    await env.DB.prepare("DELETE FROM run_hits WHERE window_start < ?")
+      .bind(Date.now() - RUN_HITS_TTL)
+      .run();
+  } catch (error) {
+    /* чистка не критична для напоминаний */
+  }
+
+  if (!env.BOT_TOKEN) return;
 
   if (env.GITHUB_TOKEN) {
     const repo = env.GITHUB_REPO || DEFAULT_REPO;
@@ -1169,6 +1355,14 @@ export default {
     const withCors = (response) => cors(response, env, request);
 
     if (request.method === "OPTIONS") {
+      const origin = request.headers.get("Origin");
+      if (
+        url.pathname === "/api/run" &&
+        origin &&
+        !allowedOrigins(env).includes(origin)
+      ) {
+        return withCors(json({ error: "forbidden-origin" }, 403));
+      }
       return withCors(new Response(null, { status: 204 }));
     }
 
@@ -1209,7 +1403,7 @@ export default {
     }
 
     if (url.pathname === "/api/run") {
-      return withCors(await handleRun(request, env));
+      return withCors(await handleRun(request, env, ctx));
     }
 
     if (url.pathname === "/api/backlog") {

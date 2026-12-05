@@ -9,6 +9,8 @@
 - токен бота (BotFather → `/revoke` → новый);
 - переменная `ALLOWED_ORIGINS` (опционально): домены через запятую, откуда разрешён
   доступ к Worker. По умолчанию `https://ward93-ux.github.io`.
+- секрет `IP_SALT` — случайная строка для хеширования IP в счётчиках `/api/run`.
+  Без него сырой IP всё равно не сохраняется, но соль обязательна в проде.
 - база D1 и Worker.
 
 ## Настройка
@@ -36,6 +38,29 @@ CREATE TABLE IF NOT EXISTS users (
   last_reminded INTEGER NOT NULL DEFAULT 0,
   updated_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS backlog_cache (
+  repo TEXT PRIMARY KEY,
+  data TEXT NOT NULL,
+  synced_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS run_hits (
+  key TEXT NOT NULL,
+  window_kind TEXT NOT NULL,
+  window_start INTEGER NOT NULL,
+  count INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (key, window_kind, window_start)
+);
+
+CREATE TABLE IF NOT EXISTS run_stats (
+  day TEXT NOT NULL,
+  provider TEXT NOT NULL,
+  ok INTEGER NOT NULL DEFAULT 0,
+  total INTEGER NOT NULL DEFAULT 0,
+  ms_sum INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (day, provider)
+);
 ```
 
 ### 3. Привязка базы к Worker
@@ -45,13 +70,27 @@ Worker → **Settings** → **Bindings** → **Add** → **D1 database**:
 - Variable name: `DB`
 - Database: `java-quiz`
 
-### 4. Секрет с токеном
+### 4. Секреты и переменные
 
 Worker → **Settings** → **Variables and secrets** → **Add**:
 
 - Type: **Secret**
 - Name: `BOT_TOKEN`
 - Value: новый токен бота
+
+Там же добавь секрет `IP_SALT` (случайная строка, например `openssl rand -hex 32`):
+им хешируются IP в счётчиках `/api/run`.
+
+Переменные лимитов `/api/run` — обычные **Text**-переменные (не секреты), все
+опциональны:
+
+| Переменная | По умолчанию | Что задаёт |
+|---|---|---|
+| `RUN_ENABLED` | `1` | `0` — полностью выключить запуск кода (kill switch) |
+| `RUN_PER_MIN` | `20` | запусков в минуту с одного IP |
+| `RUN_PER_HOUR` | `200` | запусков в час с одного IP |
+| `RUN_PER_DAY` | `100` | запусков в сутки с одного IP |
+| `RUN_DAY_GLOBAL` | `1000` | запусков в сутки на весь Worker |
 
 ### 5. Код
 
@@ -132,6 +171,41 @@ openssl rand -hex 32                                # → ADMIN_SESSION_SECRET
 `due` — сколько вопросов просрочено прямо сейчас. Ошибки:
 `401 unauthorized`, `400 bad-json`, `400 bad-body`, `400 bad-mode`,
 `400 bad-enabled`, `413 too-large`, `405 method-not-allowed`.
+
+`POST /api/run` — прокси запуска Java на Wandbox/Paiza (браузеру мешает CORS
+у провайдеров). Запрос:
+
+```json
+{ "source": "class Main { ... }" }
+```
+
+Порядок проверок: `Origin` → `Content-Type` → `RUN_ENABLED` → лимит по IP →
+глобальный потолок → провайдеры.
+
+| Ситуация | Ответ |
+|---|---|
+| `Origin` есть, но его нет в `ALLOWED_ORIGINS` | `403 forbidden-origin`, тело не читается |
+| `Content-Type` не `application/json` | `415 unsupported-media-type` |
+| `RUN_ENABLED=0` | `503 disabled`, провайдеры не вызываются |
+| превышен лимит по IP (мин/час/сутки) | `429 rate-limited` + `Retry-After` (секунды) |
+| превышен `RUN_DAY_GLOBAL` | `503 {"error":"busy"}` + `Retry-After` |
+| пустой исходник / длиннее 20 000 символов | `400 empty-source` / `413 too-long` |
+
+Запрос без `Origin` (curl, Telegram WebView) не блокируется — для него работает
+лимит. `OPTIONS /api/run` возвращает `204` только для разрешённого `Origin`.
+
+Лимиты хранятся в D1 `run_hits`: ключ — `sha256(CF-Connecting-IP + IP_SALT)` или
+`global`, `window_kind` — `min` / `hour` / `day`, `window_start` — начало окна
+(UTC). Сырой IP в базу и логи не попадает. Cron раз в час удаляет записи старше
+2 суток.
+
+На каждый запуск пишется JSON-лог и одна строка агрегата `run_stats`:
+
+```json
+{"event":"run","provider":"wandbox","ok":true,"kind":"ok","ms":812,"bytes":113}
+```
+
+Исходный код в лог не пишется. Посмотреть логи: `npx wrangler tail`.
 
 ## Напоминания
 
@@ -284,5 +358,7 @@ curl "http://localhost:8787/__scheduled?cron=0+*+*+*+*"
 ## Ограничения
 
 - тело запроса ≤ 64 КБ;
+- исходник на `/api/run` ≤ 20 000 символов;
 - `auth_date` не старше 7 дней;
-- D1 free: 5 ГБ, 100 000 записей в день.
+- `/api/run`: 20/мин, 200/час и 100/сутки с одного IP, 1 000/сутки на Worker;
+- D1 free: 5 ГБ, 100 000 записей в день (запуск кода — до 5 записей).

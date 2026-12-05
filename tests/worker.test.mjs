@@ -62,6 +62,8 @@ const createDb = () => {
   const rows = new Map();
   const users = new Map();
   const backlog = new Map();
+  const hits = new Map();
+  const stats = new Map();
 
   const statement = (sql, args) => ({
     async first() {
@@ -76,6 +78,14 @@ const createDb = () => {
       if (sql.includes("SELECT data")) {
         const row = rows.get(args[0]);
         return row ? { data: row.data, updated_at: row.updated_at } : null;
+      }
+      if (sql.includes("INSERT INTO run_hits")) {
+        const [key, kind, start] = args;
+        const id = `${key}\u0000${kind}\u0000${start}`;
+        const previous = hits.get(id);
+        const count = (previous ? previous.count : 0) + 1;
+        hits.set(id, { key, kind, start: Number(start), count });
+        return { count };
       }
       return null;
     },
@@ -104,6 +114,22 @@ const createDb = () => {
           users.set(id, { ...previous, last_reminded: lastReminded, updated_at: updatedAt });
         }
       }
+      if (sql.includes("INSERT INTO run_stats")) {
+        const [day, provider, ok, ms] = args;
+        const id = `${day}\u0000${provider}`;
+        const previous = stats.get(id) || { ok: 0, total: 0, ms_sum: 0 };
+        stats.set(id, {
+          ok: previous.ok + Number(ok),
+          total: previous.total + 1,
+          ms_sum: previous.ms_sum + Number(ms),
+        });
+      }
+      if (sql.includes("DELETE FROM run_hits")) {
+        const cutoff = Number(args[0]);
+        for (const [id, hit] of hits) {
+          if (hit.start < cutoff) hits.delete(id);
+        }
+      }
       return { success: true };
     },
     async all() {
@@ -125,6 +151,8 @@ const createDb = () => {
     rows,
     users,
     backlog,
+    hits,
+    stats,
     prepare(sql) {
       const build = (args) => statement(sql, args);
       return {
@@ -755,18 +783,15 @@ await test("CORS: ALLOWED_ORIGINS из env разрешает свой доме�
   );
 });
 
-await test("CORS: чужой origin получает первый разрешённый", async () => {
-  const envValue = createDb();
-  envValue.ALLOWED_ORIGINS = "https://a.test, https://b.test";
-  const request = new Request("https://java-quiz-sync.test/api/health", {
-    method: "GET",
-    headers: { Origin: "https://evil.test" },
+await test("CORS: чужой origin на /api/run — 403", async () => {
+  const envValue = env({ ALLOWED_ORIGINS: "https://a.test, https://b.test" });
+  const request = new Request("https://java-quiz-sync.test/api/run", {
+    method: "POST",
+    headers: { Origin: "https://evil.test", "Content-Type": "application/json" },
+    body: JSON.stringify({ source: "class Main {}" }),
   });
   const response = await worker.fetch(request, envValue);
-  assert(
-    response.headers.get("Access-Control-Allow-Origin") === "https://a.test",
-    "чужой origin не отсечён"
-  );
+  assert(response.status === 403, `статус ${response.status}`);
 });
 
 await test("CORS: разрешённый origin из env возвращается как есть", async () => {
@@ -1141,12 +1166,229 @@ const withRunFetch = async (handlers) => {
   }
 };
 
-const runRequest = (source) =>
-  new Request("https://example.com/api/run", {
+const runRequest = (source, { contentType = "application/json", origin, ip } = {}) => {
+  const headers = {};
+  if (contentType) headers["Content-Type"] = contentType;
+  if (origin) headers.Origin = origin;
+  if (ip) headers["CF-Connecting-IP"] = ip;
+  return new Request("https://example.com/api/run", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers,
     body: JSON.stringify({ source }),
   });
+};
+
+/* Wandbox отвечает успехом, Paiza сразу падает: второй провайдер не должен
+   оставить висящих запросов после восстановления globalThis.fetch. */
+const withRunProviderFetch = async (fn) => {
+  const original = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url) => {
+    const target = String(url);
+    calls.push(target);
+    if (target.includes("wandbox")) {
+      return new Response(JSON.stringify({ program_output: "ok\n" }), { status: 200 });
+    }
+    throw new Error("down");
+  };
+  try {
+    return await fn(calls);
+  } finally {
+    globalThis.fetch = original;
+  }
+};
+
+await test("/api/run: чужой Origin — 403 без вызова провайдеров", async () => {
+  const envValue = env({ ALLOWED_ORIGINS: "https://allowed.test" });
+  let calls = 0;
+  const original = globalThis.fetch;
+  globalThis.fetch = async () => {
+    calls += 1;
+    return new Response("{}", { status: 200 });
+  };
+  try {
+    const response = await worker.fetch(
+      runRequest("class Main {}", { origin: "https://evil.test", ip: "203.0.113.10" }),
+      envValue
+    );
+    assert(response.status === 403, `статус ${response.status}`);
+    assert(calls === 0, `провайдеры вызваны: ${calls}`);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+await test("/api/run: разрешённый Origin — 200", async () => {
+  const envValue = env({ ALLOWED_ORIGINS: "https://allowed.test" });
+  await withRunProviderFetch(async () => {
+    const response = await worker.fetch(
+      runRequest("class Main {}", { origin: "https://allowed.test", ip: "203.0.113.11" }),
+      envValue
+    );
+    assert(response.status === 200, `статус ${response.status}`);
+  });
+});
+
+await test("/api/run: text/plain — 415 без вызова провайдеров", async () => {
+  const envValue = env();
+  let calls = 0;
+  const original = globalThis.fetch;
+  globalThis.fetch = async () => {
+    calls += 1;
+    return new Response("{}", { status: 200 });
+  };
+  try {
+    const response = await worker.fetch(
+      runRequest("class Main {}", { contentType: "text/plain", ip: "203.0.113.12" }),
+      envValue
+    );
+    assert(response.status === 415, `статус ${response.status}`);
+    assert(calls === 0, `провайдеры вызваны: ${calls}`);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+await test("/api/run: 21-й запрос за минуту — 429 и Retry-After", async () => {
+  const envValue = env();
+  await withRunProviderFetch(async (calls) => {
+    for (let index = 0; index < 20; index += 1) {
+      const response = await worker.fetch(
+        runRequest("class Main {}", { ip: "198.51.100.7" }),
+        envValue
+      );
+      assert(response.status === 200, `запрос ${index + 1}: ${response.status}`);
+    }
+
+    const limited = await worker.fetch(
+      runRequest("class Main {}", { ip: "198.51.100.7" }),
+      envValue
+    );
+    assert(limited.status === 429, `статус ${limited.status}`);
+    const retryAfter = Number(limited.headers.get("Retry-After"));
+    assert(
+      Number.isFinite(retryAfter) && retryAfter >= 1 && retryAfter <= 60,
+      `Retry-After: ${limited.headers.get("Retry-After")}`
+    );
+    const data = await limited.json();
+    assert(data.error === "rate-limited", data.error);
+
+    const wandboxCalls = calls.filter((url) => url.includes("wandbox")).length;
+    assert(wandboxCalls === 20, `провайдер вызван ${wandboxCalls} раз`);
+  });
+});
+
+await test("/api/run: RUN_ENABLED=0 — 503 без вызова провайдеров", async () => {
+  const envValue = env({ RUN_ENABLED: "0" });
+  let calls = 0;
+  const original = globalThis.fetch;
+  globalThis.fetch = async () => {
+    calls += 1;
+    return new Response("{}", { status: 200 });
+  };
+  try {
+    const response = await worker.fetch(
+      runRequest("class Main {}", { ip: "203.0.113.13" }),
+      envValue
+    );
+    assert(response.status === 503, `статус ${response.status}`);
+    assert(calls === 0, `провайдеры вызваны: ${calls}`);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+await test("/api/run: глобальный потолок — 503 busy", async () => {
+  const envValue = env({ RUN_DAY_GLOBAL: "1" });
+  await withRunProviderFetch(async (calls) => {
+    const first = await worker.fetch(
+      runRequest("class Main {}", { ip: "198.51.100.1" }),
+      envValue
+    );
+    assert(first.status === 200, `первый: ${first.status}`);
+
+    const second = await worker.fetch(
+      runRequest("class Main {}", { ip: "198.51.100.2" }),
+      envValue
+    );
+    assert(second.status === 503, `второй: ${second.status}`);
+    const data = await second.json();
+    assert(data.error === "busy", data.error);
+
+    const wandboxCalls = calls.filter((url) => url.includes("wandbox")).length;
+    assert(wandboxCalls === 1, `провайдер вызван ${wandboxCalls} раз`);
+  });
+});
+
+await test("/api/run: в D1 только sha256(IP + соль), без сырого IP", async () => {
+  const db = createDb();
+  const envValue = env({ DB: db, IP_SALT: "test-salt" });
+  const ip = "203.0.113.99";
+  await withRunProviderFetch(async () => {
+    const response = await worker.fetch(runRequest("class Main {}", { ip }), envValue);
+    assert(response.status === 200, `статус ${response.status}`);
+  });
+
+  const ipKeys = [...db.hits.values()]
+    .map((hit) => hit.key)
+    .filter((key) => key !== "global");
+  assert(ipKeys.length === 3, `записей run_hits об IP: ${ipKeys.length}`);
+  assert(!ipKeys.some((key) => key.includes(ip)), "в D1 попал сырой IP");
+
+  const expected = await sha256Hex(`${ip}test-salt`);
+  assert(ipKeys.every((key) => key === expected), `ключ не совпал: ${ipKeys[0]}`);
+});
+
+await test("/api/run: OPTIONS разрешённого Origin — 204", async () => {
+  const envValue = env({ ALLOWED_ORIGINS: "https://allowed.test" });
+  const response = await worker.fetch(
+    new Request("https://example.com/api/run", {
+      method: "OPTIONS",
+      headers: { Origin: "https://allowed.test" },
+    }),
+    envValue
+  );
+  assert(response.status === 204, `статус ${response.status}`);
+  assert(
+    response.headers.get("Access-Control-Allow-Origin") === "https://allowed.test",
+    "нет CORS-заголовка"
+  );
+});
+
+await test("/api/run: OPTIONS чужого Origin — 403", async () => {
+  const envValue = env({ ALLOWED_ORIGINS: "https://allowed.test" });
+  const response = await worker.fetch(
+    new Request("https://example.com/api/run", {
+      method: "OPTIONS",
+      headers: { Origin: "https://evil.test" },
+    }),
+    envValue
+  );
+  assert(response.status === 403, `статус ${response.status}`);
+});
+
+await test("scheduled: удаляет run_hits старше 2 суток", async () => {
+  const db = createDb();
+  const oldStart = Date.now() - 3 * 24 * 60 * 60 * 1000;
+  const freshStart = Date.now();
+  db.hits.set(`old\u0000day\u0000${oldStart}`, {
+    key: "old",
+    kind: "day",
+    start: oldStart,
+    count: 5,
+  });
+  db.hits.set(`fresh\u0000min\u0000${freshStart}`, {
+    key: "fresh",
+    kind: "min",
+    start: freshStart,
+    count: 5,
+  });
+
+  await worker.scheduled({}, { DB: db }, {});
+
+  assert(!db.hits.has(`old\u0000day\u0000${oldStart}`), "старая запись не удалена");
+  assert(db.hits.has(`fresh\u0000min\u0000${freshStart}`), "свежая запись удалена");
+});
 
 await test("/api/run: Wandbox отдаёт вывод", async () => {
   const original = globalThis.fetch;
