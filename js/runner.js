@@ -19,9 +19,9 @@ export class RunnerError extends Error {
   }
 }
 
-const postJson = async (url, payload) => {
+const postJson = async (url, payload, timeoutMs = TIMEOUT_MS) => {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
     const response = await fetch(url, {
@@ -36,7 +36,7 @@ const postJson = async (url, payload) => {
   } catch (error) {
     if (error instanceof RunnerError) throw error;
     throw new RunnerError(
-      error.name === "AbortError" ? "Сервер не ответил за 20 секунд. Попробуй ещё раз." : "Не удалось связаться с сервером запуска.",
+      error.name === "AbortError" ? "Сервер не ответил вовремя. Попробуй ещё раз." : "Не удалось связаться с сервером запуска.",
       "network"
     );
   } finally {
@@ -48,7 +48,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const postForm = async (url, fields) => {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
     const response = await fetch(url, {
@@ -163,7 +163,7 @@ const runJudge0 = async (code) => {
 const runProxy = async (code) => {
   let data;
   try {
-    data = await postJson(RUN_PROXY, { source: code });
+    data = await postJson(RUN_PROXY, { source: code }, 45000);
   } catch (error) {
     if (error.kind === "server") {
       throw new RunnerError(

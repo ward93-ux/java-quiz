@@ -1,13 +1,13 @@
 /* Экран лекции: маршрут конспект → темы → практика → экзамен.
    Разметка — кадр 05/03; закрытая лекция объясняет причину баннером и листом (#69). */
 
-import { LECTURES } from "../lectures.js?v=0.183";
-import { escapeHtml, plural } from "../util.js?v=0.183";
-import { lectureState, lectureStates } from "../lecture-state.js?v=0.183";
-import { blockForLecture } from "../practice-blocks.js?v=0.183";
-import { blockState } from "../practice-state.js?v=0.183";
-import { buildLectureModel, buildLockSheet } from "../lecture-model.js?v=0.183";
-import { showModal } from "../ui.js?v=0.183";
+import { LECTURES } from "../lectures.js?v=0.184";
+import { escapeHtml, plural } from "../util.js?v=0.184";
+import { lectureState, lectureStates } from "../lecture-state.js?v=0.184";
+import { blockForLecture } from "../practice-blocks.js?v=0.184";
+import { blockState } from "../practice-state.js?v=0.184";
+import { buildLectureModel, buildLockSheet } from "../lecture-model.js?v=0.184";
+import { showModal } from "../ui.js?v=0.184";
 
 const pluralTopic = (n) => plural(n, "тема", "темы", "тем");
 

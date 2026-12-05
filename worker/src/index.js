@@ -416,6 +416,42 @@ const runOnPaiza = async (source) => {
   throw new Error("timeout");
 };
 
+/* Два провайдера одновременно: Wandbox бывает холодным (20+ с),
+   Paiza отвечает быстро. Ждём первый успешный, ошибку отдаём, если оба упали. */
+const raceProviders = (attempts) =>
+  new Promise((resolve, reject) => {
+    let pending = attempts.length;
+    const results = [];
+    const failures = [];
+    let settled = false;
+
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      if (results.length) resolve(results[0]);
+      else reject(failures[0] || new Error("all-failed"));
+    };
+
+    attempts.forEach((run) => {
+      Promise.resolve()
+        .then(run)
+        .then((result) => {
+          if (settled) return;
+          if (result && result.ok) {
+            settled = true;
+            resolve(result);
+          } else if (result) {
+            results.push(result);
+          }
+        })
+        .catch((error) => failures.push(error))
+        .finally(() => {
+          pending -= 1;
+          if (pending === 0) finish();
+        });
+    });
+  });
+
 const handleRun = async (request, env) => {
   const { body, error } = await readBody(request);
   if (error) return error;
@@ -425,13 +461,10 @@ const handleRun = async (request, env) => {
   if (source.length > RUN_MAX_SOURCE) return json({ error: "too-long" }, 413);
 
   try {
-    return json(await runOnWandbox(source));
-  } catch (wandboxError) {
-    try {
-      return json(await runOnPaiza(source));
-    } catch (paizaError) {
-      return json({ error: "busy" }, 503);
-    }
+    const result = await raceProviders([() => runOnWandbox(source), () => runOnPaiza(source)]);
+    return json(result);
+  } catch (raceError) {
+    return json({ error: "busy" }, 503);
   }
 };
 
