@@ -1,0 +1,83 @@
+# Фичи Java Time — реестр
+
+Обновлено 5 декабря 2026, версия приложения **0.189**. Один список: что умеет
+приложение, где это лежит, в каком состоянии и чем проверено.
+
+**Статусы:** `готово` — работает в проде и покрыто проверками; `в работе` — есть
+задача и макет/ТЗ; `план` — задача есть, кода нет; `выкл` — код есть, но выключено.
+
+**Правило:** новая фича — новая строка. Меняется поведение — правится «Что».
+Ссылка на тест обязательна: описание без проверки расходится с кодом.
+
+## Обучение
+
+| Фича | Что | Где | Статус | Проверки |
+|---|---|---|---|---|
+| Лекции | 4 лекции, 14 тем, конспект с блоками | `js/screens/lecture.js`, `js/lecture-model.js`, `js/data.js` | готово | `lecture.test`, `lecture-model`, `lecture-css` |
+| Конспект / итоги | сводка лекции, маршрут дальше | `js/screens/summary.js` | готово | `summary.test` |
+| Квиз | 132 вопроса, разбор ответа, серии | `js/screens/quiz.js`, `js/quiz-flow.js` | готово | `quiz.test`, `quiz-flow`, `quiz-css` |
+| Результат | итог, протокол, разбор ошибок | `renderResult` в `js/screens/quiz.js` | готово | `result.test` |
+| Экзамен | порог 75 %, разблокирует практику и «Разбор» | `js/screens/quiz.js` (`state.exam*`) | готово | `quiz.test`, `result.test` |
+| SRS вопросов | интервалы 1→3→7→21→60, карточка «пора повторить» | `js/storage.js`, `js/screens/quiz.js` | готово | `srs.test` |
+
+## Практика
+
+| Фича | Что | Где | Статус | Проверки |
+|---|---|---|---|---|
+| Задачи практики | 26 задач, редактор, проверка по выводу | `js/screens/practice.js`, `js/practice.js`, `js/task-editor.js` | готово | `practice-task.test`, `practice-task-css`, `check.test` |
+| Первая практика | блок из 10 задач после лекции 4, 6 обязательных | `js/practice-blocks.js`, `js/screens/block.js` | готово | `practice-block.test` |
+| Запуск кода | Judge0 → прокси → Wandbox/Paiza, кириллица, ошибки javac | `js/runner.js`, `js/compile-hints.js`, воркер `/api/run` | готово | `runner.test`, `compile-hints`, `worker.test` |
+| Хаб практики | сводка, фильтры, «Продолжить», SRS задач | — | в работе (#85) | ТЗ: `docs/specs/85-analyst.md` |
+| Задачи «с нуля» | новые типы заданий | — | план (#86) | — |
+| QA-трек | Git, API, UI, SQL, CI | — | план (#49) | — |
+
+## «Разбор»
+
+| Фича | Что | Где | Статус | Проверки |
+|---|---|---|---|---|
+| Хаб | «5 минут сегодня», разделы, подсказка | `js/screens/explanation.js` | готово | `explanation.test` |
+| Термины | 95 терминов, наборы | `js/explanation-content.js` | готово | `explanation.test` |
+| Код | 15 сниппетов, режимы «Вывод» и «По строкам» | `js/screens/explanation-code.js`, `js/explanation-code-flow.js` | готово | `explanation-code.test` |
+| Фразы | 59 фраз, ситуации и карточки | `js/screens/explanation-phrase.js` | готово | `explanation-phrase.test` |
+| Смешанная сессия | 3 термина + 1 код + 3 ситуации | `js/screens/explanation-mixed.js` | готово | `explanation-mixed.test` |
+| SRS «Разбора» | 1→3→7→21→60, ошибка +10 минут | `js/explanation-srs-state.js` | готово | `explanation-srs.test` |
+| Preview | `?preview=razbor\|code\|phrases` без записи прогресса | `js/app.js` | готово | `explanation*.test` |
+
+## Прогресс и данные
+
+| Фича | Что | Где | Статус | Проверки |
+|---|---|---|---|---|
+| Экран прогресса | сводка, темы, карта активности | `js/screens/progress.js`, `js/progress-model.js` | готово | `progress-model`, `progress-css` |
+| Дневная активность | серия дней, дневная цель | `js/progress-model.js`, `js/storage.js` | готово | `progress-model` |
+| Облако | синхронизация снапшота через Telegram | `js/cloud.js`, `js/cloud-setup.js`, воркер `/api/progress` | готово | `cloud.test`, `worker.test` |
+| Защита прогресса | баннер, копия битого блоба, запрет пустого пуша | `js/storage.js`, `js/app-shell.js` | готово (0.185) | `storage.test`, `shell.test` |
+| Дневной план и серия | план на день, серия | — | план (#47) | — |
+
+## Платформа
+
+| Фича | Что | Где | Статус | Проверки |
+|---|---|---|---|---|
+| PWA / офлайн | манифест, service worker, кэш | `sw.js`, `manifest.webmanifest` | готово | `smoke`, `shell.test` |
+| Тема | авто / светлая / тёмная, без вспышки | `js/theme.js`, `js/app-shell.js` | готово | `tokens.test`, `smoke` |
+| Telegram Mini App | тема, safe-area, fullscreen | `js/telegram.js`, `js/app-shell.js` | готово (кроме #73) | `shell.test` |
+| Напоминания | письмо в Telegram при долгах | воркер `/api/remind`, `js/telegram.js` | готово | `worker.test` |
+| Бот и ассеты | welcome 1200×630, аватар, уведомления | воркер `/api/telegram/*`, `docs/welcome.png` | готово | `worker.test` |
+| Health и лимиты | `/api/health?deep=1`, 20/мин и 1000/день | воркер `/api/health`, `run_hits` | готово (0.184) | `worker.test` |
+
+## Служебное
+
+| Фича | Что | Где | Статус | Проверки |
+|---|---|---|---|---|
+| Админка | доска задач GitHub, вход по паролю | `admin/`, воркер `/api/admin/login`, `/api/backlog` | готово | `worker.test` |
+| Релизы | бамп версии, тесты, пуш, ожидание Pages | `tools/release.mjs` | готово | `npm test` |
+| CSS-страж и эталон | 28 состояний, запрет патчей и дублей | `tools/css-baseline.mjs`, `tests/css-structure.test.mjs` | готово (0.186) | `css-structure`, `css:check` |
+| Бренд | знак `>_`, 28/24 px, без плитки | `docs/logo-final.html`, `css/styles.css` | готово (0.189) | `shell.test` |
+| Дизайн-система | галерея компонентов | — | план (#45) | — |
+
+## Где искать глубже
+
+- курс и контент — `docs/COURSE-MAP.md`, `CONTEXT.md`;
+- визуальный язык — `DESIGN.md`;
+- API воркера — `worker/README.md`;
+- требования волн — `design/*`, `docs/specs/`;
+- что не сделано — `ROADMAP.md` и GitHub Issues.

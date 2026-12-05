@@ -9,6 +9,7 @@
 
 **Сайт:** https://ward93-ux.github.io/java-quiz/
 **Репозиторий:** https://github.com/ward93-ux/java-quiz
+**Все фичи и их статус:** [docs/FEATURES.md](docs/FEATURES.md)
 
 ![Главная](docs/screenshot-home.png)
 
