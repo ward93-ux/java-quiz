@@ -319,3 +319,5 @@ browser/Android back, popstate и reload; битые section/set/mode дают �
 `.lecture-screen`, `.summary-screen`, `.progress-screen`, `.modal--sheet`).
 Старые правила не удаляются, а перекрываются — это техдолг #68: после волн
 блок `PILOT`/`WAVE` нужно схлопнуть в секции компонентов.
+
+**Один селектор — одно место.** Новый стиль — в секцию компонента, не в конец файла.
