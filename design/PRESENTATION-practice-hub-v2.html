@@ -1164,6 +1164,69 @@ code,.mono{font-family:var(--mono)}
   color:var(--text-3);
 }
 
+/* строка-блок: коллекция задач, не задача */
+.m-blockrow{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  min-height:64px;
+  margin:18px 0 0;
+  padding:10px 12px;
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:10px;
+}
+.m-blockrow__ico{
+  width:36px;
+  height:36px;
+  flex:none;
+  display:grid;
+  place-items:center;
+  border:1px solid var(--accent-line);
+  border-radius:8px;
+  background:var(--accent-soft);
+  color:var(--accent);
+}
+.m-blockrow__ico svg{
+  width:18px;
+  height:18px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.5;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.m-blockrow__body{
+  flex:1;
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+}
+.m-blockrow__t{
+  display:flex;
+  align-items:baseline;
+  flex-wrap:wrap;
+  gap:6px;
+  font-size:15px;
+  font-weight:650;
+  line-height:1.25;
+  letter-spacing:-.015em;
+  color:var(--text);
+}
+.m-blockrow__c{
+  font:500 11px/1.3 var(--font-mono);
+  letter-spacing:.02em;
+  color:var(--text-3);
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+.m-blockrow__s{
+  font-size:11px;
+  line-height:1.35;
+  color:var(--text-3);
+}
+
 /* бейджи */
 .m-badge{
   display:inline-flex;
@@ -1302,6 +1365,7 @@ code,.mono{font-family:var(--mono)}
 .frame[data-w="320"] .m-sec__t{font-size:14.5px}
 .frame[data-w="320"] .m-empty{padding-top:30px}
 .frame[data-w="320"] .m-dock__i{font-size:10.5px}
+.frame[data-w="320"] .m-blockrow{padding:10px;gap:10px;margin-top:14px}
 
 /* ---------- Респонсив страницы ---------- */
 @media (min-width:401px){
@@ -1456,6 +1520,11 @@ code,.mono{font-family:var(--mono)}
   </symbol>
   <symbol id="i-check" viewBox="0 0 24 24">
     <path d="M5 12.5l4.5 4.5L19 7.5"/>
+  </symbol>
+  <symbol id="i-block" viewBox="0 0 24 24">
+    <path d="m12 3 8 4.5v9L12 21l-8-4.5v-9Z"/>
+    <path d="m8 10 4 2.3 4-2.3"/>
+    <path d="M12 12.3V17"/>
   </symbol>
 </svg>
 
@@ -1652,7 +1721,7 @@ code,.mono{font-family:var(--mono)}
       <div class="frames">
         <figure class="shot">
           <div class="shot__stage">
-            <div class="frame mock" data-theme="dark" role="img" aria-label="Кадр 01. Хаб «Практика», 390 px, тёмная тема: сводка 7 из 36, карточка «Продолжить», три фильтра, список задач по лекциям.">
+            <div class="frame mock" data-theme="dark" role="img" aria-label="Кадр 01. Хаб «Практика», 390 px, тёмная тема: сводка 7 из 36, карточка «Продолжить», три фильтра, список задач по лекциям и уровню, строка-блок «Первая практика» 0 из 10.">
               <div class="m-top">
                 <span class="m-brand"><svg class="m-logo" aria-hidden="true"><use href="#i-logo"/></svg>Java Time</span>
                 <span class="m-theme" aria-hidden="true"><svg><use href="#i-theme"/></svg></span>
@@ -1738,7 +1807,7 @@ code,.mono{font-family:var(--mono)}
 
                 <div class="m-group">
                   <div class="m-sec">
-                    <div class="m-sec__top"><span>Лекция 4</span><span>2 / 6</span></div>
+                    <div class="m-sec__top"><span>Лекция 4</span><span>3 / 6</span></div>
                     <div class="m-sec__t">Классы и методы</div>
                   </div>
                   <div class="m-list">
@@ -1746,17 +1815,26 @@ code,.mono{font-family:var(--mono)}
                       <span class="m-num">01</span>
                       <span class="m-row__body">
                         <span class="m-row__t">Класс и объект<span class="m-badge m-badge--due">сегодня</span></span>
-                        <span class="m-row__d">Создай объект и выведи поле</span>
+                        <span class="m-row__d">Присвой <code>name</code> значение <code>Alex</code> и выведи</span>
+                        <span class="m-row__m"><span>решено 7 дней назад</span></span>
+                      </span>
+                      <span class="m-arrow">→</span>
+                    </div>
+                    <div class="m-row is-solved is-due">
+                      <span class="m-num">02</span>
+                      <span class="m-row__body">
+                        <span class="m-row__t">Метод объекта<span class="m-badge m-badge--due">сегодня</span></span>
+                        <span class="m-row__d">Добавь имя в вывод <code>introduce</code></span>
                         <span class="m-row__m"><span>решено 7 дней назад</span></span>
                       </span>
                       <span class="m-arrow">→</span>
                     </div>
                     <div class="m-row is-solved">
-                      <span class="m-num">02</span>
+                      <span class="m-num">03</span>
                       <span class="m-row__body">
-                        <span class="m-row__t">Метод объекта<span class="m-badge m-badge--ok">решено</span></span>
-                        <span class="m-row__d">Допиши имя в <code>introduce</code></span>
-                        <span class="m-row__m"><span class="m-diff"><i class="on"></i><i class="on"></i><i></i><span class="m-diff__l">средне</span></span><span>~8 мин</span></span>
+                        <span class="m-row__t">Статический метод<span class="m-badge m-badge--ok">решено</span></span>
+                        <span class="m-row__d">Почини <code>return</code> в <code>sum</code></span>
+                        <span class="m-row__m"><span class="m-diff"><i class="on"></i><i class="on"></i><i></i><span class="m-diff__l">средне</span></span><span>~10 мин</span></span>
                       </span>
                       <span class="m-arrow">→</span>
                     </div>
@@ -1765,38 +1843,92 @@ code,.mono{font-family:var(--mono)}
 
                 <div class="m-group">
                   <div class="m-sec">
-                    <div class="m-sec__top"><span>Лекция 9</span><span>1 / 8</span></div>
+                    <div class="m-sec__top"><span>Практика</span><span>0 / 8</span></div>
                     <div class="m-sec__t">Условия и циклы</div>
-                  </div>
-                  <div class="m-list">
-                    <div class="m-row is-solved is-due">
-                      <span class="m-num">01</span>
-                      <span class="m-row__body">
-                        <span class="m-row__t">Чётное или нечётное<span class="m-badge m-badge--due">сегодня</span></span>
-                        <span class="m-row__d">Почини ветки <code>if/else</code></span>
-                        <span class="m-row__m"><span>решено 3 дня назад</span></span>
-                      </span>
-                      <span class="m-arrow">→</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="m-group">
-                  <div class="m-sec">
-                    <div class="m-sec__top"><span>Первая практика</span><span>0 / 10</span></div>
-                    <div class="m-sec__t">После экзамена лекции 3</div>
                   </div>
                   <div class="m-list">
                     <div class="m-row">
                       <span class="m-num">01</span>
                       <span class="m-row__body">
-                        <span class="m-row__t">Арифметика: четыре операции</span>
-                        <span class="m-row__d">Посчитай и выведи результат</span>
-                        <span class="m-row__m"><span class="m-diff"><i class="on"></i><i></i><i></i><span class="m-diff__l">просто</span></span><span>~10 мин</span></span>
+                        <span class="m-row__t">Чётное или нечётное</span>
+                        <span class="m-row__d">Поменяй ветки <code>if/else</code> местами</span>
+                        <span class="m-row__m"><span class="m-diff"><i class="on"></i><i></i><i></i><span class="m-diff__l">просто</span></span><span>~7 мин</span></span>
+                      </span>
+                      <span class="m-arrow">→</span>
+                    </div>
+                    <div class="m-row">
+                      <span class="m-num">02</span>
+                      <span class="m-row__body">
+                        <span class="m-row__t">Максимум из двух</span>
+                        <span class="m-row__d">Исправь <code>else</code> — выведи большее</span>
+                        <span class="m-row__m"><span class="m-diff"><i class="on"></i><i></i><i></i><span class="m-diff__l">просто</span></span><span>~7 мин</span></span>
+                      </span>
+                      <span class="m-arrow">→</span>
+                    </div>
+                    <div class="m-row">
+                      <span class="m-num">03</span>
+                      <span class="m-row__body">
+                        <span class="m-row__t">Знак числа</span>
+                        <span class="m-row__d">Разбери три случая знака</span>
+                        <span class="m-row__m"><span class="m-diff"><i class="on"></i><i class="on"></i><i></i><span class="m-diff__l">средне</span></span><span>~10 мин</span></span>
+                      </span>
+                      <span class="m-arrow">→</span>
+                    </div>
+                    <div class="m-row">
+                      <span class="m-num">04</span>
+                      <span class="m-row__body">
+                        <span class="m-row__t">Сумма от 1 до 10</span>
+                        <span class="m-row__d">Цикл должен дойти до 10</span>
+                        <span class="m-row__m"><span class="m-diff"><i class="on"></i><i></i><i></i><span class="m-diff__l">просто</span></span><span>~7 мин</span></span>
+                      </span>
+                      <span class="m-arrow">→</span>
+                    </div>
+                    <div class="m-row">
+                      <span class="m-num">05</span>
+                      <span class="m-row__body">
+                        <span class="m-row__t">Таблица умножения на 3</span>
+                        <span class="m-row__d">Строки вида <code>3 x 1 = 3</code></span>
+                        <span class="m-row__m"><span class="m-diff"><i class="on"></i><i class="on"></i><i></i><span class="m-diff__l">средне</span></span><span>~10 мин</span></span>
+                      </span>
+                      <span class="m-arrow">→</span>
+                    </div>
+                    <div class="m-row">
+                      <span class="m-num">06</span>
+                      <span class="m-row__body">
+                        <span class="m-row__t">Факториал 5</span>
+                        <span class="m-row__d">Произведение, а не сумма</span>
+                        <span class="m-row__m"><span class="m-diff"><i class="on"></i><i class="on"></i><i></i><span class="m-diff__l">средне</span></span><span>~10 мин</span></span>
+                      </span>
+                      <span class="m-arrow">→</span>
+                    </div>
+                    <div class="m-row">
+                      <span class="m-num">07</span>
+                      <span class="m-row__body">
+                        <span class="m-row__t">Обратный отсчёт</span>
+                        <span class="m-row__d"><code>while</code> должен дойти до 1</span>
+                        <span class="m-row__m"><span class="m-diff"><i class="on"></i><i></i><i></i><span class="m-diff__l">просто</span></span><span>~7 мин</span></span>
+                      </span>
+                      <span class="m-arrow">→</span>
+                    </div>
+                    <div class="m-row">
+                      <span class="m-num">08</span>
+                      <span class="m-row__body">
+                        <span class="m-row__t">Сумма цифр числа</span>
+                        <span class="m-row__d">Сложи цифры числа <code>1234</code></span>
+                        <span class="m-row__m"><span class="m-diff"><i class="on"></i><i class="on"></i><i class="on"></i><span class="m-diff__l">сложно</span></span><span>~12 мин</span></span>
                       </span>
                       <span class="m-arrow">→</span>
                     </div>
                   </div>
+                </div>
+
+                <div class="m-blockrow">
+                  <span class="m-blockrow__ico" aria-hidden="true"><svg><use href="#i-block"/></svg></span>
+                  <span class="m-blockrow__body">
+                    <span class="m-blockrow__t">Первая практика<span class="m-blockrow__c">· 0 / 10</span></span>
+                    <span class="m-blockrow__s">после экзамена лекции 4</span>
+                  </span>
+                  <span class="m-arrow">→</span>
                 </div>
               </div>
               <div class="m-dock">
@@ -1811,7 +1943,7 @@ code,.mono{font-family:var(--mono)}
             <div>
               <p class="shot__t">Хаб</p>
               <p class="shot__m">тёмная · 390 × 844</p>
-              <p class="shot__d">Сводка, «Продолжить», три фильтра и секции по лекциям. В кадре верх экрана; ниже — лекции 4, 9 и блок «Первая практика» (10 задач).</p>
+              <p class="shot__d">Сводка, «Продолжить», три фильтра и секции по лекциям и практике. В кадре верх экрана; ниже — лекция 4, практика «Условия и циклы» и строка-блок «Первая практика» (0/10, ведёт на экран блока).</p>
             </div>
           </figcaption>
         </figure>
@@ -1858,7 +1990,7 @@ code,.mono{font-family:var(--mono)}
                       <span class="m-num">02</span>
                       <span class="m-row__body">
                         <span class="m-row__t">Класс и объект<span class="m-badge m-badge--due">сегодня</span></span>
-                        <span class="m-row__d">Создай объект и выведи поле</span>
+                        <span class="m-row__d">Присвой <code>name</code> значение <code>Alex</code> и выведи</span>
                         <span class="m-row__m"><span>Лекция 4</span><span class="m-dot">·</span><span>решено 7 дней назад</span></span>
                       </span>
                       <span class="m-arrow">→</span>
@@ -1866,9 +1998,9 @@ code,.mono{font-family:var(--mono)}
                     <div class="m-row is-solved is-due">
                       <span class="m-num">03</span>
                       <span class="m-row__body">
-                        <span class="m-row__t">Чётное или нечётное<span class="m-badge m-badge--due">сегодня</span></span>
-                        <span class="m-row__d">Почини ветки <code>if/else</code></span>
-                        <span class="m-row__m"><span>Лекция 9</span><span class="m-dot">·</span><span>решено 3 дня назад</span></span>
+                        <span class="m-row__t">Метод объекта<span class="m-badge m-badge--due">сегодня</span></span>
+                        <span class="m-row__d">Добавь имя в вывод <code>introduce</code></span>
+                        <span class="m-row__m"><span>Лекция 4</span><span class="m-dot">·</span><span>решено 7 дней назад</span></span>
                       </span>
                       <span class="m-arrow">→</span>
                     </div>
@@ -2195,7 +2327,7 @@ code,.mono{font-family:var(--mono)}
 
                 <div class="m-group">
                   <div class="m-sec">
-                    <div class="m-sec__top"><span>Лекция 4</span><span>2 / 6</span></div>
+                    <div class="m-sec__top"><span>Лекция 4</span><span>3 / 6</span></div>
                     <div class="m-sec__t">Классы и методы</div>
                   </div>
                   <div class="m-list">
@@ -2203,8 +2335,26 @@ code,.mono{font-family:var(--mono)}
                       <span class="m-num">01</span>
                       <span class="m-row__body">
                         <span class="m-row__t">Класс и объект<span class="m-badge m-badge--due">сегодня</span></span>
-                        <span class="m-row__d">Создай объект и выведи поле</span>
+                        <span class="m-row__d">Присвой <code>name</code> значение <code>Alex</code> и выведи</span>
                         <span class="m-row__m"><span>решено 7 дней назад</span></span>
+                      </span>
+                      <span class="m-arrow">→</span>
+                    </div>
+                    <div class="m-row is-solved is-due">
+                      <span class="m-num">02</span>
+                      <span class="m-row__body">
+                        <span class="m-row__t">Метод объекта<span class="m-badge m-badge--due">сегодня</span></span>
+                        <span class="m-row__d">Добавь имя в вывод <code>introduce</code></span>
+                        <span class="m-row__m"><span>решено 7 дней назад</span></span>
+                      </span>
+                      <span class="m-arrow">→</span>
+                    </div>
+                    <div class="m-row is-solved">
+                      <span class="m-num">03</span>
+                      <span class="m-row__body">
+                        <span class="m-row__t">Статический метод<span class="m-badge m-badge--ok">решено</span></span>
+                        <span class="m-row__d">Почини <code>return</code> в <code>sum</code></span>
+                        <span class="m-row__m"><span class="m-diff"><i class="on"></i><i class="on"></i><i></i><span class="m-diff__l">средне</span></span><span>~10 мин</span></span>
                       </span>
                       <span class="m-arrow">→</span>
                     </div>
