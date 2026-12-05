@@ -71,6 +71,9 @@
   .dot{width:6px;height:6px;border-radius:50%;background:#2c2c31;border:0;padding:0;cursor:pointer}
   .dot.on{background:var(--accent)}
   .hint{position:fixed;right:18px;bottom:12px;font:500 11px/1 var(--font-mono);color:var(--muted)}
+  .barwrap{justify-self:center;width:100%;max-width:430px;border:1px solid var(--line-2);border-radius:16px;padding:16px;background:var(--surface)}
+  .barwrap img{display:block;width:100%;height:auto;border-radius:10px}
+  .barcap{margin:12px 0 0;font:500 12px/1.4 var(--font-mono);color:var(--muted);text-align:center;max-width:none}
   @media (max-width:900px){
     .split,.split.rev{grid-template-columns:1fr}
     .cards,.uc{grid-template-columns:1fr}
@@ -176,7 +179,7 @@
 
   <section class="slide">
     <div class="split rev">
-      <div class="phone"><img src="shots/clean/C05.jpg" alt="Панель вставки символов"></div>
+      <div class="barwrap"><img src="shots/clean/bar.jpg" alt="Панель вставки символов"><p class="barcap">8 кнопок · 44 px · 2 px зазоры · карусель</p></div>
       <div class="body">
         <div class="eyebrow">Ввод</div>
         <h2>Скобки в один тап</h2>
