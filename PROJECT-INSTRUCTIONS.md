@@ -61,8 +61,10 @@
 - приложение: **0.175** (`footer__version`);
 - админка: **admin-2** (`admin.js?v=admin-2`);
 - Worker build: `81e609a`;
-- 19 открытых задач;
-- 324 юнит-проверки, smoke 105, CI зелёный;
+- 26 открытых задач;
+- 552 юнит-проверки (30 файлов), smoke 105, CI зелёный;
+- редизайн волнами: 0.171 фундамент (токены, шапка 52, док), 0.172 хотфикс
+  кириллицы, 0.173 квиз и результат, 0.174 лекция и конспект, 0.175 прогресс;
 - шапка — концепция C «Курсор» (`>_`), без плитки и без чипа «50 вопросов»;
 - бот: welcome 1200×630 (`?v=4`), аватар 512×512;
 - `docs/mockups` удалены как сгенерированные; финальные ассеты уже в проекте.
@@ -90,6 +92,8 @@ js/screens/                home, lecture, block, practice, quiz, progress,
                            explanation*, explanation-srs
 js/quiz-flow.js            квиз/экзамен/повторение
 js/explanation-*.js        хаб, разделы, потоки, SRS
+js/lecture-model.js        модель лекции: статус, лист причин
+js/progress-model.js       модель прогресса: сводка, спарклайн, шаги
 js/storage.js              localStorage, snapshot, миграции
 js/cloud.js                слияние, API, очередь
 js/cloud-setup.js          облако + Telegram + состояния
@@ -148,7 +152,7 @@ node tools/admin-release.mjs "сообщение"
 ## 10. Тесты и проверки
 
 ```bash
-npm test                 # 324 проверки
+npm test                 # 552 проверки
 npm run smoke            # 105 сценариев, нужен Chrome
 node .agents/skills/unprompted/scripts/slop-audit.mjs --strict index.html css/styles.css
 ```
