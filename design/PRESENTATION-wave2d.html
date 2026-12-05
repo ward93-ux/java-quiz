@@ -25,7 +25,7 @@
   body{overflow:hidden}
   .deck{position:fixed;inset:0;display:grid;place-items:center}
   .slide{position:absolute;inset:0;display:none;padding:clamp(28px,4vw,64px) clamp(28px,5vw,88px);
-    grid-template-rows:auto 1fr auto;gap:clamp(14px,2vw,26px)}
+    grid-template-rows:1fr auto;gap:clamp(14px,2vw,26px)}
   .slide.is-on{display:grid}
   .eyebrow{font:600 11px/1 var(--font-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
   h1{font-size:clamp(34px,4.6vw,64px);line-height:1.04;letter-spacing:-.035em;margin:0;font-weight:700;max-width:18ch}
@@ -58,7 +58,7 @@
   .uc div{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:var(--surface)}
   .uc b{display:block;font:600 11px/1 var(--font-mono);letter-spacing:.12em;color:var(--accent);margin-bottom:8px}
   .uc span{display:block;font-size:14px;line-height:1.5;color:var(--text-2)}
-  .cols2{display:grid;grid-template-columns:1fr 1fr;gap:clamp(20px,3vw,48px)}
+  .cols2{display:grid;grid-template-columns:1fr 1fr;gap:clamp(20px,3vw,48px);align-items:center;min-height:0}
   ul.clean{list-style:none;margin:0;padding:0;display:grid;gap:12px}
   ul.clean li{display:grid;grid-template-columns:22px 1fr;gap:10px;font-size:clamp(15px,1.15vw,18px);line-height:1.45;color:var(--text-2)}
   ul.clean li::before{content:"—";color:var(--accent);font-family:var(--font-mono)}
@@ -83,8 +83,8 @@
 <main class="deck" id="deck">
 
   <section class="slide is-on">
-    <div class="eyebrow">Java Time · волна 2d</div>
     <div class="body">
+      <div class="eyebrow">Java Time · волна 2d</div>
       <h1>Экран задачи практики</h1>
       <p class="lead">Последний экран ядра курса, который остался в старом дизайне. Здесь люди пишут код в телефоне — и здесь же ломался зум, терялась кнопка и обрезался код.</p>
       <p><span class="k">design/CONTRACT-wave2d.html</span> · 6 сценариев · 15 кадров · 13 состояний · версия 1.0 · 05.12.2026</p>
@@ -93,8 +93,8 @@
   </section>
 
   <section class="slide">
-    <div class="eyebrow">Что было не так</div>
     <div class="body">
+      <div class="eyebrow">Что было не так</div>
       <h2>Три вещи, которые мешали писать код</h2>
       <div class="cards">
         <div class="card"><div class="big"><span class="num">5</span> строк</div><p>Окно 120 px при 16 px — видно 5 строк. Заготовка в медиане 12. Половина кода за пределами окна.</p></div>
@@ -106,8 +106,8 @@
   </section>
 
   <section class="slide">
-    <div class="eyebrow">Данные</div>
     <div class="body">
+      <div class="eyebrow">Данные</div>
       <h2>Решения считались, а не выбирались на вкус</h2>
       <table>
         <tr><th>Метрика</th><th>Значение</th></tr>
@@ -123,8 +123,8 @@
   </section>
 
   <section class="slide">
-    <div class="eyebrow">Принцип</div>
     <div class="body">
+      <div class="eyebrow">Принцип</div>
       <h2>Три правила экрана</h2>
       <ul class="clean">
         <li><span><b>Ничего не скрыто.</b> Длинная строка переносится, а не прячется за краем. Если обрезка есть — она видна: затухание и стрелка.</span></li>
@@ -248,9 +248,9 @@
         <div class="eyebrow">Контракт</div>
         <h2>Что нельзя менять</h2>
         <ul class="clean">
-          <li><span>Условия задач, заготовки, `check` и `runner`</span></li>
-          <li><span>Ключи `java-quiz.practice.v1`, `java-quiz.exams.v1` и `SCHEMA_VERSION`</span></li>
-          <li><span>Облако и `recordActivity`</span></li>
+          <li><span>Условия задач, заготовки, <span class="k">check</span> и <span class="k">runner</span></span></li>
+          <li><span>Ключи <span class="k">java-quiz.practice.v1</span>, <span class="k">java-quiz.exams.v1</span> и <span class="k">SCHEMA_VERSION</span></span></li>
+          <li><span>Облако и <span class="k">recordActivity</span></span></li>
           <li><span>Тексты — только утверждённые</span></li>
         </ul>
       </div>
