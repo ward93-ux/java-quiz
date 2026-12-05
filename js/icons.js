@@ -34,6 +34,9 @@ export const practiceIcon = (size = 18) => use("nav-practice", size);
    Живёт только в 4-й вкладке дока — класс иконки дока обязателен. */
 export const explanationIcon = (size = 18) => use("nav-explanation", size, "app-nav__icon");
 
+/* «Первая практика»: куб из sprite, 18 px в строке-блоке хаба. */
+export const blockIcon = (size = 18) => use("block", size);
+
 export const checkIcon = (key, size = 20) =>
   use(CHECK_KEYS.has(key) ? `check-${key}` : "check-all", size);
 

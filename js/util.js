@@ -25,6 +25,10 @@ const plural = (n, one, few, many) => {
   return many;
 };
 
+/* Винительный падеж для кнопок: «Повторить 1 задачу / 2 задачи / 5 задач».
+   Обычный plural() здесь не подходит — он даёт именительный («1 задача»). */
+const pluralTaskAcc = (n) => plural(n, "задачу", "задачи", "задач");
+
 const formatTime = (ms) => {
   const total = Math.max(0, Math.ceil(ms / 1000));
   const minutes = String(Math.floor(total / 60)).padStart(2, "0");
@@ -32,4 +36,4 @@ const formatTime = (ms) => {
   return `${minutes}:${seconds}`;
 };
 
-export { escapeHtml, shuffle, plural, formatTime };
+export { escapeHtml, shuffle, plural, pluralTaskAcc, formatTime };

@@ -2054,6 +2054,627 @@ body[data-screen="task"] .app {
 .topbar__back-arrow { font-size: 18px; line-height: 1; color: var(--muted); }
 .topbar__back-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+/* ---------- Практика — хаб (#85) ----------
+
+   Хаб — отдельный экран практики. Все его правила скоупятся .practice-hub:
+   top-level .task-row/.task-list остаются контрактом экрана блока и «Разбора».
+   Токены только существующие, новых hex нет. */
+
+.practice-hub {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+
+/* шапка и лид */
+.practice-hub .practice-head h1 {
+  margin: 2px 0 4px;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  color: var(--text);
+}
+
+.practice-hub .practice-lead {
+  margin: 0 0 12px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--text-2);
+}
+
+/* сводка */
+.practice-hub .practice-sum {
+  margin: 0 0 12px;
+  padding: 13px 14px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.practice-hub .practice-sum__row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+}
+
+.practice-hub .practice-sum__num {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.practice-hub .practice-sum__of {
+  font-size: 13px;
+  color: var(--text-3);
+}
+
+.practice-hub .practice-sum__pct {
+  margin-left: auto;
+  font: 500 10.5px/1.4 var(--font-mono);
+  letter-spacing: 0.04em;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.practice-hub .practice-sum__bar {
+  height: 4px;
+  margin-top: 11px;
+  border-radius: var(--r-full);
+  background: var(--line);
+  overflow: hidden;
+}
+
+.practice-hub .practice-sum__bar > span {
+  display: block;
+  height: 100%;
+  border-radius: var(--r-full);
+  background: var(--accent);
+}
+
+.practice-hub .practice-sum__foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 9px 0 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--text-3);
+}
+
+.practice-hub .practice-sum__left { margin-left: auto; }
+
+/* строка «На сегодня всё повторено» */
+.practice-hub .practice-status-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 8px 0 12px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-3);
+}
+
+.practice-hub .practice-status-line::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--ok);
+}
+
+/* «Продолжить»: сетка без обёртки body — кикер, название, мета, кружок */
+.practice-hub .practice-continue {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 36px;
+  grid-template-rows: auto auto auto;
+  align-items: center;
+  column-gap: 12px;
+  min-height: 76px;
+  margin: 0 0 12px;
+  padding: 11px 12px 11px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+
+.practice-hub .practice-continue:active { background: var(--surface-2); }
+
+.practice-hub .practice-continue:focus-visible {
+  border-radius: 12px;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.practice-hub .practice-continue__k {
+  grid-column: 1;
+  grid-row: 1;
+  font: 500 9.5px/1.4 var(--font-mono);
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.practice-hub .practice-continue__t {
+  grid-column: 1;
+  grid-row: 2;
+  margin-top: 2px;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.practice-hub .practice-continue__m {
+  grid-column: 1;
+  grid-row: 3;
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--text-3);
+}
+
+.practice-hub .practice-continue__go {
+  grid-column: 2;
+  grid-row: 1 / -1;
+  align-self: center;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-full);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* чипы-фильтры */
+.practice-hub .practice-chips {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+
+.practice-hub .practice-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-full);
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease),
+    color var(--dur) var(--ease);
+}
+
+.practice-hub .practice-chip b {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.practice-hub .practice-chip.is-on {
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.practice-hub .practice-chip:focus-visible {
+  border-radius: var(--r-full);
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* секции по лекциям и очереди повтора */
+.practice-hub .practice-section + .practice-section { margin-top: 18px; }
+
+.practice-hub .practice-section__head {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 0 0 5px;
+}
+
+.practice-hub .practice-section__kicker {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  font: 500 10px/1.4 var(--font-mono);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.practice-hub .practice-section__count {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.practice-hub .practice-section__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  color: var(--text);
+}
+
+.practice-hub .practice-section__sub {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--text-3);
+}
+
+/* список: ul без маркеров, строка на всю ширину */
+.practice-hub .task-list {
+  display: block;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  border-top: 1px solid var(--line);
+}
+
+.practice-hub .task-list > li {
+  display: block;
+  margin: 0;
+  padding: 0;
+}
+
+/* строка задачи */
+.practice-hub .task-row {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) 18px;
+  align-items: start;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 8px 3px 8px 2px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.practice-hub .task-row__num {
+  width: 30px;
+  height: 30px;
+  margin-top: 1px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: var(--r-8);
+  font: 500 10.5px/1 var(--font-mono);
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.practice-hub .task-row--solved .task-row__num {
+  color: var(--ok);
+  border-color: rgba(var(--ok-rgb), 0.4);
+}
+
+.practice-hub .task-row.is-due .task-row__num {
+  color: var(--accent);
+  border-color: var(--accent-line);
+}
+
+.practice-hub .task-row__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.practice-hub .task-row__title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+.practice-hub .task-row__desc {
+  display: block;
+  max-width: 62ch;
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.practice-hub .task-row__desc code {
+  font: 11px var(--font-mono);
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.practice-hub .task-row__meta {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 14px;
+  margin: 0;
+  font-size: 10.5px;
+  line-height: 1.35;
+  color: var(--text-3);
+}
+
+.practice-hub .task-row__arrow {
+  align-self: center;
+  font-size: 16px;
+  line-height: 1;
+  color: var(--text-3);
+}
+
+/* бейджи: состояние словом, цвет только поддержка */
+.practice-hub .practice-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 7px;
+  border-radius: var(--r-full);
+  font: 500 9px/1 var(--font-mono);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.practice-hub .practice-badge--ok {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.practice-hub .practice-badge--due {
+  padding: 0 6px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-line);
+  color: var(--accent);
+}
+
+.practice-hub .practice-badge--soon {
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  color: var(--text-2);
+}
+
+/* строка-блок «Первая практика»: карточка после секций, не секция */
+.practice-hub .practice-block-row {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  grid-template-areas:
+    "ico title go"
+    "ico meta go"
+    "ico status go";
+  align-items: center;
+  column-gap: 12px;
+  min-height: 64px;
+  margin: 18px 0 0;
+  padding: 10px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-10);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+
+.practice-hub .practice-block-row:active { background: var(--surface-2); }
+
+.practice-hub .practice-block-row:focus-visible {
+  border-radius: var(--r-10);
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.practice-hub .practice-block-row__ico {
+  grid-area: ico;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--accent-line);
+  border-radius: var(--r-8);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.practice-hub .practice-block-row__ico .icon {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+
+.practice-hub .practice-block-row__title {
+  grid-area: title;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  color: var(--text);
+}
+
+.practice-hub .practice-block-row__count {
+  font: 500 11px/1.3 var(--font-mono);
+  letter-spacing: 0.02em;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.practice-hub .practice-block-row__meta {
+  grid-area: meta;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--text-2);
+}
+
+.practice-hub .practice-block-row__status {
+  grid-area: status;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--text-3);
+}
+
+.practice-hub .practice-block-row__go {
+  grid-area: go;
+  align-self: center;
+  font-size: 16px;
+  line-height: 1;
+  color: var(--text-3);
+}
+
+/* пустые состояния: всё решено / лекция решена */
+.practice-hub .practice-empty {
+  padding: 38px 6px 0;
+  text-align: center;
+}
+
+.practice-hub .practice-empty__mark {
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  margin: 0 auto 15px;
+  border-radius: 16px;
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.practice-hub .practice-empty__title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.practice-hub .practice-empty__text {
+  max-width: 31ch;
+  margin: 6px auto 18px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+.practice-hub .practice-empty__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 320px;
+  margin: 0 auto;
+}
+
+.practice-hub .practice-empty__actions .btn { width: 100%; }
+
+.practice-hub .practice-empty .btn--primary { min-height: 48px; }
+.practice-hub .practice-empty .btn--secondary { min-height: 44px; }
+
+.practice-hub .practice-empty__note {
+  max-width: 32ch;
+  margin: 16px auto 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--text-3);
+}
+
+.practice-hub .practice-review-note {
+  margin: 12px 0 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--text-3);
+}
+
+/* 320: плотнее, тексты не меняются, счётчики секций остаются видимыми */
+@media (max-width: 359.98px) {
+  .practice-hub .practice-lead { font-size: 13.5px; }
+  .practice-hub .practice-sum { padding: 12px 12px 11px; }
+  .practice-hub .practice-continue {
+    padding: 10px 10px 10px 12px;
+    column-gap: 10px;
+  }
+  .practice-hub .practice-continue__t { font-size: 14.5px; }
+  .practice-hub .practice-chips {
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .practice-hub .practice-chip {
+    padding: 0 12px;
+    font-size: 12.5px;
+  }
+  .practice-hub .task-row {
+    grid-template-columns: 30px minmax(0, 1fr) 16px;
+    gap: 10px;
+    padding: 10px 2px;
+  }
+  .practice-hub .task-row__title {
+    font-size: 14.5px;
+    gap: 6px;
+  }
+  .practice-hub .task-row__desc { font-size: 12px; }
+  .practice-hub .task-row__meta {
+    font-size: 10px;
+    gap: 7px;
+  }
+  .practice-hub .practice-section__title { font-size: 14.5px; }
+  .practice-hub .practice-block-row {
+    column-gap: 10px;
+    margin-top: 14px;
+    padding: 10px;
+  }
+  .practice-hub .practice-empty { padding-top: 30px; }
+}
+
 /* ---------- Задача практики ---------- */
 
 /* Экран задачи: одна колонка 390/320, bleed-компоненты край в край.

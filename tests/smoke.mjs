@@ -357,6 +357,17 @@ try {
     const expected = await evaluate("import('/js/practice.js').then(m => m.PRACTICE_TASKS.length)");
     return { ok: count === expected, value: `${count} = ${expected}` };
   });
+  await check("практика: хаб — сводка, чипы и строка-блок", () =>
+    evaluate(`(() => {
+      const hub = document.querySelector('.practice-hub');
+      return Boolean(
+        hub && hub.dataset.context === 'all' &&
+        document.querySelector('.practice-sum') &&
+        document.querySelectorAll('.practice-chip').length >= 2 &&
+        document.querySelector('.practice-block-row')
+      );
+    })()`)
+  );
   await check("практика: задачи блока не дублируются", () =>
     evaluate("document.querySelectorAll('.task-row[data-task^=\"fp-\"]').length === 0")
   );
@@ -390,8 +401,17 @@ try {
   await sleep(500);
   await evaluate("document.querySelector('.lecture-practice-card').click()");
   await sleep(500);
-  await check("практика лекции: экран задач", () =>
-    evaluate("document.querySelector('.quiz-head__topic')?.textContent.includes('Практика · Лекция 3') === true")
+  await check("практика лекции: хаб лекции", () =>
+    evaluate(`(() => {
+      const hub = document.querySelector('.practice-hub');
+      const title = document.querySelector('.practice-hub h1')?.textContent.trim();
+      return Boolean(
+        hub && hub.dataset.context === 'lecture' &&
+        title === 'Переменные и примитивы' &&
+        !document.querySelector('.practice-block-row') &&
+        document.querySelectorAll('.task-row').length === 12
+      );
+    })()`)
   );
   await evaluate("document.querySelector('.task-row').click()");
   await sleep(400);

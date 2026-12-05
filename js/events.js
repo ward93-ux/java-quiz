@@ -426,6 +426,18 @@ document.addEventListener("click", (event) => {
     case "open-practice-block":
       openPracticeBlock(target.dataset.block, target.dataset.focus || null);
       break;
+    case "practice-filter":
+      /* Хаб #85: фильтр — локальное состояние экрана. Синхронизация с
+         history.state, scrollTo(0,0) и возврат фокуса на чип — этап навигации
+         (§3.5 ТЗ), поэтому здесь только выбор фильтра и рендер. */
+      state.practiceFilter = target.dataset.filter || "all";
+      render();
+      break;
+    case "practice-continue":
+      /* Тот же путь, что у строки: возврат — по истории на хаб лекции.
+         Срез позиции и фокус после возврата — этап навигации (§4.3 ТЗ). */
+      openTask(target.dataset.task);
+      break;
     case "open-task":
       openTask(
         target.dataset.task,
