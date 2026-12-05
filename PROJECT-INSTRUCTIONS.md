@@ -58,7 +58,7 @@
 
 ## 4. Версия и текущее состояние
 
-- приложение: **0.189** (`footer__version`);
+- приложение: **0.190** (`footer__version`);
 - админка: **admin-2** (`admin.js?v=admin-2`);
 - Worker: свой, деплой через wrangler;
 - 32 открытых задачи;
@@ -174,8 +174,12 @@ Smoke запускается локально с сервером/Chrome; CI д�
 
 - DSH workspace: `/Users/vouba/Documents/deepseek-harness/default-workspace`;
 - глобальные скиллы: `.dsh/skills/` — `context-cleanup`, `web-logo-designer`,
-  `web-app-ux-ui-mobile-designer`, `dev-team-workflow`; проектные `.agents/skills/`
-  DSH автоматически не видит;
+  `web-app-ux-ui-mobile-designer`, `web-app-architect`, `dev-team-workflow`;
+  проектные `.agents/skills/` DSH автоматически не видит;
+- `dev-team-workflow` 1.3: тестировщик по слоям (автослой → изменение → риски →
+  глазами), числовые критерии и счётчик находок; L-задачи режутся на фазы;
+- `web-app-architect` — архитектурное ревью и ADR, если задача про надёжность,
+  данные или стоимость;
 - `context-cleanup` — чистка проекта, не истории чата;
 - `web-logo-designer` — знак/айдентика, `web-app-ux-ui-mobile-designer` — экраны,
   флоу и ревью мобильного веба; оба не пишут код приложения;
@@ -279,12 +283,15 @@ Smoke запускается локально с сервером/Chrome; CI д�
 
 > Ты новый агент проекта **Java Time**.  
 > Рабочая папка: `/Users/vouba/Documents/deepseek-harness/default-workspace/java-quiz`.  
-> Сначала прочитай `PROJECT-INSTRUCTIONS.md`, затем `CONTEXT.md`, `ROADMAP.md`,
-> `DESIGN.md` и `docs/COURSE-MAP.md`.  
+> Сначала прочитай `PROJECT-INSTRUCTIONS.md`, затем `CONTEXT.md`, `docs/FEATURES.md`,
+> `ROADMAP.md`, `docs/HANDOFF.md`, `DESIGN.md` и `docs/COURSE-MAP.md`.  
 > Не меняй `js/data.js`, `practice.js`, пороги разблокировок и секреты без
 > отдельной задачи. Секреты не печатай.  
-> Текущая версия 0.189, админка admin-2, Worker build `81e609a`.  
-> Работаем по правилам из инструкции.  
+> Текущая версия 0.190, админка admin-2, Worker — отдельный деплой.  
+> Правила: один вопрос владельцу за раз; макет утверждается до кода; крупные
+> задачи режутся на фазы с отдельными релизами; ТЗ и отчёты — в `design/specs/`.
+> Скиллы: `dev-team-workflow` (1.3), `web-app-ux-ui-mobile-designer`,
+> `web-app-architect` — загружать под задачу.  
 > Моя задача: **[сюда задачу]**.  
 > Перед изменениями покажи план и затронутые файлы; после — тесты и итог.
 

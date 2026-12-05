@@ -27,7 +27,9 @@
 | Задачи практики | 26 задач, редактор, проверка по выводу | `js/screens/practice.js`, `js/practice.js`, `js/task-editor.js` | готово | `practice-task.test`, `practice-task-css`, `check.test` |
 | Первая практика | блок из 10 задач после лекции 4, 6 обязательных | `js/practice-blocks.js`, `js/screens/block.js` | готово | `practice-block.test` |
 | Запуск кода | Judge0 → прокси → Wandbox/Paiza, кириллица, ошибки javac | `js/runner.js`, `js/compile-hints.js`, воркер `/api/run` | готово | `runner.test`, `compile-hints`, `worker.test` |
-| Хаб практики | сводка, фильтры, «Продолжить», SRS задач | — | в работе (#85) | ТЗ: `docs/specs/85-analyst.md` |
+| Хаб практики | два контекста, сводка, чипы, «Продолжить», секции, строка-блок | `js/screens/practice.js`, `js/practice-state.js`, `css/styles.css` | готово (0.190) | `practice-hub.test`, `smoke` |
+| SRS задач | 3/7/14/30, провал → завтра, подсказка/решение не засчитываются | `js/practice-srs.js`, `js/storage.js` | готово (0.190) | `practice-srs.test`, `practice-task.test` |
+| Навигация практики | контексты, история, возврат с фокусом, reload, BackButton | `js/app.js`, `js/events.js`, `js/navigation.js` | готово (0.190) | `navigation.test`, `smoke` |
 | Задачи «с нуля» | новые типы заданий | — | план (#86) | — |
 | QA-трек | Git, API, UI, SQL, CI | — | план (#49) | — |
 
