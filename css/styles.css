@@ -1430,6 +1430,9 @@ body.is-telegram .update-bar {
 .footer__version { color: #45525f; font-variant-numeric: tabular-nums; }
 
 .footer__hint { display: none; }
+
+/* Подвал на экране задачи: место дороже, версия есть на других экранах. */
+body[data-screen="task"] .footer { display: none; }
   
   .actions .btn { flex: 1; }
   .modal__actions .btn { flex: 1; }
@@ -4206,7 +4209,7 @@ body.is-telegram.is-tg-fullscreen .topbar {
 }
 
 .task-view .ed-line--cont {
-  padding-left: 38px;
+  padding-left: 4ch;
   border-left: 2px solid var(--accent);
   margin-left: -2px;
   color: var(--text-2);
@@ -4779,3 +4782,4 @@ body.is-code-mode { overflow: hidden; }
   .task-view .spin { animation: none; }
 }
 /* === WAVE 2d v1.0: задача практики — конец === */
+

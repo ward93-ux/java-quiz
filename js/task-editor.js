@@ -618,11 +618,18 @@ export const mountTaskEditor = (options) => {
     let html = "";
 
     layout.forEach((line) => {
+      /* Продолжение переноса выравниваем по отступу самой строки, иначе
+         «World!»);» уезжает к левому краю и читается как новая строка. */
+      const lead = (line.segments[0] && line.segments[0].text.match(/^ */)[0].length) || 0;
+      const contIndent = Math.max(lead + 1, 4);
+
       line.segments.forEach((segment, index) => {
-        const className = index === 0 ? "ed-line" : "ed-line ed-line--cont";
+        const continuation = index > 0;
+        const className = continuation ? "ed-line ed-line--cont" : "ed-line";
+        const style = continuation ? ` style="padding-left:calc(${contIndent}ch + 2px)"` : "";
         const content =
           segment.text === "" ? "<br>" : `<span class="ed-seg">${escapeHtml(segment.text)}</span>`;
-        html += `<div class="${className}" data-line="${line.line}">${content}</div>`;
+        html += `<div class="${className}"${style} data-line="${line.line}">${content}</div>`;
       });
     });
 

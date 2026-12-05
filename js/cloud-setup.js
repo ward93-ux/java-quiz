@@ -9,7 +9,7 @@ import {
   clearExplanationCode,
   clearExplanationPhrase,
   clearExplanationSrs,
-} from "./storage.js?v=0.180";
+} from "./storage.js?v=0.181";
 import {
   loadCloud,
   mergeSnapshots,
@@ -17,9 +17,9 @@ import {
   scheduleSave,
   flushCloud,
   hasPending,
-} from "./cloud.js?v=0.180";
-import { setupTelegram } from "./telegram.js?v=0.180";
-import { syncIcon } from "./icons.js?v=0.180";
+} from "./cloud.js?v=0.181";
+import { setupTelegram } from "./telegram.js?v=0.181";
+import { syncIcon } from "./icons.js?v=0.181";
 
 export const createCloudSetup = ({ cloudBadge, isTelegram, onBack, render }) => {
   let lastCloudError = "";

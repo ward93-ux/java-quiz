@@ -207,14 +207,20 @@ test("AC-05: редактор 16/24, tab 4, моно; меньше 16 нет", (
   });
 });
 
-test("AC-04/09: .ed-line 24 px, продолжение 38/2/accent/-2/text-2", () => {
+test("AC-04/09: .ed-line 24 px, продолжение по отступу строки (calc ch)", () => {
   eq("min", decl(".task-view .ed-line", "min-height"), "24px");
   eq("white", decl(".task-view .ed-line", "white-space"), "pre");
   eq("tab", decl(".task-view .ed-line", "tab-size"), "4");
-  eq("pad", decl(".task-view .ed-line--cont", "padding-left"), "38px");
+  eq("pad", decl(".task-view .ed-line--cont", "padding-left"), "4ch");
   eq("border", decl(".task-view .ed-line--cont", "border-left"), "2px solid var(--accent)");
   eq("margin", decl(".task-view .ed-line--cont", "margin-left"), "-2px");
   eq("color", decl(".task-view .ed-line--cont", "color"), "var(--text-2)");
+
+  /* отступ продолжения считается от отступа логической строки, а не фикс 38px */
+  const editor = readFileSync(new URL("../js/task-editor.js", import.meta.url), "utf8");
+  if (!editor.includes("contIndent") || !/padding-left:calc\(\$\{contIndent\}ch/.test(editor)) {
+    throw new Error("task-editor не выставляет padding-left для продолжения");
+  }
 });
 
 test("AC-09: подсказка переноса — 42 px, 12/1.4, иконка 16, скрыта hidden", () => {
