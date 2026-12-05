@@ -989,7 +989,7 @@ code,.mono{font-family:var(--mono)}
   margin:0 0 12px;
   padding:11px 12px 11px 14px;
   background:var(--surface);
-  border:1px solid var(--accent-line);
+  border:1px solid var(--line);
   border-radius:12px;
 }
 .m-cont__body{flex:1;min-width:0}
@@ -998,7 +998,7 @@ code,.mono{font-family:var(--mono)}
   font:500 9.5px/1.4 var(--font-mono);
   letter-spacing:.11em;
   text-transform:uppercase;
-  color:var(--accent);
+  color:var(--text-3);
 }
 .m-cont__t{
   display:block;
@@ -1220,6 +1220,11 @@ code,.mono{font-family:var(--mono)}
   color:var(--text-3);
   font-variant-numeric:tabular-nums;
   white-space:nowrap;
+}
+.m-blockrow__m{
+  font-size:11px;
+  line-height:1.35;
+  color:var(--text-2);
 }
 .m-blockrow__s{
   font-size:11px;
@@ -1733,7 +1738,7 @@ code,.mono{font-family:var(--mono)}
                 <div class="m-sum">
                   <div class="m-sum__row"><span class="m-sum__num">7</span><span class="m-sum__of">из 36 задач</span><span class="m-sum__pct">19%</span></div>
                   <div class="m-bar"><span style="width:19.4%"></span></div>
-                  <div class="m-sum__foot"><span class="m-sum__due"><i></i>Повторить сегодня · <b>3</b></span><span>Осталось 29</span></div>
+                  <div class="m-sum__foot"><span>Повтор сегодня · 3 задачи</span><span>Осталось 29</span></div>
                 </div>
 
                 <div class="m-cont">
@@ -1761,8 +1766,7 @@ code,.mono{font-family:var(--mono)}
                       <span class="m-num">01</span>
                       <span class="m-row__body">
                         <span class="m-row__t">Hello, World!<span class="m-badge m-badge--ok">решено</span></span>
-                        <span class="m-row__d">Замени <code>...</code> на текст и запусти</span>
-                        <span class="m-row__m"><span class="m-diff"><i class="on"></i><i></i><i></i><span class="m-diff__l">просто</span></span><span>~5 мин</span></span>
+                        <span class="m-row__m"><span>~5 мин</span><span class="m-dot">·</span><span>решено 6 дней назад</span></span>
                       </span>
                       <span class="m-arrow">→</span>
                     </div>
@@ -1770,8 +1774,7 @@ code,.mono{font-family:var(--mono)}
                       <span class="m-num">02</span>
                       <span class="m-row__body">
                         <span class="m-row__t">Две строки<span class="m-badge m-badge--ok">решено</span></span>
-                        <span class="m-row__d">Второй <code>println</code> — вывод <code>Quiz</code></span>
-                        <span class="m-row__m"><span class="m-diff"><i class="on"></i><i></i><i></i><span class="m-diff__l">просто</span></span><span>~5 мин</span></span>
+                        <span class="m-row__m"><span>~5 мин</span><span class="m-dot">·</span><span>решено сегодня</span></span>
                       </span>
                       <span class="m-arrow">→</span>
                     </div>
@@ -1779,8 +1782,7 @@ code,.mono{font-family:var(--mono)}
                       <span class="m-num">03</span>
                       <span class="m-row__body">
                         <span class="m-row__t">Число без кавычек<span class="m-badge m-badge--ok">решено</span></span>
-                        <span class="m-row__d">Замени <code>0</code> на <code>42</code> — без кавычек</span>
-                        <span class="m-row__m"><span class="m-diff"><i class="on"></i><i></i><i></i><span class="m-diff__l">просто</span></span><span>~5 мин</span></span>
+                        <span class="m-row__m"><span>~5 мин</span><span class="m-dot">·</span><span>решено вчера</span></span>
                       </span>
                       <span class="m-arrow">→</span>
                     </div>
@@ -1833,8 +1835,7 @@ code,.mono{font-family:var(--mono)}
                       <span class="m-num">03</span>
                       <span class="m-row__body">
                         <span class="m-row__t">Статический метод<span class="m-badge m-badge--ok">решено</span></span>
-                        <span class="m-row__d">Почини <code>return</code> в <code>sum</code></span>
-                        <span class="m-row__m"><span class="m-diff"><i class="on"></i><i class="on"></i><i></i><span class="m-diff__l">средне</span></span><span>~10 мин</span></span>
+                        <span class="m-row__m"><span>~10 мин</span><span class="m-dot">·</span><span>решено 2 дня назад</span></span>
                       </span>
                       <span class="m-arrow">→</span>
                     </div>
@@ -1926,6 +1927,7 @@ code,.mono{font-family:var(--mono)}
                   <span class="m-blockrow__ico" aria-hidden="true"><svg><use href="#i-block"/></svg></span>
                   <span class="m-blockrow__body">
                     <span class="m-blockrow__t">Первая практика<span class="m-blockrow__c">· 0 / 10</span></span>
+                    <span class="m-blockrow__m">6 обязательных · 4 по желанию</span>
                     <span class="m-blockrow__s">после экзамена лекции 4</span>
                   </span>
                   <span class="m-arrow">→</span>
@@ -1962,7 +1964,7 @@ code,.mono{font-family:var(--mono)}
                 <div class="m-sum">
                   <div class="m-sum__row"><span class="m-sum__num">7</span><span class="m-sum__of">из 36 задач</span><span class="m-sum__pct">19%</span></div>
                   <div class="m-bar"><span style="width:19.4%"></span></div>
-                  <div class="m-sum__foot"><span class="m-sum__due"><i></i>Повторить сегодня · <b>3</b></span><span>Осталось 29</span></div>
+                  <div class="m-sum__foot"><span>Повтор сегодня · 3 задачи</span><span>Осталось 29</span></div>
                 </div>
 
                 <div class="m-chips">
@@ -2066,7 +2068,7 @@ code,.mono{font-family:var(--mono)}
                 <div class="m-sum">
                   <div class="m-sum__row"><span class="m-sum__num">36</span><span class="m-sum__of">из 36 задач</span><span class="m-sum__pct">100%</span></div>
                   <div class="m-bar"><span style="width:100%"></span></div>
-                  <div class="m-sum__foot"><span class="m-sum__due"><i></i>Повторить сегодня · <b>2</b></span><span>Осталось 0</span></div>
+                  <div class="m-sum__foot"><span>Повтор сегодня · 2 задачи</span><span>Осталось 0</span></div>
                 </div>
 
                 <div class="m-chips">
@@ -2158,7 +2160,7 @@ code,.mono{font-family:var(--mono)}
                 <div class="m-sum">
                   <div class="m-sum__row"><span class="m-sum__num">7</span><span class="m-sum__of">из 36 задач</span><span class="m-sum__pct">19%</span></div>
                   <div class="m-bar"><span style="width:19.4%"></span></div>
-                  <div class="m-sum__foot"><span class="m-sum__due"><i></i>Повторить сегодня · <b>3</b></span><span>Осталось 29</span></div>
+                  <div class="m-sum__foot"><span>Повтор сегодня · 3 задачи</span><span>Осталось 29</span></div>
                 </div>
 
                 <div class="m-cont">
@@ -2186,8 +2188,7 @@ code,.mono{font-family:var(--mono)}
                       <span class="m-num">01</span>
                       <span class="m-row__body">
                         <span class="m-row__t">Hello, World!<span class="m-badge m-badge--ok">решено</span></span>
-                        <span class="m-row__d">Замени <code>...</code> на текст и запусти</span>
-                        <span class="m-row__m"><span class="m-diff"><i class="on"></i><i></i><i></i><span class="m-diff__l">просто</span></span><span>~5 мин</span></span>
+                        <span class="m-row__m"><span>~5 мин</span><span class="m-dot">·</span><span>решено 6 дней назад</span></span>
                       </span>
                       <span class="m-arrow">→</span>
                     </div>
@@ -2195,8 +2196,7 @@ code,.mono{font-family:var(--mono)}
                       <span class="m-num">02</span>
                       <span class="m-row__body">
                         <span class="m-row__t">Две строки<span class="m-badge m-badge--ok">решено</span></span>
-                        <span class="m-row__d">Второй <code>println</code> — вывод <code>Quiz</code></span>
-                        <span class="m-row__m"><span class="m-diff"><i class="on"></i><i></i><i></i><span class="m-diff__l">просто</span></span><span>~5 мин</span></span>
+                        <span class="m-row__m"><span>~5 мин</span><span class="m-dot">·</span><span>решено сегодня</span></span>
                       </span>
                       <span class="m-arrow">→</span>
                     </div>
@@ -2204,8 +2204,7 @@ code,.mono{font-family:var(--mono)}
                       <span class="m-num">03</span>
                       <span class="m-row__body">
                         <span class="m-row__t">Число без кавычек<span class="m-badge m-badge--ok">решено</span></span>
-                        <span class="m-row__d">Замени <code>0</code> на <code>42</code> — без кавычек</span>
-                        <span class="m-row__m"><span class="m-diff"><i class="on"></i><i></i><i></i><span class="m-diff__l">просто</span></span><span>~5 мин</span></span>
+                        <span class="m-row__m"><span>~5 мин</span><span class="m-dot">·</span><span>решено вчера</span></span>
                       </span>
                       <span class="m-arrow">→</span>
                     </div>
@@ -2253,7 +2252,7 @@ code,.mono{font-family:var(--mono)}
                 <div class="m-sum">
                   <div class="m-sum__row"><span class="m-sum__num">7</span><span class="m-sum__of">из 36 задач</span><span class="m-sum__pct">19%</span></div>
                   <div class="m-bar"><span style="width:19.4%"></span></div>
-                  <div class="m-sum__foot"><span class="m-sum__due"><i></i>Повторить сегодня · <b>3</b></span><span>Осталось 29</span></div>
+                  <div class="m-sum__foot"><span>Повтор сегодня · 3 задачи</span><span>Осталось 29</span></div>
                 </div>
 
                 <div class="m-cont">
@@ -2281,8 +2280,7 @@ code,.mono{font-family:var(--mono)}
                       <span class="m-num">01</span>
                       <span class="m-row__body">
                         <span class="m-row__t">Hello, World!<span class="m-badge m-badge--ok">решено</span></span>
-                        <span class="m-row__d">Замени <code>...</code> на текст и запусти</span>
-                        <span class="m-row__m"><span class="m-diff"><i class="on"></i><i></i><i></i><span class="m-diff__l">просто</span></span><span>~5 мин</span></span>
+                        <span class="m-row__m"><span>~5 мин</span><span class="m-dot">·</span><span>решено 6 дней назад</span></span>
                       </span>
                       <span class="m-arrow">→</span>
                     </div>
@@ -2290,8 +2288,7 @@ code,.mono{font-family:var(--mono)}
                       <span class="m-num">02</span>
                       <span class="m-row__body">
                         <span class="m-row__t">Две строки<span class="m-badge m-badge--ok">решено</span></span>
-                        <span class="m-row__d">Второй <code>println</code> — вывод <code>Quiz</code></span>
-                        <span class="m-row__m"><span class="m-diff"><i class="on"></i><i></i><i></i><span class="m-diff__l">просто</span></span><span>~5 мин</span></span>
+                        <span class="m-row__m"><span>~5 мин</span><span class="m-dot">·</span><span>решено сегодня</span></span>
                       </span>
                       <span class="m-arrow">→</span>
                     </div>
@@ -2299,8 +2296,7 @@ code,.mono{font-family:var(--mono)}
                       <span class="m-num">03</span>
                       <span class="m-row__body">
                         <span class="m-row__t">Число без кавычек<span class="m-badge m-badge--ok">решено</span></span>
-                        <span class="m-row__d">Замени <code>0</code> на <code>42</code> — без кавычек</span>
-                        <span class="m-row__m"><span class="m-diff"><i class="on"></i><i></i><i></i><span class="m-diff__l">просто</span></span><span>~5 мин</span></span>
+                        <span class="m-row__m"><span>~5 мин</span><span class="m-dot">·</span><span>решено вчера</span></span>
                       </span>
                       <span class="m-arrow">→</span>
                     </div>
@@ -2353,8 +2349,7 @@ code,.mono{font-family:var(--mono)}
                       <span class="m-num">03</span>
                       <span class="m-row__body">
                         <span class="m-row__t">Статический метод<span class="m-badge m-badge--ok">решено</span></span>
-                        <span class="m-row__d">Почини <code>return</code> в <code>sum</code></span>
-                        <span class="m-row__m"><span class="m-diff"><i class="on"></i><i class="on"></i><i></i><span class="m-diff__l">средне</span></span><span>~10 мин</span></span>
+                        <span class="m-row__m"><span>~10 мин</span><span class="m-dot">·</span><span>решено 2 дня назад</span></span>
                       </span>
                       <span class="m-arrow">→</span>
                     </div>
@@ -2485,11 +2480,11 @@ code,.mono{font-family:var(--mono)}
           <tr><th>Компонент</th><th>Анатомия и поведение</th><th>Состояния</th></tr>
         </thead>
         <tbody>
-          <tr><td data-label="Компонент">Сводка</td><td data-label="Анатомия">Число, «из 36», процент, полоса 4 px, строка «повторить / осталось». Высота не фиксирована.</td><td data-label="Состояния">default, 100 %, 0; полоса дублируется числом</td></tr>
-          <tr><td data-label="Компонент">Продолжить</td><td data-label="Анатомия">Kicker, название, лекция и время, кружок 36. Тап по всей карточке, min-height 76.</td><td data-label="Состояния">default, pressed, focus-visible</td></tr>
+          <tr><td data-label="Компонент">Сводка</td><td data-label="Анатомия">Число, «из 36», процент, полоса 4 px, строка «повтор / осталось» без акцента; счётчик повтора — только в чипе (если чип есть; в фильтре лекции его нет). Высота не фиксирована.</td><td data-label="Состояния">default, 100 %, 0; полоса дублируется числом</td></tr>
+          <tr><td data-label="Компонент">Продолжить</td><td data-label="Анатомия">Kicker, название, лекция и время, кружок 36. Рамка <code>--line</code>, лейбл <code>--text-3</code>, акцент только на кружке. Тап по всей карточке, min-height 76.</td><td data-label="Состояния">default, pressed, focus-visible</td></tr>
           <tr><td data-label="Компонент">Чип-фильтр</td><td data-label="Анатомия">44 px, радиус full, счётчик только у «Повторить». Выбранный — жирнее и с заливкой.</td><td data-label="Состояния">default, selected, focus, pressed</td></tr>
           <tr><td data-label="Компонент">Заголовок лекции</td><td data-label="Анатомия">«ЛЕКЦИЯ N» + счётчик, название 15 px. На 320 переносится в две строки.</td><td data-label="Состояния">default; 1–2 строки</td></tr>
-          <tr><td data-label="Компонент">Строка задачи</td><td data-label="Анатомия">Номер 30, название 15 + бейдж, описание в одну строку, мета 11. Разделитель 1 px.</td><td data-label="Состояния">default, solved, due, pressed, focus</td></tr>
+          <tr><td data-label="Компонент">Строка задачи</td><td data-label="Анатомия">Номер 30, название 15 + бейдж. У нерешённых — описание в одну строку; у решённых — одна мета «~5 мин · решено когда». Разделитель 1 px.</td><td data-label="Состояния">default, solved, due, pressed, focus</td></tr>
           <tr><td data-label="Компонент">Бейдж</td><td data-label="Анатомия">«решено», «сегодня», «завтра», «через 3 дня». Слово всегда, цвет — только поддержка.</td><td data-label="Состояния">ok, due, soon</td></tr>
           <tr><td data-label="Компонент">Пустое состояние</td><td data-label="Анатомия">Знак 56, заголовок 18, текст 14, primary 48 + ghost 44. Всегда объясняет и предлагает действие.</td><td data-label="Состояния">всё решено, лекция решена</td></tr>
           <tr><td data-label="Компонент">Контекст лекции</td><td data-label="Анатомия">Шапка ← 44 + «Практика · Лекция 4». Выход — назад, а не сброс фильтра.</td><td data-label="Состояния">default</td></tr>
@@ -2564,7 +2559,7 @@ code,.mono{font-family:var(--mono)}
           <tr>
             <td data-label="Область">Тап-таргеты</td>
             <td data-label="Требование">≥ 44×44, зазор ≥ 8</td>
-            <td data-label="Как">чип 44, строка 71, «Продолжить» 76, primary 48, ghost 44, док 44, тема 44; высота — <code>min-height</code>, не padding</td>
+            <td data-label="Как">чип 44, строка 64–75, «Продолжить» 76, primary 48, ghost 44, док 44, тема 44; высота — <code>min-height</code>, не padding</td>
           </tr>
           <tr>
             <td data-label="Область">Фокус</td>
