@@ -471,3 +471,54 @@ export const practiceBlockInfo = (block, stat) => {
     ariaLabel: `${block.title}, ${solved} из ${total}, ${status}, открыть блок`,
   };
 };
+
+/* ---------- Возврат с задачи на хаб (§4.3) ----------
+   Снимок строки делает DOM-слой (practice.js), а чистые правила выбора
+   цели фокуса живут здесь: rows = [{taskId, section}], без DOM. */
+
+/* Позиция прокрутки после пересборки хаба: не больше высоты документа. */
+export const clampPracticeScroll = (value, max) => {
+  const target = Number(value);
+  if (!Number.isFinite(target) || target <= 0) return 0;
+  const limit = Number(max);
+  if (!Number.isFinite(limit)) return Math.round(target);
+  return Math.round(Math.min(target, Math.max(0, limit)));
+};
+
+/* info — { taskId, section, sectionIndex, index, filter } с момента ухода;
+   rows — текущие строки хаба в порядке документа. Правила §4.3 п.3:
+   1) исчезнувшая из «Повторить» очередь → чип «Все» и scrollTo(0,0);
+   2) строка на месте исчезнувшей → первая строка следующей секции → чип;
+   3) секции больше нет → первая строка секции с тем же номером (следующая). */
+export const practiceReturnTarget = ({ info = null, rows = [], filter = "all" } = {}) => {
+  if (info && info.filter === "review" && filter === "all") {
+    return { kind: "chip", filter: "all", resetScroll: true };
+  }
+
+  const list = (rows || []).filter((row) => row && row.taskId);
+  if (!info) return list.length ? { kind: "row", taskId: list[0].taskId } : { kind: "chip" };
+
+  const exact = list.find((row) => row.taskId === info.taskId);
+  if (exact) return { kind: "row", taskId: exact.taskId, restoreScroll: true };
+
+  const sections = [];
+  list.forEach((row) => {
+    if (!sections.includes(row.section)) sections.push(row.section);
+  });
+
+  const sameSection = list.filter((row) => row.section === info.section);
+  if (sameSection.length) {
+    const index = Number.isInteger(info.index) && info.index >= 0 ? info.index : 0;
+    if (sameSection[index]) return { kind: "row", taskId: sameSection[index].taskId };
+    const nextKey = sections[sections.indexOf(info.section) + 1];
+    const nextRow = nextKey ? list.find((row) => row.section === nextKey) : null;
+    if (nextRow) return { kind: "row", taskId: nextRow.taskId };
+    return { kind: "chip" };
+  }
+
+  const sectionIndex = Number.isInteger(info.sectionIndex) ? info.sectionIndex : 0;
+  const fallbackKey = sections[sectionIndex];
+  const fallbackRow = fallbackKey ? list.find((row) => row.section === fallbackKey) : null;
+  if (fallbackRow) return { kind: "row", taskId: fallbackRow.taskId };
+  return { kind: "chip" };
+};

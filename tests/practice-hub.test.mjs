@@ -48,12 +48,14 @@ const {
   practiceLectureTitle,
   practiceLectureUi,
   practiceOrderedTasks,
+  practiceReturnTarget,
   practiceRowState,
   practiceReview,
   practiceSections,
   practiceStatusLine,
   practiceSummary,
   practiceTaskLecture,
+  clampPracticeScroll,
 } = await import("../js/practice-state.js");
 const { practiceHubHtml } = await import("../js/screens/practice.js");
 const { pluralTaskAcc } = await import("../js/util.js");
@@ -774,6 +776,83 @@ test("AC-36/65: подпись кнопки повтора в пустом со�
   practice["l0-t4"] = { solved: true, solvedAt: D(-3), srs: { step: 1, due: D(0) } };
   const html = render({ practiceFilter: "unresolved" }, practice);
   includes(html, "Повторить 1 задачу", "1 задачу");
+});
+
+/* ---------- Возврат с задачи: строка, позиция, фокус (§4.3) ---------- */
+
+const RETURN_ROWS = [
+  { taskId: "l0-t1", section: "lecture:3" },
+  { taskId: "l0-t2", section: "lecture:3" },
+  { taskId: "l0-t3", section: "lecture:3" },
+  { taskId: "cls-t1", section: "lecture:4" },
+];
+const returnInfo = (overrides = {}) => ({
+  taskId: "l0-t2",
+  section: "lecture:3",
+  sectionIndex: 0,
+  index: 1,
+  filter: "all",
+  ...overrides,
+});
+
+test("AC-24: строка на месте — та же строка и сохранённая позиция", () => {
+  const target = practiceReturnTarget({ info: returnInfo(), rows: RETURN_ROWS, filter: "all" });
+  equal(target.kind, "row", "kind");
+  equal(target.taskId, "l0-t2", "task");
+  equal(target.restoreScroll, true, "позиция восстанавливается");
+});
+
+test("AC-25: строка исчезла — следующая в той же секции", () => {
+  const rows = RETURN_ROWS.filter((row) => row.taskId !== "l0-t2");
+  const target = practiceReturnTarget({ info: returnInfo(), rows, filter: "unresolved" });
+  equal(target.taskId, "l0-t3", "следующая строка");
+  equal(target.restoreScroll, undefined, "позиция не восстанавливается");
+});
+
+test("AC-25: исчезла последняя в секции — первая строка следующей", () => {
+  const rows = RETURN_ROWS.filter((row) => row.taskId !== "l0-t3");
+  const target = practiceReturnTarget({
+    info: returnInfo({ taskId: "l0-t3", index: 2 }),
+    rows,
+    filter: "unresolved",
+  });
+  equal(target.taskId, "cls-t1", "следующая секция");
+});
+
+test("AC-25: секция опустела — первая строка следующей", () => {
+  const rows = [{ taskId: "cls-t1", section: "lecture:4" }];
+  const target = practiceReturnTarget({ info: returnInfo(), rows, filter: "unresolved" });
+  equal(target.taskId, "cls-t1", "следующая секция");
+});
+
+test("AC-25: строк не осталось — чип, а не мёртвый фокус", () => {
+  const target = practiceReturnTarget({ info: returnInfo(), rows: [], filter: "unresolved" });
+  equal(target.kind, "chip", "чип");
+  const lastSectionGone = practiceReturnTarget({
+    info: returnInfo({ section: "lecture:4", sectionIndex: 1, index: 0 }),
+    rows: [{ taskId: "l0-t1", section: "lecture:3" }],
+    filter: "unresolved",
+  });
+  equal(lastSectionGone.kind, "chip", "следующей секции нет — чип");
+});
+
+test("AC-26: очередь «Повторить» опустела — чип «Все» и scrollTo(0,0)", () => {
+  const target = practiceReturnTarget({
+    info: returnInfo({ section: "review:Повторить сегодня", filter: "review" }),
+    rows: RETURN_ROWS,
+    filter: "all",
+  });
+  equal(target.kind, "chip", "чип");
+  equal(target.filter, "all", "Все");
+  equal(target.resetScroll, true, "прокрутка в начало");
+});
+
+test("§4.3: позиция прокрутки ограничена высотой документа", () => {
+  equal(clampPracticeScroll(600, 2000), 600, "без изменений");
+  equal(clampPracticeScroll(2500, 2000), 2000, "clamp");
+  equal(clampPracticeScroll(-40, 2000), 0, "отрицательная");
+  equal(clampPracticeScroll(600, 0), 0, "короткий документ");
+  equal(clampPracticeScroll(600.4, 2000), 600, "округление");
 });
 
 console.log(`\nХаб практики: пройдено ${passed}, провалено ${failed}`);

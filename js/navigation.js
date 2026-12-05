@@ -1,6 +1,7 @@
 /* Чистые контексты навигации: что показать в шапке и какой экран вернуть. */
 
 import { LECTURES } from "./lectures.js?v=0.189";
+import { PRACTICE_TASKS } from "./practice.js?v=0.189";
 import { blockById } from "./practice-blocks.js?v=0.189";
 import { EXPLANATION_SETS } from "./explanation-content.js?v=0.189";
 import { EXPLANATION_CODE_SETS } from "./explanation-code-content.js?v=0.189";
@@ -16,6 +17,84 @@ const lectureTitle = (id) => {
 const lectureLabel = (id) => {
   const title = lectureTitle(id);
   return `Лекция ${Number(id) + 1}${title ? ` · ${title}` : ""}`;
+};
+
+/* ---------- Хаб практики (#85): чистые правила контекста и истории ----------
+   Экран один, контекстов два. Все значения нормализуются здесь, чтобы
+   popstate/reload и обработчики кликов не расходились:
+   filter — "all" | "unresolved" | "review";
+   lecture — 0-based id лекции, у которой есть задачи (2, 3, 8), иначе null;
+   parent — "home" | "lecture", иначе null. */
+
+const PRACTICE_LECTURES = new Set(
+  PRACTICE_TASKS.map((task) => Number(task.lecture)).filter(Number.isFinite)
+);
+
+export const PRACTICE_FILTERS = ["all", "unresolved", "review"];
+export const PRACTICE_PARENTS = ["home", "lecture"];
+
+export const normalizePracticeFilter = (value) =>
+  PRACTICE_FILTERS.includes(value) ? value : "all";
+
+export const normalizePracticeParent = (value) =>
+  PRACTICE_PARENTS.includes(value) ? value : null;
+
+/* id лекции — как в LECTURES (0-based): 2 → лекция 3, 3 → лекция 4,
+   8 → практика «Условия и циклы» (задачи с внутренним lecture: 9). */
+export const normalizePracticeLecture = (value) => {
+  if (value === null || value === undefined || value === "") return null;
+  const id = Number(value);
+  if (!Number.isInteger(id) || id < 0) return null;
+  return PRACTICE_LECTURES.has(id + 1) ? id : null;
+};
+
+/* Родитель контекста: явный аргумент важнее сохранённого, сохранённый —
+   важнее экрана-источника. С дока «Практика» родитель — главная. */
+export const practiceParentFor = ({ source = null, explicit = null, previous = null } = {}) => {
+  if (PRACTICE_PARENTS.includes(explicit)) return explicit;
+  if (PRACTICE_PARENTS.includes(previous)) return previous;
+  return source === "lecture" ? "lecture" : "home";
+};
+
+/* Повторный вход в уже открытую практику не плодит записи истории. */
+export const practiceEntryMethod = (currentScreen) =>
+  currentScreen === "practice" ? "replaceState" : "pushState";
+
+/* Двойной тап по строке задачи: второй вызов при уже открытом экране задачи
+   игнорируется — одна запись истории и одна запись practice-last (AC-30). */
+export const canOpenPracticeTask = (state, taskId) =>
+  Boolean(state) && Boolean(taskId) && state.screen !== "task";
+
+/* Запись истории текущего хаба: контекст + фильтр + родитель. */
+export const practiceHistoryEntry = ({
+  practiceLecture = null,
+  practiceFilter = "all",
+  practiceParent = null,
+} = {}) => ({
+  screen: "practice",
+  lecture: normalizePracticeLecture(practiceLecture),
+  filter: normalizePracticeFilter(practiceFilter),
+  parent: normalizePracticeParent(practiceParent),
+});
+
+/* Восстановление хаба из history.state (popstate/reload): неизвестные
+   lecture/filter/parent нормализуются, changed говорит, нужен ли replaceState. */
+export const practiceHistoryContext = (historyState = {}) => {
+  const source = historyState && typeof historyState === "object" ? historyState : {};
+  const lecture = normalizePracticeLecture(source.lecture);
+  const filter = normalizePracticeFilter(source.filter);
+  const parent = normalizePracticeParent(source.parent);
+  return {
+    screen: "practice",
+    lecture,
+    filter,
+    parent,
+    changed:
+      source.screen !== "practice" ||
+      source.lecture !== lecture ||
+      source.filter !== filter ||
+      source.parent !== parent,
+  };
 };
 
 export const navigationContext = (state) => {
@@ -39,7 +118,11 @@ export const navigationContext = (state) => {
     return {
       kind: "practice-lecture",
       text: `Практика · Лекция ${Number(state.practiceLecture) + 1}`,
-      aria: "Вернуться к лекции",
+      /* C2/AC-19: подпись возврата зависит от входа — лекция или главная. */
+      aria:
+        state.practiceParent === "home"
+          ? "Вернуться на главную"
+          : "Вернуться к лекции",
     };
   }
 

@@ -1,6 +1,16 @@
 /* Контексты навигации: подписи и типы возврата. */
 
 import { navigationContext, backDestination } from "../js/navigation.js";
+import {
+  canOpenPracticeTask,
+  normalizePracticeFilter,
+  normalizePracticeLecture,
+  normalizePracticeParent,
+  practiceEntryMethod,
+  practiceHistoryContext,
+  practiceHistoryEntry,
+  practiceParentFor,
+} from "../js/navigation.js";
 
 let passed = 0;
 let failed = 0;
@@ -220,6 +230,123 @@ test("смешанная мини-сессия ведёт в хаб", () => {
   assert(context.kind === "explanation-mixed-session", context.kind);
   assert(context.text === "Разбор · Смешанная тренировка", context.text);
   assert(context.aria === "Вернуться в разбор", context.aria);
+});
+
+/* ---------- #85: контекст хаба практики, история и возврат (§4) ---------- */
+
+const deepEqual = (actual, expected, message) => {
+  const left = JSON.stringify(actual);
+  const right = JSON.stringify(expected);
+  assert(left === right, `${message}: ${left} !== ${right}`);
+};
+
+test("AC-17/19: parent контекста лекции задаёт aria возврата", () => {
+  const fromLecture = navigationContext({
+    screen: "practice",
+    practiceLecture: 2,
+    practiceParent: "lecture",
+  });
+  assert(fromLecture.kind === "practice-lecture", fromLecture.kind);
+  assert(fromLecture.text === "Практика · Лекция 3", fromLecture.text);
+  assert(fromLecture.aria === "Вернуться к лекции", fromLecture.aria);
+
+  const fromHome = navigationContext({
+    screen: "practice",
+    practiceLecture: 2,
+    practiceParent: "home",
+  });
+  assert(fromHome.aria === "Вернуться на главную", fromHome.aria);
+
+  /* неизвестный parent — прежнее поведение «к лекции» */
+  const legacy = navigationContext({ screen: "practice", practiceLecture: 2 });
+  assert(legacy.aria === "Вернуться к лекции", legacy.aria);
+});
+
+test("AC-17: родитель входа — лекция, CTA главной — главная", () => {
+  assert(practiceParentFor({ source: "lecture" }) === "lecture", "лекция");
+  assert(practiceParentFor({ source: "home" }) === "home", "главная");
+  assert(practiceParentFor({ source: "practice" }) === "home", "фолбэк дока");
+  assert(practiceParentFor({ source: "lecture", explicit: "home" }) === "home", "явный аргумент");
+  assert(
+    practiceParentFor({ source: "practice", previous: "lecture" }) === "lecture",
+    "повторный вход сохраняет родителя"
+  );
+});
+
+test("AC-31: запись history.state хаба хранит lecture/filter/parent", () => {
+  deepEqual(
+    practiceHistoryEntry({
+      practiceLecture: 2,
+      practiceFilter: "review",
+      practiceParent: "lecture",
+    }),
+    { screen: "practice", lecture: 2, filter: "review", parent: "lecture" },
+    "entry"
+  );
+  deepEqual(
+    practiceHistoryEntry({ practiceLecture: null, practiceFilter: "all" }),
+    { screen: "practice", lecture: null, filter: "all", parent: null },
+    "общий хаб"
+  );
+});
+
+test("фильтр в истории: неизвестное значение нормализуется в all", () => {
+  assert(normalizePracticeFilter("unresolved") === "unresolved", "unresolved");
+  assert(normalizePracticeFilter("review") === "review", "review");
+  assert(normalizePracticeFilter("bogus") === "all", "bogus → all");
+  assert(normalizePracticeFilter(undefined) === "all", "undefined → all");
+  assert(normalizePracticeParent("home") === "home", "home");
+  assert(normalizePracticeParent("elsewhere") === null, "чужой parent → null");
+});
+
+test("AC-21/B22: контекст валиден только для лекции с задачами", () => {
+  assert(normalizePracticeLecture(2) === 2, "лекция 3");
+  assert(normalizePracticeLecture(3) === 3, "лекция 4");
+  assert(normalizePracticeLecture(8) === 8, "практика лекции 8 (lecture: 9)");
+  assert(normalizePracticeLecture(0) === null, "лекция 1 без задач");
+  assert(normalizePracticeLecture(1) === null, "лекция 2 без задач");
+  assert(normalizePracticeLecture("nope") === null, "мусор");
+  assert(normalizePracticeLecture(null) === null, "null — общий хаб");
+});
+
+test("popstate/reload: контекст нормализуется, changed = нужен replaceState", () => {
+  const valid = practiceHistoryContext({
+    screen: "practice",
+    lecture: 2,
+    filter: "review",
+    parent: "lecture",
+  });
+  deepEqual(
+    valid,
+    { screen: "practice", lecture: 2, filter: "review", parent: "lecture", changed: false },
+    "валидная запись"
+  );
+
+  const broken = practiceHistoryContext({
+    screen: "practice",
+    lecture: 1,
+    filter: "unknown",
+    parent: "nope",
+  });
+  deepEqual(
+    broken,
+    { screen: "practice", lecture: null, filter: "all", parent: null, changed: true },
+    "мусор → общий хаб"
+  );
+  assert(
+    practiceHistoryContext({ screen: "lecture" }).changed === true,
+    "чужая запись требует замены"
+  );
+});
+
+test("AC-22/30: повторный вход — replaceState, двойной тап по задаче — один", () => {
+  assert(practiceEntryMethod("home") === "pushState", "первый вход — pushState");
+  assert(practiceEntryMethod("lecture") === "pushState", "вход с лекции — pushState");
+  assert(practiceEntryMethod("practice") === "replaceState", "повторный вход — replaceState");
+
+  assert(canOpenPracticeTask({ screen: "practice" }, "l0-t7") === true, "первый тап");
+  assert(canOpenPracticeTask({ screen: "task" }, "l0-t7") === false, "второй тап");
+  assert(canOpenPracticeTask({ screen: "practice" }, "") === false, "пустой id");
 });
 
 console.log(`\n${passed} / ${passed + failed} проверок прошло`);

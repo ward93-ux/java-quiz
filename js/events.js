@@ -26,6 +26,11 @@ import {
   toggleTaskDiff,
 } from "./screens/practice.js?v=0.189";
 import { resetTaskAssist } from "./practice-state.js?v=0.189";
+import {
+  normalizePracticeFilter,
+  practiceHistoryContext,
+  practiceHistoryEntry,
+} from "./navigation.js?v=0.189";
 
 /* Guard от повторного перехода: второй клик по тому же действию и тем же
    данным после перерисовки игнорируется — история не растёт дважды (AC-23). */
@@ -34,6 +39,7 @@ const NAV_GUARD_ACTIONS = new Set([
   "open-lecture-practice",
   "open-summary",
   "open-practice-block",
+  "open-task",
   "lecture-exam",
   "review",
   "resume",
@@ -112,6 +118,7 @@ export const setupEvents = (deps) => {
     openLecturePractice,
     openPracticeBlock,
     openTask,
+    backFromPractice,
     goHome,
     startQuiz,
     startExam,
@@ -266,7 +273,9 @@ document.addEventListener("click", (event) => {
       navigateTo("home");
       break;
     case "nav-practice":
-      navigateTo("practice");
+      /* C3: док — это openPractice(), а не navigateTo: при том же экране
+         replaceState, фильтр «Все» и прокрутка в начало. */
+      openPractice();
       break;
     case "nav-progress":
       navigateTo("progress");
@@ -428,16 +437,33 @@ document.addEventListener("click", (event) => {
     case "open-practice-block":
       openPracticeBlock(target.dataset.block, target.dataset.focus || null);
       break;
-    case "practice-filter":
-      /* Хаб #85: фильтр — локальное состояние экрана. Синхронизация с
-         history.state, scrollTo(0,0) и возврат фокуса на чип — этап навигации
-         (§3.5 ТЗ), поэтому здесь только выбор фильтра и рендер. */
-      state.practiceFilter = target.dataset.filter || "all";
+    case "practice-filter": {
+      /* Смена фильтра — replaceState (история не растёт), scrollTo(0,0),
+         фокус на выбранном чипе после перерисовки (§3.5, AC-23/B17). */
+      const filter = normalizePracticeFilter(target.dataset.filter);
+      const same = filter === state.practiceFilter;
+      state.practiceFilter = filter;
+      if (!same) window.scrollTo(0, 0);
+      history.replaceState(practiceHistoryEntry(state), "");
       render();
+      window.requestAnimationFrame(() => {
+        const chip =
+          app.querySelector(`.practice-chip[data-filter="${filter}"]`) ||
+          app.querySelector(`[data-action="practice-filter"][data-filter="${filter}"]`) ||
+          app.querySelector("[data-screen-focus]");
+        if (chip && typeof chip.focus === "function") {
+          try {
+            chip.focus({ preventScroll: true });
+          } catch (error) {
+            chip.focus();
+          }
+        }
+      });
       break;
+    }
     case "practice-continue":
-      /* Тот же путь, что у строки: возврат — по истории на хаб лекции.
-         Срез позиции и фокус после возврата — этап навигации (§4.3 ТЗ). */
+      /* Тот же путь, что у строки: openTask снимет позицию/строку и запомнит
+         practice-last; возврат — по истории на хаб в том же контексте. */
       openTask(target.dataset.task);
       break;
     case "open-task":
@@ -448,8 +474,7 @@ document.addEventListener("click", (event) => {
       );
       break;
     case "exit-practice":
-      if (history.state && history.state.screen === "practice") history.back();
-      else goHome();
+      backFromPractice();
       break;
     case "exit-task":
       if (state.returnBlock) {
@@ -728,6 +753,15 @@ window.addEventListener("popstate", () => {
 
   const target = history.state && history.state.screen;
 
+  /* Ушли с хаба не в задачу — возврат к строке/позиции больше не актуален. */
+  if (target !== "practice" && target !== "task") {
+    state.practiceLecture = null;
+    state.practiceFilter = "all";
+    state.practiceParent = null;
+    state.practiceScrollY = null;
+    state.practiceReturn = null;
+  }
+
   if (
     target === "explanation" ||
     target === "explanation-section" ||
@@ -757,11 +791,18 @@ window.addEventListener("popstate", () => {
     return;
   }
   if (target === "practice") {
+    /* §4.3: контекст/фильтр/родитель — из history.state, неизвестные
+       значения нормализуются; практика лекции без задач → общий хаб (B22). */
+    const context = practiceHistoryContext(history.state || {});
     state.screen = "practice";
     state.practiceId = null;
-    state.practiceLecture = history.state.lecture ?? null;
+    state.practiceLecture = context.lecture;
+    state.practiceFilter = context.filter;
+    state.practiceParent = context.parent;
     state.practiceBlock = null;
     state.returnBlock = null;
+    state.returnLecture = null;
+    if (context.changed) history.replaceState(practiceHistoryEntry(state), "");
     render();
     return;
   }
@@ -771,7 +812,6 @@ window.addEventListener("popstate", () => {
     state.practiceId = null;
     state.returnLecture = null;
     state.returnBlock = null;
-    state.practiceLecture = null;
     state.blockFocus = history.state.focus ?? null;
     render();
     return;

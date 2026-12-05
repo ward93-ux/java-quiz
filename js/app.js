@@ -8,6 +8,7 @@ import {
   dueEntries,
   loadPractice,
   markTasksSolved,
+  savePracticeLast,
   loadExamBest,
   loadExplanation,
   migrateStorage,
@@ -46,7 +47,14 @@ import { setupShell } from "./app-shell.js?v=0.189";
 import { createCloudSetup } from "./cloud-setup.js?v=0.189";
 import { setupEvents } from "./events.js?v=0.189";
 import { createTopbar } from "./topbar.js?v=0.189";
-import { navigationContext } from "./navigation.js?v=0.189";
+import {
+  canOpenPracticeTask,
+  navigationContext,
+  practiceEntryMethod,
+  practiceHistoryContext,
+  practiceHistoryEntry,
+  practiceParentFor,
+} from "./navigation.js?v=0.189";
 import { explanationIcon } from "./icons.js?v=0.189";
 import {
   explanationProgress,
@@ -71,8 +79,10 @@ import { renderExplanationMixedSession } from "./screens/explanation-mixed.js?v=
 import { renderExplanationSrsSession } from "./screens/explanation-srs.js?v=0.189";
 import {
   taskById,
+  capturePracticeReturn,
   renderPractice as renderPracticeScreen,
   renderTask as renderTaskScreen,
+  restorePracticeReturn,
   runTaskCheck as runTaskCheckScreen,
 } from "./screens/practice.js?v=0.189";
 
@@ -123,6 +133,10 @@ import {
     examLecture: null,
     quizLecture: null,
     practiceLecture: null,
+    practiceFilter: "all",
+    practiceParent: null,
+    practiceScrollY: null,
+    practiceReturn: null,
     practiceId: null,
     assistTaskId: null,
     hintsShown: 0,
@@ -495,6 +509,15 @@ import {
     state.blockFocus = null;
   };
 
+  /* Контекст хаба и его история не переезжают на другие экраны. */
+  const resetPracticeNavigation = () => {
+    state.practiceLecture = null;
+    state.practiceFilter = "all";
+    state.practiceParent = null;
+    state.practiceScrollY = null;
+    state.practiceReturn = null;
+  };
+
   const navigateTo = (screen) => {
     if (state.screen === screen) return;
 
@@ -504,7 +527,7 @@ import {
     state.screen = screen;
     state.practiceId = null;
     state.returnLecture = null;
-    state.practiceLecture = null;
+    resetPracticeNavigation();
     resetBlockState();
     resetExplanationState();
     if (screen === "home") state.hintsShown = 0;
@@ -512,21 +535,50 @@ import {
     render();
   };
 
+  /* ---------- Хаб практики: два входа (C2/C3, §4) ---------- */
+
   const openPractice = () => {
+    const fromScreen = state.screen;
+    const method = practiceEntryMethod(fromScreen);
     state.screen = "practice";
     state.practiceLecture = null;
+    state.practiceFilter = "all";
+    /* §4.1: общий хаб ни к чему не привязан; назад всё равно на главную. */
+    state.practiceParent = null;
+    state.practiceScrollY = null;
+    state.practiceReturn = null;
     state.returnLecture = null;
     resetBlockState();
-    history.pushState({ screen: "practice" }, "");
+    history[method](practiceHistoryEntry(state), "");
+    /* AC-22: повторный тап по доку в том же контексте — та же запись истории,
+       фильтр «Все» и прокрутка в начало. */
+    if (fromScreen === "practice") window.scrollTo(0, 0);
     render();
   };
 
-  const openLecturePractice = (lectureId) => {
+  const openLecturePractice = (lectureId, parent = null) => {
+    const fromScreen = state.screen;
+    const id = Number(lectureId);
+    const sameContext =
+      fromScreen === "practice" && state.practiceLecture === id && Number.isInteger(id);
+    /* Вход помнит, откуда пришли: лекция → «Вернуться к лекции»,
+       главная → «Вернуться на главную» (AC-17/AC-19). */
+    const nextParent = practiceParentFor({
+      source: fromScreen,
+      explicit: parent,
+      previous: sameContext ? state.practiceParent : null,
+    });
+    const method = practiceEntryMethod(fromScreen);
     state.screen = "practice";
-    state.practiceLecture = Number(lectureId);
+    state.practiceLecture = Number.isInteger(id) ? id : null;
+    state.practiceFilter = "all";
+    state.practiceParent = nextParent;
+    state.practiceScrollY = null;
+    state.practiceReturn = null;
     state.returnLecture = null;
     resetBlockState();
-    history.pushState({ screen: "practice", lecture: Number(lectureId) }, "");
+    history[method](practiceHistoryEntry(state), "");
+    if (fromScreen === "practice") window.scrollTo(0, 0);
     render();
   };
 
@@ -608,11 +660,35 @@ import {
   /* blockId передаётся только из строк блока: у лекционных задач его нет,
      поэтому returnBlock не появляется и шапка/back остаются прежними. */
   const openTask = (id, lectureId = null, blockId = null) => {
+    /* AC-30: двойной тап не создаёт вторую запись истории и второй
+       practice-last — второй вызов при открытой задаче игнорируется. */
+    if (!canOpenPracticeTask(state, id)) return;
     const block = blockId ? blockById(blockId) : null;
     if (block && state.previewBlock !== block.id && !blockState(block.id).unlocked) {
       openPracticeBlock(block.id);
       return;
     }
+
+    /* Перед уходом с хаба фиксируем строку/секцию/фильтр и позицию списка;
+       entry хаба получает актуальный filter (§4.3, AC-24/25). */
+    if (state.screen === "practice") {
+      state.practiceScrollY = window.scrollY;
+      state.practiceReturn = capturePracticeReturn({
+        app,
+        taskId: id,
+        filter: state.practiceFilter,
+      });
+      history.replaceState(practiceHistoryEntry(state), "");
+    } else {
+      state.practiceScrollY = null;
+      state.practiceReturn = null;
+    }
+
+    const task = taskById(id);
+    /* AC-60: «Продолжить» — только лекционные задачи, не блок и не preview,
+       запись тихая (без облачного пуша). */
+    if (!block && !state.previewBlock && task) savePracticeLast(id);
+
     state.screen = "task";
     state.practiceId = id;
     resetTaskAssist(state, id);
@@ -635,6 +711,7 @@ import {
 
   const goHome = () => {
     const target = history.state && history.state.screen;
+    resetPracticeNavigation();
 
     /* Любой экран «Разбора» ведёт на главную: разделы и сессии выходят в свой
        раздел через back в шапке/Escape, а не через goHome. */
@@ -643,7 +720,6 @@ import {
       state.screen = "home";
       state.practiceId = null;
       state.returnLecture = null;
-      state.practiceLecture = null;
       resetBlockState();
       history.replaceState({ screen: "home" }, "");
       render();
@@ -664,7 +740,6 @@ import {
       state.screen = "home";
       state.practiceId = null;
       state.returnLecture = null;
-      state.practiceLecture = null;
       resetBlockState();
       history.replaceState({ screen: "home" }, "");
       render();
@@ -675,6 +750,76 @@ import {
     state.practiceId = null;
     resetBlockState();
     render();
+  };
+
+  /* Фолбэк, если истории нет: практика лекции → лекция, общая → главная. */
+  const goPracticeParent = () => {
+    if (state.practiceLecture !== null && state.practiceParent !== "home") {
+      const lectureId = Number(state.practiceLecture);
+      resetPracticeNavigation();
+      state.screen = "lecture";
+      state.lectureId = lectureId;
+      state.lectureScrollY = null;
+      state.returnLecture = null;
+      state.practiceId = null;
+      resetBlockState();
+      history.replaceState({ screen: "lecture", lecture: lectureId }, "");
+      render();
+      return;
+    }
+    goHome();
+  };
+
+  /* ← в шапке и Telegram BackButton на хабе: сначала история (там уже лежит
+     лекция/главная), затем явный родитель контекста (§4.2). Escape на
+     практике по ТЗ не перехватываем. */
+  const backFromPractice = ({ forceHome = false } = {}) => {
+    if (forceHome && state.practiceLecture === null) {
+      goHome();
+      return;
+    }
+    if (history.state && history.state.screen === "practice" && history.length > 1) {
+      history.back();
+      return;
+    }
+    goPracticeParent();
+  };
+
+  /* Хаб пересобрал модель: неизвестный фильтр и лекция без задач
+     нормализуются, запись истории чинится без новой записи (B22, AC-14). */
+  const syncPracticeHistory = () => {
+    const hub = app.querySelector(".practice-hub");
+    if (!hub) return;
+    const usedFilter = hub.dataset.filter;
+    const usedContext = hub.dataset.context;
+    let changed = false;
+
+    if (usedFilter && usedFilter !== state.practiceFilter) {
+      state.practiceFilter = usedFilter;
+      changed = true;
+    }
+    if (usedContext === "all" && state.practiceLecture !== null) {
+      state.practiceLecture = null;
+      state.practiceParent = null;
+      changed = true;
+    }
+    if (!changed) return;
+    history.replaceState(practiceHistoryEntry(state), "");
+  };
+
+  /* Reload на хабе (§4.4, AC-31): экран выбирается до первого render(). */
+  const restorePracticeFromHistory = (historyState) => {
+    const context = practiceHistoryContext(historyState);
+    state.screen = "practice";
+    state.practiceLecture = context.lecture;
+    state.practiceFilter = context.filter;
+    state.practiceParent = context.parent;
+    state.practiceScrollY = null;
+    state.practiceReturn = null;
+    state.practiceId = null;
+    state.returnLecture = null;
+    resetBlockState();
+    if (context.changed) history.replaceState(practiceHistoryEntry(state), "");
   };
 
   /* ---------- Переходы ---------- */
@@ -734,15 +879,7 @@ import {
     },
     quiz: () => requestExit(),
     result: () => requestExit(),
-    "practice-lecture": () => {
-      if (history.state && history.state.screen === "practice") history.back();
-      else {
-        state.screen = "lecture";
-        state.lectureId = state.practiceLecture;
-        state.practiceLecture = null;
-        render();
-      }
-    },
+    "practice-lecture": () => backFromPractice(),
     "task-practice": () => {
       if (history.state && history.state.screen === "task") history.back();
       else {
@@ -812,13 +949,19 @@ import {
     }
 
     document.body.dataset.screen = state.screen;
+    const restoringPractice = state.screen === "practice" && Boolean(state.practiceReturn);
     renderNav();
     if (state.screen === "home") renderHome();
     else if (state.screen === "lecture") renderLecture();
     else if (state.screen === "summary") renderSummary();
     else if (state.screen === "quiz") renderQuiz();
     else if (state.screen === "progress") renderProgress();
-    else if (state.screen === "practice") renderPractice();
+    else if (state.screen === "practice") {
+      renderPractice();
+      /* нормализация filter/lecture после модели; затем возврат с задачи */
+      syncPracticeHistory();
+      if (state.practiceReturn) restorePracticeReturn({ app, state });
+    }
     else if (state.screen === "block") renderBlock();
     else if (state.screen === "explanation") renderExplanation();
     else if (state.screen === "explanation-section") renderExplanationSectionScreen();
@@ -853,8 +996,11 @@ import {
         : null;
       if (state.screen === "lecture") state.lectureScrollY = null;
       lastScreen = state.screen;
-      window.scrollTo(0, restore === null ? 0 : restore);
-      focusScreenHeading();
+      /* Возврат с задачи сам ставит позицию и фокус строки — h1 их не перебивает. */
+      if (!restoringPractice) {
+        window.scrollTo(0, restore === null ? 0 : restore);
+        focusScreenHeading();
+      }
     }
   };
 
@@ -1124,6 +1270,12 @@ import {
       goHome();
       return;
     }
+    /* Telegram BackButton на хабе: практика лекции → лекция,
+       общая практика → главная (C2/AC-18/AC-19). */
+    if (state.screen === "practice") {
+      backFromPractice({ forceHome: true });
+      return;
+    }
     if (state.screen === "explanation-mixed-session") {
       backToExplanationMixedHub();
       return;
@@ -1180,6 +1332,7 @@ import {
     openLecturePractice,
     openPracticeBlock,
     openTask,
+    backFromPractice,
     goHome,
     startQuiz,
     startExam,
@@ -1249,15 +1402,18 @@ import {
     restoreExplanation,
   });
 
+  let previewScreen = null;
   try {
     const preview = new URLSearchParams(location.search).get("preview");
     if (preview && blockById(preview)) {
+      previewScreen = "block";
       state.previewBlock = preview;
       state.screen = "block";
       state.practiceBlock = preview;
       history.replaceState({ screen: "block", block: preview }, "");
     } else if (preview === "razbor" || preview === "code" || preview === "phrases") {
       setExplanationPreview(true);
+      previewScreen = preview === "razbor" ? "explanation" : "explanation-section";
       const previous = history.state || {};
       if (preview === "code") {
         state.screen = "explanation-section";
@@ -1294,6 +1450,31 @@ import {
   setupShell({ state, render });
 
   state.lecture = loadLectureFilter();
+
+  /* Порядок §4.4: ?preview → start_param (?start=) → хаб из history.state →
+     главная. Всё выбирается до первого render(), поэтому первого кадра
+     «главная → хаб» или «хаб → квиз» нет (AC-31). */
+  const startView = (() => {
+    try {
+      const fromQuery = new URLSearchParams(location.search).get("start");
+      if (fromQuery) return fromQuery;
+      const telegram = window.Telegram && window.Telegram.WebApp;
+      return (telegram && telegram.initDataUnsafe && telegram.initDataUnsafe.start_param) || "";
+    } catch (error) {
+      return "";
+    }
+  })();
+
+  if (!previewScreen) {
+    if (startView === "review") {
+      startReview();
+    } else if (startView === "progress") {
+      navigateTo("progress");
+    } else if (history.state && history.state.screen === "practice") {
+      restorePracticeFromHistory(history.state);
+    }
+  }
+
   render();
 
   /* Reload на экране «Разбора» восстанавливает экран по history.state:
@@ -1308,23 +1489,6 @@ import {
 
   if (location.hash.startsWith("#p=")) {
     handleIncoming(location.hash.slice(3));
-  }
-
-  const startView = (() => {
-    try {
-      const fromQuery = new URLSearchParams(location.search).get("start");
-      if (fromQuery) return fromQuery;
-      const telegram = window.Telegram && window.Telegram.WebApp;
-      return (telegram && telegram.initDataUnsafe && telegram.initDataUnsafe.start_param) || "";
-    } catch (error) {
-      return "";
-    }
-  })();
-
-  if (startView === "review") {
-    startReview();
-  } else if (startView === "progress") {
-    navigateTo("progress");
   }
 
   /* Ссылку можно вставить в адресную строку уже открытой страницы —

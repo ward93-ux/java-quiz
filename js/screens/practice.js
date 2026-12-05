@@ -17,6 +17,8 @@ import {
   practiceStatusLine,
   practiceSummary,
   practiceTaskLecture,
+  practiceReturnTarget,
+  clampPracticeScroll,
   taskAssistFlags,
 } from "../practice-state.js?v=0.189";
 import {
@@ -513,8 +515,147 @@ export const practiceHubHtml = ({
 </div>`;
 };
 
+/* ---------- Фокус и позиция при пересборке хаба ----------
+   Облако вызывает render() на том же экране: до innerHTML запоминаем
+   activeElement и scrollY, после — возвращаем их (AC-32). При возврате
+   с задачи позицию и строку восстанавливает restorePracticeReturn (§4.3). */
+
+const practiceSectionKey = (section) => {
+  if (!section) return null;
+  if (section.dataset.lecture !== undefined) return `lecture:${section.dataset.lecture}`;
+  const kicker = section.querySelector(".practice-section__kicker span");
+  return `review:${kicker ? kicker.textContent.trim() : "review"}`;
+};
+
+const collectPracticeSections = (root) => {
+  const sections = [...root.querySelectorAll(".practice-hub .practice-section")];
+  return sections.map((section) => ({
+    key: practiceSectionKey(section),
+    rows: [...section.querySelectorAll(".task-list .task-row")].map((row, index) => ({
+      taskId: row.dataset.task,
+      index,
+    })),
+  }));
+};
+
+/* Снимок строки перед уходом в задачу: секция, номер строки, фильтр. */
+export const capturePracticeReturn = ({ app, taskId, filter = "all" } = {}) => {
+  const sections = collectPracticeSections(app);
+  const sectionIndex = sections.findIndex((section) =>
+    section.rows.some((row) => row.taskId === taskId)
+  );
+  const section = sectionIndex >= 0 ? sections[sectionIndex] : null;
+  const index = section ? section.rows.findIndex((row) => row.taskId === taskId) : 0;
+  return {
+    taskId,
+    section: section ? section.key : null,
+    sectionIndex: Math.max(0, sectionIndex),
+    index: Math.max(0, index),
+    filter,
+  };
+};
+
+const focusPracticeElement = (element, { preventScroll = true } = {}) => {
+  if (!element || typeof element.focus !== "function") return false;
+  try {
+    element.focus({ preventScroll });
+  } catch (error) {
+    element.focus();
+  }
+  return true;
+};
+
+const practiceFocusInfo = (root, active) => {
+  if (!active || !root.contains(active)) return null;
+  const task = active.closest && active.closest('[data-action="open-task"]');
+  if (task) return { kind: "task", taskId: task.dataset.task };
+  const filter = active.closest && active.closest("[data-filter]");
+  if (filter) return { kind: "filter", filter: filter.dataset.filter };
+  const continued = active.closest && active.closest('[data-action="practice-continue"]');
+  if (continued) return { kind: "continue", taskId: continued.dataset.task };
+  const block = active.closest && active.closest('[data-action="open-practice-block"]');
+  if (block) return { kind: "block", block: block.dataset.block };
+  if (active.closest && active.closest("[data-screen-focus]")) return { kind: "heading" };
+  return null;
+};
+
+const findPracticeFocus = (root, info) => {
+  if (!info) return null;
+  if (info.kind === "task") {
+    return root.querySelector(
+      `.practice-hub [data-action="open-task"][data-task="${info.taskId}"]`
+    );
+  }
+  if (info.kind === "filter") {
+    return (
+      root.querySelector(`.practice-chip[data-filter="${info.filter}"]`) ||
+      root.querySelector(`[data-action="practice-filter"][data-filter="${info.filter}"]`)
+    );
+  }
+  if (info.kind === "continue") {
+    return root.querySelector(
+      `[data-action="practice-continue"][data-task="${info.taskId}"]`
+    );
+  }
+  if (info.kind === "block") {
+    return root.querySelector(
+      `[data-action="open-practice-block"][data-block="${info.block}"]`
+    );
+  }
+  if (info.kind === "heading") return root.querySelector("[data-screen-focus]");
+  return null;
+};
+
+/* §4.3: строка исчезла из фильтра → ближайшая строка/чип; позиция — только
+   когда вернулись на ту же строку. Вызывается после sync истории. */
+export const restorePracticeReturn = ({ app, state } = {}) => {
+  if (!state || !state.practiceReturn) return false;
+  const info = state.practiceReturn;
+  const scrollY = state.practiceScrollY;
+  const sections = collectPracticeSections(app);
+  const rows = sections.flatMap((section) =>
+    section.rows.map((row) => ({ taskId: row.taskId, section: section.key }))
+  );
+  const target = practiceReturnTarget({ info, rows, filter: state.practiceFilter });
+  state.practiceReturn = null;
+  state.practiceScrollY = null;
+
+  const focusChip = () => {
+    const filter = target.filter || state.practiceFilter;
+    const chip =
+      app.querySelector(`.practice-chip[data-filter="${filter}"]`) ||
+      app.querySelector(`[data-action="practice-filter"][data-filter="${filter}"]`);
+    return focusPracticeElement(chip);
+  };
+  const focusHeading = () => focusPracticeElement(app.querySelector("[data-screen-focus]"));
+
+  if (target.kind === "row") {
+    const row = app.querySelector(
+      `.practice-hub [data-action="open-task"][data-task="${target.taskId}"]`
+    );
+    if (row) {
+      if (target.restoreScroll) {
+        const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        window.scrollTo(0, clampPracticeScroll(scrollY, max));
+        focusPracticeElement(row);
+      } else {
+        if (typeof row.scrollIntoView === "function") row.scrollIntoView({ block: "nearest" });
+        focusPracticeElement(row);
+      }
+      return true;
+    }
+  }
+
+  if (target.resetScroll) window.scrollTo(0, 0);
+  return focusChip() || focusHeading();
+};
+
 export const renderPractice = ({ app, state, announce }) => {
   destroyTaskEditor();
+  const returning = Boolean(state && state.practiceReturn);
+  const active = typeof document !== "undefined" ? document.activeElement : null;
+  const previousFocus = returning ? null : practiceFocusInfo(app, active);
+  const scrollY = typeof window !== "undefined" ? window.scrollY : 0;
   const block = blockById("first-practice");
   app.innerHTML = practiceHubHtml({
     state,
@@ -524,6 +665,15 @@ export const renderPractice = ({ app, state, announce }) => {
     blockStat: block ? blockState(block.id) : null,
     lastOpenedId: loadPracticeLast()?.id || null,
   });
+  if (returning) return;
+  if (previousFocus) {
+    const next = findPracticeFocus(app, previousFocus);
+    focusPracticeElement(next || app.querySelector("[data-screen-focus]"));
+  }
+  if (typeof window !== "undefined" && Math.abs(window.scrollY - scrollY) > 2) {
+    const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    window.scrollTo(0, clampPracticeScroll(scrollY, max));
+  }
 };
 /* ---------- Редактор: единственный активный экземпляр ---------- */
 

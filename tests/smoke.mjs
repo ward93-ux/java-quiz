@@ -371,6 +371,144 @@ try {
   await check("практика: задачи блока не дублируются", () =>
     evaluate("document.querySelectorAll('.task-row[data-task^=\"fp-\"]').length === 0")
   );
+
+  /* ---- #85, этап 4: фильтр в истории, возврат, фокус, reload ---- */
+
+  await check("AC-23: фильтр — replaceState, scrollTo(0,0), фокус на чипе", () =>
+    evaluate(`(() => {
+      const before = history.length;
+      window.scrollTo(0, 500);
+      document.querySelector('.practice-chip[data-filter="unresolved"]').click();
+      return new Promise((resolve) => setTimeout(() => {
+        const chip = document.activeElement;
+        resolve({
+          ok: history.state.filter === 'unresolved' &&
+              history.length === before &&
+              window.scrollY === 0 &&
+              Boolean(chip) && chip.dataset.filter === 'unresolved',
+          value: \`filter=\${history.state.filter}, len=\${before}->\${history.length}, y=\${window.scrollY}, focus=\${chip && chip.dataset.filter}\`
+        });
+      }, 450));
+    })()`)
+  );
+
+  await evaluate("location.reload()");
+  await sleep(1500);
+  await check("AC-31: reload на хабе — practice и фильтр из history.state", () =>
+    evaluate(`(() => {
+      const hub = document.querySelector('.practice-hub');
+      const state = history.state || {};
+      return {
+        ok: document.body.dataset.screen === 'practice' &&
+            Boolean(hub) && hub.dataset.context === 'all' &&
+            state.screen === 'practice' && state.filter === 'unresolved' &&
+            state.parent === null &&
+            !document.querySelector('.home-hero'),
+        value: \`screen=\${document.body.dataset.screen}, filter=\${state.filter}, parent=\${state.parent}, hub=\${Boolean(hub)}\`
+      };
+    })()`)
+  );
+
+  await evaluate("document.querySelector('.practice-chip[data-filter=\"all\"]').click()");
+  await sleep(300);
+  await check("AC-32: перерисовка хаба сохраняет scroll и фокус строки", async () => {
+    const before = await evaluate(`(() => {
+      const row = document.querySelector('[data-action="open-task"][data-task="l0-t5"]');
+      row.scrollIntoView({ block: 'center' });
+      window.scrollTo(0, 300);
+      row.focus();
+      return { y: window.scrollY, focus: document.activeElement.dataset.task };
+    })()`);
+    await evaluate("window.dispatchEvent(new PopStateEvent('popstate', { state: history.state }))");
+    await sleep(450);
+    const after = await evaluate(`(() => ({
+      y: window.scrollY,
+      focus: document.activeElement && document.activeElement.dataset.task,
+      screen: document.body.dataset.screen,
+      rows: document.querySelectorAll('.task-row').length
+    }))()`);
+    return {
+      ok: after.screen === 'practice' && after.rows === 26 &&
+          after.focus === 'l0-t5' && Math.abs(after.y - before.y) <= 2,
+      value: `y=${before.y}->${after.y}, focus=${before.focus}->${after.focus}, rows=${after.rows}`
+    };
+  });
+  await check("AC-24/60: задача → назад — та же позиция, фокус и practice-last", async () => {
+    const before = await evaluate(`(() => {
+      const row = document.querySelector('[data-action="open-task"][data-task="l0-t7"]');
+      row.scrollIntoView({ block: 'center' });
+      window.__practiceY = window.scrollY;
+      window.__historyBefore = history.length;
+      row.click();
+      return { y: window.__practiceY, len: window.__historyBefore };
+    })()`);
+    await sleep(400);
+    const opened = await evaluate(`(() => {
+      const last = JSON.parse(localStorage.getItem('java-quiz.practice-last.v1') || 'null');
+      return {
+        editor: Boolean(document.querySelector('.code-editor')),
+        len: history.length,
+        last: last && last.id,
+        screen: history.state && history.state.screen
+      };
+    })()`);
+    await evaluate("document.getElementById('topbar-back').click()");
+    await sleep(500);
+    const back = await evaluate(`(() => ({
+      y: window.scrollY,
+      focus: document.activeElement && document.activeElement.dataset.task,
+      screen: document.body.dataset.screen,
+      filter: history.state && history.state.filter,
+      rows: document.querySelectorAll('.task-row').length
+    }))()`);
+    return {
+      ok: opened.editor && opened.screen === 'task' && opened.len === before.len + 1 &&
+          opened.last === 'l0-t7' &&
+          back.screen === 'practice' && back.filter === 'all' &&
+          back.focus === 'l0-t7' && Math.abs(back.y - before.y) <= 2,
+      value: `task=${opened.editor}, len=${before.len}->${opened.len}, last=${opened.last}, back=${back.screen}/${back.filter}, y=${before.y}->${back.y}, focus=${back.focus}`
+    };
+  });
+
+  await evaluate("document.querySelector('.practice-chip[data-filter=\"unresolved\"]').click()");
+  await sleep(350);
+  await check("AC-25: решённая строка исчезла — фокус на следующей, фильтр сохранён", async () => {
+    await evaluate(`(() => {
+      window.__practiceBefore = localStorage.getItem('java-quiz.practice.v1');
+      const row = document.querySelector('[data-action="open-task"][data-task="l0-t7"]');
+      row.scrollIntoView({ block: 'center' });
+      row.click();
+    })()`);
+    await sleep(400);
+    await evaluate(`(() => {
+      const data = JSON.parse(localStorage.getItem('java-quiz.practice.v1') || '{}');
+      data['l0-t7'] = { solved: true, solvedAt: Date.now() };
+      localStorage.setItem('java-quiz.practice.v1', JSON.stringify(data));
+    })()`);
+    await evaluate("history.back()");
+    await sleep(500);
+    const after = await evaluate(`(() => {
+      const active = document.activeElement;
+      const rect = active && active.getBoundingClientRect ? active.getBoundingClientRect() : null;
+      return {
+        screen: document.body.dataset.screen,
+        filter: history.state && history.state.filter,
+        focus: active && active.dataset.task,
+        visible: Boolean(rect) && rect.top < innerHeight && rect.bottom > 0,
+        gone: !document.querySelector('[data-action="open-task"][data-task="l0-t7"]')
+      };
+    })()`);
+    await evaluate(`(() => {
+      if (window.__practiceBefore === null) localStorage.removeItem('java-quiz.practice.v1');
+      else localStorage.setItem('java-quiz.practice.v1', window.__practiceBefore);
+    })()`);
+    return {
+      ok: after.screen === 'practice' && after.filter === 'unresolved' &&
+          after.focus === 'l0-t8' && after.visible && after.gone,
+      value: `focus=${after.focus}, filter=${after.filter}, visible=${after.visible}, gone=${after.gone}`
+    };
+  });
+
   await evaluate("document.querySelectorAll('.task-row')[0].click()");
   await sleep(400);
   await check("практика: задача и редактор", () =>
@@ -381,6 +519,20 @@ try {
   );
   await evaluate("document.getElementById('topbar-back').click()");
   await sleep(400);
+  await check("Escape на хабе не перехватывается (ТЗ §4.2)", () =>
+    evaluate(`(() => {
+      const before = document.body.dataset.screen;
+      const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+      const dispatched = document.dispatchEvent(event);
+      return {
+        ok: before === 'practice' &&
+            document.body.dataset.screen === 'practice' &&
+            document.querySelector('.practice-hub') !== null &&
+            event.defaultPrevented === false && dispatched === true,
+        value: \`\${before} → \${document.body.dataset.screen}, prevented=\${event.defaultPrevented}, dispatched=\${dispatched}\`
+      };
+    })()`)
+  );
   await evaluate("document.querySelector('[data-action=nav-home]').click()");
   await sleep(400);
 
@@ -413,6 +565,27 @@ try {
       );
     })()`)
   );
+
+  await evaluate("location.reload()");
+  await sleep(1500);
+  await check("AC-17/31: reload на практике лекции — контекст и родитель", () =>
+    evaluate(`(() => {
+      const hub = document.querySelector('.practice-hub');
+      const state = history.state || {};
+      const back = document.getElementById('topbar-back');
+      return {
+        ok: document.body.dataset.screen === 'practice' &&
+            Boolean(hub) && hub.dataset.context === 'lecture' &&
+            document.querySelector('.practice-hub h1')?.textContent.trim() === 'Переменные и примитивы' &&
+            state.screen === 'practice' && state.lecture === 2 &&
+            state.filter === 'all' && state.parent === 'lecture' &&
+            back.getAttribute('aria-label') === 'Вернуться к лекции' &&
+            !document.querySelector('.home-hero'),
+        value: \`screen=\${document.body.dataset.screen}, lecture=\${state.lecture}, filter=\${state.filter}, parent=\${state.parent}, aria=\${back.getAttribute('aria-label')}\`
+      };
+    })()`)
+  );
+
   await evaluate("document.querySelector('.task-row').click()");
   await sleep(400);
   await check("практика внутри лекции: задача открывается", () =>
@@ -1296,6 +1469,17 @@ try {
     const dock = await evaluate("document.getElementById('app-nav').hidden === true");
     return { ok: section && note.includes("Режим просмотра") && state.screen === "explanation-section" && state.section === "code" && progress.includes("0 / 15") && key === null && phraseKey === null && dock, value: `state=${JSON.stringify(state)}, ${progress.trim()}, key=${key}` };
   });
+
+  await send("Page.navigate", { url: `${BASE}/?start=progress&smoke=3` });
+  await sleep(1200);
+  await check("AC-31: start=progress — первый экран «Прогресс», не главная", () =>
+    evaluate(`(() => ({
+      ok: document.body.dataset.screen === 'progress' &&
+          Boolean(document.querySelector('.progress-screen, .progress-stats')) &&
+          !document.querySelector('.home-hero'),
+      value: \`screen=\${document.body.dataset.screen}, home=\${Boolean(document.querySelector('.home-hero'))}\`
+    }))()`)
+  );
 
   await send("Page.navigate", { url: `${BASE}/admin/` });
   await sleep(1200);
