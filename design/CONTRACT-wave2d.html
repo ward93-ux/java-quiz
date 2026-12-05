@@ -309,7 +309,7 @@
   .ins{flex:none;display:flex;align-items:center;gap:2px;padding:0 12px;border-top:1px solid var(--line);background:var(--surface);overflow-x:auto;overflow-y:hidden;scrollbar-width:none;scroll-snap-type:x mandatory;position:relative}
   .ins::-webkit-scrollbar{display:none}
   .ins__k{flex:none;width:44px;height:44px;scroll-snap-align:start;border:1px solid var(--control);border-radius:6px;background:var(--surface-2);color:var(--text);font:12px/1 var(--font-mono);display:grid;place-items:center;padding:0}
-  .ins__more{display:none}
+  .ins__more{display:none;pointer-events:none}
   .ins__k--tab{font-size:11px;letter-spacing:.02em}
   .ctx{display:flex;align-items:center;gap:8px;height:44px;padding:0 0;border-bottom:1px solid var(--line)}
   .ctx__t{font-size:15px;font-weight:600;letter-spacing:-.01em;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
@@ -327,7 +327,7 @@
   .kb__home i{width:112px;height:4px;border-radius:2px;background:#5a606a}
   .edge{position:relative}
   .edge::after{content:"";position:absolute;top:0;right:0;bottom:0;width:34px;background:linear-gradient(90deg,transparent,var(--code-bg) 78%);pointer-events:none}
-  .edge__arrow{position:absolute;right:8px;top:calc(50% - 18px);width:36px;height:36px;border:1px solid var(--line-2);border-radius:50%;display:grid;place-items:center;background:var(--surface);color:var(--text-2);font:14px/1 var(--font-mono);z-index:2}
+  .edge__arrow{position:absolute;right:8px;top:calc(50% - 18px);width:36px;height:36px;border:1px solid var(--line-2);border-radius:50%;display:grid;place-items:center;background:var(--surface);color:var(--text-2);font:14px/1 var(--font-mono);z-index:2;pointer-events:none}
   .wrapnote{flex:none;display:flex;gap:8px;align-items:flex-start;padding:4px 16px;border-top:1px solid var(--line);font:12px/1.4 var(--font-ui);color:var(--text-2);min-height:42px;background:var(--surface)}
   .wrapnote svg{width:16px;height:16px;flex:none;color:var(--text-3);margin-top:1px}
   .zoomcard{width:390px;max-width:100%;background:var(--surface);border:1px solid var(--line-2);border-radius:10px;padding:16px;box-sizing:border-box}
@@ -602,7 +602,7 @@
           </div>
           <div class="editor editor--code">
             <div class="edhead"><span>Код</span><span class="edhead__reset">Сбросить код</span><span class="switch"><span class="sw sw--off"><i></i></span>Перенос строк</span></div>
-            <div class="edcode edge"><span class="cl">class Person {</span><span class="cl">    String name;</span><span class="cl"> </span><span class="cl">    void introduce() {</span><span class="cl">        System.out.println("My name is"); // ← добавь имя</span><span class="cl">    }</span><span class="cl">}</span><span class="cl"> </span><span class="cl">class Main {</span><span class="cl">    public static void main(String[] args) {</span><span class="cl">        Person p = new Person();</span><span class="cl">        p.name = "Alex";</span><span class="cl">    }</span><span class="cl">}</span><span class="edge__arrow">→</span></div>
+            <div class="edcode edge"><span class="cl">class Person {</span><span class="cl">    String name;</span><span class="cl"> </span><span class="cl">    void introduce() {</span><span class="cl">        System.out.println("My name is"); // ← добавь имя</span><span class="cl">    }</span><span class="cl">}</span><span class="cl"> </span><span class="cl">class Main {</span><span class="cl">    public static void main(String[] args) {</span><span class="cl">        Person p = new Person();</span><span class="cl">        p.name = "Alex";</span><span class="cl">    }</span><span class="cl">}</span><span class="edge__arrow" aria-hidden="true">→</span></div>
           </div>
         </div>
         <div class="ins ins--bar" role="toolbar" aria-label="Вставка символов">
@@ -647,7 +647,7 @@
       <div class="framecap"><b>C-05 · Панель вставки · крупно</b><span>тёмная</span></div>
       <div class="zoomcard">
         <h3>Вставка символов</h3>
-        <p style="font:14px/1.5 var(--font-ui);color:var(--text-2);margin:0">8 кнопок в один ряд, зазоры 2. 8 × 44 + 7 × 2 = 366 — все видны целиком. На 320 — карусель со snap. Тап `{` вставил символ в каретку.</p>
+        <p style="font:14px/1.5 var(--font-ui);color:var(--text-2);margin:0">8 кнопок в один ряд, зазоры 2 px: 8 × 44 + 7 × 2 = 366 — все видны целиком. На 320 — карусель со snap. Тап `{` вставил символ в каретку.</p>
         <div class="ins ins--bar" role="toolbar" aria-label="Вставка символов">
           <button class="ins__k ins__k--tab">Tab</button><button class="ins__k">{</button><button class="ins__k">}</button><button class="ins__k">(</button><button class="ins__k">)</button><button class="ins__k">"</button><button class="ins__k">;</button><button class="ins__k">→|</button><span class="ins__more" aria-hidden="true">→</span>
         </div>
@@ -963,6 +963,8 @@
       <tr><td>12</td><td>locked block</td><td>guard на locked-экран, код не запускается</td></tr>
       <tr><td>13</td><td>preview</td><td>результат не сохраняется, note</td></tr>
     </tbody></table>
+    <h3>Обязательное правило для реализации</h3>
+    <p class="lead" style="font-size:13px;border-left:2px solid var(--accent);padding-left:12px"><b>Декоративные индикаторы не перехватывают тап.</b> <code>.ins__more</code> (стрелка карусели) и <code>.edge__arrow</code> (стрелка обрезки) — <code>pointer-events: none</code>. Они не перекрывают кнопку панели или строку кода: касание проходит в панель вставки или редактор. Это обязательное условие, а не рекомендация.</p>
     <h3>Что нельзя менять</h3>
     <ul class="steps">
       <li><code>js/practice.js</code> и <code>practice-blocks.js</code>: данные задач, заготовки, проверки, состав блока.</li>
