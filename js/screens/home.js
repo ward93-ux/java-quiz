@@ -1,11 +1,12 @@
 /* Главный экран: «Сейчас» + маршрут 01–04 + практика и тренировка строками.
    Числа экрана считает одна чистая модель buildHomeModel. */
 
-import { TOPICS, ALL_QUESTIONS } from "../data.js?v=0.173";
-import { escapeHtml, plural } from "../util.js?v=0.173";
-import { loadProgress, loadDraft, dueEntries } from "../storage.js?v=0.173";
-import { lectureStates, PASS_PERCENT } from "../lecture-state.js?v=0.173";
-import { blockStates } from "../practice-state.js?v=0.173";
+import { TOPICS, ALL_QUESTIONS } from "../data.js?v=0.174";
+import { escapeHtml, plural } from "../util.js?v=0.174";
+import { loadProgress, loadDraft, dueEntries } from "../storage.js?v=0.174";
+import { lectureStates, PASS_PERCENT } from "../lecture-state.js?v=0.174";
+import { LECTURE_STATUS, lectureStatusKey } from "../lecture-model.js?v=0.174";
+import { blockStates } from "../practice-state.js?v=0.174";
 
 const BLOCK_STATUS = {
   locked: "закрыта",
@@ -54,13 +55,7 @@ const normalizeLecture = (lecture, questionsByLecture) => {
   const allTopics = Boolean(lecture.allTopics);
   const complete = Boolean(lecture.complete);
   const unlocked = Boolean(lecture.unlocked);
-  const status = complete
-    ? "пройдена"
-    : !unlocked
-      ? "закрыта"
-      : read || topicsPassed > 0 || practiceSolved > 0
-        ? "в процессе"
-        : "начать";
+  const status = LECTURE_STATUS[lectureStatusKey(lecture)];
   const reason = !unlocked ? `нужен экзамен лекции ${lecture.id}` : null;
   const questions = Number(questionsByLecture[lecture.id]) || 0;
   const steps = [read, allTopics, examPassed];

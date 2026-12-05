@@ -233,11 +233,13 @@ test("AC-05: body без radial-gradient, --dim-opacity 0.62, нет transition:
 
 const START_MARKER = "/* === PILOT v0.3: главная и оболочка — начало === */";
 const END_MARKER = "/* === PILOT v0.3: главная и оболочка — конец === */";
-/* Волна 2: после END пилота допустим блок WAVE 2 до своего END, после
-   которого — только перевод строки (ТЗ волны 2, 8.1, санкционированная
-   правка одной ассерции). */
+/* Волна 2: после END пилота допустим блок WAVE 2 до своего END, затем
+   волна 2b — до своего END, после которого — только перевод строки
+   (санкционированная правка одной ассерции под цепочку wave-блоков). */
 const WAVE_START_MARKER = "/* === WAVE 2 v0.2: квиз и результат — начало === */";
 const WAVE_END_MARKER = "/* === WAVE 2 v0.2: квиз и результат — конец === */";
+const WAVE2B_START_MARKER = "/* === WAVE 2b v1.0: лекция и конспект — начало === */";
+const WAVE2B_END_MARKER = "/* === WAVE 2b v1.0: лекция и конспект — конец === */";
 
 test("AC-06: маркеры блока и закрывающий маркер последний", () => {
   const start = css.indexOf(START_MARKER);
@@ -245,12 +247,17 @@ test("AC-06: маркеры блока и закрывающий маркер п
   assert(start >= 0, "нет начального маркера");
   assert(end > start, "нет конечного маркера");
   let tail = css.slice(end + END_MARKER.length);
-  const waveStart = tail.indexOf(WAVE_START_MARKER);
-  if (waveStart >= 0) {
-    const waveEnd = tail.indexOf(WAVE_END_MARKER);
-    assert(waveEnd > waveStart, "блок WAVE 2 не закрыт");
-    tail = tail.slice(0, waveStart) + tail.slice(waveEnd + WAVE_END_MARKER.length);
-  }
+  const chain = [
+    [WAVE_START_MARKER, WAVE_END_MARKER, "WAVE 2"],
+    [WAVE2B_START_MARKER, WAVE2B_END_MARKER, "WAVE 2b"],
+  ];
+  chain.forEach(([waveStart, waveEnd, label]) => {
+    const from = tail.indexOf(waveStart);
+    if (from < 0) return;
+    const to = tail.indexOf(waveEnd, from);
+    assert(to > from, `блок ${label} не закрыт`);
+    tail = tail.slice(0, from) + tail.slice(to + waveEnd.length);
+  });
   assert(tail.trim() === "", "после закрывающего маркера есть контент");
 });
 

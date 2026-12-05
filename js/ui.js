@@ -1,5 +1,5 @@
 /* UI-примитивы: модальные окна, тосты, буфер обмена. */
-import { escapeHtml } from "./util.js?v=0.173";
+import { escapeHtml } from "./util.js?v=0.174";
 
 /* ---------- Модальные окна и тосты ---------- */
 
@@ -54,9 +54,9 @@ const closeModal = () => {
   lastFocused = null;
 };
 
-const showModal = ({ title, body, actions = [], input, returnFocus }) => {
+const showModal = ({ title, body, actions = [], input, returnFocus, sheet = false }) => {
   modalRoot.innerHTML = `
-    <div class="modal">
+    <div class="modal${sheet ? " modal--sheet" : ""}">
       <div class="modal__backdrop" data-modal-close></div>
       <div class="modal__card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
         <h2 class="modal__title" id="modal-title">${escapeHtml(title)}</h2>

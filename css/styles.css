@@ -3671,3 +3671,150 @@ body.is-telegram.is-tg-fullscreen .topbar {
 }
 
 /* === WAVE 2 v0.2: квиз и результат — конец === */
+
+/* === WAVE 2b v1.0: лекция и конспект — начало === */
+
+/* ---------- 3.1 Лекция: шапка, статус, маршрут ---------- */
+.lecture-screen { display: flex; flex-direction: column; gap: 0; padding-bottom: 0; }
+.lecture-screen .lec-head { margin: 0; padding: 14px 0 0; }
+.lecture-screen .lec-kicker { margin: 0; font: 12px/1.4 var(--font-mono); letter-spacing: .08em;
+  text-transform: uppercase; color: var(--text-3); }
+.lecture-screen .lec-title { margin: 6px 0 8px; font-size: 24px; font-weight: 700; line-height: 1.12;
+  letter-spacing: -.028em; overflow-wrap: anywhere; }
+.lecture-screen .lec-lead { margin: 0 0 10px; font-size: 16px; line-height: 1.5;
+  color: var(--text-2); max-width: 66ch; }
+.lecture-screen .lec-stat { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 0;
+  font: 12px/1.5 var(--font-mono); color: var(--text-3); font-variant-numeric: tabular-nums; }
+.lecture-screen .lec-stat__state { color: var(--text-2); }
+.lecture-screen .lec-route { display: flex; gap: 2px; margin-top: 18px; }
+.lecture-screen .lec-route__i { flex: 1; min-width: 0; padding-top: 8px;
+  border-top: 2px solid var(--surface-2); font: 12px/1.4 var(--font-mono);
+  letter-spacing: .02em; color: var(--text-3); overflow-wrap: anywhere; }
+.lecture-screen .lec-route__i.is-done { border-top-color: var(--accent); color: var(--text-2); }
+.lecture-screen .lec-route__i.is-now { border-top-color: var(--accent-line); color: var(--text); }
+
+/* ---------- 3.3 Закрытая лекция ---------- */
+.lecture-screen .lec-lock { display: flex; flex-direction: column; gap: 2px; width: 100%;
+  min-height: 44px; margin-top: 16px; padding: 12px 13px; border: 1px dashed var(--line-2);
+  border-radius: var(--r-8); background: transparent; color: var(--text-2);
+  font: 14px/1.5 var(--font-ui); text-align: left; }
+.lecture-screen .lec-lock__title { color: var(--text); font-weight: 600; }
+
+/* ---------- 3.2, 3.4, 3.5 строки ---------- */
+.lecture-screen .lec-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px;
+  align-items: start; width: 100%; min-height: 62px; padding: 13px 16px; border: 0;
+  border-bottom: 1px solid var(--line); border-radius: 0; background: none; color: inherit;
+  font: inherit; text-align: left; transition: none; }
+.lecture-screen .lec-row--summary { border-top: 1px solid var(--line); }
+.lecture-screen .lec-row__body { min-width: 0; }
+.lecture-screen .lec-row__title { display: block; font-size: 16px; font-weight: 600; line-height: 1.3;
+  letter-spacing: -.015em; overflow-wrap: anywhere; }
+.lecture-screen .lec-row__meta { display: block; margin-top: 3px; font: 12px/1.45 var(--font-mono);
+  color: var(--text-3); overflow-wrap: anywhere; }
+.lecture-screen .lec-row__sub { display: -webkit-box; margin-top: 3px; overflow: hidden;
+  font-size: 14px; line-height: 1.5; color: var(--text-2);
+  -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.lecture-screen .lec-row__right { justify-self: end; padding-top: 2px;
+  font: 12px/1.4 var(--font-mono); color: var(--accent); white-space: nowrap; }
+.lecture-screen .lec-row.is-done .lec-row__right { color: var(--ok); }
+.lecture-screen .lec-row.is-locked .lec-row__title { color: var(--text-2); }
+.lecture-screen .lec-row.is-locked .lec-row__right { color: var(--text-3); }
+.lecture-screen .lec-bar { display: block; height: 3px; margin-top: 9px; background: var(--surface-2); }
+.lecture-screen .lec-bar > span { display: block; height: 100%; width: var(--w, 0%);
+  background: var(--accent); }
+.lecture-screen .lec-note { margin: 0 0 6px; font-size: 14px; line-height: 1.5; color: var(--text-3); }
+.lecture-screen [data-topics] { scroll-margin-top: calc(var(--topbar-h, 52px) + 8px); }
+
+/* ---------- 3.6 панель экзамена ---------- */
+.lecture-screen .lec-exam { margin-top: 14px; padding: 14px; border: 1px solid var(--line-2);
+  border-radius: var(--r-8); background: var(--surface); }
+.lecture-screen .lec-exam.is-locked { border-style: dashed; background: transparent; }
+.lecture-screen .lec-exam__kicker { margin: 0; font: 12px/1.4 var(--font-mono);
+  letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); }
+.lecture-screen .lec-exam__text { margin: 8px 0 0; font-size: 16px; line-height: 1.5;
+  color: var(--text-2); }
+.lecture-screen .lec-exam__now { margin: 8px 0 0; font: 12px/1.45 var(--font-mono);
+  color: var(--text-3); overflow-wrap: anywhere; }
+.lecture-screen .lec-exam .btn { width: 100%; margin-top: 12px; }
+.lecture-screen .lec-exam__btn { display: inline-flex; align-items: center; justify-content: center;
+  width: 100%; min-height: 44px; margin-top: 12px; padding: 0 16px;
+  border: 1px dashed var(--line-2); border-radius: var(--r-8); background: transparent;
+  color: var(--text-2); font: 600 16px/1.2 var(--font-ui); }
+.lecture-screen .lec-next { width: 100%; margin-top: 24px; align-self: stretch; }
+
+/* ---------- 3.8 конспект ---------- */
+.summary-screen { padding-bottom: 0; }
+.summary-screen .sum-readline { position: sticky; top: var(--topbar-h, 52px); z-index: 3;
+  height: 2px; margin: 0 -16px; background: var(--surface-2); }
+.summary-screen .sum-readline i { display: block; height: 2px; width: var(--read, 0%);
+  background: var(--accent); }
+.summary-screen .sum-blocks { margin-top: 6px; }
+.summary-screen .sum-block { padding: 18px 0; border-top: 1px solid var(--line); }
+.summary-screen .sum-block h2 { margin: 0 0 8px; font-size: 18px; font-weight: 600;
+  line-height: 1.3; letter-spacing: -.015em; }
+.summary-screen .sum-block p { margin: 0; font-size: 16px; line-height: 1.55; color: var(--text-2); }
+.summary-screen .sum-code { margin-top: 12px; padding: 12px; overflow-x: auto;
+  border: 1px solid var(--line); border-radius: var(--r-8); background: var(--code-bg);
+  color: var(--code-fg); font: 13px/1.65 var(--font-mono); white-space: pre; tab-size: 2; }
+.summary-screen .sum-state { color: var(--text-3); }
+.summary-screen .sum-state.is-done { color: var(--ok); }
+.summary-screen .summary-actions { position: sticky; bottom: 0; z-index: var(--z-dock);
+  display: flex; flex-wrap: nowrap; align-items: stretch; justify-content: stretch; gap: 8px;
+  margin: 24px -16px 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  border: 0; border-top: 1px solid var(--line-2); border-radius: 0; background: var(--surface); }
+.summary-screen .summary-actions .btn { flex: 1 1 auto; }
+
+/* ---------- 3.3.4 лист ---------- */
+.modal--sheet { align-items: end; padding: 0; }
+.modal--sheet .modal__card { width: 100%; max-width: 100%; border: 0;
+  border-top: 1px solid var(--line-2); border-radius: var(--r-10) var(--r-10) 0 0;
+  padding: 18px 16px calc(16px + env(safe-area-inset-bottom)); background: var(--surface); }
+.modal--sheet .modal__title { font-size: 18px; letter-spacing: -.02em; }
+.modal--sheet .modal__text { font-size: 14px; line-height: 1.5; }
+.modal--sheet .lec-sheet__lead { margin: 0 0 10px; font-size: 14px; line-height: 1.5; color: var(--text-2); }
+.modal--sheet .lec-sheet__list { margin: 0; padding: 0; list-style: none; }
+.modal--sheet .lec-sheet__row { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0;
+  border-bottom: 1px solid var(--line); font-size: 14px; }
+.modal--sheet .lec-sheet__row:last-child { border-bottom: 0; }
+.modal--sheet .lec-sheet__mark { width: 16px; flex: none; font: 12px/1.5 var(--font-mono); color: var(--text-3); }
+.modal--sheet .lec-sheet__label { color: var(--text-2); }
+.modal--sheet .lec-sheet__value { margin-left: auto; font: 12px/1.45 var(--font-mono); color: var(--text-3);
+  text-align: right; font-variant-numeric: tabular-nums; }
+.modal--sheet .lec-sheet__row.is-done .lec-sheet__mark,
+.modal--sheet .lec-sheet__row.is-done .lec-sheet__value { color: var(--ok); }
+
+/* ---------- 3.11 фокус, тач, движение, 320 ---------- */
+.lecture-screen .lec-row:focus-visible, .lecture-screen .lec-lock:focus-visible {
+  outline: 2px solid var(--focus); outline-offset: -2px; }
+.lecture-screen .lec-exam__btn:focus-visible,
+.summary-screen .summary-actions .btn:focus-visible {
+  outline: 2px solid var(--focus); outline-offset: 2px; }
+.lecture-screen .lec-row:active, .lecture-screen .lec-lock:active { background-color: var(--surface-2); }
+
+/* F03/M1: старый .lecture-practice-card:hover (0,2,0) залипает на тач и тянет
+   border-color. Нейтрализатор держит нижний шов --line, внутри @media — hover. */
+.lecture-screen .lec-row.lecture-practice-card:hover {
+  background: none;
+  border-color: var(--line);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lecture-screen .lec-row:hover,
+  .lecture-screen .lec-row.lecture-practice-card:hover { background-color: var(--surface-2); }
+}
+
+@media (max-width: 359.98px) {
+  .lecture-screen .lec-title { font-size: 21px; }
+  .lecture-screen .lec-row { padding-left: 12px; padding-right: 12px; }
+  .summary-screen .sum-readline { margin-left: -12px; margin-right: -12px; }
+  .summary-screen .summary-actions { margin-left: -12px; margin-right: -12px;
+    padding-left: 12px; padding-right: 12px; }
+  .modal--sheet .modal__card { padding-left: 12px; padding-right: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lecture-screen .lec-row, .lecture-screen .lec-lock, .lecture-screen .lec-exam__btn,
+  .summary-screen .summary-actions .btn, .modal--sheet .modal__card { transition: none; animation: none; }
+}
+
+/* === WAVE 2b v1.0: лекция и конспект — конец === */

@@ -1,6 +1,6 @@
-import { TOPICS } from "./data.js?v=0.173";
-import { LECTURES } from "./lectures.js?v=0.173";
-import { escapeHtml, shuffle } from "./util.js?v=0.173";
+import { TOPICS } from "./data.js?v=0.174";
+import { LECTURES } from "./lectures.js?v=0.174";
+import { escapeHtml, shuffle } from "./util.js?v=0.174";
 import {
   loadProgress,
   saveProgress,
@@ -11,67 +11,69 @@ import {
   loadExamBest,
   loadExplanation,
   migrateStorage,
-} from "./storage.js?v=0.173";
+} from "./storage.js?v=0.174";
 import {
   encodeProgress,
   decodeProgress,
   mergeProgress,
-} from "./share.js?v=0.173";
-import { PRACTICE_TASKS } from "./practice.js?v=0.173";
-import { ALL_PRACTICE_TASKS, BLOCK_TASKS, blockById } from "./practice-blocks.js?v=0.173";
-import { blockState } from "./practice-state.js?v=0.173";
+} from "./share.js?v=0.174";
+import { PRACTICE_TASKS } from "./practice.js?v=0.174";
+import { ALL_PRACTICE_TASKS, BLOCK_TASKS, blockById } from "./practice-blocks.js?v=0.174";
+import { blockState } from "./practice-state.js?v=0.174";
 import {
   showModal,
   toast,
   copyText,
   clearHash,
-} from "./ui.js?v=0.173";
+  isModalOpen,
+  closeModal,
+} from "./ui.js?v=0.174";
 import {
   isTelegram,
   setBackButton,
   setClosingConfirmation,
-} from "./telegram.js?v=0.173";
-import { getReminders, setReminders } from "./cloud.js?v=0.173";
-import { renderProgress as renderProgressScreen } from "./screens/progress.js?v=0.173";
-import { renderHome as renderHomeScreen } from "./screens/home.js?v=0.173";
-import { renderBlock as renderBlockScreen } from "./screens/block.js?v=0.173";
-import { renderLecture as renderLectureScreen } from "./screens/lecture.js?v=0.173";
-import { renderSummary as renderSummaryScreen } from "./screens/summary.js?v=0.173";
-import { renderQuiz as renderQuizScreen, renderResult as renderResultScreen } from "./screens/quiz.js?v=0.173";
-import { createQuizFlow } from "./screens/quiz-flow.js?v=0.173";
-import { setupShell } from "./app-shell.js?v=0.173";
-import { createCloudSetup } from "./cloud-setup.js?v=0.173";
-import { setupEvents } from "./events.js?v=0.173";
-import { createTopbar } from "./topbar.js?v=0.173";
-import { navigationContext } from "./navigation.js?v=0.173";
-import { explanationIcon } from "./icons.js?v=0.173";
+} from "./telegram.js?v=0.174";
+import { getReminders, setReminders } from "./cloud.js?v=0.174";
+import { renderProgress as renderProgressScreen } from "./screens/progress.js?v=0.174";
+import { renderHome as renderHomeScreen } from "./screens/home.js?v=0.174";
+import { renderBlock as renderBlockScreen } from "./screens/block.js?v=0.174";
+import { renderLecture as renderLectureScreen, showLectureLockSheet } from "./screens/lecture.js?v=0.174";
+import { renderSummary as renderSummaryScreen } from "./screens/summary.js?v=0.174";
+import { renderQuiz as renderQuizScreen, renderResult as renderResultScreen } from "./screens/quiz.js?v=0.174";
+import { createQuizFlow } from "./screens/quiz-flow.js?v=0.174";
+import { setupShell } from "./app-shell.js?v=0.174";
+import { createCloudSetup } from "./cloud-setup.js?v=0.174";
+import { setupEvents } from "./events.js?v=0.174";
+import { createTopbar } from "./topbar.js?v=0.174";
+import { navigationContext } from "./navigation.js?v=0.174";
+import { explanationIcon } from "./icons.js?v=0.174";
 import {
   explanationProgress,
   explanationUnlockedNow,
   setExplanationPreview,
-} from "./explanation-state.js?v=0.173";
-import { normalizeExplanationSection } from "./explanation-hub.js?v=0.173";
-import { normalizeExplanationPhraseMode } from "./explanation-phrase-state.js?v=0.173";
-import { createExplanationFlow } from "./explanation-flow.js?v=0.173";
-import { createExplanationCodeFlow } from "./explanation-code-flow.js?v=0.173";
-import { createExplanationPhraseFlow } from "./explanation-phrase-flow.js?v=0.173";
-import { createExplanationMixedFlow } from "./explanation-mixed-flow.js?v=0.173";
-import { createExplanationSrsFlow } from "./explanation-srs-flow.js?v=0.173";
+} from "./explanation-state.js?v=0.174";
+import { normalizeExplanationSection } from "./explanation-hub.js?v=0.174";
+import { normalizeExplanationPhraseMode } from "./explanation-phrase-state.js?v=0.174";
+import { createExplanationFlow } from "./explanation-flow.js?v=0.174";
+import { createExplanationCodeFlow } from "./explanation-code-flow.js?v=0.174";
+import { createExplanationPhraseFlow } from "./explanation-phrase-flow.js?v=0.174";
+import { createExplanationMixedFlow } from "./explanation-mixed-flow.js?v=0.174";
+import { createExplanationSrsFlow } from "./explanation-srs-flow.js?v=0.174";
 import {
   renderExplanationHub,
   renderExplanationSection,
   renderExplanationSession,
-} from "./screens/explanation.js?v=0.173";
-import { renderExplanationCodeSession } from "./screens/explanation-code.js?v=0.173";
-import { renderExplanationPhraseSession } from "./screens/explanation-phrase.js?v=0.173";
-import { renderExplanationMixedSession } from "./screens/explanation-mixed.js?v=0.173";
-import { renderExplanationSrsSession } from "./screens/explanation-srs.js?v=0.173";
+} from "./screens/explanation.js?v=0.174";
+import { renderExplanationCodeSession } from "./screens/explanation-code.js?v=0.174";
+import { renderExplanationPhraseSession } from "./screens/explanation-phrase.js?v=0.174";
+import { renderExplanationMixedSession } from "./screens/explanation-mixed.js?v=0.174";
+import { renderExplanationSrsSession } from "./screens/explanation-srs.js?v=0.174";
 import {
   taskById,
   renderPractice as renderPracticeScreen,
   renderTask as renderTaskScreen,
   runTaskCheck as runTaskCheckScreen,
-} from "./screens/practice.js?v=0.173";
+} from "./screens/practice.js?v=0.174";
 
 (() => {
   "use strict";
@@ -116,6 +118,7 @@ import {
     examElapsed: null,
     lecture: "all",
     lectureId: null,
+    lectureScrollY: null,
     examLecture: null,
     quizLecture: null,
     practiceLecture: null,
@@ -528,13 +531,26 @@ import {
     state.screen = "lecture";
     state.practiceLecture = null;
     state.returnLecture = null;
+    state.lectureScrollY = null;
     resetBlockState();
     state.lectureId = Number(id);
     history.pushState({ screen: "lecture", lecture: Number(id) }, "");
     render();
   };
 
+  /* Позиция лекции сохраняется только при входе в конспект с лекции (A10). */
   const openSummary = (id) => {
+    if (state.screen === "lecture") state.lectureScrollY = window.scrollY;
+    else state.lectureScrollY = null;
+    /* Запись истории родителя описывает экран, с которого уходим: после
+       reload/перехода с другого экрана history.state может быть старым. */
+    const parentState =
+      state.screen === "lecture"
+        ? { screen: "lecture", lecture: Number(state.lectureId) }
+        : { screen: "home" };
+    if (!history.state || history.state.screen !== parentState.screen) {
+      history.replaceState(parentState, "");
+    }
     state.screen = "summary";
     state.returnLecture = null;
     resetBlockState();
@@ -542,6 +558,34 @@ import {
     history.pushState({ screen: "summary", lecture: Number(id) }, "");
     render();
   };
+
+  /* Родитель конспекта — предыдущая запись истории (лекция или главная, F05);
+     «лекция» — только фолбэк. Битый id всегда уходит на главную (L1). */
+  const returnFromSummary = () => {
+    const id = Number(state.lectureId);
+    const valid = Number.isInteger(id) && LECTURES.some((content) => content.id === id);
+    if (!valid) {
+      goHome();
+      return;
+    }
+    if (history.state && history.state.screen === "summary" && history.length > 1) {
+      history.back();
+      return;
+    }
+    state.screen = "lecture";
+    render();
+  };
+
+  const openLectureLock = (lectureId, kind) =>
+    showLectureLockSheet({
+      lectureId,
+      kind,
+      onOpenLecture: (id) => openLecture(id),
+      onScrollTopics: () => {
+        const target = app.querySelector("[data-topics]");
+        if (target) target.scrollIntoView({ block: "start" });
+      },
+    });
 
   const openPracticeBlock = (id, focus = null) => {
     const block = blockById(id) || blockById("first-practice");
@@ -675,13 +719,7 @@ import {
 
   const topbarActions = {
     lecture: () => goHome(),
-    summary: () => {
-      if (history.state && history.state.screen === "summary") history.back();
-      else {
-        state.screen = "lecture";
-        render();
-      }
-    },
+    summary: () => returnFromSummary(),
     "task-lecture": () => {
       if (history.state && history.state.screen === "task") history.back();
       else {
@@ -806,8 +844,12 @@ import {
     syncTopbar();
 
     if (state.screen !== lastScreen) {
+      const restore = state.screen === "lecture" && Number.isFinite(state.lectureScrollY)
+        ? state.lectureScrollY
+        : null;
+      if (state.screen === "lecture") state.lectureScrollY = null;
       lastScreen = state.screen;
-      window.scrollTo(0, 0);
+      window.scrollTo(0, restore === null ? 0 : restore);
       focusScreenHeading();
     }
   };
@@ -1063,9 +1105,21 @@ import {
     render();
   };
 
-  /* Telegram BackButton/Escape: сессия → свой раздел, раздел → hub, hub →
-     главная. Приложение не закрываем. */
+  /* Telegram BackButton/Escape: при открытом листе закрывается только лист
+     (F02), затем конспект → родитель, лекция → главная, потом «Разбор». */
   const handleShellBack = () => {
+    if (isModalOpen()) {
+      closeModal();
+      return;
+    }
+    if (state.screen === "summary") {
+      returnFromSummary();
+      return;
+    }
+    if (state.screen === "lecture") {
+      goHome();
+      return;
+    }
     if (state.screen === "explanation-mixed-session") {
       backToExplanationMixedHub();
       return;
@@ -1116,6 +1170,8 @@ import {
     navigateTo,
     openLecture,
     openSummary,
+    returnFromSummary,
+    openLectureLock,
     openPractice,
     openLecturePractice,
     openPracticeBlock,

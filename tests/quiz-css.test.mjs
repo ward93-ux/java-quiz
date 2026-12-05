@@ -79,7 +79,13 @@ const selectorsOf = (rule) => rule.selector.split(",").map((part) => part.trim()
 test("AC-03: маркеры WAVE 2 и закрывающий маркер последний", () => {
   assert(startIndex >= 0, "нет начального маркера WAVE 2");
   assert(endIndex > startIndex, "нет конечного маркера WAVE 2");
-  assert(css.slice(endIndex + END.length).trim() === "", "после END волны 2 есть контент");
+  /* Волна 2b добавляет ровно один закрытый блок после END волны 2. */
+  const tail = css.slice(endIndex + END.length).trim();
+  const wave2bStart = "/* === WAVE 2b v1.0: лекция и конспект — начало === */";
+  const wave2bEnd = "/* === WAVE 2b v1.0: лекция и конспект — конец === */";
+  const wave2bOnly =
+    tail.startsWith(wave2bStart) && tail.endsWith(wave2bEnd) && tail.indexOf(wave2bStart, 1) < 0;
+  assert(tail === "" || wave2bOnly, "после END волны 2 есть контент вне блока WAVE 2b");
   assert(css.indexOf(START) === startIndex, "начальный маркер WAVE 2 встречается дважды");
 });
 

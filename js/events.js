@@ -1,6 +1,6 @@
 /* События приложения: клики, клавиатура, input кода, история. */
 
-import { toast, closeModal, isModalOpen } from "./ui.js?v=0.173";
+import { toast, closeModal, isModalOpen } from "./ui.js?v=0.174";
 import {
   saveTaskCode,
   saveDraft,
@@ -10,9 +10,9 @@ import {
   markReset,
   markLectureRead,
   snapshot,
-} from "./storage.js?v=0.173";
-import { scheduleSave } from "./cloud.js?v=0.173";
-import { isTelegram } from "./telegram.js?v=0.173";
+} from "./storage.js?v=0.174";
+import { scheduleSave } from "./cloud.js?v=0.174";
+import { isTelegram } from "./telegram.js?v=0.174";
 
 /* Guard от повторного перехода: второй клик по тому же действию и тем же
    данным после перерисовки игнорируется — история не растёт дважды (AC-23). */
@@ -77,6 +77,8 @@ export const setupEvents = (deps) => {
     navigateTo,
     openLecture,
     openSummary,
+    returnFromSummary,
+    openLectureLock,
     openPractice,
     openLecturePractice,
     openPracticeBlock,
@@ -167,16 +169,21 @@ document.addEventListener("click", (event) => {
     case "open-summary":
       openSummary(target.dataset.lecture);
       break;
+    case "lecture-lock":
+      openLectureLock(Number(target.dataset.lecture), target.dataset.lock || "lecture");
+      break;
     case "summary-back":
-      if (history.state && history.state.screen === "summary") history.back();
-      else {
-        state.screen = "lecture";
-        render();
-      }
+      returnFromSummary();
       break;
     case "mark-lecture-read":
       markLectureRead(Number(target.dataset.lecture));
       render();
+      window.requestAnimationFrame(() => {
+        const primary = app.querySelector(".summary-actions .btn--primary");
+        if (primary && typeof primary.focus === "function") {
+          primary.focus({ preventScroll: true });
+        }
+      });
       break;
     case "lecture-exam":
       startExam(Number(target.dataset.lecture));
@@ -587,6 +594,16 @@ document.addEventListener("keydown", (event) => {
       return;
     }
     if (state.screen === "explanation") {
+      event.preventDefault();
+      goHome();
+      return;
+    }
+    if (state.screen === "summary") {
+      event.preventDefault();
+      returnFromSummary();
+      return;
+    }
+    if (state.screen === "lecture") {
       event.preventDefault();
       goHome();
       return;

@@ -1,12 +1,12 @@
 /* Чистые контексты навигации: что показать в шапке и какой экран вернуть. */
 
-import { LECTURES } from "./lectures.js?v=0.173";
-import { blockById } from "./practice-blocks.js?v=0.173";
-import { EXPLANATION_SETS } from "./explanation-content.js?v=0.173";
-import { EXPLANATION_CODE_SETS } from "./explanation-code-content.js?v=0.173";
-import { EXPLANATION_PHRASE_SETS } from "./explanation-phrase-content.js?v=0.173";
-import { explanationPhraseModeTitle } from "./explanation-phrase-state.js?v=0.173";
-import { explanationSection } from "./explanation-hub.js?v=0.173";
+import { LECTURES } from "./lectures.js?v=0.174";
+import { blockById } from "./practice-blocks.js?v=0.174";
+import { EXPLANATION_SETS } from "./explanation-content.js?v=0.174";
+import { EXPLANATION_CODE_SETS } from "./explanation-code-content.js?v=0.174";
+import { EXPLANATION_PHRASE_SETS } from "./explanation-phrase-content.js?v=0.174";
+import { explanationPhraseModeTitle } from "./explanation-phrase-state.js?v=0.174";
+import { explanationSection } from "./explanation-hub.js?v=0.174";
 
 const lectureTitle = (id) => {
   const content = LECTURES.find((item) => item.id === Number(id));
@@ -23,7 +23,7 @@ export const navigationContext = (state) => {
     return {
       kind: "lecture",
       text: lectureLabel(state.lectureId),
-      aria: "Вернуться к лекциям",
+      aria: "Вернуться на главную",
     };
   }
 
@@ -176,5 +176,14 @@ export const navigationContext = (state) => {
     };
   }
 
+  return null;
+};
+
+/* Куда уводит ←/Escape/BackButton. Для конспекта «lecture» — только фолбэк:
+   родителя выбирает returnFromSummary по записи истории (F05). */
+export const backDestination = (state) => {
+  if (!state) return null;
+  if (state.screen === "lecture") return "home";
+  if (state.screen === "summary") return "lecture";
   return null;
 };

@@ -1,6 +1,6 @@
 /* Контексты навигации: подписи и типы возврата. */
 
-import { navigationContext } from "../js/navigation.js";
+import { navigationContext, backDestination } from "../js/navigation.js";
 
 let passed = 0;
 let failed = 0;
@@ -28,6 +28,26 @@ test("лекция ведёт к лекциям", () => {
   const context = navigationContext({ screen: "lecture", lectureId: 0 });
   assert(context.kind === "lecture", context.kind);
   assert(context.text.includes("Лекция 1"), context.text);
+});
+
+/* D14 / N-13: aria называет действие — возврат на главную. */
+test("лекция: aria возврата — «Вернуться на главную»", () => {
+  const context = navigationContext({ screen: "lecture", lectureId: 2 });
+  assert(context.aria === "Вернуться на главную", context.aria);
+});
+
+/* AC-141: backDestination — только фолбэк, основной путь у конспекта. */
+test("backDestination: лекция → home", () => {
+  assert(backDestination({ screen: "lecture" }) === "home", "не home");
+});
+
+test("backDestination: конспект → lecture (фолбэк)", () => {
+  assert(backDestination({ screen: "summary" }) === "lecture", "не lecture");
+});
+
+test("backDestination: главная и квиз → null", () => {
+  assert(backDestination({ screen: "home" }) === null, "home");
+  assert(backDestination({ screen: "quiz" }) === null, "quiz");
 });
 
 test("конспект ведёт к лекции", () => {
