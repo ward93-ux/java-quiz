@@ -598,6 +598,32 @@ await test("remind отдаёт CORS-заголовок", async () => {
 
 /* ---------- scheduled ---------- */
 
+await test("telegram/notify: без ключа 401, с ключом шлёт текст владельцу", async () => {
+  const envValue = env({ NOTIFY_KEY: "test-key", OWNER_ID: String(USER_ID) });
+  const make = (headers = {}) =>
+    new Request("https://example.com/api/telegram/notify", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ text: "Волна 2d готова" }),
+    });
+
+  const denied = await worker.fetch(make(), envValue);
+  assert(denied.status === 401, `без ключа: ${denied.status}`);
+
+  const calls = [];
+  let okRes;
+  await withTelegramFetch(calls, async () => {
+    okRes = await worker.fetch(make({ "X-Notify-Key": "test-key" }), envValue);
+  });
+
+  const data = await okRes.json();
+  assert(data.ok === true, "нет ok в ответе");
+  assert(calls.length === 1, `вызовов Bot API: ${calls.length}`);
+  assert(calls[0].url.endsWith("/sendMessage"), calls[0].url);
+  assert(calls[0].body.chat_id === USER_ID, `chat_id: ${calls[0].body.chat_id}`);
+  assert(calls[0].body.text === "Волна 2d готова", calls[0].body.text);
+});
+
 await test("scheduled шлёт сообщение и обновляет last_reminded", async () => {
   const envValue = env();
   const initData = await seedProgress(envValue, { due: 2 });

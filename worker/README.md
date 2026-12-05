@@ -154,8 +154,19 @@ curl -X POST https://java-quiz-sync.u-vouba.workers.dev/api/telegram/setup \
 `setMyDescription`, `setMyShortDescription`. Секрет webhook выводится из
 `ADMIN_SESSION_SECRET` — при его смене повтори настройку.
 
-Роуты бота: `POST /api/telegram/webhook` (секрет из `ADMIN_SESSION_SECRET`)
-и `POST /api/telegram/send-file` (отправить файл владельцу, только админ).
+Роуты бота: `POST /api/telegram/webhook` (секрет из `ADMIN_SESSION_SECRET`),
+`POST /api/telegram/send-file` (отправить файл владельцу, только админ) и
+`POST /api/telegram/notify` (текст владельцу, ключ `X-Notify-Key` = секрет `NOTIFY_KEY`).
+
+```bash
+curl -X POST https://java-quiz-sync.u-vouba.workers.dev/api/telegram/notify \
+  -H "Content-Type: application/json" \
+  -H "X-Notify-Key: $NOTIFY_KEY" \
+  -d '{"text":"Волна готова"}'
+```
+
+`notify` нужен, чтобы агент или CI сообщал о готовности релиза без админ-доступа:
+`send-file` умеет только файлы и требует админ-сессию.
 
 `/start` присылает текст и фото с одной кнопкой «Открыть тренажёр»;
 `/app`, `/review`, `/progress` — быстрые команды. Напоминания приходят

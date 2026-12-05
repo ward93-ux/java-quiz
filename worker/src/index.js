@@ -360,6 +360,32 @@ const sendFileToOwner = async (request, env) => {
   return json({ ok: true, chatId });
 };
 
+/* Уведомление владельцу: агент или CI шлёт короткий текст в Telegram.
+   Авторизация — отдельный ключ X-Notify-Key, чтобы не отдавать админ-доступ. */
+const handleTelegramNotify = async (request, env) => {
+  const { body, error } = await readBody(request);
+  if (error) return error;
+
+  const key = request.headers.get("X-Notify-Key") || "";
+  if (!env.NOTIFY_KEY || key !== env.NOTIFY_KEY) return json({ error: "unauthorized" }, 401);
+  if (!env.BOT_TOKEN) return json({ error: "no-bot-token" }, 503);
+
+  const text = String(body.text || "").trim();
+  if (!text) return json({ error: "empty-text" }, 400);
+  if (text.length > 2000) return json({ error: "too-long" }, 413);
+
+  const chatId = await ownerChatId(env, body.chatId);
+  if (!chatId) return json({ error: "no-chat" }, 409);
+
+  await telegramApi(env, "sendMessage", {
+    chat_id: chatId,
+    text,
+    disable_web_page_preview: true,
+  });
+
+  return json({ ok: true, chatId });
+};
+
 const handleTelegramSetup = async (request, env) => {
   const { body, error } = await readBody(request);
   if (error) return error;
@@ -1044,6 +1070,10 @@ export default {
 
     if (url.pathname === "/api/telegram/send-file") {
       return withCors(await sendFileToOwner(request, env));
+    }
+
+    if (url.pathname === "/api/telegram/notify") {
+      return withCors(await handleTelegramNotify(request, env));
     }
 
     if (url.pathname === "/api/backlog") {
