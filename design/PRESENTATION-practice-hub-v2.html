@@ -1,0 +1,2614 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Практика как вкладка — хаб задач и SRS · утверждён 05.12.2026</title>
+<meta name="description" content="Презентация фичи #85: хаб практики, SRS для задач, кадры 390 и 320, токены и доступность.">
+<style>
+/* ============================================================
+   Страница презентации. Тёплая бумага, один янтарный акцент.
+   Токены продукта — внутри .mock и повторяют css/styles.css.
+   ============================================================ */
+:root{
+  --paper:#f3f1ec;        /* --bg, светлая */
+  --paper-2:#eae6dd;      /* --surface-2, светлая */
+  --ink:#191c20;          /* --text, светлая */
+  --ink-2:#4e565f;        /* --text-2, светлая */
+  --ink-3:#5f6871;        /* --text-3, светлая */
+  --line:#ded9ce;         /* --line, светлая */
+  --line-2:#cbc4b6;       /* --line-2, светлая */
+  --accent:#a34f06;       /* --accent, светлая */
+  --accent-soft:rgba(163,79,6,.09);
+  --dark:#0a0c0f;         /* --code-bg, тёмная */
+  --dark-line:#252a31;    /* --line, тёмная */
+  --band-ink:#e9edf2;     /* --text, тёмная */
+  --band-ink-2:#a7b2be;   /* --text-2, тёмная */
+  --band-ink-3:#7f8a96;   /* --text-3, тёмная */
+  --band-accent:#f89820;  /* --accent, тёмная */
+  --ui:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:"SF Mono",ui-monospace,Menlo,Consolas,"Liberation Mono",monospace;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{
+  margin:0;
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--ui);
+  font-size:16px;
+  line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+h1,h2,h3,h4,p,ul,ol,dl,dd,figure,blockquote{margin:0;padding:0}
+ul,ol{list-style:none}
+svg{display:block}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+::selection{background:#f89820;color:#20160a}
+code,.mono{font-family:var(--mono)}
+.sr-only{
+  position:absolute;width:1px;height:1px;padding:0;margin:-1px;
+  overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;
+}
+.topline{height:3px;background:var(--accent)}
+.wrap{width:min(1240px,calc(100% - 96px));margin-inline:auto}
+.eyebrow{
+  font:500 10.5px/1.4 var(--mono);
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  color:var(--ink-3);
+}
+.section{
+  padding:84px 0;
+  border-top:1px solid var(--line);
+  scroll-margin-top:24px;
+}
+.section__head{
+  display:grid;
+  grid-template-columns:56px minmax(0,1fr) minmax(0,34ch);
+  gap:24px;
+  align-items:start;
+  margin-bottom:40px;
+}
+.section__num{
+  font:500 12px/1.4 var(--mono);
+  letter-spacing:.08em;
+  color:var(--accent);
+  padding-top:8px;
+}
+.section__head h2{
+  font-size:clamp(28px,3.2vw,40px);
+  line-height:1.06;
+  letter-spacing:-.035em;
+  font-weight:700;
+}
+.section__note{
+  justify-self:end;
+  max-width:36ch;
+  text-align:right;
+  font-size:13px;
+  line-height:1.55;
+  color:var(--ink-3);
+  padding-top:6px;
+}
+.sub{
+  font-size:18px;
+  font-weight:650;
+  letter-spacing:-.02em;
+  line-height:1.3;
+  margin:0 0 18px;
+}
+.sub .eyebrow{display:block;margin-bottom:6px}
+
+/* ---------- Шапка ---------- */
+.hero{padding:26px 0 64px;border-bottom:1px solid var(--line)}
+.hero__top{
+  display:flex;
+  justify-content:space-between;
+  align-items:baseline;
+  gap:24px;
+}
+.hero__grid{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 372px;
+  gap:clamp(40px,6vw,96px);
+  align-items:end;
+  margin-top:clamp(44px,6vw,76px);
+}
+.hero h1{
+  font-size:clamp(42px,5.6vw,76px);
+  line-height:.97;
+  letter-spacing:-.045em;
+  font-weight:700;
+  max-width:12ch;
+}
+.hero h1 span{color:var(--accent)}
+.hero__sub{
+  margin-top:22px;
+  font-size:clamp(19px,2vw,24px);
+  line-height:1.3;
+  letter-spacing:-.02em;
+  font-weight:500;
+  color:var(--ink-2);
+}
+.hero__sub .mono{font-size:.9em;letter-spacing:.01em;color:var(--ink)}
+.hero__lead{
+  margin-top:20px;
+  max-width:54ch;
+  font-size:16.5px;
+  line-height:1.6;
+  color:var(--ink-2);
+}
+.hero__lead b{color:var(--ink);font-weight:600}
+.hero__links{
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px 24px;
+  margin-top:30px;
+  font:500 10.5px/1.4 var(--mono);
+  letter-spacing:.1em;
+  text-transform:uppercase;
+}
+.hero__links a{
+  color:var(--accent);
+  text-decoration:none;
+  border-bottom:1px solid var(--accent-soft);
+  padding-bottom:3px;
+}
+.hero__links a:hover{border-bottom-color:var(--accent)}
+.hero__links a::after{content:" ↓";font-size:10px}
+.meta{border-top:1px solid var(--line)}
+.meta > div{
+  display:grid;
+  grid-template-columns:86px minmax(0,1fr);
+  gap:16px;
+  padding:13px 0;
+  border-bottom:1px solid var(--line);
+}
+.meta dt{
+  font:500 10px/1.4 var(--mono);
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  color:var(--ink-3);
+  padding-top:2px;
+}
+.meta dd{font-size:14px;line-height:1.45;color:var(--ink)}
+.meta a{text-decoration-thickness:1px}
+.status{display:inline-flex;align-items:center;gap:8px;font-weight:600}
+.status::before{
+  content:"";
+  width:7px;height:7px;border-radius:50%;
+  background:var(--accent);
+  flex:none;
+}
+
+/* ---------- Юзер-стори ---------- */
+.stories{border-bottom:1px solid var(--line)}
+.story{
+  display:grid;
+  grid-template-columns:56px minmax(0,1fr) 108px;
+  gap:24px;
+  padding:24px 0;
+  border-top:1px solid var(--line);
+}
+.story__n{
+  font:500 11px/1.4 var(--mono);
+  letter-spacing:.06em;
+  color:var(--ink-3);
+  padding-top:6px;
+}
+.story__text{
+  max-width:70ch;
+  font-size:17.5px;
+  line-height:1.5;
+  letter-spacing:-.011em;
+  color:var(--ink);
+}
+.story__text b{font-weight:600}
+.story__accept{
+  margin-top:10px;
+  max-width:74ch;
+  font-size:13.5px;
+  line-height:1.55;
+  color:var(--ink-2);
+}
+.story__accept .lbl{
+  display:inline-block;
+  margin-right:8px;
+  font:500 9.5px/1.4 var(--mono);
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  color:var(--accent);
+  white-space:nowrap;
+}
+.story__tag{
+  text-align:right;
+  padding-top:7px;
+  font:500 10px/1.4 var(--mono);
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  color:var(--ink-3);
+}
+
+/* ---------- Флоу ---------- */
+.flow{
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  border-top:1px solid var(--line);
+}
+.flow__step{
+  position:relative;
+  min-height:176px;
+  padding:20px 28px 20px 0;
+}
+.flow__step + .flow__step{
+  padding-left:22px;
+  border-left:1px solid var(--line);
+}
+.flow__step.is-new::before{
+  content:"";
+  position:absolute;
+  top:-1px;left:0;right:0;height:2px;
+  background:var(--accent);
+}
+.flow__n{
+  font:500 10.5px/1.4 var(--mono);
+  letter-spacing:.08em;
+  color:var(--ink-3);
+}
+.flow__t{
+  margin-top:8px;
+  font-size:15.5px;
+  font-weight:650;
+  line-height:1.25;
+  letter-spacing:-.015em;
+}
+.flow__d{
+  margin-top:8px;
+  max-width:27ch;
+  font-size:13px;
+  line-height:1.55;
+  color:var(--ink-2);
+}
+.flow__tag{
+  display:inline-block;
+  margin-top:14px;
+  padding:3px 7px;
+  border:1px solid var(--line-2);
+  border-radius:999px;
+  font:500 9px/1.3 var(--mono);
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  color:var(--ink-3);
+}
+.flow__tag.is-new{color:var(--accent);border-color:var(--accent)}
+.flow__step:not(:last-child)::after{
+  content:"→";
+  position:absolute;
+  top:16px;right:8px;
+  font-size:14px;
+  color:var(--line-2);
+}
+.notes{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:56px;
+  margin-top:48px;
+}
+.note__h{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding-bottom:12px;
+  border-bottom:1px solid var(--line);
+  font-size:15px;
+  font-weight:650;
+  letter-spacing:-.015em;
+}
+.note__h .mono{
+  font-size:9px;
+  font-weight:500;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  color:var(--ink-3);
+}
+.note li{
+  position:relative;
+  padding:11px 0 11px 18px;
+  border-bottom:1px solid var(--line);
+  font-size:13.5px;
+  line-height:1.55;
+  color:var(--ink-2);
+}
+.note li::before{
+  content:"";
+  position:absolute;
+  left:0;top:19px;
+  width:5px;height:5px;
+  border:1px solid var(--ink-3);
+  border-radius:50%;
+}
+.note li b{color:var(--ink);font-weight:600}
+.note li code,.states-note code{
+  font:12px var(--mono);
+  padding:1px 4px;
+  border-radius:4px;
+  background:var(--paper-2);
+  color:var(--ink);
+}
+.states-note{
+  margin-top:36px;
+  padding-top:14px;
+  border-top:1px solid var(--line);
+  font-size:13px;
+  line-height:1.6;
+  color:var(--ink-2);
+}
+.states-note p{max-width:96ch;margin-top:4px}
+.states-note .mono{
+  display:inline-block;
+  margin-right:10px;
+  font-size:9.5px;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  color:var(--accent);
+}
+
+/* ---------- Полоса кадров ---------- */
+.band{
+  --ink:var(--band-ink);
+  --ink-2:var(--band-ink-2);
+  --ink-3:var(--band-ink-3);
+  --line:var(--dark-line);
+  --line-2:#343b44;
+  --accent:var(--band-accent);
+  background:var(--dark);
+  color:var(--band-ink);
+  padding:88px 0 100px;
+  border-top:1px solid var(--line);
+  border-bottom:1px solid var(--line);
+}
+.band .section__head{margin-bottom:48px}
+.band .section__note{color:var(--band-ink-3)}
+.frames{
+  display:grid;
+  grid-template-columns:repeat(3,390px);
+  gap:56px 35px;
+  justify-content:center;
+}
+.shot{width:390px;margin:0}
+.shot__stage{height:844px;display:flex;justify-content:center;align-items:flex-start}
+.shot__cap{
+  display:grid;
+  grid-template-columns:32px minmax(0,1fr);
+  gap:12px;
+  padding-top:18px;
+  margin-top:24px;
+  border-top:1px solid var(--dark-line);
+}
+.shot__n{
+  font:500 10.5px/1.4 var(--mono);
+  letter-spacing:.08em;
+  color:var(--band-accent);
+  padding-top:3px;
+}
+.shot__t{
+  font-size:15px;
+  font-weight:600;
+  line-height:1.3;
+  letter-spacing:-.015em;
+  color:var(--band-ink);
+  margin:0 0 3px;
+}
+.shot__m{
+  margin:0 0 8px;
+  font:500 9.5px/1.4 var(--mono);
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  color:var(--band-ink-3);
+}
+.shot__d{
+  margin:0;
+  max-width:34ch;
+  font-size:12.5px;
+  line-height:1.5;
+  color:var(--band-ink-2);
+}
+.frames__hint{display:none}
+
+/* ---------- Таблицы ---------- */
+.tbl{
+  width:100%;
+  border-collapse:collapse;
+  font-size:13.5px;
+  line-height:1.5;
+}
+.tbl caption{text-align:left}
+.tbl th{
+  padding:0 18px 10px 0;
+  border-bottom:1px solid var(--line-2);
+  font:500 9.5px/1.4 var(--mono);
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  color:var(--ink-3);
+  text-align:left;
+  vertical-align:bottom;
+}
+.tbl td{
+  padding:14px 18px 14px 0;
+  border-bottom:1px solid var(--line);
+  color:var(--ink-2);
+  vertical-align:top;
+}
+.tbl td:first-child{color:var(--ink);font-weight:500}
+.tbl tr:last-child td{border-bottom-color:var(--line-2)}
+.tbl th:last-child,.tbl td:last-child{padding-right:0}
+.tbl code{
+  font:12px var(--mono);
+  padding:1px 4px;
+  border-radius:4px;
+  background:var(--paper-2);
+  color:var(--ink);
+}
+.tbl--comp,.tbl--tokens,.tbl--a11y,.srs-table{table-layout:fixed}
+.tbl--comp th:nth-child(1){width:18%}
+.tbl--comp th:nth-child(2){width:54%}
+.tbl--comp th:nth-child(3){width:28%}
+.tbl--tokens th:nth-child(1){width:18%}
+.tbl--tokens th:nth-child(2),
+.tbl--tokens th:nth-child(3){width:22%}
+.tbl--tokens th:nth-child(4){width:38%}
+.tbl--a11y th:nth-child(1){width:17%}
+.tbl--a11y th:nth-child(2){width:22%}
+.tbl--a11y th:nth-child(3){width:61%}
+.srs-table th:nth-child(1){width:30%}
+.srs-table th:nth-child(2){width:9%}
+.srs-table th:nth-child(3){width:20%}
+.srs-table th:nth-child(4){width:41%}
+.tbl td{overflow-wrap:anywhere}
+
+/* ---------- Токены ---------- */
+.sw{
+  display:inline-block;
+  width:14px;height:14px;
+  margin-right:7px;
+  vertical-align:-2px;
+  border:1px solid var(--line);
+  border-radius:3px;
+}
+.scales{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:28px;
+  margin-top:32px;
+  padding-top:22px;
+  border-top:1px solid var(--line);
+}
+.scales p{
+  margin-top:8px;
+  font:12.5px/1.7 var(--mono);
+  color:var(--ink-2);
+}
+.scales code{color:var(--ink)}
+.rule-line{
+  margin-top:28px;
+  max-width:92ch;
+  padding-left:16px;
+  border-left:3px solid var(--accent);
+  font-size:13.5px;
+  line-height:1.6;
+  color:var(--ink-2);
+}
+.rule-line b{color:var(--ink)}
+.rule-line code{
+  font:12px var(--mono);
+  padding:1px 4px;
+  border-radius:4px;
+  background:var(--paper-2);
+  color:var(--ink);
+}
+
+/* ---------- Образец компонентов ---------- */
+.specimen{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:16px;
+  margin-top:24px;
+  padding:20px;
+  border:1px solid #343b44;
+  border-radius:12px;
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--font-ui);
+}
+.specimen .sp-label{
+  margin-right:auto;
+  font:500 9.5px/1.4 var(--font-mono);
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  color:var(--text-3);
+}
+.specimen__note{
+  margin-top:10px;
+  font-size:12px;
+  line-height:1.5;
+  color:var(--ink-3);
+}
+
+/* ---------- SRS ---------- */
+.big-rule{
+  max-width:74ch;
+  font-size:20px;
+  line-height:1.5;
+  letter-spacing:-.015em;
+  color:var(--ink-2);
+}
+.big-rule b{color:var(--ink);font-weight:600}
+.srs-grid{
+  display:grid;
+  grid-template-columns:1.1fr .9fr;
+  gap:64px;
+  margin-top:40px;
+}
+.ladder{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  border-top:1px solid var(--line);
+}
+.ladder__step{
+  padding:18px 16px 20px 0;
+}
+.ladder__step + .ladder__step{
+  padding-left:18px;
+  border-left:1px solid var(--line);
+}
+.ladder__k{
+  font:500 9.5px/1.4 var(--mono);
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  color:var(--ink-3);
+}
+.ladder__v{
+  margin-top:8px;
+  font-size:42px;
+  font-weight:700;
+  line-height:1;
+  letter-spacing:-.045em;
+  font-variant-numeric:tabular-nums;
+}
+.ladder__v small{
+  margin-left:4px;
+  font-size:12px;
+  font-weight:500;
+  letter-spacing:0;
+  color:var(--ink-2);
+}
+.ladder__d{
+  margin-top:6px;
+  font-size:11.5px;
+  line-height:1.45;
+  color:var(--ink-3);
+}
+.ladder-note{
+  margin-top:10px;
+  font-size:11.5px;
+  color:var(--ink-3);
+}
+.fail{
+  display:grid;
+  grid-template-columns:96px minmax(0,1fr);
+  gap:16px;
+  margin-top:24px;
+  padding:14px 0 14px 16px;
+  border-left:3px solid var(--accent);
+  border-top:1px solid var(--line);
+  border-bottom:1px solid var(--line);
+}
+.fail__k{
+  font:500 9.5px/1.4 var(--mono);
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  color:var(--accent);
+  padding-top:3px;
+}
+.fail p{font-size:13.5px;line-height:1.6;color:var(--ink-2)}
+.fail b{color:var(--ink)}
+.seen h3{
+  font-size:15px;
+  font-weight:650;
+  letter-spacing:-.015em;
+  padding-bottom:12px;
+  border-bottom:1px solid var(--line);
+}
+.seen li{
+  padding:12px 0;
+  border-bottom:1px solid var(--line);
+}
+.seen__k{
+  display:block;
+  margin-bottom:4px;
+  font:500 9.5px/1.4 var(--mono);
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  color:var(--ink-3);
+}
+.seen__v{font-size:14.5px;line-height:1.45;color:var(--ink)}
+.seen__v .mono{font-size:12.5px;color:var(--ink-2)}
+.srs-table{margin-top:44px}
+.footnote{
+  margin-top:14px;
+  max-width:96ch;
+  font-size:12px;
+  line-height:1.6;
+  color:var(--ink-3);
+}
+
+/* ---------- Вопросы ---------- */
+.qs{border-bottom:1px solid var(--line)}
+.q{padding:28px 0 30px;border-top:1px solid var(--line)}
+.q__top{
+  display:grid;
+  grid-template-columns:56px minmax(0,1fr);
+  gap:24px;
+  align-items:baseline;
+}
+.q__n{
+  font:500 11px/1.4 var(--mono);
+  letter-spacing:.06em;
+  color:var(--accent);
+  padding-top:4px;
+}
+.q h3{
+  font-size:clamp(20px,2.1vw,25px);
+  font-weight:650;
+  line-height:1.25;
+  letter-spacing:-.025em;
+  max-width:30ch;
+}
+.q__why{
+  margin:10px 0 0 80px;
+  max-width:76ch;
+  font-size:13.5px;
+  line-height:1.6;
+  color:var(--ink-2);
+}
+.opts{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:16px 24px;
+  margin:18px 0 0 80px;
+}
+.opt{
+  padding:12px 0 0;
+  border-top:1px solid var(--line-2);
+}
+.opt.is-rec{border-top:2px solid var(--accent)}
+.opt__k{
+  font:500 10px/1.4 var(--mono);
+  letter-spacing:.08em;
+  color:var(--ink-3);
+}
+.opt.is-rec .opt__k{color:var(--accent)}
+.opt__t{
+  display:block;
+  margin-top:4px;
+  font-size:14px;
+  font-weight:600;
+  line-height:1.4;
+}
+.opt__d{
+  display:block;
+  margin-top:4px;
+  font-size:12.5px;
+  line-height:1.5;
+  color:var(--ink-2);
+}
+.opt__d em{
+  display:inline-block;
+  margin-left:4px;
+  font-style:normal;
+  font:500 9px/1.4 var(--mono);
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  color:var(--accent);
+}
+.qs__after{
+  margin-top:24px;
+  font-size:12.5px;
+  line-height:1.6;
+  color:var(--ink-3);
+}
+
+/* ---------- Границы ---------- */
+.scope{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  column-gap:56px;
+}
+.scope__item{
+  display:grid;
+  grid-template-columns:36px minmax(0,1fr);
+  gap:14px;
+  padding:20px 0 24px;
+  border-top:1px solid var(--line);
+}
+.scope__n{
+  font:500 10px/1.4 var(--mono);
+  letter-spacing:.06em;
+  color:var(--ink-3);
+  padding-top:4px;
+}
+.scope__t{
+  font-size:16.5px;
+  font-weight:650;
+  letter-spacing:-.015em;
+  line-height:1.3;
+}
+.scope__d{
+  margin-top:6px;
+  font-size:13.5px;
+  line-height:1.55;
+  color:var(--ink-2);
+}
+.scope__item.is-out .scope__t{color:var(--ink-2)}
+
+/* ---------- Подвал ---------- */
+.footer{
+  padding:44px 0 40px;
+  border-top:1px solid var(--line);
+  background:var(--paper-2);
+}
+.footer__row{
+  display:flex;
+  justify-content:space-between;
+  gap:24px;
+  padding-bottom:20px;
+  border-bottom:1px solid var(--line);
+}
+.footer__grid{
+  display:grid;
+  grid-template-columns:1.2fr 1.2fr 1fr;
+  gap:32px;
+  padding-top:22px;
+}
+.footer__grid p{
+  font-size:12.5px;
+  line-height:1.55;
+  color:var(--ink-2);
+}
+.footer__grid b{color:var(--ink)}
+.footer__grid code{
+  font:11.5px var(--mono);
+  color:var(--ink);
+}
+.footer__path{
+  font:11px/1.5 var(--mono);
+  color:var(--ink-3);
+  overflow-wrap:anywhere;
+}
+.footer__rule{
+  margin-top:22px;
+  padding-top:16px;
+  border-top:1px solid var(--line);
+  font-size:12.5px;
+  line-height:1.6;
+  color:var(--ink-2);
+  max-width:96ch;
+}
+.footer__rule b{color:var(--ink)}
+
+/* ============================================================
+   Кадры: токены продукта + разметка внутри рамки.
+   Всё — только существующие токены css/styles.css.
+   ============================================================ */
+.mock{
+  --bg:#0d0f12;
+  --surface:#14171b;
+  --line:#252a31;
+  --text:#e9edf2;
+  --text-2:#a7b2be;
+  --text-3:#7f8a96;
+  --accent:#f89820;
+  --accent-soft:rgba(248,152,32,.13);
+  --accent-line:rgba(248,152,32,.45);
+  --accent-ink:#20160a;
+  --ok:#4cc38a;
+  --ok-soft:rgba(76,195,138,.12);
+  --sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:24px;
+  --fs-12:12px;--fs-14:14px;--fs-16:16px;--fs-18:18px;--fs-20:20px;--fs-24:24px;
+  --font-ui:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --font-mono:"SF Mono",ui-monospace,Menlo,Consolas,"Liberation Mono",monospace;
+}
+.mock[data-theme="light"]{
+  --bg:#f3f1ec;
+  --surface:#fbfaf7;
+  --line:#ded9ce;
+  --text:#191c20;
+  --text-2:#4e565f;
+  --text-3:#5f6871;
+  --accent:#a34f06;
+  --accent-soft:rgba(163,79,6,.09);
+  --accent-line:rgba(163,79,6,.38);
+  --accent-ink:#fffdf8;
+  --ok:#16703f;
+  --ok-soft:rgba(22,112,63,.10);
+}
+.frame{
+  position:relative;
+  width:390px;
+  height:844px;
+  overflow:hidden;
+  display:block;
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--font-ui);
+  font-size:16px;
+  line-height:1.5;
+  border-radius:26px;
+  box-shadow:0 0 0 1px #343b44,0 28px 64px -28px rgba(0,0,0,.9);
+  isolation:isolate;
+  -webkit-font-smoothing:antialiased;
+}
+.frame[data-w="320"]{width:320px;border-radius:22px}
+
+/* шапка 52 + 1 */
+.m-top{
+  height:53px;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:0 16px;
+  background:var(--bg);
+  border-bottom:1px solid var(--line);
+}
+.m-brand{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  min-width:0;
+  font-size:15px;
+  font-weight:700;
+  letter-spacing:-.025em;
+  color:var(--text);
+}
+.m-logo{width:24px;height:24px;flex:none;color:var(--accent)}
+.m-theme{
+  margin-left:auto;
+  width:44px;
+  height:44px;
+  display:grid;
+  place-items:center;
+  color:var(--text-2);
+  flex:none;
+}
+.m-theme svg{width:16px;height:16px}
+.m-back{
+  display:flex;
+  align-items:center;
+  gap:7px;
+  min-height:44px;
+  min-width:44px;
+  max-width:calc(100% - 54px);
+  padding:0 8px 0 2px;
+  margin-left:-2px;
+  font-size:14px;
+  font-weight:600;
+  letter-spacing:-.01em;
+  color:var(--text);
+}
+.m-back__a{font-size:18px;line-height:1;color:var(--text-2);flex:none}
+.m-back__t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* тело */
+.m-body{
+  position:absolute;
+  top:53px;left:0;right:0;bottom:56px;
+  overflow:hidden;
+  padding:16px 16px 0;
+}
+.m-h1{
+  font-size:24px;
+  font-weight:700;
+  line-height:1.2;
+  letter-spacing:-.025em;
+  margin:2px 0 4px;
+}
+.m-lead{
+  margin:0 0 12px;
+  font-size:14px;
+  line-height:1.45;
+  color:var(--text-2);
+}
+
+/* сводка */
+.m-sum{
+  margin:0 0 12px;
+  padding:13px 14px 12px;
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:12px;
+}
+.m-sum__row{display:flex;align-items:baseline;gap:8px}
+.m-sum__num{
+  font-size:24px;
+  font-weight:700;
+  line-height:1;
+  letter-spacing:-.02em;
+  font-variant-numeric:tabular-nums;
+}
+.m-sum__of{font-size:13px;color:var(--text-3)}
+.m-sum__pct{
+  margin-left:auto;
+  font:500 10.5px/1.4 var(--font-mono);
+  letter-spacing:.04em;
+  color:var(--text-3);
+  font-variant-numeric:tabular-nums;
+}
+.m-bar{
+  height:4px;
+  margin-top:11px;
+  border-radius:999px;
+  background:var(--line);
+  overflow:hidden;
+}
+.m-bar > span{
+  display:block;
+  height:100%;
+  border-radius:999px;
+  background:var(--accent);
+}
+.m-sum__foot{
+  display:flex;
+  justify-content:space-between;
+  gap:12px;
+  margin-top:9px;
+  font-size:11px;
+  line-height:1.4;
+  color:var(--text-3);
+}
+.m-sum__due{display:inline-flex;align-items:center;gap:6px;color:var(--text-2)}
+.m-sum__due i{
+  width:6px;height:6px;border-radius:50%;
+  background:var(--accent);
+  flex:none;
+}
+.m-sum__due b{color:var(--accent);font-weight:600}
+
+/* продолжить */
+.m-cont{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  min-height:76px;
+  margin:0 0 12px;
+  padding:11px 12px 11px 14px;
+  background:var(--surface);
+  border:1px solid var(--accent-line);
+  border-radius:12px;
+}
+.m-cont__body{flex:1;min-width:0}
+.m-cont__k{
+  display:block;
+  font:500 9.5px/1.4 var(--font-mono);
+  letter-spacing:.11em;
+  text-transform:uppercase;
+  color:var(--accent);
+}
+.m-cont__t{
+  display:block;
+  margin-top:2px;
+  font-size:15px;
+  font-weight:650;
+  line-height:1.25;
+  letter-spacing:-.015em;
+  color:var(--text);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.m-cont__m{
+  display:block;
+  margin-top:2px;
+  font-size:11px;
+  line-height:1.35;
+  color:var(--text-3);
+}
+.m-cont__go{
+  width:36px;height:36px;
+  flex:none;
+  display:grid;
+  place-items:center;
+  border-radius:999px;
+  background:var(--accent);
+  color:var(--accent-ink);
+  font-size:17px;
+  font-weight:700;
+  line-height:1;
+}
+
+/* чипы */
+.m-chips{display:flex;gap:8px;margin:0 0 14px}
+.m-chip{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  height:44px;
+  padding:0 14px;
+  border:1px solid var(--line);
+  border-radius:999px;
+  font-size:13px;
+  line-height:1;
+  color:var(--text-2);
+  white-space:nowrap;
+}
+.m-chip b{
+  font-size:12px;
+  font-weight:600;
+  color:var(--accent);
+  font-variant-numeric:tabular-nums;
+}
+.m-chip.is-on{
+  background:var(--accent-soft);
+  border-color:var(--accent-line);
+  color:var(--text);
+  font-weight:600;
+}
+.m-chip.is-focus{outline:2px solid var(--accent);outline-offset:2px}
+
+/* секция */
+.m-group + .m-group{margin-top:18px}
+.m-sec{
+  display:flex;
+  flex-direction:column;
+  gap:1px;
+  padding:0 0 5px;
+}
+.m-sec__top{
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:12px;
+  font:500 10px/1.4 var(--font-mono);
+  letter-spacing:.09em;
+  text-transform:uppercase;
+  color:var(--text-3);
+  font-variant-numeric:tabular-nums;
+}
+.m-sec__t{
+  font-size:15px;
+  font-weight:650;
+  line-height:1.3;
+  letter-spacing:-.015em;
+  color:var(--text);
+}
+.m-list{border-top:1px solid var(--line)}
+
+/* строка задачи */
+.m-row{
+  display:grid;
+  grid-template-columns:30px minmax(0,1fr) 18px;
+  gap:12px;
+  align-items:start;
+  min-height:64px;
+  padding:8px 3px 8px 2px;
+  border-bottom:1px solid var(--line);
+}
+.m-num{
+  width:30px;height:30px;
+  margin-top:1px;
+  display:grid;
+  place-items:center;
+  border:1px solid var(--line);
+  border-radius:8px;
+  font:500 10.5px/1 var(--font-mono);
+  color:var(--text-3);
+  font-variant-numeric:tabular-nums;
+}
+.m-row.is-solved .m-num{color:var(--ok)}
+.m-row.is-due .m-num{color:var(--accent);border-color:var(--accent-line)}
+.m-row__body{display:flex;flex-direction:column;gap:2px;min-width:0}
+.m-row__t{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:7px;
+  font-size:15px;
+  font-weight:600;
+  line-height:1.25;
+  letter-spacing:-.01em;
+  color:var(--text);
+}
+.m-row__d{
+  font-size:12.5px;
+  line-height:1.35;
+  color:var(--text-2);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.m-row__d code{
+  font:11px var(--font-mono);
+  padding:1px 4px;
+  border-radius:4px;
+  background:var(--surface);
+  color:var(--text);
+}
+.m-row__m{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  min-height:14px;
+  font-size:10.5px;
+  line-height:1.35;
+  color:var(--text-3);
+}
+.m-diff{display:inline-flex;align-items:center;gap:3px}
+.m-diff i{
+  width:5px;height:5px;
+  border-radius:50%;
+  background:var(--line);
+}
+.m-diff i.on{background:var(--accent)}
+.m-diff__l{margin-left:3px;color:var(--text-3)}
+.m-dot{color:var(--text-3)}
+.m-arrow{
+  align-self:center;
+  font-size:16px;
+  line-height:1;
+  color:var(--text-3);
+}
+
+/* бейджи */
+.m-badge{
+  display:inline-flex;
+  align-items:center;
+  height:18px;
+  padding:0 7px;
+  border-radius:999px;
+  font:500 9px/1 var(--font-mono);
+  letter-spacing:.07em;
+  text-transform:uppercase;
+  white-space:nowrap;
+}
+.m-badge--ok{background:var(--ok-soft);color:var(--ok)}
+.m-badge--due{
+  background:var(--accent-soft);
+  border:1px solid var(--accent-line);
+  color:var(--accent);
+  padding:0 6px;
+}
+.m-badge--soon{
+  border:1px solid var(--line);
+  color:var(--text-2);
+  padding:0 6px;
+}
+
+/* пустые состояния */
+.m-empty{padding:38px 6px 0;text-align:center}
+.m-empty__mark{
+  width:56px;height:56px;
+  display:grid;
+  place-items:center;
+  margin:0 auto 15px;
+  border-radius:16px;
+  background:var(--ok-soft);
+  color:var(--ok);
+}
+.m-empty__mark svg{width:26px;height:26px}
+.m-empty__t{
+  font-size:18px;
+  font-weight:700;
+  line-height:1.25;
+  letter-spacing:-.02em;
+  color:var(--text);
+}
+.m-empty__d{
+  max-width:31ch;
+  margin:6px auto 18px;
+  font-size:13.5px;
+  line-height:1.5;
+  color:var(--text-2);
+}
+.m-btn{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:100%;
+  height:48px;
+  border-radius:10px;
+  font-size:15px;
+  font-weight:600;
+  letter-spacing:-.01em;
+  line-height:1.2;
+}
+.m-btn--primary{background:var(--accent);color:var(--accent-ink)}
+.m-btn--ghost{
+  height:44px;
+  margin-top:8px;
+  border:1px solid var(--line);
+  color:var(--text);
+}
+.m-note{
+  margin:16px auto 0;
+  max-width:32ch;
+  font-size:11px;
+  line-height:1.5;
+  color:var(--text-3);
+}
+
+/* док 56 */
+.m-dock{
+  position:absolute;
+  left:0;right:0;bottom:0;
+  z-index:2;
+  height:56px;
+  display:flex;
+  padding:6px 4px 5px;
+  background:var(--surface);
+  border-top:1px solid var(--line);
+}
+.m-dock__i{
+  position:relative;
+  flex:1 1 0;
+  min-width:0;
+  min-height:44px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
+  font:11px/1 var(--font-mono);
+  letter-spacing:.02em;
+  color:var(--text-3);
+  white-space:nowrap;
+}
+.m-dock__i svg{
+  width:20px;height:20px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.5;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.m-dock__i.is-on{color:var(--accent)}
+.m-dock__i.is-on::before{
+  content:"";
+  position:absolute;
+  top:-6px;left:14px;right:14px;
+  height:2px;
+  background:var(--accent);
+}
+
+/* 320: плотнее, без смены текстов */
+.frame[data-w="320"] .m-top{padding:0 12px}
+.frame[data-w="320"] .m-body{padding:12px 12px 0}
+.frame[data-w="320"] .m-h1{font-size:24px}
+.frame[data-w="320"] .m-lead{font-size:13.5px}
+.frame[data-w="320"] .m-sum{padding:12px 12px 11px}
+.frame[data-w="320"] .m-cont{padding:10px 10px 10px 12px;gap:10px}
+.frame[data-w="320"] .m-cont__t{font-size:14.5px}
+.frame[data-w="320"] .m-chips{gap:6px;margin-bottom:12px}
+.frame[data-w="320"] .m-chip{padding:0 12px;font-size:12.5px}
+.frame[data-w="320"] .m-row{grid-template-columns:30px minmax(0,1fr) 16px;gap:10px;padding:10px 2px}
+.frame[data-w="320"] .m-row__t{font-size:14.5px;gap:6px}
+.frame[data-w="320"] .m-row__d{font-size:12px}
+.frame[data-w="320"] .m-row__m{font-size:10px;gap:7px}
+.frame[data-w="320"] .m-sec__t{font-size:14.5px}
+.frame[data-w="320"] .m-empty{padding-top:30px}
+.frame[data-w="320"] .m-dock__i{font-size:10.5px}
+
+/* ---------- Респонсив страницы ---------- */
+@media (min-width:401px){
+  .shot--320 .shot__cap{width:320px;margin-left:35px}
+}
+@media (max-width:1320px){
+  .frames{grid-template-columns:repeat(2,390px)}
+}
+@media (max-width:1100px){
+  .hero__grid{grid-template-columns:1fr;gap:40px}
+  .meta{max-width:520px}
+  .flow{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .flow__step{min-height:0;padding:18px 20px 22px 0;border-top:1px solid var(--line)}
+  .flow__step + .flow__step{border-left:0}
+  .flow__step:nth-child(even){border-left:1px solid var(--line);padding-left:22px}
+  .flow__step::after{display:none}
+  .flow__step.is-new::before{display:none}
+  .flow__step.is-new .flow__n{color:var(--accent)}
+  .srs-grid{grid-template-columns:1fr;gap:40px}
+  .scope__item{grid-template-columns:32px 1fr}
+}
+@media (max-width:940px){
+  .wrap{width:calc(100% - 48px)}
+  .section{padding:64px 0}
+  .section__head{grid-template-columns:36px minmax(0,1fr);gap:16px}
+  .section__note{grid-column:2;justify-self:start;text-align:left;padding-top:0}
+  .story{grid-template-columns:36px minmax(0,1fr);gap:16px}
+  .story__tag{grid-column:2;text-align:left;padding-top:0}
+  .story__n{padding-top:4px}
+  .q__top{grid-template-columns:36px minmax(0,1fr);gap:16px}
+  .q__why,.opts{margin-left:52px}
+  .frames{
+    display:flex;
+    justify-content:flex-start;
+    gap:20px;
+    overflow-x:auto;
+    padding:0 24px 14px;
+    margin:0 -24px;
+    scroll-snap-type:x mandatory;
+    scrollbar-width:thin;
+    scrollbar-color:#343b44 transparent;
+  }
+  .shot{flex:0 0 390px;scroll-snap-align:start}
+  .frames__hint{display:block;margin:0 0 18px;font:500 10px/1.4 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--band-ink-3)}
+}
+@media (max-width:760px){
+  body{font-size:15px}
+  .ladder{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ladder__step{padding:16px 14px 18px 0}
+  .ladder__step + .ladder__step{border-left:1px solid var(--line);padding-left:16px}
+  .ladder__step:nth-child(3){border-left:0;border-top:1px solid var(--line);padding-left:0}
+  .ladder__step:nth-child(4){border-top:1px solid var(--line)}
+  .frames{margin:0 -20px;padding:0 20px 12px}
+  .wrap{width:calc(100% - 40px)}
+  .hero{padding:20px 0 48px}
+  .hero__top{flex-direction:column;gap:6px}
+  .hero__grid{margin-top:36px;gap:32px}
+  .hero__lead{font-size:15.5px}
+  .story__text{font-size:16.5px}
+  .story__accept{font-size:13px}
+  .notes{grid-template-columns:1fr;gap:32px;margin-top:36px}
+  .flow{grid-template-columns:1fr}
+  .flow__step{padding-left:0!important;border-left:0!important}
+  .flow__step + .flow__step{border-top:1px solid var(--line)}
+  .scales{grid-template-columns:1fr;gap:18px}
+  .footer__grid{grid-template-columns:1fr;gap:16px}
+  .footer__row{flex-direction:column;gap:6px}
+  .opts{grid-template-columns:1fr;gap:14px;margin-left:0}
+  .q__why{margin-left:0}
+  .q__top{grid-template-columns:1fr;gap:6px}
+  .q__n{padding-top:0}
+  .scope{grid-template-columns:1fr}
+  .srs-grid{gap:32px}
+  .ladder__v{font-size:34px}
+  .fail{grid-template-columns:1fr;gap:6px}
+  .specimen{gap:12px;padding:16px}
+  .specimen .sp-label{flex-basis:100%;margin-right:0}
+  .tbl thead{display:none}
+  .tbl tr{
+    display:block;
+    padding:14px 0;
+    border-bottom:1px solid var(--line);
+  }
+  .tbl tbody tr:last-child{border-bottom-color:var(--line-2)}
+  .tbl td{
+    display:grid;
+    grid-template-columns:112px minmax(0,1fr);
+    gap:10px;
+    padding:3px 0;
+    border:0;
+  }
+  .tbl td::before{
+    content:attr(data-label);
+    font:500 9px/1.5 var(--mono);
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    color:var(--ink-3);
+  }
+  .tbl td:first-child{font-weight:600}
+  .srs-table{margin-top:32px}
+  .big-rule{font-size:17px}
+  .hero h1{max-width:9ch}
+}
+@media (max-width:400px){
+  .tbl td{grid-template-columns:96px minmax(0,1fr)}
+  .frames{margin:0 -20px;padding:0 0 12px}
+  .shot--320{flex:0 0 320px;width:320px}
+  .ladder__v{font-size:30px}
+  .specimen{overflow:hidden}
+}
+@media print{
+  :root{--paper:#fff;--paper-2:#f4f2ee}
+  body{background:#fff}
+  .topline{display:none}
+  .band{background:#0a0c0f!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .frame,.specimen{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .section,.shot{break-inside:avoid}
+  .hero__links{display:none}
+}
+</style>
+</head>
+<body>
+<svg aria-hidden="true" focusable="false" width="0" height="0" style="position:absolute;overflow:hidden">
+  <symbol id="i-logo" viewBox="0 0 64 64">
+    <g fill="none" stroke="currentColor" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M11.5 15L30.5 32L11.5 49"/>
+      <path d="M40.5 49H52.5"/>
+    </g>
+  </symbol>
+  <symbol id="i-theme" viewBox="0 0 24 24">
+    <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="7.3"/>
+      <path d="M12 4.7v14.6"/>
+      <path d="M12 4.7a7.3 7.3 0 0 1 0 14.6Z" fill="currentColor" stroke="none"/>
+    </g>
+  </symbol>
+  <symbol id="i-home" viewBox="0 0 24 24">
+    <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v14H6.5A2.5 2.5 0 0 0 4 19.5Z"/>
+    <path d="M4 5.5v14"/>
+    <path d="M8 7.5h8M8 10.5h5"/>
+  </symbol>
+  <symbol id="i-practice" viewBox="0 0 24 24">
+    <rect x="3" y="4.5" width="18" height="15" rx="2"/>
+    <path d="m7.5 9.5 3 2.5-3 2.5"/>
+    <path d="M13 15h4"/>
+  </symbol>
+  <symbol id="i-progress" viewBox="0 0 24 24">
+    <path d="M4 20V11"/>
+    <path d="M10 20V4"/>
+    <path d="M16 20v-6"/>
+    <path d="M2.5 20h19"/>
+  </symbol>
+  <symbol id="i-check" viewBox="0 0 24 24">
+    <path d="M5 12.5l4.5 4.5L19 7.5"/>
+  </symbol>
+</svg>
+
+<div class="topline" aria-hidden="true"></div>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="hero__top">
+      <span class="eyebrow">Java Time · Issue #85 · волна 3</span>
+      <span class="eyebrow">05.12.2026 · 390 → 320</span>
+    </div>
+    <div class="hero__grid">
+      <div>
+        <h1>Практика<br><span>как вкладка</span></h1>
+        <p class="hero__sub">Хаб задач и <span class="mono">SRS</span> для задач</p>
+        <p class="hero__lead"><b>Зачем:</b> чтобы после лекции не искать задачу в списке из 36, а открыть следующую в один тап и не забыть то, что уже решал.</p>
+        <nav class="hero__links" aria-label="Перейти к разделам">
+          <a href="#frames">Кадры</a>
+          <a href="#srs">SRS</a>
+          <a href="#questions">Открытые вопросы</a>
+        </nav>
+      </div>
+      <dl class="meta">
+        <div>
+          <dt>Статус</dt>
+          <dd><span class="status">утверждён 05.12.2026</span></dd>
+        </div>
+        <div>
+          <dt>Issue</dt>
+          <dd><a href="https://github.com/ward93-ux/java-quiz/issues/85">#85 — практика как вкладка: хаб задач и SRS</a></dd>
+        </div>
+        <div>
+          <dt>Ширина</dt>
+          <dd>390 px — эталон, 320 px — нижняя граница</dd>
+        </div>
+        <div>
+          <dt>Тема</dt>
+          <dd>тёмная — базовая, светлая — проверена</dd>
+        </div>
+        <div>
+          <dt>Платформа</dt>
+          <dd>Telegram Mini App + PWA</dd>
+        </div>
+      </dl>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="section" id="stories">
+    <div class="wrap">
+      <div class="section__head">
+        <span class="section__num">01</span>
+        <h2>Юзер-стори</h2>
+        <p class="section__note">7 сценариев. У каждого — один критерий, по которому принимаем.</p>
+      </div>
+      <ol class="stories">
+        <li class="story">
+          <span class="story__n" aria-hidden="true">01</span>
+          <div>
+            <p class="story__text">Как <b>новичок после лекции 3</b>, я хочу <b>найти задачу по лекции и сложности</b>, чтобы <b>не листать все 36</b> и не угадывать, с чего начать.</p>
+            <p class="story__accept"><span class="lbl">готово, когда</span>в хабе есть секции по лекциям со счётчиком «решено / всего», а название, сложность и время видны прямо в строке.</p>
+          </div>
+          <span class="story__tag">найти</span>
+        </li>
+        <li class="story">
+          <span class="story__n" aria-hidden="true">02</span>
+          <div>
+            <p class="story__text">Как <b>вернувшийся пользователь</b>, я хочу <b>продолжить с места, где остановился</b>, чтобы <b>не вспоминать</b>, какую задачу открывал последней.</p>
+            <p class="story__accept"><span class="lbl">готово, когда</span>карточка «Продолжить» ведёт в последнюю открытую незакрытую задачу, черновик кода на месте; если такой нет — в первую нерешённую.</p>
+          </div>
+          <span class="story__tag">продолжить</span>
+        </li>
+        <li class="story">
+          <span class="story__n" aria-hidden="true">03</span>
+          <div>
+            <p class="story__text">Как <b>ученик</b>, я хочу <b>видеть прогресс «решено N из 36» и по лекциям</b>, чтобы <b>понимать, сколько осталось</b>.</p>
+            <p class="story__accept"><span class="lbl">готово, когда</span>число в сводке равно сумме решённых по секциям, а после возврата из задачи оно пересчитано, а не закешировано.</p>
+          </div>
+          <span class="story__tag">прогресс</span>
+        </li>
+        <li class="story">
+          <span class="story__n" aria-hidden="true">04</span>
+          <div>
+            <p class="story__text">Как <b>пользователь, который давно не заходил</b>, я хочу <b>видеть, что пора повторить</b>, чтобы <b>не забыть то, что уже решал</b>.</p>
+            <p class="story__accept"><span class="lbl">готово, когда</span>фильтр «Повторить» делит задачи на «сегодня» и «скоро», показывает дату последнего решения и счётчик, равный числу задач на сегодня.</p>
+          </div>
+          <span class="story__tag">SRS</span>
+        </li>
+        <li class="story">
+          <span class="story__n" aria-hidden="true">05</span>
+          <div>
+            <p class="story__text">Как <b>пользователь, закрывший все задачи</b>, я хочу <b>понятное пустое состояние</b>, чтобы <b>не думать, что что-то сломалось</b>.</p>
+            <p class="story__accept"><span class="lbl">готово, когда</span>экран говорит «Все задачи решены», предлагает повтор и объясняет, что новые задачи появятся сами; кнопка ведёт в очередь.</p>
+          </div>
+          <span class="story__tag">пусто</span>
+        </li>
+        <li class="story">
+          <span class="story__n" aria-hidden="true">06</span>
+          <div>
+            <p class="story__text">Как <b>пользователь, вернувшийся после паузы</b>, я хочу, чтобы <b>прогресс, фильтр и черновики не потерялись</b>, чтобы <b>продолжить без настройки заново</b>.</p>
+            <p class="story__accept"><span class="lbl">готово, когда</span>после перезапуска Mini App восстанавливаются solved, SRS-даты, фильтр и черновик; ошибка запуска не меняет ни прогресс, ни SRS.</p>
+          </div>
+          <span class="story__tag">пауза</span>
+        </li>
+        <li class="story">
+          <span class="story__n" aria-hidden="true">07</span>
+          <div>
+            <p class="story__text">Как <b>пользователь на 320 px</b>, я хочу <b>открыть задачу и вернуться в хаб без потерь, даже если клавиатура была открыта</b>, чтобы <b>пользоваться одной рукой</b>.</p>
+            <p class="story__accept"><span class="lbl">готово, когда</span>нет горизонтального скролла, все тапы ≥44; после закрытия клавиатуры и возврата из задачи фильтр и позиция списка те же.</p>
+          </div>
+          <span class="story__tag">320</span>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="section" id="flow">
+    <div class="wrap">
+      <div class="section__head">
+        <span class="section__num">02</span>
+        <h2>Флоу</h2>
+        <p class="section__note">5 шагов. Новое — хаб и состояние; экран задачи и редактор не трогаем.</p>
+      </div>
+
+      <div class="flow">
+        <div class="flow__step">
+          <div class="flow__n">01 · вход</div>
+          <div class="flow__t">Вкладка «Практика»</div>
+          <p class="flow__d">Тап по доку всегда ведёт в хаб, а не в последнюю задачу. Точка входа одна.</p>
+          <span class="flow__tag">без изменений</span>
+        </div>
+        <div class="flow__step is-new">
+          <div class="flow__n">02 · новый экран</div>
+          <div class="flow__t">Хаб</div>
+          <p class="flow__d">Сводка, «Продолжить», фильтры и секции по лекциям. Фильтр и лекция — в <code style="font:11px var(--mono)">history.state</code>.</p>
+          <span class="flow__tag is-new">новое</span>
+        </div>
+        <div class="flow__step">
+          <div class="flow__n">03 · существующий</div>
+          <div class="flow__t">Задача</div>
+          <p class="flow__d">Экран волны 2d не меняется. Черновик кода уже сохраняется по id задачи.</p>
+          <span class="flow__tag">без изменений</span>
+        </div>
+        <div class="flow__step">
+          <div class="flow__n">04 · правило</div>
+          <div class="flow__t">Результат проверки</div>
+          <p class="flow__d">Успешный запуск → solved и шаг SRS. Ошибка или нет сети → не меняется ничего.</p>
+          <span class="flow__tag">SRS</span>
+        </div>
+        <div class="flow__step">
+          <div class="flow__n">05 · возврат</div>
+          <div class="flow__t">Назад в хаб</div>
+          <p class="flow__d">Счётчики и бейджи пересчитаны, тост, позиция списка и фильтр восстановлены.</p>
+          <span class="flow__tag">доработка</span>
+        </div>
+      </div>
+
+      <div class="notes">
+        <div class="note">
+          <h3 class="note__h">Где живёт состояние <span class="mono">persist</span></h3>
+          <ul>
+            <li><b>practiceFilter</b> и <b>practiceLecture</b> — в <code>history.state</code>: «назад» возвращает тот же срез, новый вход с дока — «Все».</li>
+            <li><b>practiceScrollY</b> — новая переменная: сохраняем при открытии задачи и восстанавливаем при возврате. Сейчас так работает только лекция → конспект.</li>
+            <li><b>lastOpenedTask</b> — id последней открытой задачи в новом ключе <code>java-quiz.practice-last.v1</code>. Из него и <code>solved</code> собирается «Продолжить»; в облако не едет.</li>
+            <li><b>java-quiz.practice.v1</b> — solved, solvedAt, код задачи и srs {step, due}. Код и SRS остаются локальными.</li>
+            <li><b>java-quiz.srs.v1</b> — SRS вопросов. Не трогаем: у задач отдельная запись в practice-рекорде.</li>
+          </ul>
+        </div>
+        <div class="note">
+          <h3 class="note__h">Если запуск кода не удался <span class="mono">error</span></h3>
+          <ul>
+            <li><b>Компиляция или рантайм.</b> Ошибка — в панели результата; задача не засчитана, шаг SRS не меняется.</li>
+            <li><b>Нет сети или раннер недоступен.</b> «Не удалось проверить» + «Повторить»; черновик и прогресс целы.</li>
+            <li><b>Офлайн.</b> Хаб и задача открываются, код пишется; проверка ждёт сеть, ничего не теряется.</li>
+            <li><b>Таймаут или пустой ответ.</b> Проверка не засчитана; «Повторить»; шаг SRS не меняется.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="states-note"><span class="mono">состояния</span><p>Загрузки нет: хаб читает localStorage синхронно. Ошибку хранилища показывает существующая глобальная плашка, офлайн — существующий баннер. No-permission и disabled в хабе не возникают: прав и платных функций нет.</p></div>
+    </div>
+  </section>
+
+  <section class="band" id="frames">
+    <div class="wrap">
+      <div class="section__head">
+        <span class="section__num">03</span>
+        <h2>Кадры</h2>
+        <p class="section__note">6 кадров: 390 — эталон, 320 — нижняя граница, одна светлая. Высота 844 без браузерных панелей; шапка 53, док 56.</p>
+      </div>
+      <p class="frames__hint">Кадры листаются вбок →</p>
+
+      <div class="frames">
+        <figure class="shot">
+          <div class="shot__stage">
+            <div class="frame mock" data-theme="dark" role="img" aria-label="Кадр 01. Хаб «Практика», 390 px, тёмная тема: сводка 7 из 36, карточка «Продолжить», три фильтра, список задач по лекциям.">
+              <div class="m-top">
+                <span class="m-brand"><svg class="m-logo" aria-hidden="true"><use href="#i-logo"/></svg>Java Time</span>
+                <span class="m-theme" aria-hidden="true"><svg><use href="#i-theme"/></svg></span>
+              </div>
+              <div class="m-body">
+                <div class="m-h1">Практика</div>
+                <p class="m-lead">Задачи по лекциям. Код — на экране задачи.</p>
+
+                <div class="m-sum">
+                  <div class="m-sum__row"><span class="m-sum__num">7</span><span class="m-sum__of">из 36 задач</span><span class="m-sum__pct">19%</span></div>
+                  <div class="m-bar"><span style="width:19.4%"></span></div>
+                  <div class="m-sum__foot"><span class="m-sum__due"><i></i>Повторить сегодня · <b>3</b></span><span>Осталось 29</span></div>
+                </div>
+
+                <div class="m-cont">
+                  <div class="m-cont__body">
+                    <span class="m-cont__k">Продолжить</span>
+                    <span class="m-cont__t">Переменная int</span>
+                    <span class="m-cont__m">Лекция 3 · ~5 мин</span>
+                  </div>
+                  <span class="m-cont__go" aria-hidden="true">→</span>
+                </div>
+
+                <div class="m-chips">
+                  <span class="m-chip is-on">Все</span>
+                  <span class="m-chip">Не решено</span>
+                  <span class="m-chip">Повторить <b>3</b></span>
+                </div>
+
+                <div class="m-group">
+                  <div class="m-sec">
+                    <div class="m-sec__top"><span>Лекция 3</span><span>4 / 12</span></div>
+                    <div class="m-sec__t">Переменные и примитивы</div>
+                  </div>
+                  <div class="m-list">
+                    <div class="m-row is-solved">
+                      <span class="m-num">01</span>
+                      <span class="m-row__body">
+                        <span class="m-row__t">Hello, World!<span class="m-badge m-badge--ok">решено</span></span>
+                        <span class="m-row__d">Замени <code>...</code> на текст и запусти</span>
+                        <span class="m-row__m"><span class="m-diff"><i class="on"></i><i></i><i></i><span class="m-diff__l">просто</span></span><span>~5 мин</span></span>
+                      </span>
+                      <span class="m-arrow">→</span>
+                    </div>
+                    <div class="m-row is-solved">
+                      <span class="m-num">02</span>
+                      <span class="m-row__body">
+                        <span class="m-row__t">Две строки<span class="m-badge m-badge--ok">решено</span></span>
+                        <span class="m-row__d">Второй <code>println</code> — вывод <code>Quiz</code></span>
+                        <span class="m-row__m"><span class="m-diff"><i class="on"></i><i></i><i></i><span class="m-diff__l">просто</span></span><span>~5 мин</span></span>
+                      </span>
+                      <span class="m-arrow">→</span>
+                    </div>
+                    <div class="m-row is-solved">
+                      <span class="m-num">03</span>
+                      <span class="m-row__body">
+                        <span class="m-row__t">Число без кавычек<span class="m-badge m-badge--ok">решено</span></span>
+                        <span class="m-row__d">Замени <code>0</code> на <code>42</code> — без кавычек</span>
+                        <span class="m-row__m"><span class="m-diff"><i class="on"></i><i></i><i></i><span class="m-diff__l">просто</span></span><span>~5 мин</span></span>
+                      </span>
+                      <span class="m-arrow">→</span>
+                    </div>
+                    <div class="m-row is-solved is-due">
+                      <span class="m-num">04</span>
+                      <span class="m-row__body">
+                        <span class="m-row__t">Выражение<span class="m-badge m-badge--due">сегодня</span></span>
+                        <span class="m-row__d">Выведи <code>2 + 2</code>, пусть Java посчитает</span>
+                        <span class="m-row__m"><span>решено 3 дня назад</span></span>
+                      </span>
+                      <span class="m-arrow">→</span>
+                    </div>
+                    <div class="m-row">
+                      <span class="m-num">05</span>
+                      <span class="m-row__body">
+                        <span class="m-row__t">Переменная int</span>
+                        <span class="m-row__d">Выведи значение <code>age</code> — допиши <code>println</code></span>
+                        <span class="m-row__m"><span class="m-diff"><i class="on"></i><i></i><i></i><span class="m-diff__l">просто</span></span><span>~5 мин</span></span>
+                      </span>
+                      <span class="m-arrow">→</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="m-group">
+                  <div class="m-sec">
+                    <div class="m-sec__top"><span>Лекция 4</span><span>2 / 6</span></div>
+                    <div class="m-sec__t">Классы и методы</div>
+                  </div>
+                  <div class="m-list">
+                    <div class="m-row is-solved is-due">
+                      <span class="m-num">01</span>
+                      <span class="m-row__body">
+                        <span class="m-row__t">Класс и объект<span class="m-badge m-badge--due">сегодня</span></span>
+                        <span class="m-row__d">Создай объект и выведи поле</span>
+                        <span class="m-row__m"><span>решено 7 дней назад</span></span>
+                      </span>
+                      <span class="m-arrow">→</span>
+                    </div>
+                    <div class="m-row is-solved">
+                      <span class="m-num">02</span>
+                      <span class="m-row__body">
+                        <span class="m-row__t">Метод объекта<span class="m-badge m-badge--ok">решено</span></span>
+                        <span class="m-row__d">Допиши имя в <code>introduce</code></span>
+                        <span class="m-row__m"><span class="m-diff"><i class="on"></i><i class="on"></i><i></i><span class="m-diff__l">средне</span></span><span>~8 мин</span></span>
+                      </span>
+                      <span class="m-arrow">→</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="m-group">
+                  <div class="m-sec">
+                    <div class="m-sec__top"><span>Лекция 9</span><span>1 / 8</span></div>
+                    <div class="m-sec__t">Условия и циклы</div>
+                  </div>
+                  <div class="m-list">
+                    <div class="m-row is-solved is-due">
+                      <span class="m-num">01</span>
+                      <span class="m-row__body">
+                        <span class="m-row__t">Чётное или нечётное<span class="m-badge m-badge--due">сегодня</span></span>
+                        <span class="m-row__d">Почини ветки <code>if/else</code></span>
+                        <span class="m-row__m"><span>решено 3 дня назад</span></span>
+                      </span>
+                      <span class="m-arrow">→</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="m-group">
+                  <div class="m-sec">
+                    <div class="m-sec__top"><span>Первая практика</span><span>0 / 10</span></div>
+                    <div class="m-sec__t">После экзамена лекции 3</div>
+                  </div>
+                  <div class="m-list">
+                    <div class="m-row">
+                      <span class="m-num">01</span>
+                      <span class="m-row__body">
+                        <span class="m-row__t">Арифметика: четыре операции</span>
+                        <span class="m-row__d">Посчитай и выведи результат</span>
+                        <span class="m-row__m"><span class="m-diff"><i class="on"></i><i></i><i></i><span class="m-diff__l">просто</span></span><span>~10 мин</span></span>
+                      </span>
+                      <span class="m-arrow">→</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="m-dock">
+                <span class="m-dock__i"><svg aria-hidden="true"><use href="#i-home"/></svg>Курс</span>
+                <span class="m-dock__i is-on"><svg aria-hidden="true"><use href="#i-practice"/></svg>Практика</span>
+                <span class="m-dock__i"><svg aria-hidden="true"><use href="#i-progress"/></svg>Прогресс</span>
+              </div>
+            </div>
+          </div>
+          <figcaption class="shot__cap">
+            <span class="shot__n">01</span>
+            <div>
+              <p class="shot__t">Хаб</p>
+              <p class="shot__m">тёмная · 390 × 844</p>
+              <p class="shot__d">Сводка, «Продолжить», три фильтра и секции по лекциям. В кадре верх экрана; ниже — лекции 4, 9 и блок «Первая практика» (10 задач).</p>
+            </div>
+          </figcaption>
+        </figure>
+
+        <figure class="shot">
+          <div class="shot__stage">
+            <div class="frame mock" data-theme="dark" role="img" aria-label="Кадр 02. Фильтр «Повторить», 390 px: три задачи на сегодня и две скоро, с датами последнего решения.">
+              <div class="m-top">
+                <span class="m-brand"><svg class="m-logo" aria-hidden="true"><use href="#i-logo"/></svg>Java Time</span>
+                <span class="m-theme" aria-hidden="true"><svg><use href="#i-theme"/></svg></span>
+              </div>
+              <div class="m-body">
+                <div class="m-h1">Практика</div>
+                <p class="m-lead">Сначала сегодня, потом скоро — по интервалам.</p>
+
+                <div class="m-sum">
+                  <div class="m-sum__row"><span class="m-sum__num">7</span><span class="m-sum__of">из 36 задач</span><span class="m-sum__pct">19%</span></div>
+                  <div class="m-bar"><span style="width:19.4%"></span></div>
+                  <div class="m-sum__foot"><span class="m-sum__due"><i></i>Повторить сегодня · <b>3</b></span><span>Осталось 29</span></div>
+                </div>
+
+                <div class="m-chips">
+                  <span class="m-chip">Все</span>
+                  <span class="m-chip">Не решено</span>
+                  <span class="m-chip is-on">Повторить <b>3</b></span>
+                </div>
+
+                <div class="m-group">
+                  <div class="m-sec">
+                    <div class="m-sec__top"><span>Повторить сегодня</span><span>3</span></div>
+                    <div class="m-sec__t">5 декабря</div>
+                  </div>
+                  <div class="m-list">
+                    <div class="m-row is-solved is-due">
+                      <span class="m-num">01</span>
+                      <span class="m-row__body">
+                        <span class="m-row__t">Выражение<span class="m-badge m-badge--due">сегодня</span></span>
+                        <span class="m-row__d">Выведи <code>2 + 2</code>, пусть Java посчитает</span>
+                        <span class="m-row__m"><span>Лекция 3</span><span class="m-dot">·</span><span>решено 3 дня назад</span></span>
+                      </span>
+                      <span class="m-arrow">→</span>
+                    </div>
+                    <div class="m-row is-solved is-due">
+                      <span class="m-num">02</span>
+                      <span class="m-row__body">
+                        <span class="m-row__t">Класс и объект<span class="m-badge m-badge--due">сегодня</span></span>
+                        <span class="m-row__d">Создай объект и выведи поле</span>
+                        <span class="m-row__m"><span>Лекция 4</span><span class="m-dot">·</span><span>решено 7 дней назад</span></span>
+                      </span>
+                      <span class="m-arrow">→</span>
+                    </div>
+                    <div class="m-row is-solved is-due">
+                      <span class="m-num">03</span>
+                      <span class="m-row__body">
+                        <span class="m-row__t">Чётное или нечётное<span class="m-badge m-badge--due">сегодня</span></span>
+                        <span class="m-row__d">Почини ветки <code>if/else</code></span>
+                        <span class="m-row__m"><span>Лекция 9</span><span class="m-dot">·</span><span>решено 3 дня назад</span></span>
+                      </span>
+                      <span class="m-arrow">→</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="m-group">
+                  <div class="m-sec">
+                    <div class="m-sec__top"><span>Скоро</span><span>2</span></div>
+                    <div class="m-sec__t">Ближайшие дни</div>
+                  </div>
+                  <div class="m-list">
+                    <div class="m-row is-solved">
+                      <span class="m-num">04</span>
+                      <span class="m-row__body">
+                        <span class="m-row__t">Hello, World!<span class="m-badge m-badge--soon">завтра</span></span>
+                        <span class="m-row__d">Замени <code>...</code> на текст и запусти</span>
+                        <span class="m-row__m"><span>Лекция 3</span><span class="m-dot">·</span><span>решено 6 дней назад</span></span>
+                      </span>
+                      <span class="m-arrow">→</span>
+                    </div>
+                    <div class="m-row is-solved">
+                      <span class="m-num">05</span>
+                      <span class="m-row__body">
+                        <span class="m-row__t">Две строки<span class="m-badge m-badge--soon">через 3 дня</span></span>
+                        <span class="m-row__d">Второй <code>println</code> — вывод <code>Quiz</code></span>
+                        <span class="m-row__m"><span>Лекция 3</span><span class="m-dot">·</span><span>решено сегодня</span></span>
+                      </span>
+                      <span class="m-arrow">→</span>
+                    </div>
+                  </div>
+                </div>
+                <p class="m-note" style="margin:12px 0 0;max-width:none;text-align:left">Засчитывается только успешный запуск.</p>
+              </div>
+              <div class="m-dock">
+                <span class="m-dock__i"><svg aria-hidden="true"><use href="#i-home"/></svg>Курс</span>
+                <span class="m-dock__i is-on"><svg aria-hidden="true"><use href="#i-practice"/></svg>Практика</span>
+                <span class="m-dock__i"><svg aria-hidden="true"><use href="#i-progress"/></svg>Прогресс</span>
+              </div>
+            </div>
+          </div>
+          <figcaption class="shot__cap">
+            <span class="shot__n">02</span>
+            <div>
+              <p class="shot__t">Повторить</p>
+              <p class="shot__m">тёмная · 390 × 844</p>
+              <p class="shot__d">Только due, без смешивания с новыми. «Сегодня» и «скоро» разведены; у каждой строки — дата последнего решения.</p>
+            </div>
+          </figcaption>
+        </figure>
+
+        <figure class="shot">
+          <div class="shot__stage">
+            <div class="frame mock" data-theme="dark" role="img" aria-label="Кадр 03. Пустое состояние «Все задачи решены», 390 px: сводка 36 из 36, фильтр «Не решено» и кнопка повтора двух задач.">
+              <div class="m-top">
+                <span class="m-brand"><svg class="m-logo" aria-hidden="true"><use href="#i-logo"/></svg>Java Time</span>
+                <span class="m-theme" aria-hidden="true"><svg><use href="#i-theme"/></svg></span>
+              </div>
+              <div class="m-body">
+                <div class="m-h1">Практика</div>
+                <p class="m-lead">Задачи по лекциям. Код — на экране задачи.</p>
+
+                <div class="m-sum">
+                  <div class="m-sum__row"><span class="m-sum__num">36</span><span class="m-sum__of">из 36 задач</span><span class="m-sum__pct">100%</span></div>
+                  <div class="m-bar"><span style="width:100%"></span></div>
+                  <div class="m-sum__foot"><span class="m-sum__due"><i></i>Повторить сегодня · <b>2</b></span><span>Осталось 0</span></div>
+                </div>
+
+                <div class="m-chips">
+                  <span class="m-chip">Все</span>
+                  <span class="m-chip is-on">Не решено</span>
+                  <span class="m-chip">Повторить <b>2</b></span>
+                </div>
+
+                <div class="m-empty">
+                  <div class="m-empty__mark" aria-hidden="true"><svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check"/></svg></div>
+                  <div class="m-empty__t">Все задачи решены</div>
+                  <p class="m-empty__d">В фильтре «Не решено» пусто: 36 из 36 задач закрыты. Дальше — повторение по интервалам: сегодня ждут 2 задачи.</p>
+                  <div class="m-btn m-btn--primary">Повторить 2 задачи</div>
+                  <div class="m-btn m-btn--ghost">Смотреть все задачи</div>
+                  <p class="m-note">Новые задачи появятся здесь сами — фильтр не нужно сбрасывать.</p>
+                </div>
+              </div>
+              <div class="m-dock">
+                <span class="m-dock__i"><svg aria-hidden="true"><use href="#i-home"/></svg>Курс</span>
+                <span class="m-dock__i is-on"><svg aria-hidden="true"><use href="#i-practice"/></svg>Практика</span>
+                <span class="m-dock__i"><svg aria-hidden="true"><use href="#i-progress"/></svg>Прогресс</span>
+              </div>
+            </div>
+          </div>
+          <figcaption class="shot__cap">
+            <span class="shot__n">03</span>
+            <div>
+              <p class="shot__t">Всё решено</p>
+              <p class="shot__m">тёмная · 390 × 844</p>
+              <p class="shot__d">Пустой «Не решено» — не тупик: объяснение, повтор и выход ко всем задачам. Заголовок не врёт: задачи закрыты, но две ждут повтора.</p>
+            </div>
+          </figcaption>
+        </figure>
+
+        <figure class="shot">
+          <div class="shot__stage">
+            <div class="frame mock" data-theme="dark" role="img" aria-label="Кадр 04. Пустой результат фильтра лекции, 390 px: «В этой лекции всё решено», 6 из 6, повтор одной задачи.">
+              <div class="m-top">
+                <span class="m-back" aria-hidden="true"><span class="m-back__a">←</span><span class="m-back__t">Практика · Лекция 4</span></span>
+                <span class="m-theme" aria-hidden="true"><svg><use href="#i-theme"/></svg></span>
+              </div>
+              <div class="m-body">
+                <div class="m-h1">Классы и методы</div>
+                <p class="m-lead">6 задач лекции. Все решены хотя бы раз.</p>
+
+                <div class="m-sum">
+                  <div class="m-sum__row"><span class="m-sum__num">6</span><span class="m-sum__of">из 6 задач</span><span class="m-sum__pct">100%</span></div>
+                  <div class="m-bar"><span style="width:100%"></span></div>
+                  <div class="m-sum__foot"><span class="m-sum__due"><i></i>Повторить сегодня · <b>1</b></span><span>Осталось 0</span></div>
+                </div>
+
+                <div class="m-empty">
+                  <div class="m-empty__mark" aria-hidden="true"><svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check"/></svg></div>
+                  <div class="m-empty__t">В этой лекции всё решено</div>
+                  <p class="m-empty__d">6 из 6 задач закрыты. Одна ждёт повтора сегодня, остальные вернутся позже.</p>
+                  <div class="m-btn m-btn--primary">Повторить 1 задачу</div>
+                  <div class="m-btn m-btn--ghost">Все задачи практики</div>
+                  <p class="m-note">Повторение — та же задача и тот же редактор. Засчитывается только успешный запуск.</p>
+                </div>
+              </div>
+              <div class="m-dock">
+                <span class="m-dock__i"><svg aria-hidden="true"><use href="#i-home"/></svg>Курс</span>
+                <span class="m-dock__i is-on"><svg aria-hidden="true"><use href="#i-practice"/></svg>Практика</span>
+                <span class="m-dock__i"><svg aria-hidden="true"><use href="#i-progress"/></svg>Прогресс</span>
+              </div>
+            </div>
+          </div>
+          <figcaption class="shot__cap">
+            <span class="shot__n">04</span>
+            <div>
+              <p class="shot__t">Лекция решена</p>
+              <p class="shot__m">тёмная · 390 × 844</p>
+              <p class="shot__d">Фильтр лекции из «Курса»: шапка с назад, 6/6, пусто. Действие — повтор, выход — ко всем задачам практики.</p>
+            </div>
+          </figcaption>
+        </figure>
+
+        <figure class="shot shot--320">
+          <div class="shot__stage">
+            <div class="frame mock" data-w="320" data-theme="dark" role="img" aria-label="Кадр 05. Тот же хаб на 320 px: отступы 12, три чипа в одну строку, текст и бейджи не обрезаны, горизонтального скролла нет.">
+              <div class="m-top">
+                <span class="m-brand"><svg class="m-logo" aria-hidden="true"><use href="#i-logo"/></svg>Java Time</span>
+                <span class="m-theme" aria-hidden="true"><svg><use href="#i-theme"/></svg></span>
+              </div>
+              <div class="m-body">
+                <div class="m-h1">Практика</div>
+                <p class="m-lead">Задачи по лекциям. Код — на экране задачи.</p>
+
+                <div class="m-sum">
+                  <div class="m-sum__row"><span class="m-sum__num">7</span><span class="m-sum__of">из 36 задач</span><span class="m-sum__pct">19%</span></div>
+                  <div class="m-bar"><span style="width:19.4%"></span></div>
+                  <div class="m-sum__foot"><span class="m-sum__due"><i></i>Повторить сегодня · <b>3</b></span><span>Осталось 29</span></div>
+                </div>
+
+                <div class="m-cont">
+                  <div class="m-cont__body">
+                    <span class="m-cont__k">Продолжить</span>
+                    <span class="m-cont__t">Переменная int</span>
+                    <span class="m-cont__m">Лекция 3 · ~5 мин</span>
+                  </div>
+                  <span class="m-cont__go" aria-hidden="true">→</span>
+                </div>
+
+                <div class="m-chips">
+                  <span class="m-chip is-on">Все</span>
+                  <span class="m-chip">Не решено</span>
+                  <span class="m-chip">Повторить <b>3</b></span>
+                </div>
+
+                <div class="m-group">
+                  <div class="m-sec">
+                    <div class="m-sec__top"><span>Лекция 3</span><span>4 / 12</span></div>
+                    <div class="m-sec__t">Переменные и примитивы</div>
+                  </div>
+                  <div class="m-list">
+                    <div class="m-row is-solved">
+                      <span class="m-num">01</span>
+                      <span class="m-row__body">
+                        <span class="m-row__t">Hello, World!<span class="m-badge m-badge--ok">решено</span></span>
+                        <span class="m-row__d">Замени <code>...</code> на текст и запусти</span>
+                        <span class="m-row__m"><span class="m-diff"><i class="on"></i><i></i><i></i><span class="m-diff__l">просто</span></span><span>~5 мин</span></span>
+                      </span>
+                      <span class="m-arrow">→</span>
+                    </div>
+                    <div class="m-row is-solved">
+                      <span class="m-num">02</span>
+                      <span class="m-row__body">
+                        <span class="m-row__t">Две строки<span class="m-badge m-badge--ok">решено</span></span>
+                        <span class="m-row__d">Второй <code>println</code> — вывод <code>Quiz</code></span>
+                        <span class="m-row__m"><span class="m-diff"><i class="on"></i><i></i><i></i><span class="m-diff__l">просто</span></span><span>~5 мин</span></span>
+                      </span>
+                      <span class="m-arrow">→</span>
+                    </div>
+                    <div class="m-row is-solved">
+                      <span class="m-num">03</span>
+                      <span class="m-row__body">
+                        <span class="m-row__t">Число без кавычек<span class="m-badge m-badge--ok">решено</span></span>
+                        <span class="m-row__d">Замени <code>0</code> на <code>42</code> — без кавычек</span>
+                        <span class="m-row__m"><span class="m-diff"><i class="on"></i><i></i><i></i><span class="m-diff__l">просто</span></span><span>~5 мин</span></span>
+                      </span>
+                      <span class="m-arrow">→</span>
+                    </div>
+                    <div class="m-row is-solved is-due">
+                      <span class="m-num">04</span>
+                      <span class="m-row__body">
+                        <span class="m-row__t">Выражение<span class="m-badge m-badge--due">сегодня</span></span>
+                        <span class="m-row__d">Выведи <code>2 + 2</code>, пусть Java посчитает</span>
+                        <span class="m-row__m"><span>решено 3 дня назад</span></span>
+                      </span>
+                      <span class="m-arrow">→</span>
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+              <div class="m-dock">
+                <span class="m-dock__i"><svg aria-hidden="true"><use href="#i-home"/></svg>Курс</span>
+                <span class="m-dock__i is-on"><svg aria-hidden="true"><use href="#i-practice"/></svg>Практика</span>
+                <span class="m-dock__i"><svg aria-hidden="true"><use href="#i-progress"/></svg>Прогресс</span>
+              </div>
+            </div>
+          </div>
+          <figcaption class="shot__cap">
+            <span class="shot__n">05</span>
+            <div>
+              <p class="shot__t">Хаб · 320</p>
+              <p class="shot__m">тёмная · 320 × 844</p>
+              <p class="shot__d">Та же композиция на нижней границе: отступы 16 → 12, чипы в одну строку, названия не обрезаны, горизонтального скролла нет.</p>
+            </div>
+          </figcaption>
+        </figure>
+
+        <figure class="shot">
+          <div class="shot__stage">
+            <div class="frame mock" data-theme="light" role="img" aria-label="Кадр 06. Тот же хаб в светлой теме, 390 px: свои значения токенов, композиция и размеры те же.">
+              <div class="m-top">
+                <span class="m-brand"><svg class="m-logo" aria-hidden="true"><use href="#i-logo"/></svg>Java Time</span>
+                <span class="m-theme" aria-hidden="true"><svg><use href="#i-theme"/></svg></span>
+              </div>
+              <div class="m-body">
+                <div class="m-h1">Практика</div>
+                <p class="m-lead">Задачи по лекциям. Код — на экране задачи.</p>
+
+                <div class="m-sum">
+                  <div class="m-sum__row"><span class="m-sum__num">7</span><span class="m-sum__of">из 36 задач</span><span class="m-sum__pct">19%</span></div>
+                  <div class="m-bar"><span style="width:19.4%"></span></div>
+                  <div class="m-sum__foot"><span class="m-sum__due"><i></i>Повторить сегодня · <b>3</b></span><span>Осталось 29</span></div>
+                </div>
+
+                <div class="m-cont">
+                  <div class="m-cont__body">
+                    <span class="m-cont__k">Продолжить</span>
+                    <span class="m-cont__t">Переменная int</span>
+                    <span class="m-cont__m">Лекция 3 · ~5 мин</span>
+                  </div>
+                  <span class="m-cont__go" aria-hidden="true">→</span>
+                </div>
+
+                <div class="m-chips">
+                  <span class="m-chip is-on">Все</span>
+                  <span class="m-chip">Не решено</span>
+                  <span class="m-chip">Повторить <b>3</b></span>
+                </div>
+
+                <div class="m-group">
+                  <div class="m-sec">
+                    <div class="m-sec__top"><span>Лекция 3</span><span>4 / 12</span></div>
+                    <div class="m-sec__t">Переменные и примитивы</div>
+                  </div>
+                  <div class="m-list">
+                    <div class="m-row is-solved">
+                      <span class="m-num">01</span>
+                      <span class="m-row__body">
+                        <span class="m-row__t">Hello, World!<span class="m-badge m-badge--ok">решено</span></span>
+                        <span class="m-row__d">Замени <code>...</code> на текст и запусти</span>
+                        <span class="m-row__m"><span class="m-diff"><i class="on"></i><i></i><i></i><span class="m-diff__l">просто</span></span><span>~5 мин</span></span>
+                      </span>
+                      <span class="m-arrow">→</span>
+                    </div>
+                    <div class="m-row is-solved">
+                      <span class="m-num">02</span>
+                      <span class="m-row__body">
+                        <span class="m-row__t">Две строки<span class="m-badge m-badge--ok">решено</span></span>
+                        <span class="m-row__d">Второй <code>println</code> — вывод <code>Quiz</code></span>
+                        <span class="m-row__m"><span class="m-diff"><i class="on"></i><i></i><i></i><span class="m-diff__l">просто</span></span><span>~5 мин</span></span>
+                      </span>
+                      <span class="m-arrow">→</span>
+                    </div>
+                    <div class="m-row is-solved">
+                      <span class="m-num">03</span>
+                      <span class="m-row__body">
+                        <span class="m-row__t">Число без кавычек<span class="m-badge m-badge--ok">решено</span></span>
+                        <span class="m-row__d">Замени <code>0</code> на <code>42</code> — без кавычек</span>
+                        <span class="m-row__m"><span class="m-diff"><i class="on"></i><i></i><i></i><span class="m-diff__l">просто</span></span><span>~5 мин</span></span>
+                      </span>
+                      <span class="m-arrow">→</span>
+                    </div>
+                    <div class="m-row is-solved is-due">
+                      <span class="m-num">04</span>
+                      <span class="m-row__body">
+                        <span class="m-row__t">Выражение<span class="m-badge m-badge--due">сегодня</span></span>
+                        <span class="m-row__d">Выведи <code>2 + 2</code>, пусть Java посчитает</span>
+                        <span class="m-row__m"><span>решено 3 дня назад</span></span>
+                      </span>
+                      <span class="m-arrow">→</span>
+                    </div>
+                    <div class="m-row">
+                      <span class="m-num">05</span>
+                      <span class="m-row__body">
+                        <span class="m-row__t">Переменная int</span>
+                        <span class="m-row__d">Выведи значение <code>age</code> — допиши <code>println</code></span>
+                        <span class="m-row__m"><span class="m-diff"><i class="on"></i><i></i><i></i><span class="m-diff__l">просто</span></span><span>~5 мин</span></span>
+                      </span>
+                      <span class="m-arrow">→</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="m-group">
+                  <div class="m-sec">
+                    <div class="m-sec__top"><span>Лекция 4</span><span>2 / 6</span></div>
+                    <div class="m-sec__t">Классы и методы</div>
+                  </div>
+                  <div class="m-list">
+                    <div class="m-row is-solved is-due">
+                      <span class="m-num">01</span>
+                      <span class="m-row__body">
+                        <span class="m-row__t">Класс и объект<span class="m-badge m-badge--due">сегодня</span></span>
+                        <span class="m-row__d">Создай объект и выведи поле</span>
+                        <span class="m-row__m"><span>решено 7 дней назад</span></span>
+                      </span>
+                      <span class="m-arrow">→</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="m-dock">
+                <span class="m-dock__i"><svg aria-hidden="true"><use href="#i-home"/></svg>Курс</span>
+                <span class="m-dock__i is-on"><svg aria-hidden="true"><use href="#i-practice"/></svg>Практика</span>
+                <span class="m-dock__i"><svg aria-hidden="true"><use href="#i-progress"/></svg>Прогресс</span>
+              </div>
+            </div>
+          </div>
+          <figcaption class="shot__cap">
+            <span class="shot__n">06</span>
+            <div>
+              <p class="shot__t">Хаб · светлая</p>
+              <p class="shot__m">светлая · 390 × 844</p>
+              <p class="shot__d">Не инверсия: свои значения токенов из <code style="font:11px var(--mono)">:root[data-theme="light"]</code>. Композиция, размеры и иерархия те же.</p>
+            </div>
+          </figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="srs">
+    <div class="wrap">
+      <div class="section__head">
+        <span class="section__num">04</span>
+        <h2>SRS для задач</h2>
+        <p class="section__note">Шкала 3 → 7 → 14 → 30 дней. Успех — только запуск, который прошёл и совпал с ожидаемым выводом.</p>
+      </div>
+
+      <p class="big-rule">Задача возвращается по <b>успешным запускам</b>, а не по календарю лекций. Провал не стирает прогресс — только сдвигает повтор на завтра.</p>
+
+      <div class="srs-grid">
+        <div>
+          <div class="ladder" aria-label="Интервалы после успешных запусков">
+            <div class="ladder__step">
+              <div class="ladder__k">Успех 1</div>
+              <div class="ladder__v">3<small>дня</small></div>
+              <div class="ladder__d">первый повтор</div>
+            </div>
+            <div class="ladder__step">
+              <div class="ladder__k">Успех 2</div>
+              <div class="ladder__v">7<small>дней</small></div>
+              <div class="ladder__d">если успел в срок</div>
+            </div>
+            <div class="ladder__step">
+              <div class="ladder__k">Успех 3</div>
+              <div class="ladder__v">14<small>дней</small></div>
+              <div class="ladder__d">если успел в срок</div>
+            </div>
+            <div class="ladder__step">
+              <div class="ladder__k">Успех 4+</div>
+              <div class="ladder__v">30<small>дней</small></div>
+              <div class="ladder__d">дальше всегда 30</div>
+            </div>
+          </div>
+          <p class="ladder-note">Интервал считается от дня успешного запуска. Граница дня — локальная полночь; due ≤ сегодня показываем как «сегодня».</p>
+
+          <div class="fail">
+            <span class="fail__k">провал повтора</span>
+            <p><b>Завтра, шаг 0.</b> Ещё один провал — снова завтра, третьего наказания нет. «Решено» и счётчик 36/36 не откатываются: меняется только дата следующего повтора.</p>
+          </div>
+        </div>
+
+        <div class="seen">
+          <h3>Что видит пользователь</h3>
+          <ul>
+            <li>
+              <span class="seen__k">чип и сводка</span>
+              <span class="seen__v">«Повторить <b>3</b>» — счётчик равен числу задач на сегодня</span>
+            </li>
+            <li>
+              <span class="seen__k">строка в списке</span>
+              <span class="seen__v">бейдж «сегодня» и <span class="mono">решено 3 дня назад</span></span>
+            </li>
+            <li>
+              <span class="seen__k">после успеха</span>
+              <span class="seen__v">тост «Засчитано. Повтор через 7 дней» и новая дата в строке</span>
+            </li>
+            <li>
+              <span class="seen__k">после провала повтора</span>
+              <span class="seen__v">«Повторить завтра»; задача остаётся решённой, счётчик не падает</span>
+            </li>
+            <li>
+              <span class="seen__k">если решил раньше срока</span>
+              <span class="seen__v">«Повтор по плану — 12 декабря»: досрочный успех серию не двигает</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <table class="tbl srs-table">
+        <caption class="sr-only">Правила SRS для задач: событие, шаг, следующий повтор и то, что видит пользователь</caption>
+        <thead>
+          <tr><th>Событие</th><th>Шаг</th><th>Следующий повтор</th><th>Что видит пользователь</th></tr>
+        </thead>
+        <tbody>
+          <tr><td data-label="Событие">Первый успешный запуск</td><td data-label="Шаг">1</td><td data-label="Следующий повтор">через 3 дня</td><td data-label="Что видит">«Засчитано. Повтор через 3 дня»</td></tr>
+          <tr><td data-label="Событие">Успех в срок, 2-й</td><td data-label="Шаг">2</td><td data-label="Следующий повтор">через 7 дней</td><td data-label="Что видит">тост «Повтор через 7 дней»</td></tr>
+          <tr><td data-label="Событие">Успех в срок, 3-й</td><td data-label="Шаг">3</td><td data-label="Следующий повтор">через 14 дней</td><td data-label="Что видит">«Повтор через 14 дней»</td></tr>
+          <tr><td data-label="Событие">Успех в срок, 4-й и дальше</td><td data-label="Шаг">4+</td><td data-label="Следующий повтор">через 30 дней</td><td data-label="Что видит">«Повтор через 30 дней»</td></tr>
+          <tr><td data-label="Событие">Успех раньше срока</td><td data-label="Шаг">не растёт</td><td data-label="Следующий повтор">дата не меняется</td><td data-label="Что видит">«Повтор по плану — 12 декабря»</td></tr>
+          <tr><td data-label="Событие">Провал повтора</td><td data-label="Шаг">0</td><td data-label="Следующий повтор">завтра</td><td data-label="Что видит">«Повторить завтра»; задача остаётся решённой</td></tr>
+          <tr><td data-label="Событие">Повторный провал</td><td data-label="Шаг">0</td><td data-label="Следующий повтор">снова завтра</td><td data-label="Что видит">то же; третьего наказания нет</td></tr>
+          <tr><td data-label="Событие">Ошибка запуска или нет сети</td><td data-label="Шаг">не меняется</td><td data-label="Следующий повтор">не меняется</td><td data-label="Что видит">«Не удалось проверить» + «Повторить»</td></tr>
+        </tbody>
+      </table>
+      <p class="footnote">Не считается успехом: ошибка компиляции, рантайм, таймаут, отсутствие сети и «Показать решение». Подсказка тоже ничего не двигает. Первый провал до первого решения в SRS не попадает: задача просто остаётся нерешённой. SRS задач хранится локально в practice-рекорде; в облако уезжает только факт решения.</p>
+    </div>
+  </section>
+
+  <section class="section" id="components">
+    <div class="wrap">
+      <div class="section__head">
+        <span class="section__num">05</span>
+        <h2>Компоненты и токены</h2>
+        <p class="section__note">Только существующие токены <code style="font:11px var(--mono)">css/styles.css</code>. Новых цветов нет.</p>
+      </div>
+
+      <h3 class="sub"><span class="eyebrow">05 · UI</span>Компоненты</h3>
+      <table class="tbl tbl--comp">
+        <caption class="sr-only">Компоненты хаба: анатомия, поведение и состояния</caption>
+        <thead>
+          <tr><th>Компонент</th><th>Анатомия и поведение</th><th>Состояния</th></tr>
+        </thead>
+        <tbody>
+          <tr><td data-label="Компонент">Сводка</td><td data-label="Анатомия">Число, «из 36», процент, полоса 4 px, строка «повторить / осталось». Высота не фиксирована.</td><td data-label="Состояния">default, 100 %, 0; полоса дублируется числом</td></tr>
+          <tr><td data-label="Компонент">Продолжить</td><td data-label="Анатомия">Kicker, название, лекция и время, кружок 36. Тап по всей карточке, min-height 76.</td><td data-label="Состояния">default, pressed, focus-visible</td></tr>
+          <tr><td data-label="Компонент">Чип-фильтр</td><td data-label="Анатомия">44 px, радиус full, счётчик только у «Повторить». Выбранный — жирнее и с заливкой.</td><td data-label="Состояния">default, selected, focus, pressed</td></tr>
+          <tr><td data-label="Компонент">Заголовок лекции</td><td data-label="Анатомия">«ЛЕКЦИЯ N» + счётчик, название 15 px. На 320 переносится в две строки.</td><td data-label="Состояния">default; 1–2 строки</td></tr>
+          <tr><td data-label="Компонент">Строка задачи</td><td data-label="Анатомия">Номер 30, название 15 + бейдж, описание в одну строку, мета 11. Разделитель 1 px.</td><td data-label="Состояния">default, solved, due, pressed, focus</td></tr>
+          <tr><td data-label="Компонент">Бейдж</td><td data-label="Анатомия">«решено», «сегодня», «завтра», «через 3 дня». Слово всегда, цвет — только поддержка.</td><td data-label="Состояния">ok, due, soon</td></tr>
+          <tr><td data-label="Компонент">Пустое состояние</td><td data-label="Анатомия">Знак 56, заголовок 18, текст 14, primary 48 + ghost 44. Всегда объясняет и предлагает действие.</td><td data-label="Состояния">всё решено, лекция решена</td></tr>
+          <tr><td data-label="Компонент">Контекст лекции</td><td data-label="Анатомия">Шапка ← 44 + «Практика · Лекция 4». Выход — назад, а не сброс фильтра.</td><td data-label="Состояния">default</td></tr>
+        </tbody>
+      </table>
+
+      <div class="specimen mock" data-theme="dark" role="img" aria-label="Образец: чипы 44 px в состояниях default, selected и focus, бейджи «решено», «сегодня», «завтра».">
+        <span class="sp-label">44 px · focus 2 px · бейджи словом</span>
+        <span class="m-chip">Не решено</span>
+        <span class="m-chip is-on">Все</span>
+        <span class="m-chip is-focus">Повторить <b>3</b></span>
+        <span class="m-badge m-badge--ok">решено</span>
+        <span class="m-badge m-badge--due">сегодня</span>
+        <span class="m-badge m-badge--soon">завтра</span>
+      </div>
+      <p class="specimen__note">Фокус показан на третьем чипе. В коде — только <code style="font:11px var(--mono)">:focus-visible</code>; hover-состояний в мобильном хабе нет.</p>
+
+      <h3 class="sub" style="margin-top:44px"><span class="eyebrow">05 · CSS</span>Токены</h3>
+      <table class="tbl tbl--tokens">
+        <caption class="sr-only">Токены продукта: тёмная и светлая тема, применение</caption>
+        <thead>
+          <tr><th>Токен</th><th>Тёмная</th><th>Светлая</th><th>Где</th></tr>
+        </thead>
+        <tbody>
+          <tr><td data-label="Токен"><code>--bg</code></td><td data-label="Тёмная"><span class="sw" style="background:#0d0f12"></span>#0d0f12</td><td data-label="Светлая"><span class="sw" style="background:#f3f1ec"></span>#f3f1ec</td><td data-label="Где">фон кадра, шапка</td></tr>
+          <tr><td data-label="Токен"><code>--surface</code></td><td data-label="Тёмная"><span class="sw" style="background:#14171b"></span>#14171b</td><td data-label="Светлая"><span class="sw" style="background:#fbfaf7"></span>#fbfaf7</td><td data-label="Где">сводка, «Продолжить», док</td></tr>
+          <tr><td data-label="Токен"><code>--line</code></td><td data-label="Тёмная"><span class="sw" style="background:#252a31"></span>#252a31</td><td data-label="Светлая"><span class="sw" style="background:#ded9ce"></span>#ded9ce</td><td data-label="Где">разделители, рамки</td></tr>
+          <tr><td data-label="Токен"><code>--text</code></td><td data-label="Тёмная"><span class="sw" style="background:#e9edf2"></span>#e9edf2</td><td data-label="Светлая"><span class="sw" style="background:#191c20"></span>#191c20</td><td data-label="Где">заголовки, названия</td></tr>
+          <tr><td data-label="Токен"><code>--text-2</code></td><td data-label="Тёмная"><span class="sw" style="background:#a7b2be"></span>#a7b2be</td><td data-label="Светлая"><span class="sw" style="background:#4e565f"></span>#4e565f</td><td data-label="Где">описания, вторичный текст</td></tr>
+          <tr><td data-label="Токен"><code>--text-3</code></td><td data-label="Тёмная"><span class="sw" style="background:#7f8a96"></span>#7f8a96</td><td data-label="Светлая"><span class="sw" style="background:#5f6871"></span>#5f6871</td><td data-label="Где">мета, счётчики, подписи</td></tr>
+          <tr><td data-label="Токен"><code>--accent</code></td><td data-label="Тёмная"><span class="sw" style="background:#f89820"></span>#f89820</td><td data-label="Светлая"><span class="sw" style="background:#a34f06"></span>#a34f06</td><td data-label="Где">due, выбранный чип, прогресс</td></tr>
+          <tr><td data-label="Токен"><code>--accent-soft</code></td><td data-label="Тёмная">rgba(248,152,32,.13)</td><td data-label="Светлая">rgba(163,79,6,.09)</td><td data-label="Где">фон выбранного чипа и due-бейджа</td></tr>
+          <tr><td data-label="Токен"><code>--accent-line</code></td><td data-label="Тёмная">rgba(248,152,32,.45)</td><td data-label="Светлая">rgba(163,79,6,.38)</td><td data-label="Где">рамка «Продолжить» и due-бейджа</td></tr>
+          <tr><td data-label="Токен"><code>--ok</code></td><td data-label="Тёмная"><span class="sw" style="background:#4cc38a"></span>#4cc38a</td><td data-label="Светлая"><span class="sw" style="background:#16703f"></span>#16703f</td><td data-label="Где">«решено», 100 %</td></tr>
+          <tr><td data-label="Токен"><code>--ok-soft</code></td><td data-label="Тёмная">rgba(76,195,138,.12)</td><td data-label="Светлая">rgba(22,112,63,.10)</td><td data-label="Где">фон бейджа и знака «всё решено»</td></tr>
+          <tr><td data-label="Токен"><code>--accent-ink</code></td><td data-label="Тёмная"><span class="sw" style="background:#20160a"></span>#20160a</td><td data-label="Светлая"><span class="sw" style="background:#fffdf8"></span>#fffdf8</td><td data-label="Где">текст на accent: кнопка, кружок</td></tr>
+        </tbody>
+      </table>
+
+      <div class="scales">
+        <div>
+          <span class="eyebrow">Отступы</span>
+          <p><code>--sp-1</code> 4 · <code>--sp-2</code> 8 · <code>--sp-3</code> 12 · <code>--sp-4</code> 16 · <code>--sp-5</code> 24 · <code>--sp-6</code> 32</p>
+        </div>
+        <div>
+          <span class="eyebrow">Типографика</span>
+          <p><code>--fs-12</code> 12 · <code>--fs-14</code> 14 · <code>--fs-16</code> 16 · <code>--fs-18</code> 18 · <code>--fs-20</code> 20 · <code>--fs-24</code> 24</p>
+        </div>
+        <div>
+          <span class="eyebrow">Радиусы</span>
+          <p><code>--r-8</code> 8 · <code>--r-10</code> 10 · <code>--r-full</code> 999</p>
+        </div>
+      </div>
+      <p class="rule-line"><b>Правило.</b> Новых hex нет; в кадрах используются только значения из <code>css/styles.css</code>. Светлая тема — свои значения из <code>:root[data-theme="light"]</code>, не инверсия. Один радиус на компонент: строка — 0, карточка — 12, чип — full.</p>
+    </div>
+  </section>
+
+  <section class="section" id="a11y">
+    <div class="wrap">
+      <div class="section__head">
+        <span class="section__num">06</span>
+        <h2>Доступность</h2>
+        <p class="section__note">WCAG 2.2 AA, мобильный фокус. Проверка — по чеклисту, не на глаз.</p>
+      </div>
+
+      <table class="tbl tbl--a11y">
+        <caption class="sr-only">Чеклист доступности хаба: тап-таргеты, фокус, aria, клавиатура, 320 и контраст</caption>
+        <thead>
+          <tr><th>Область</th><th>Требование</th><th>Как в макете</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td data-label="Область">Тап-таргеты</td>
+            <td data-label="Требование">≥ 44×44, зазор ≥ 8</td>
+            <td data-label="Как">чип 44, строка 71, «Продолжить» 76, primary 48, ghost 44, док 44, тема 44; высота — <code>min-height</code>, не padding</td>
+          </tr>
+          <tr>
+            <td data-label="Область">Фокус</td>
+            <td data-label="Требование">видимый, только с клавиатуры</td>
+            <td data-label="Как"><code>:focus-visible</code>, 2 px accent, offset 2; на светлой — #a34f06, не пропадает</td>
+          </tr>
+          <tr>
+            <td data-label="Область">Не только цвет</td>
+            <td data-label="Требование">состояние словом и формой</td>
+            <td data-label="Как">«решено», «сегодня», «завтра», «через 3 дня»; выбранный чип жирнее; прогресс цифрами 7/36</td>
+          </tr>
+          <tr>
+            <td data-label="Область">Чипы</td>
+            <td data-label="Требование">группа + состояние</td>
+            <td data-label="Как"><code>role="group" aria-label="Фильтр задач"</code>, <code>aria-pressed</code>; имя «Повторить, 3 задачи»</td>
+          </tr>
+          <tr>
+            <td data-label="Область">Список</td>
+            <td data-label="Требование">структура и полное имя строки</td>
+            <td data-label="Как"><code>section aria-labelledby</code>, <code>ul/li</code>, строка — <code>button</code>: «Открыть задачу «Выражение», повтор сегодня»</td>
+          </tr>
+          <tr>
+            <td data-label="Область">Прогресс и динамика</td>
+            <td data-label="Требование">значение и объявления</td>
+            <td data-label="Как"><code>role="progressbar"</code>, <code>aria-valuenow=7</code>, <code>aria-valuemax=36</code>, <code>aria-valuetext="Решено 7 из 36"</code>; <code>aria-live</code> на счётчике и тосте</td>
+          </tr>
+          <tr>
+            <td data-label="Область">Клавиатура</td>
+            <td data-label="Требование">Tab/Enter/Space, возврат фокуса</td>
+            <td data-label="Как">порядок сверху вниз; после возврата из задачи фокус на её строке; Esc не перехватываем</td>
+          </tr>
+          <tr>
+            <td data-label="Область">320 и зум</td>
+            <td data-label="Требование">рефлоу без horizontal scroll</td>
+            <td data-label="Как">отступы 12, чипы 44 в одну строку, заголовки в две; zoom 200 % без горизонтального скролла</td>
+          </tr>
+          <tr>
+            <td data-label="Область">Контраст</td>
+            <td data-label="Требование">AA: текст 4.5, крупный 3, UI 3</td>
+            <td data-label="Как">тёмная: 15.3 / 8.3 / 5.1, accent 8.7, ok 8.1; светлая: 16.4 / 7.1 / 5.4; бейджи 4.8+</td>
+          </tr>
+          <tr>
+            <td data-label="Область">Motion и safe area</td>
+            <td data-label="Требование">reduce + insets</td>
+            <td data-label="Как">160 ms, только цвет и позиция; <code>prefers-reduced-motion</code>; док — <code>env(safe-area-inset-bottom)</code>, шапка — <code>top</code></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="states-note"><span class="mono">честно</span><p>Кадры статичны: фокус, aria и клавиатура здесь — спецификация для кода, а не интерактивное демо. После реализации проверяем в приложении и VoiceOver/TalkBack, а не только по этому файлу.</p></div>
+    </div>
+  </section>
+
+  <section class="section" id="questions">
+    <div class="wrap">
+      <div class="section__head">
+        <span class="section__num">07</span>
+        <h2>Решения</h2>
+        <p class="section__note">Владелец выбрал A / A / A — макет утверждён 5 декабря 2026. Ниже зафиксировано, что выбрано.</p>
+      </div>
+
+      <ol class="qs">
+        <li class="q">
+          <div class="q__top">
+            <span class="q__n" aria-hidden="true">01</span>
+            <h3>Пятая ступень после 30 дней?</h3>
+          </div>
+          <p class="q__why">Сейчас 4-й успех и дальше — всегда 30 дней. Задача остаётся в очереди навсегда; шкала упирается в потолок.</p>
+          <ul class="opts">
+            <li class="opt is-rec">
+              <span class="opt__k">A</span>
+              <span class="opt__t">Оставить 30 навсегда</span>
+              <span class="opt__d">Предсказуемо, меньше кода и объяснений. <em>решение владельца</em></span>
+            </li>
+            <li class="opt">
+              <span class="opt__k">B</span>
+              <span class="opt__t">Добавить 60 дней</span>
+              <span class="opt__d">Реже беспокоит, но шкала длиннее и сложнее для новичка.</span>
+            </li>
+            <li class="opt">
+              <span class="opt__k">C</span>
+              <span class="opt__t">«Выпускать» после 4 успехов</span>
+              <span class="opt__d">Убрать из очереди, оставить в списке. Риск: забывается совсем.</span>
+            </li>
+          </ul>
+        </li>
+        <li class="q">
+          <div class="q__top">
+            <span class="q__n" aria-hidden="true">02</span>
+            <h3>Провал повтора: задача остаётся решённой?</h3>
+          </div>
+          <p class="q__why">Счётчик 36/36 — про факт решения, SRS — про свежесть. При провале они расходятся: задача решена, но забыта.</p>
+          <ul class="opts">
+            <li class="opt is-rec">
+              <span class="opt__k">A</span>
+              <span class="opt__t">Оставить решённой, сбросить интервал</span>
+              <span class="opt__d">36/36 не падает; провал виден в «Повторить завтра». <em>решение владельца</em></span>
+            </li>
+            <li class="opt">
+              <span class="opt__k">B</span>
+              <span class="opt__t">Помечать «на повтор» вместо «решено»</span>
+              <span class="opt__d">Честнее про память, но выглядит как потеря прогресса.</span>
+            </li>
+            <li class="opt">
+              <span class="opt__k">C</span>
+              <span class="opt__t">Снять solved и уменьшить счётчик</span>
+              <span class="opt__d">Не рекомендую: наказание за повтор ломает смысл хаба.</span>
+            </li>
+          </ul>
+        </li>
+        <li class="q">
+          <div class="q__top">
+            <span class="q__n" aria-hidden="true">03</span>
+            <h3>Что первым в «Продолжить», если сегодня есть повтор?</h3>
+          </div>
+          <p class="q__why">Карточка одна, а кандидатов два: новая задача и задача, у которой подошёл срок.</p>
+          <ul class="opts">
+            <li class="opt is-rec">
+              <span class="opt__k">A</span>
+              <span class="opt__t">Незакрытую задачу</span>
+              <span class="opt__d">Новый материал не блокируется повтором; повтор — через фильтр. <em>решение владельца</em></span>
+            </li>
+            <li class="opt">
+              <span class="opt__k">B</span>
+              <span class="opt__t">Самую раннюю due</span>
+              <span class="opt__d">Лучше для памяти, но новая задача ждёт и прогресс стоит.</span>
+            </li>
+            <li class="opt">
+              <span class="opt__k">C</span>
+              <span class="opt__t">Две карточки</span>
+              <span class="opt__d">Больше выбора, но два primary и потеря фокуса экрана.</span>
+            </li>
+          </ul>
+        </li>
+      </ol>
+      <p class="qs__after">Зафиксировано: 30 дней навсегда; провал повтора не снимает «решено», интервал начинается заново; «Продолжить» ведёт к незакрытой задаче. Макет — контракт, дальше ТЗ и скептик.</p>
+    </div>
+  </section>
+
+  <section class="section" id="scope">
+    <div class="wrap">
+      <div class="section__head">
+        <span class="section__num">08</span>
+        <h2>Что не входит</h2>
+        <p class="section__note">Границы волны. Всё перечисленное не меняется этим макетом.</p>
+      </div>
+
+      <div class="scope">
+        <div class="scope__item is-out">
+          <span class="scope__n">01</span>
+          <div>
+            <div class="scope__t">Редактор кода</div>
+            <p class="scope__d">Контракт волны 2d. Хаб только открывает задачу; ни строки в редакторе не меняем.</p>
+          </div>
+        </div>
+        <div class="scope__item is-out">
+          <span class="scope__n">02</span>
+          <div>
+            <div class="scope__t">Экран задачи</div>
+            <p class="scope__d">Запуск, diff, подсказки и «Показать решение» остаются как есть. В кадрах его нет намеренно.</p>
+          </div>
+        </div>
+        <div class="scope__item is-out">
+          <span class="scope__n">03</span>
+          <div>
+            <div class="scope__t">SRS вопросов</div>
+            <p class="scope__d">1 → 3 → 7 → 21 → 60 и возврат через 10 минут. Отдельная шкала, с задачами не пересекается.</p>
+          </div>
+        </div>
+        <div class="scope__item is-out">
+          <span class="scope__n">04</span>
+          <div>
+            <div class="scope__t">Облако</div>
+            <p class="scope__d">SRS задач локальный, как explanationSrs. В snapshot едут только solved и solvedAt; серия на новом устройстве начнётся заново.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer__row">
+      <span class="eyebrow">Java Time · design review</span>
+      <span class="eyebrow">05.12.2026 · issue #85</span>
+    </div>
+    <div class="footer__grid">
+      <p><b>Макет на утверждение.</b> Правки — в issue #85; после утверждения файл становится контрактом и не перезаписывается.</p>
+      <p>Изменены только файлы в <code>design/</code>: эта презентация и <code>shots/practice-hub-v2/</code>. Код приложения не тронут.</p>
+      <p class="footer__path">design/PRESENTATION-practice-hub-v2.html</p>
+    </div>
+    <p class="footer__rule"><b>Можно без дизайнера:</b> высоту строки 64–76, перенос описания, порядок секций по номеру лекции, тексты aria-label. <b>Нельзя:</b> цвета и тени, шкалу SRS, число чипов, место «Продолжить» и пустые состояния.</p>
+  </div>
+</footer>
+</body>
+</html>
