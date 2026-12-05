@@ -1,9 +1,9 @@
 /* Структурный страж CSS: маркеры-патчи, дубли простых классов, порядок
    секций и !important. Текстовый тест, браузер не нужен.
  *
- * Маркеров волн в файле больше нет: KNOWN_MARKERS пуст и должен остаться
- * пустым. KNOWN_DUPLICATES — остаточные дубли «Разбора», не связанные с
- * волнами: тест падает на новых, известные записи можно сокращать.
+ * Маркеров волн и дублей простых классов в файле больше нет: KNOWN_MARKERS
+ * и KNOWN_DUPLICATES пусты и должны остаться пустыми — любое повторное
+ * объявление простого класса в одном media-контексте падает.
  * Полный computed-контур — tools/css-baseline.mjs (npm run css:check).
  */
 
@@ -45,39 +45,10 @@ const MARKER_PATTERN = /\bPILOT\b|\bWAVE\b|[—–-]\s*(?:начало|коне�
 /* [media-контекст, простой класс, сколько раз объявлен]. Считаем только
    селекторы вида ровно `.class`; `.class .child`, `.class:hover` и медиа
    с другим условием — отдельные контексты. */
-const KNOWN_DUPLICATES = [
-  ["(none)", ".cloud-badge", 3],
-  ["(none)", ".cloud-badge__icon", 3],
-  ["(none)", ".explanation-hero__card", 3],
-  ["(none)", ".block-refresh__term", 2],
-  ["(none)", ".explanation-guide", 2],
-  ["(none)", ".explanation-guide__steps", 2],
-  ["(none)", ".explanation-hero", 2],
-  ["(none)", ".explanation-hero__bottom", 2],
-  ["(none)", ".explanation-hero__desc", 2],
-  ["(none)", ".explanation-hero__meta", 2],
-  ["(none)", ".explanation-hero__title", 2],
-  ["(none)", ".explanation-hub", 2],
-  ["(none)", ".explanation-section-cards", 2],
-  ["(none)", ".icon-btn", 2],
-  ["(none)", ".phrase-mode", 2],
-  ["(none)", ".phrase-mode__arrow", 2],
-  ["(none)", ".phrase-mode__body", 2],
-  ["(none)", ".phrase-mode__desc", 2],
-  ["(none)", ".phrase-mode__icon", 2],
-  ["(none)", ".phrase-mode__progress", 2],
-  ["(none)", ".phrase-mode__title", 2],
-  ["(none)", ".phrase-modes", 2],
-  ["(none)", ".pill", 2],
-  ["(none)", ".section-card", 2],
-  ["(none)", ".section-card__arrow", 2],
-  ["(none)", ".section-card__bar", 2],
-  ["(none)", ".section-card__body", 2],
-  ["(none)", ".section-card__icon", 2],
-  ["(none)", ".section-card__meta", 2],
-  ["(none)", ".section-card__title", 2],
-  ["@media (max-width: 26em)", ".explanation-hero__card", 2],
-];
+const KNOWN_DUPLICATES = [];
+
+/* Дублей нет: любой повтор простого класса в одном media-контексте —
+   регрессия. Allowlist остаётся пустым, новые разрешения не добавляются. */
 
 const knownDuplicates = new Map(KNOWN_DUPLICATES.map(([media, selector, count]) => [`${media}\u0000${selector}`, count]));
 
@@ -203,7 +174,7 @@ test("порядок: первая секция — :root, затем светл
 
 /* ---------- 4. порядок секций: @media и заголовки ---------- */
 
-test("порядок: @media не рвёт базу, заголовки секций не переставлены", () => {
+test("порядок: @media не рвёт базу, ключевые секции в фиксированном порядке", () => {
   const topRules = parsed.top.filter((item) => item.type === "rule");
   const base = topRules.find((item) => item.selector === "body");
   const firstMedia = parsed.top.find((item) => item.type === "media");
@@ -220,13 +191,47 @@ test("порядок: @media не рвёт базу, заголовки секц
       assert(selector !== "html, body", `@media переопределяет html, body: ${rule.media.join(" / ")}`);
     });
 
-  /* Комментарии-заголовки есть только у части секций; проверяем те, что есть. */
-  const headerOrder = ["Шапка", "Главный экран", "Экран вопроса", "Результат", "Утилиты"];
+  /* Полный порядок ключевых секций: токены/база → оболочка и шапка →
+     компоненты → экраны → иконки → утилиты. Заголовок обязан быть на месте:
+     удаление или перестановка секции падает, а не пропускается. */
+  const headerOrder = [
+    "Оболочка",
+    "Шапка",
+    "Экран",
+    "Кнопки",
+    "Офлайн-баннер",
+    "Главный экран",
+    "Заголовок секции",
+    "Экран вопроса",
+    "3.6 Результат",
+    "Поделиться прогрессом",
+    "Модальное окно",
+    "Тост",
+    "База: глобальный фокус",
+    "Telegram Mini App",
+    "Нижний док",
+    "Плашка обновления",
+    "Мой прогресс",
+    "Футер",
+    "Адаптив",
+    "Обучение по лекциям",
+    "Лекция",
+    "Конспект",
+    "Задача практики",
+    "Домашняя практика: экран блока",
+    "Разбор «Объяснение кода»: вкладка, карточка, хаб, сессия",
+    "Разбор: раздел «Код»",
+    "Разбор: вкладка «Фразы»",
+    "Фразы: режимы, ситуации, карточки",
+    "Разбор: смешанная мини-сессия",
+    "Иконки шапки",
+    "Утилиты",
+  ];
   let previous = -1;
   headerOrder.forEach((label) => {
     const needle = `/* ---------- ${label} ---------- */`;
     const at = css.indexOf(needle);
-    if (at < 0) return;
+    assert(at >= 0, `пропал заголовок секции «${label}»`);
     assert(at > previous, `секция «${label}» стоит раньше предыдущей`);
     previous = at;
   });
