@@ -42,8 +42,6 @@ const KNOWN_MARKERS = new Map([
   ["/* === PILOT v0.3: главная и оболочка — конец === */", 1],
   ["/* === WAVE 2 v0.2: квиз и результат — начало === */", 1],
   ["/* === WAVE 2 v0.2: квиз и результат — конец === */", 1],
-  ["/* === WAVE 2d v1.0: задача практики — начало === */", 1],
-  ["/* === WAVE 2d v1.0: задача практики — конец === */", 1],
 ]);
 
 const MARKER_PATTERN = /PILOT v0\.3|WAVE\s*2[A-Za-z0-9.]*|[—–-]\s*(?:начало|конец)/i;
@@ -91,9 +89,6 @@ const KNOWN_DUPLICATES = [
   ["(none)", ".section-card__icon", 2],
   ["(none)", ".section-card__meta", 2],
   ["(none)", ".section-card__title", 2],
-  ["(none)", ".task-actions", 2],
-  ["(none)", ".task-level", 2],
-  ["(none)", ".task-view", 2],
   ["(none)", ".topbar__back", 2],
   ["(none)", ".topbar__inner", 2],
   ["@media (max-width: 26em)", ".explanation-hero__card", 2],
@@ -273,21 +268,6 @@ test("после последней секции нет мусора и вися
   assert(parsed.trailing === "", `после последнего правила остался текст: «${parsed.trailing.slice(0, 80)}»`);
   const last = parsed.top[parsed.top.length - 1];
   assert(last, "в файле нет ни одного top-level правила");
-
-  /* Пока WAVE 2d не схлопнут, его END — последняя секция: новые правила
-     после него = «дописал в конец файла». После схлопывания проверка снимается. */
-  const lastEnd = "/* === WAVE 2d v1.0: задача практики — конец === */";
-  const endAt = css.indexOf(lastEnd);
-  if (endAt >= 0) {
-    const appended = parsed.top.filter((item) => item.type === "rule" && item.start > endAt);
-    assert(
-      appended.length === 0,
-      `после последнего END добавлено правил: ${appended.length} (${appended
-        .slice(0, 3)
-        .map((item) => item.selector)
-        .join(", ")})`
-    );
-  }
 });
 
 /* ---------- 6. !important ---------- */

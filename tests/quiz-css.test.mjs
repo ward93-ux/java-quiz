@@ -79,15 +79,10 @@ const selectorsOf = (rule) => rule.selector.split(",").map((part) => part.trim()
 test("AC-03: маркеры WAVE 2 и закрывающий маркер последний", () => {
   assert(startIndex >= 0, "нет начального маркера WAVE 2");
   assert(endIndex > startIndex, "нет конечного маркера WAVE 2");
-  /* Волна 2b схлопнута: после END волны 2 сразу идёт закрытый блок волны 2d. */
-  let tail = css.slice(endIndex + END.length).trim();
-  const wave2dStart = "/* === WAVE 2d v1.0: задача практики — начало === */";
-  const wave2dEnd = "/* === WAVE 2d v1.0: задача практики — конец === */";
-  assert(tail.startsWith(wave2dStart), "после END волны 2 есть контент вне WAVE 2d");
-  const wave2dAt = tail.indexOf(wave2dEnd);
-  assert(wave2dAt > 0, "блок WAVE 2d не закрыт");
-  tail = tail.slice(wave2dAt + wave2dEnd.length).trim();
-  assert(tail === "", "после WAVE 2d есть контент");
+  /* Волны 2b, 2c и 2d схлопнуты: после END волны 2 — только конец файла. */
+  const tail = css.slice(endIndex + END.length).trim();
+  assert(tail === "", "после END волны 2 есть контент");
+  assert(!css.includes("WAVE 2d"), "маркер WAVE 2d вернулся в файл");
   assert(css.indexOf(START) === startIndex, "начальный маркер WAVE 2 встречается дважды");
 });
 

@@ -1,6 +1,6 @@
-/* Волна 2d: CSS экрана задачи. Файл читается как текст, браузер не нужен.
-   Покрывает AC-01, 05, 09, 11, 13–15, 30, 42–44 (границы §8.1.1) и
-   цепочку маркеров WAVE 2d. */
+/* CSS компонента «Задача практики»: маркеров волн нет, файл читается целиком.
+   Проверяем scoping, шапку/условие, редактор, результат (diff и ошибки),
+   нижний док, 320 px, лист сброса и reduced-motion. Браузер не нужен. */
 
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -27,14 +27,8 @@ const assert = (condition, message) => {
 const eq = (label, actual, expected) =>
   assert(actual === expected, `${label}: получили «${actual}», ждали «${expected}»`);
 
-const START = "/* === WAVE 2d v1.0: задача практики — начало === */";
-const END = "/* === WAVE 2d v1.0: задача практики — конец === */";
-const startIndex = css.indexOf(START);
-const endIndex = css.indexOf(END);
-assert(startIndex >= 0 && endIndex > startIndex, "нет маркеров WAVE 2d");
-const block = css.slice(startIndex + START.length, endIndex);
-const outside = css.slice(0, startIndex) + css.slice(endIndex + END.length);
-
+/* Разбор CSS: селектор + тело + стек media-контекстов. @keyframes не
+   разворачиваем в правила — для компонента они не нужны. */
 const parseRules = (source) => {
   const clean = source.replace(/\/\*[\s\S]*?\*\//g, "");
   const rules = [];
@@ -51,9 +45,15 @@ const parseRules = (source) => {
         else if (text[cursor] === "}") depth -= 1;
       }
       const body = text.slice(open + 1, cursor - 1);
-      if (/^@media/.test(selector)) walk(body, [...media, selector]);
+      if (/^@media/.test(selector)) walk(body, [...media, selector.replace(/\s+/g, " ").trim()]);
       else if (!/^@/.test(selector) && selector) {
-        rules.push({ selector: selector.replace(/\s+/g, " ").trim(), body, media });
+        const cleanSelector = selector.replace(/\s+/g, " ").trim();
+        rules.push({
+          selector: cleanSelector,
+          selectors: cleanSelector.split(",").map((part) => part.trim()).filter(Boolean),
+          body,
+          media,
+        });
       }
       position = cursor;
     }
@@ -62,7 +62,11 @@ const parseRules = (source) => {
   return rules;
 };
 
-const rules = parseRules(block);
+const rules = parseRules(css);
+const base = (media) => media.length === 0;
+const media340 = (media) => media.some((query) => query.includes("max-width: 340px"));
+const reduced = (media) => media.some((query) => query.includes("prefers-reduced-motion: reduce"));
+
 const declarations = (body) => {
   const map = new Map();
   body
@@ -78,14 +82,10 @@ const declarations = (body) => {
 
 const matchesSelector = (rule, selector) =>
   rule.selector === selector ||
-  rule.selector.split(",").map((part) => part.trim()).includes(selector);
+  rule.selectors.includes(selector);
 
-const findRules = (selector, mediaFilter = null) =>
-  rules.filter(
-    (rule) =>
-      matchesSelector(rule, selector) &&
-      (mediaFilter === null || mediaFilter(rule.media.join(" ")))
-  );
+const findRules = (selector, mediaFilter = base) =>
+  rules.filter((rule) => matchesSelector(rule, selector) && mediaFilter(rule.media));
 
 const decl = (selector, property, mediaFilter = base) => {
   const found = findRules(selector, mediaFilter);
@@ -97,57 +97,192 @@ const decl = (selector, property, mediaFilter = base) => {
   throw new Error(`${selector}: нет ${property}`);
 };
 
-const media340 = (media) => media.includes("max-width: 340px");
-const base = (media) => media === "";
+/* Классы экрана задачи. Базовые общие .feedback/.hints сюда не входят:
+   у них свои потребители и свои секции. */
+const TASK_CLASSES = new Set([
+  "task-view",
+  "task-head",
+  "task-head__row",
+  "task-head__chips",
+  "task-kicker",
+  "task-title",
+  "task-desc",
+  "task-meta",
+  "task-chip",
+  "task-chip--req",
+  "task-chip--optional",
+  "task-chip--done",
+  "task-editor",
+  "task-link",
+  "task-dock",
+  "task-result",
+  "block-panel",
+  "block-panel__row",
+  "block-panel__label",
+  "block-panel__value",
+  "block-panel__seg",
+  "block-panel__note",
+  "edhead",
+  "ed-line",
+  "ed-line--cont",
+  "ed-seg",
+  "ed-measure",
+  "ed-fade",
+  "edge__arrow",
+  "wrapnote",
+  "switch",
+  "sw",
+  "code-editor",
+  "ctx",
+  "ctx__t",
+  "ctx__u",
+  "cond--code",
+  "ins",
+  "ins__k",
+  "ins__k--tab",
+  "ins__more",
+  "actionbar",
+  "actionbar--kb",
+  "pending",
+  "spin",
+  "flabel",
+  "ftext",
+  "codeout",
+  "ds",
+  "ds__sum",
+  "pair",
+  "prow",
+  "prow--exp",
+  "prow--got",
+  "prow--miss",
+  "prow--extra",
+  "pnum",
+  "ptag",
+  "pmark",
+  "ptext",
+  "ptext--empty",
+  "dshow",
+  "slist",
+  "sline",
+  "sline--ok",
+  "sline--bad",
+  "sline--miss",
+  "sline--extra",
+  "snum",
+  "stext",
+  "stag",
+  "err",
+  "err__title",
+  "err__pre",
+  "err__text",
+  "err__more",
+]);
 
-/* ---------- Цепочка маркеров и границы ---------- */
+const classTokens = (selector) =>
+  [...selector.matchAll(/\.([A-Za-z0-9_-]+)/g)].map((match) => match[1]);
+const isTaskSelector = (selector) =>
+  classTokens(selector).some((name) => TASK_CLASSES.has(name));
 
-test("AC-45: блок WAVE 2d последний, после END — только пробелы", () => {
-  assert(css.slice(endIndex + END.length).trim() === "", "после END есть контент");
-  assert(css.indexOf(START) === startIndex && css.indexOf(END) === endIndex, "маркеры не уникальны");
+/* .task-result code — сохранённое базовое оформление <code> в тексте ошибки;
+   схлопнутая волна задачи его не перекрывала. */
+const LEGACY_KEPT = new Set([".task-result code"]);
+
+/* ---------- Границы компонента и scoping ---------- */
+
+test("компонент «Задача практики» — в базовой секции, а не в хвосте-патче", () => {
+  const head = css.indexOf(".task-view {");
+  const firstPatch = css.search(/\/\* === (?:PILOT|WAVE)\b/);
+  assert(head >= 0, "нет .task-view");
+  assert(firstPatch >= 0, "в файле не осталось маркеров волн");
+  assert(head < firstPatch, "правила задачи остались после маркера-патча");
 });
 
-test("AC-45: WAVE 2b схлопнут, цепочка WAVE 2 → 2d не разрезана", () => {
-  assert(!css.includes("WAVE 2b"), "маркер WAVE 2b вернулся в файл");
-  const wave2End = "/* === WAVE 2 v0.2: квиз и результат — конец === */";
-  const at = css.indexOf(wave2End);
-  assert(at > 0 && at < startIndex, "WAVE 2 END должен идти до WAVE 2d");
+test("маркеров схлопнутой задачи нет; WAVE 2 END — последняя секция", () => {
+  assert(!css.includes("WAVE 2d"), "маркер схлопнутой волны задачи вернулся");
+  const end = "/* === WAVE 2 v0.2: квиз и результат — конец === */";
+  assert(css.trimEnd().endsWith(end), "после WAVE 2 END есть контент");
 });
 
-test("AC-42/R-3: в блоке нет .task-row* и .task-list*", () => {
+test(".task-view объявлен ровно один раз top-level", () => {
+  const top = rules.filter((rule) => rule.selector === ".task-view" && base(rule.media));
+  eq("top-level .task-view", top.length, 1);
+});
+
+test("все селекторы задачи скоупятся .task-view (кроме body и листа сброса)", () => {
+  const allowed = new Set(["body.is-code-mode", ".modal--sheet .sheet__grab"]);
   rules.forEach((rule) => {
-    assert(!/\.task-row|\.task-list/.test(rule.selector), `запрещённый селектор: ${rule.selector}`);
+    rule.selectors.forEach((selector) => {
+      if (!isTaskSelector(selector) || LEGACY_KEPT.has(selector)) return;
+      const ok = selector.startsWith(".task-view") || allowed.has(selector);
+      assert(ok, `вне скоупа: ${selector}`);
+    });
   });
 });
 
-test("R-3: хардкод .task-desc code снят только под .task-view", () => {
-  assert(outside.includes("background: rgba(255, 255, 255, 0.07);"), "общее правило удалено из старого места");
-  assert(
-    decl(".task-view .task-desc code", "background") === "var(--surface-2)",
-    "task-view .task-desc code"
-  );
+test("в правилах .task-view нет .task-row* и .task-list*", () => {
+  rules.forEach((rule) => {
+    rule.selectors.forEach((selector) => {
+      if (!selector.startsWith(".task-view")) return;
+      assert(!/\.task-row|\.task-list/.test(selector), `запрещённый селектор: ${selector}`);
+    });
+  });
 });
 
-test("D-12: все селекторы блока скоупятся .task-view (кроме трёх разрешённых)", () => {
-  const allowed = [
-    "body.is-code-mode",
-    ".modal--sheet .sheet__grab",
+test("старые базовые правила задачи удалены", () => {
+  const legacy = [
+    ".task-head",
+    ".task-head__row",
+    ".task-kicker",
+    ".task-title",
+    ".task-desc",
+    ".task-desc p",
+    ".task-desc code",
+    ".task-meta",
+    ".task-chip",
+    ".task-chip--done",
+    ".task-chip--req",
+    ".task-chip--optional",
+    ".task-head__chips",
+    ".task-editor",
+    ".task-editor__head",
+    ".task-link",
+    ".task-editor .code-editor",
+    ".task-actions",
+    ".task-result",
+    ".task-result__pending",
+    ".task-result__box",
+    ".task-result__title",
+    ".task-result__text",
+    ".task-result__solution",
+    ".task-level",
+    ".code-editor",
+    ".code-editor:focus",
   ];
-  rules.forEach((rule) => {
-    const ok =
-      rule.selector.startsWith(".task-view") || allowed.includes(rule.selector);
-    assert(ok, `вне скоупа: ${rule.selector}`);
+  legacy.forEach((selector) => {
+    const found = rules.filter((rule) => rule.selectors.includes(selector));
+    assert(found.length === 0, `осталось глобальное правило ${selector}`);
   });
 });
 
-test("AC-43: в блоке нет хардкода цвета (hex/rgb/hsl)", () => {
-  assert(!/#[0-9a-fA-F]{3,8}\b/.test(block), "hex-цвет");
-  assert(!/\brgba?\(/.test(block), "rgb/rgba");
-  assert(!/\bhsla?\(/.test(block), "hsl");
-  assert(!/transition\s*:\s*all/.test(block), "transition: all");
+test("R-3: хардкод .task-desc code снят, .task-result code сохранён вне .task-view", () => {
+  assert(!rules.some((rule) => rule.selectors.includes(".task-desc code")), "старый .task-desc code вернулся");
+  const kept = rules.find((rule) => rule.selectors.includes(".task-result code"));
+  assert(kept, "потерян .task-result code");
+  assert(/rgba\(255, 255, 255, 0\.07\)/.test(kept.body), ".task-result code потерял базовую заливку");
 });
 
-/* ---------- Шапка ---------- */
+test("в правилах задачи нет hex, числового rgb/rgba, hsl и transition: all", () => {
+  rules
+    .filter((rule) => rule.selectors.some((selector) => selector.startsWith(".task-view")))
+    .forEach((rule) => {
+      assert(!/#[0-9a-fA-F]{3,8}\b/.test(rule.body), `hex-цвет: ${rule.selector}`);
+      assert(!/\brgba?\((?!var)/.test(rule.body), `rgb/rgba: ${rule.selector}`);
+      assert(!/\bhsla?\(/.test(rule.body), `hsl: ${rule.selector}`);
+      assert(!/transition\s*:\s*all/.test(rule.body), `transition: all: ${rule.selector}`);
+    });
+});
+
+/* ---------- Шапка и условие ---------- */
 
 test("AC-01: kicker 12 mono uppercase .08em text-3", () => {
   eq("font", decl(".task-view .task-kicker", "font"), "12px/1.4 var(--font-mono)");
@@ -157,7 +292,7 @@ test("AC-01: kicker 12 mono uppercase .08em text-3", () => {
 });
 
 test("AC-01: h1 22/1.12/-.028em/700, на 320 — 21", () => {
-  eq("size", decl(".task-view .task-title", "font-size", base), "22px");
+  eq("size", decl(".task-view .task-title", "font-size"), "22px");
   eq("line", decl(".task-view .task-title", "line-height"), "1.12");
   eq("tracking", decl(".task-view .task-title", "letter-spacing"), "-.028em");
   eq("weight", decl(".task-view .task-title", "font-weight"), "700");
@@ -202,9 +337,8 @@ test("AC-05: редактор 16/24, tab 4, моно; меньше 16 нет", (
   eq("tab", decl(".task-view .code-editor", "tab-size"), "4");
   eq("font", decl(".task-view .code-editor", "font-family"), "var(--font-mono)");
   rules.forEach((rule) => {
-    const body = rule.body;
-    if (!/\.code-editor/.test(rule.selector)) return;
-    assert(!/font-size:\s*1[0-5]px/.test(body), `уменьшение шрифта: ${rule.selector}`);
+    if (!rule.selectors.some((selector) => selector.includes(".code-editor"))) return;
+    assert(!/font-size:\s*1[0-5]px/.test(rule.body), `уменьшение шрифта: ${rule.selector}`);
   });
 });
 
@@ -233,7 +367,11 @@ test("AC-09: подсказка переноса — 42 px, 12/1.4, иконка
 
 test("AC-11: затухание 34 px и стрелка 36 px, обе pointer-events none", () => {
   eq("width", decl(".task-view .ed-fade", "width"), "34px");
-  eq("gradient", decl(".task-view .ed-fade", "background"), "linear-gradient(90deg, transparent, var(--code-bg) 78%)");
+  eq(
+    "gradient",
+    decl(".task-view .ed-fade", "background"),
+    "linear-gradient(90deg, transparent, var(--code-bg) 78%)"
+  );
   eq("pe", decl(".task-view .ed-fade", "pointer-events"), "none");
   eq("arrow", decl(".task-view .edge__arrow", "width"), "36px");
   eq("arrow h", decl(".task-view .edge__arrow", "height"), "36px");
@@ -251,7 +389,7 @@ test("AC-13: switch 44, .sw 32×18, подпись 11/1.3, на 320 — 10/5", (
   eq("sw h", decl(".task-view .sw", "height"), "18px");
   eq("sw r", decl(".task-view .sw", "border-radius"), "9px");
   eq("knob", decl(".task-view .sw i", "width"), "14px");
-  eq("off bg", decl(".task-view .switch[aria-checked=\"false\"] .sw", "background"), "var(--surface-2)");
+  eq("off bg", decl('.task-view .switch[aria-checked="false"] .sw', "background"), "var(--surface-2)");
   eq("320 font", decl(".task-view .switch", "font-size", media340), "10px");
   eq("320 gap", decl(".task-view .switch", "gap", media340), "5px");
 });
@@ -301,7 +439,11 @@ test("AC-30: нижний отступ 10 + env(safe-area-inset-bottom), в ко
 test("AC-12/§3.1: док sticky снизу с bleed и border-top", () => {
   eq("pos", decl(".task-view .task-dock", "position"), "sticky");
   eq("bottom", decl(".task-view .task-dock", "bottom"), "0");
-  eq("margin", decl(".task-view .task-dock", "margin"), "auto calc(-1 * var(--task-bleed-r)) 0 calc(-1 * var(--task-bleed-l))");
+  eq(
+    "margin",
+    decl(".task-view .task-dock", "margin"),
+    "auto calc(-1 * var(--task-bleed-r)) 0 calc(-1 * var(--task-bleed-l))"
+  );
   eq("border", decl(".task-view .task-dock", "border-top"), "1px solid var(--line)");
   eq("bg", decl(".task-view .task-dock", "background"), "var(--surface)");
 });
@@ -326,7 +468,7 @@ test("AC-28: pending 96 px, спиннер 14/0.8s, reduced motion", () => {
   eq("spin", decl(".task-view .spin", "width"), "14px");
   eq("spin border", decl(".task-view .spin", "border"), "2px solid var(--text-3)");
   eq("anim", decl(".task-view .spin", "animation"), "task-spin .8s linear infinite");
-  eq("rm", decl(".task-view .spin", "animation", (media) => media.includes("prefers-reduced-motion: reduce")), "none");
+  eq("rm", decl(".task-view .spin", "animation", reduced), "none");
 });
 
 test("AC-29: feedback ok, status/flabel/ftext, codeout", () => {
