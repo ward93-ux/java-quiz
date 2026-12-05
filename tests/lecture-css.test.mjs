@@ -91,7 +91,13 @@ const ruleFor = (selector) => rules.find((rule) => rule.selector.replace(/\s+/g,
 
 test("маркеры WAVE 2b существуют, END — последняя содержательная строка", () => {
   assert(start >= 0 && end > start, "нет маркеров WAVE 2b");
-  assert(css.slice(end + END.length).trim() === "", "после END есть контент");
+  /* Волна 2c добавляет один закрытый блок после END волны 2b. */
+  const tail = css.slice(end + END.length).trim();
+  const wave2cStart = "/* === WAVE 2c v1.0: прогресс — начало === */";
+  const wave2cEnd = "/* === WAVE 2c v1.0: прогресс — конец === */";
+  const wave2cOnly =
+    !tail || (tail.startsWith(wave2cStart) && tail.endsWith(wave2cEnd) && tail.indexOf(wave2cStart, 1) < 0);
+  assert(wave2cOnly, "после END есть контент вне блока WAVE 2c");
 });
 
 test("все правила блока scoped: .lecture-screen / .summary-screen / .modal--sheet", () => {

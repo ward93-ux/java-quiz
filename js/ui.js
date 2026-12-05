@@ -1,5 +1,5 @@
 /* UI-примитивы: модальные окна, тосты, буфер обмена. */
-import { escapeHtml } from "./util.js?v=0.174";
+import { escapeHtml } from "./util.js?v=0.175";
 
 /* ---------- Модальные окна и тосты ---------- */
 
@@ -72,7 +72,7 @@ const showModal = ({ title, body, actions = [], input, returnFocus, sheet = fals
   const box = modalRoot.querySelector(".modal__actions");
   actions.forEach(({ label, variant, onClick }) => {
     const button = document.createElement("button");
-    button.className = `btn${variant === "primary" ? " btn--primary" : ""}`;
+    button.className = `btn${variant === "primary" ? " btn--primary" : variant === "danger" ? " btn--danger" : ""}`;
     button.textContent = label;
     button.addEventListener("click", () => {
       closeModal();

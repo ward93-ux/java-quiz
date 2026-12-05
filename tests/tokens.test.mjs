@@ -240,6 +240,8 @@ const WAVE_START_MARKER = "/* === WAVE 2 v0.2: квиз и результат �
 const WAVE_END_MARKER = "/* === WAVE 2 v0.2: квиз и результат — конец === */";
 const WAVE2B_START_MARKER = "/* === WAVE 2b v1.0: лекция и конспект — начало === */";
 const WAVE2B_END_MARKER = "/* === WAVE 2b v1.0: лекция и конспект — конец === */";
+const WAVE2C_START_MARKER = "/* === WAVE 2c v1.0: прогресс — начало === */";
+const WAVE2C_END_MARKER = "/* === WAVE 2c v1.0: прогресс — конец === */";
 
 test("AC-06: маркеры блока и закрывающий маркер последний", () => {
   const start = css.indexOf(START_MARKER);
@@ -250,6 +252,7 @@ test("AC-06: маркеры блока и закрывающий маркер п
   const chain = [
     [WAVE_START_MARKER, WAVE_END_MARKER, "WAVE 2"],
     [WAVE2B_START_MARKER, WAVE2B_END_MARKER, "WAVE 2b"],
+    [WAVE2C_START_MARKER, WAVE2C_END_MARKER, "WAVE 2c"],
   ];
   chain.forEach(([waveStart, waveEnd, label]) => {
     const from = tail.indexOf(waveStart);

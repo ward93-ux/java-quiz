@@ -1,6 +1,6 @@
 /* События приложения: клики, клавиатура, input кода, история. */
 
-import { toast, closeModal, isModalOpen } from "./ui.js?v=0.174";
+import { toast, closeModal, isModalOpen, showModal } from "./ui.js?v=0.175";
 import {
   saveTaskCode,
   saveDraft,
@@ -10,9 +10,9 @@ import {
   markReset,
   markLectureRead,
   snapshot,
-} from "./storage.js?v=0.174";
-import { scheduleSave } from "./cloud.js?v=0.174";
-import { isTelegram } from "./telegram.js?v=0.174";
+} from "./storage.js?v=0.175";
+import { scheduleSave } from "./cloud.js?v=0.175";
+import { isTelegram } from "./telegram.js?v=0.175";
 
 /* Guard от повторного перехода: второй клик по тому же действию и тем же
    данным после перерисовки игнорируется — история не растёт дважды (AC-23). */
@@ -98,6 +98,8 @@ export const setupEvents = (deps) => {
     stopTimer,
     shareLink,
     toggleReminders,
+    toggleLessonGroup,
+    resetLessonGroups,
     setCloudBadge,
     openExplanation,
     openExplanationSection,
@@ -149,6 +151,33 @@ export const setupEvents = (deps) => {
     backToExplanationHub,
     restoreExplanation,
   } = deps;
+
+  /* Тело сброса перенесено из прежнего нативного подтверждения дословно;
+     разрешённые добавки — только history.replaceState + resetLessonGroups (3.7, L2). */
+  const resetEverything = () => {
+    clearAll();
+    markReset();
+    resetLessonGroups();
+    state.screen = "home";
+    history.replaceState({ screen: "home" }, "");
+    render();
+
+    /* сразу затираем облако, иначе при следующем запуске merge вернёт старый прогресс */
+    if (isTelegram()) {
+      setCloudBadge("saving", "Сброс… синхронизация");
+      scheduleSave(
+        () => snapshot(),
+        (error) => {
+          if (error) {
+            setCloudBadge("error", "Сброс сохранён локально — облако обновится позже");
+            return;
+          }
+          setCloudBadge("synced", "Прогресс сброшен и синхронизирован");
+        },
+        { saveDelay: 0, retryDelays: [2000, 10000] }
+      );
+    }
+  };
 
 document.addEventListener("click", (event) => {
   const target = event.target.closest("[data-action]");
@@ -420,32 +449,24 @@ document.addEventListener("click", (event) => {
       }
       break;
     }
-    case "reset-progress": {
-      const confirmed = window.confirm("Сбросить весь прогресс и статистику? Это действие необратимо.");
-      if (confirmed) {
-        clearAll();
-        markReset();
-        state.screen = "home";
-        render();
-
-        /* сразу затираем облако, иначе при следующем запуске merge вернёт старый прогресс */
-        if (isTelegram()) {
-          setCloudBadge("saving", "Сброс… синхронизация");
-          scheduleSave(
-            () => snapshot(),
-            (error) => {
-              if (error) {
-                setCloudBadge("error", "Сброс сохранён локально — облако обновится позже");
-                return;
-              }
-              setCloudBadge("synced", "Прогресс сброшен и синхронизирован");
-            },
-            { saveDelay: 0, retryDelays: [2000, 10000] }
-          );
-        }
-      }
+    case "toggle-lesson": {
+      /* Аккордеон групп тем: только DOM-тумблер, без render() и storage (3.5). */
+      const lessonId = Number(target.dataset.lesson);
+      if (Number.isFinite(lessonId)) toggleLessonGroup(lessonId);
       break;
     }
+    case "reset-progress":
+      showModal({
+        sheet: true,
+        title: "Сбросить прогресс?",
+        body: '<p class="prg-sheet__lead">Ответы, прогресс тем, решённые задачи и интервальные повторения будут удалены. Это действие необратимо.</p><p class="prg-sheet__warn">Локально и в облаке Telegram — если синхронизация включена.</p>',
+        actions: [
+          { label: "Отмена" },
+          { label: "Сбросить", variant: "danger", onClick: resetEverything },
+        ],
+        returnFocus: target,
+      });
+      break;
     case "reset-task": {
       const task = taskById(state.practiceId);
       const editor = app.querySelector(".code-editor");
