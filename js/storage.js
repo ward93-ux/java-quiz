@@ -84,7 +84,15 @@ const STORAGE_ERROR_TEXT =
   "Данные могут пропасть — освободите место или откройте приложение в Telegram, чтобы прогресс ушёл в облако.";
 
 let storageWriteFailed = false;
+/* Причины повреждения по отдельности: баннер и запрет пуша стоят, пока нечитаем
+   хотя бы один блоб. «Повторить» снимает их только когда читаются оба (AC-53). */
+let progressCorrupted = false;
+let practiceCorrupted = false;
 let storageCorrupted = false;
+const refreshStorageCorrupted = () => {
+  storageCorrupted = progressCorrupted || practiceCorrupted;
+  return storageCorrupted;
+};
 let storageProbeOk = null;
 let lastStorageError = null;
 let lastBrokenKey = null;
@@ -308,7 +316,8 @@ const loadProgress = () => {
   } catch (error) {
     /* Нечитаемый блоб не затираем: сначала копия, флаг и пустой прогресс.
        Следующая запись возможна только после восстановления. */
-    storageCorrupted = true;
+    progressCorrupted = true;
+    refreshStorageCorrupted();
     lastStorageError = error;
     lastBrokenKey = backupBrokenBlob(STORAGE_KEY, raw);
     dispatchStorageError();
@@ -598,23 +607,44 @@ const clearDraft = () => {
 };
 
 const loadPractice = () => {
+  let raw;
   try {
-    const raw = localStorage.getItem(PRACTICE_KEY);
-    const data = raw ? JSON.parse(raw) : {};
+    raw = localStorage.getItem(PRACTICE_KEY);
+  } catch (error) {
+    return {};
+  }
+  if (!raw) return {};
+
+  try {
+    const data = JSON.parse(raw);
     return data && typeof data === "object" ? data : {};
   } catch (error) {
+    /* Битый practice.v1: копия сырой строки, флаг и событие для баннера.
+       Оригинал не трогаем — обычные записи заблокированы до сброса (AC-53). */
+    practiceCorrupted = true;
+    refreshStorageCorrupted();
+    lastStorageError = error;
+    lastBrokenKey = backupBrokenBlob(PRACTICE_KEY, raw);
+    dispatchStorageError();
     return {};
   }
 };
 
 const savePractice = (data) => {
+  /* Пока practice.v1 нечитаем, обычная запись (решённая задача, черновик)
+     не должна затирать исходный блоб: сначала осознанный сброс/восстановление. */
+  if (practiceCorrupted) return false;
   writeKey(PRACTICE_KEY, JSON.stringify(data));
   notifyChange();
+  return true;
 };
 
 /* Сброс с другого устройства: practice.v1 вместе с локальным srs. */
 const clearPractice = () => {
-  removeKey(PRACTICE_KEY);
+  if (removeKey(PRACTICE_KEY)) {
+    practiceCorrupted = false;
+    refreshStorageCorrupted();
+  }
 };
 
 /* «Продолжить»: тихая запись, без failedWrites/событий/облачного пуша. */
@@ -1265,8 +1295,12 @@ const applySnapshot = (data) => {
 
   /* Полный снимок с прогрессом записался целиком — битый блоб заменён
      согласованными данными (обычно это merge с облаком), запрет на пуш
-     можно снять. Без progress снимок не восстанавливает сломанный ключ. */
-  if (data.progress && !storageWriteFailed) storageCorrupted = false;
+     можно снять. Без progress снимок не восстанавливает сломанный ключ;
+     битую практику снимок не чинит — её ключ ждёт сброса (AC-53). */
+  if (data.progress && !storageWriteFailed) {
+    progressCorrupted = false;
+    refreshStorageCorrupted();
+  }
   } finally {
     suppressExplanationSync = previousSuppress;
   }
@@ -1310,7 +1344,9 @@ const clearAll = () => {
 
   /* Это осознанный сброс: разрешаем один пустой пуш, иначе облако
      посчитает пустой снимок случайной потерей и не обновится. */
-  storageCorrupted = false;
+  progressCorrupted = false;
+  practiceCorrupted = false;
+  refreshStorageCorrupted();
   lastBrokenKey = null;
   allowEmptyPush = true;
 };
@@ -1333,8 +1369,21 @@ const storageProbe = () => {
   }
 };
 
-/* «Повторить»: переписываем то, что не записалось, и проверяем, читается ли
-   битый блоб. Текущий снимок не трогаем — иначе можно затереть данные пустотой. */
+/* Читается ли ключ: отсутствие ключа — не повреждение. */
+const isReadableStorageKey = (key) => {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return true;
+    JSON.parse(raw);
+    return true;
+  } catch (error) {
+    return false;
+  }
+};
+
+/* «Повторить»: переписываем то, что не записалось, и проверяем, читаются ли
+   оба блоба — прогресс и практика. Текущий снимок не трогаем, иначе можно
+   затереть данные пустотой. Битый блоб кнопка не чинит (AC-53). */
 const retryStorage = () => {
   const probe = storageProbe();
   const pending = [...failedWrites.entries()];
@@ -1343,13 +1392,9 @@ const retryStorage = () => {
   });
 
   if (storageCorrupted) {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) JSON.parse(raw);
-      storageCorrupted = false;
-    } catch (error) {
-      /* блоб всё ещё нечитаем — флаг остаётся */
-    }
+    progressCorrupted = !isReadableStorageKey(STORAGE_KEY);
+    practiceCorrupted = !isReadableStorageKey(PRACTICE_KEY);
+    refreshStorageCorrupted();
   }
 
   return probe && !storageWriteFailed && !storageCorrupted;

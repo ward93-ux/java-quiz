@@ -52,7 +52,8 @@ const eq = (actual, expected, label) =>
     `${label}: получили ${JSON.stringify(actual)}, ждали ${JSON.stringify(expected)}`
   );
 
-/* Storage и экран задачи требуют localStorage/document уже на импорте. */
+/* Storage и экран задачи требуют localStorage/document уже на импорте.
+   js/ui.js (#modal-root/#toast-root) тоже читает DOM на импорте (D2). */
 const local = new Map();
 globalThis.localStorage = {
   getItem: (key) => (local.has(key) ? local.get(key) : null),
@@ -60,13 +61,24 @@ globalThis.localStorage = {
   removeItem: (key) => local.delete(key),
   clear: () => local.clear(),
 };
-globalThis.document = { dispatchEvent: () => {} };
+const toastRoot = { innerHTML: "" };
+globalThis.document = {
+  dispatchEvent: () => {},
+  getElementById: (id) =>
+    id === "toast-root"
+      ? toastRoot
+      : id === "modal-root"
+        ? { innerHTML: "", children: [] }
+        : null,
+};
+globalThis.window = { setTimeout: () => 1, clearTimeout: () => {} };
 
 const {
   practiceSuccessPlan,
   practiceRepeatFailurePlan,
   shouldShowTaskAssistNote,
   practiceAssistNoteHtml,
+  showTaskToast,
 } = await import("../js/screens/practice.js");
 const { resetTaskAssist, taskAssistFlags } = await import("../js/practice-state.js");
 const { loadPractice, markTaskSolved, markTaskRepeatFailed } = await import(
@@ -577,6 +589,22 @@ test("AC-75: assist-флаги привязаны к задаче и сбрас�
     { hintsShown: 0, solutionShown: false },
     "повторный вход сбросил"
   );
+});
+
+/* ---------- D2: видимое сообщение SRS ---------- */
+
+test("AC-34/35/38/47: результат SRS — тост в #toast-root и aria в #status", () => {
+  const announced = [];
+  showTaskToast("Засчитано. Повтор через 3 дня", (text) => announced.push(text));
+  eq(announced, ["Засчитано. Повтор через 3 дня"], "announce");
+  assert(
+    toastRoot.innerHTML.includes('class="toast"') &&
+      toastRoot.innerHTML.includes("Засчитано. Повтор через 3 дня"),
+    `#toast-root: ${toastRoot.innerHTML}`
+  );
+
+  showTaskToast("Повторить завтра", () => {});
+  assert(toastRoot.innerHTML.includes("Повторить завтра"), "нет видимого тоста провала повтора");
 });
 
 /* ---------- AC-76: DOM-стенд редактора ---------- */

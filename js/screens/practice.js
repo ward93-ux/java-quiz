@@ -39,6 +39,7 @@ import {
 import { runJava, checkOutput, RunnerError } from "../runner.js?v=0.189";
 import { blockIcon, chevronIcon } from "../icons.js?v=0.189";
 import { hapticError, hapticSuccess } from "../telegram.js?v=0.189";
+import { toast } from "../ui.js?v=0.189";
 import { renderBlock } from "./block.js?v=0.189";
 import { mountTaskEditor } from "../task-editor.js?v=0.189";
 import {
@@ -1235,6 +1236,13 @@ const isCurrentCheck = (sequence, taskId) => {
   return Boolean(activeEditor && activeEditor.taskId === taskId && resultBox());
 };
 
+/* Результат проверки сообщаем двумя каналами: toast — видимая плашка,
+   announce — aria-live (#status) для скринридера (AC-34…38, 44, 47). */
+export const showTaskToast = (message, announce) => {
+  if (typeof announce === "function") announce(message);
+  toast(message);
+};
+
 export const runTaskCheck = async ({ app, state, announce }) => {
   const task = taskById(state.practiceId);
   const editor = activeEditor;
@@ -1279,7 +1287,7 @@ export const runTaskCheck = async ({ app, state, announce }) => {
     });
     if (!plan) return;
     markTaskRepeatFailed(task.id);
-    announce(plan.toast);
+    showTaskToast(plan.toast, announce);
   };
 
   editor.setBusy(true);
@@ -1338,7 +1346,7 @@ export const runTaskCheck = async ({ app, state, announce }) => {
         updateSolvedChip();
         if (block) updateBlockPanel(block);
       }
-      announce(plan.toast);
+      showTaskToast(plan.toast, announce);
       hapticSuccess();
       const statusMark =
         plan.statusText === "Верно" ? '<span aria-hidden="true">✓</span> ' : "";

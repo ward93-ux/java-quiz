@@ -1,7 +1,8 @@
 /* Хаб практики (#85): модель и разметка экрана — сводка, секции, фильтры,
    «Продолжить», строка-блок, очередь повтора, контекст лекции, пустые
-   состояния. Без DOM: числа считает practice-state.js, строки собирает
-   practiceHubHtml(). Запуск: node tests/practice-hub.test.mjs */
+   состояния. Без DOM-рендера: числа считает practice-state.js, строки собирает
+   practiceHubHtml(); DOM-заглушка нужна только для импорта js/ui.js (D2).
+   Запуск: node tests/practice-hub.test.mjs */
 
 let passed = 0;
 let failed = 0;
@@ -34,6 +35,18 @@ globalThis.localStorage = {
   removeItem: (key) => local.delete(key),
   clear: () => local.clear(),
 };
+
+/* js/ui.js (#modal-root/#toast-root) читает DOM уже на импорте (D2). */
+globalThis.document = {
+  dispatchEvent: () => {},
+  getElementById: (id) =>
+    id === "toast-root"
+      ? { innerHTML: "" }
+      : id === "modal-root"
+        ? { innerHTML: "", children: [] }
+        : null,
+};
+globalThis.window = { setTimeout: () => 1, clearTimeout: () => {} };
 
 const { PRACTICE_TASKS } = await import("../js/practice.js");
 const { ALL_PRACTICE_TASKS, PRACTICE_BLOCKS, blockById } = await import(

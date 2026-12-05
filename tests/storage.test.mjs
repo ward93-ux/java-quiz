@@ -26,6 +26,7 @@ import {
   getStorageState,
   storageProbe,
   retryStorage,
+  isStorageCorrupted,
   consumeAllowEmptyPush,
   STORAGE_ERROR_TITLE,
   STORAGE_ERROR_TEXT,
@@ -530,6 +531,71 @@ test("полный снимок после повреждения снимает
 
   assert(!getStorageState().corrupted, "флаг повреждения не снят после полного снимка");
   assert(loadProgress().topics.computer.best === 80, "снимок не записался");
+});
+
+test("AC-53: битый practice.v1 — копия, флаг, блоб не затирается", () => {
+  reset();
+  clearAll();
+  reset();
+  local.set(SCHEMA_KEY, String(SCHEMA_VERSION));
+  local.set("java-quiz.v1", JSON.stringify({ topics: {}, attempts: 0, correct: 0 }));
+  local.set(PRACTICE_KEY, "{");
+
+  const data = loadPractice();
+  assert(Object.keys(data).length === 0, "битая практика должна читаться пустой");
+
+  const broken = [...local.keys()].filter((key) => key.startsWith(`${PRACTICE_KEY}.broken.`));
+  assert(broken.length === 1, `копий broken.*: ${broken.length}`);
+  assert(local.get(broken[0]) === "{", "в копию попали не те данные");
+  assert(local.get(PRACTICE_KEY) === "{", "оригинал затёрт при чтении");
+  assert(isStorageCorrupted(), "флаг storageCorrupted не выставлен");
+  assert(events.includes("javaquiz:storage-error"), "событие javaquiz:storage-error не ушло");
+
+  /* Обычная запись — решённая задача — не затирает блоб до сброса. */
+  markTaskSolved("l0-t5", { now: D });
+  assert(local.get(PRACTICE_KEY) === "{", "запись решения затёрла битый блоб");
+
+  /* «Повторить» не чинит нечитаемый текст: флаг и блоб на месте. */
+  assert(retryStorage() === false, "повтор посчитал битый блоб восстановленным");
+  assert(isStorageCorrupted(), "флаг снят при битом practice.v1");
+  assert(local.get(PRACTICE_KEY) === "{", "оригинал затёрт после «Повторить»");
+
+  loadPractice();
+  const again = [...local.keys()].filter((key) => key.startsWith(`${PRACTICE_KEY}.broken.`));
+  assert(again.length === 1, `повторная загрузка наплодила копий: ${again.length}`);
+});
+
+test("AC-53: «Повторить» снимает флаг, когда читаются оба ключа", () => {
+  reset();
+  clearAll();
+  reset();
+  local.set("java-quiz.v1", JSON.stringify({ topics: {}, attempts: 0, correct: 0 }));
+  local.set(PRACTICE_KEY, "{");
+  loadPractice();
+  assert(isStorageCorrupted(), "подготовка: флаг не выставлен");
+
+  /* Прогресс читается, практика нет — флаг остаётся. */
+  assert(retryStorage() === false, "повтор снял флаг при битой практике");
+  assert(isStorageCorrupted(), "флаг снят, хотя practice.v1 не читается");
+
+  local.set(PRACTICE_KEY, JSON.stringify({ "l0-t5": { solved: true } }));
+  assert(retryStorage() === true, "повтор не восстановил хранилище");
+  assert(!isStorageCorrupted(), "флаг не снят при читаемых обоих ключах");
+  assert(local.get(PRACTICE_KEY).includes("l0-t5"), "восстановленный блоб потерян");
+});
+
+test("AC-53: полный сброс удаляет битый practice.v1 и снимает плашку", () => {
+  reset();
+  clearAll();
+  reset();
+  local.set(PRACTICE_KEY, "{");
+  loadPractice();
+  assert(isStorageCorrupted(), "подготовка: флаг не выставлен");
+  assert(events.includes("javaquiz:storage-error"), "подготовка: события не было");
+
+  clearAll();
+  assert(!local.has(PRACTICE_KEY), "practice.v1 не удалён");
+  assert(!isStorageCorrupted(), "флаг не снят после сброса");
 });
 
 test("clearAll разрешает пустой пуш", () => {
