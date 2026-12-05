@@ -301,20 +301,21 @@
   .sw--off{background:var(--surface-2);border:1px solid var(--line-2)}
   .sw--off i{right:auto;left:2px;background:var(--text-3)}
   .edcode{padding:0 12px;height:336px;font:16px/1.5 var(--font-mono);color:var(--code-fg);white-space:pre;overflow:hidden;tab-size:4;background:var(--code-bg)}
-  .edcode--focus{height:208px}
+  .edcode--focus{height:239px}
   .edcode--sm{height:208px}
   .cl{display:block;min-height:24px;white-space:pre}
-  .cl--cont{padding-left:38px;border-left:2px solid var(--line-2);margin-left:-2px;color:var(--text-2)}
+  .cl--cont{padding-left:38px;border-left:2px solid var(--accent);margin-left:-2px;color:var(--text-2)}
   .caret{display:inline-block;width:2px;height:18px;background:var(--accent);vertical-align:-3px}
-  .ins{display:flex;gap:4px;overflow-x:auto;padding:3px 12px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--surface);scrollbar-width:none}
+  .ins{flex:none;display:flex;align-items:center;gap:2px;padding:0 12px;border-top:1px solid var(--line);background:var(--surface);overflow-x:auto;overflow-y:hidden;scrollbar-width:none;scroll-snap-type:x mandatory;position:relative}
   .ins::-webkit-scrollbar{display:none}
-  .ins__k{flex:none;width:44px;height:44px;border:1px solid var(--control);border-radius:6px;background:var(--surface-2);color:var(--text);font:12px/1 var(--font-mono);display:grid;place-items:center;padding:0}
+  .ins__more{display:none}
+  .ins__k{flex:none;width:44px;height:44px;scroll-snap-align:start;border:1px solid var(--control);border-radius:6px;background:var(--surface-2);color:var(--text);font:12px/1 var(--font-mono);display:grid;place-items:center;padding:0}
   .ins__k--tab{font-size:11px;letter-spacing:.02em}
   .ctx{display:flex;align-items:center;gap:8px;height:44px;padding:0 0;border-bottom:1px solid var(--line)}
   .ctx__t{font-size:15px;font-weight:600;letter-spacing:-.01em;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
   .ctx__u{font:11px/1.3 var(--font-mono);letter-spacing:.04em;text-transform:uppercase;color:var(--accent);min-height:44px;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;background:none;border:0;padding:0 2px}
   .body--focus{padding-bottom:0}
-  .actionbar--kb{padding-bottom:10px}
+  .actionbar--kb{padding-top:7px;padding-bottom:7px}
   .kb{flex:none;height:336px;background:#17191d;border-top:1px solid #2c3036;padding:6px 5px 0;display:flex;flex-direction:column;gap:5px;overflow:hidden;color:#e7e9ec}
   .kb__bar{height:34px;display:flex;align-items:center;justify-content:center;gap:12px;color:#a5abb5;font:12px/1 var(--font-ui);border-bottom:1px solid #2c3036}
   .kb__rows{flex:1;display:flex;flex-direction:column;gap:5px;padding:4px 0 0}
@@ -327,9 +328,11 @@
   .edge{position:relative}
   .edge::after{content:"";position:absolute;top:0;right:0;bottom:0;width:34px;background:linear-gradient(90deg,transparent,var(--code-bg) 78%);pointer-events:none}
   .edge__arrow{position:absolute;right:8px;top:calc(50% - 18px);width:36px;height:36px;border:1px solid var(--line-2);border-radius:50%;display:grid;place-items:center;background:var(--surface);color:var(--text-2);font:14px/1 var(--font-mono);z-index:2}
+  .wrapnote{flex:none;display:flex;gap:8px;align-items:flex-start;padding:4px 16px;border-top:1px solid var(--line);font:12px/1.4 var(--font-ui);color:var(--text-2);min-height:42px;background:var(--surface)}
+  .wrapnote svg{width:16px;height:16px;flex:none;color:var(--text-3);margin-top:1px}
   .zoomcard{width:390px;max-width:100%;background:var(--surface);border:1px solid var(--line-2);border-radius:10px;padding:16px;box-sizing:border-box}
   .zoomcard h3{font-size:var(--fs-18);letter-spacing:-.02em;margin:0 0 4px}
-  .zoomcard .ins{margin:12px -16px;padding:4px 16px;border-top:1px solid var(--line-2);border-bottom:1px solid var(--line-2)}
+  .zoomcard .ins{margin:12px -16px;padding:0 16px;border-top:1px solid var(--line-2);border-bottom:1px solid var(--line-2)}
   .zoomcard .demo{background:var(--code-bg);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font:16px/1.5 var(--font-mono);color:var(--code-fg);white-space:pre;overflow:hidden}
   .zoomcard .lbl{display:flex;justify-content:space-between;gap:12px;font:11px/1.4 var(--font-mono);letter-spacing:.04em;text-transform:uppercase;color:var(--text-3);margin:8px 0 0}
   .scrim{position:absolute;inset:0;z-index:40;background:rgba(0,0,0,.55);display:flex;align-items:flex-end}
@@ -345,7 +348,9 @@
     .edhead__reset{font-size:11px}
     .switch{font-size:10px;gap:5px}
     .edcode{padding-left:10px;padding-right:10px}
-    .ins{padding-left:12px;padding-right:12px}
+    .ins{padding-left:12px;padding-right:12px;overflow-x:auto}
+    .ins::after{content:"";position:absolute;right:0;top:0;bottom:0;width:34px;background:linear-gradient(90deg,transparent,var(--surface) 78%);pointer-events:none;z-index:2}
+    .ins__more{display:grid;position:absolute;right:5px;top:6px;width:32px;height:32px;border:1px solid var(--line-2);border-radius:50%;background:var(--surface);color:var(--text-2);place-items:center;font:14px/1 var(--font-mono);z-index:3}
     .ctx__t{font-size:14px}
     .sheet{padding-left:12px;padding-right:12px}
   }
@@ -372,7 +377,7 @@
     <div><b>Редактор</b>16 px / 1.5 / tab 4; 12 строк = 14 визуальных (2 переноса) = 336 px. Высота растёт до 12 строк; дальше внутренний скролл. Без номеров строк.</div>
     <div><b>Перенос</b>По умолчанию включён. Продолжение — 4 пробела + вертикальная черта 2 px. Выключен — затухание 34 px и стрелка у края; горизонтальный скролл внутри.</div>
     <div><b>Клавиатура</b>336 px; панель «Проверить» над ней, не под. Условие и подсказки свёрнуты в строку «Условие ▸», заголовок задачи остаётся.</div>
-    <div><b>Вставка</b>8 кнопок 44 px: Tab { } ( ) " ; →|. В ряд 380 px при 366 — горизонтальный скролл на 14 px; восьмая частично видна.</div>
+    <div><b>Вставка</b>8 кнопок 44 px в один ряд, зазоры 2: 366 px при 390 — все видны. 320 или больше кнопок — карусель со snap, затухание и стрелка.</div>
   </div>
 
   <div class="chapter"><h2>Редактор по умолчанию</h2><span>01</span><p>Заготовка «Максимум из двух» — 12 логических строк, 14 визуальных из-за двух переносов. Полностью видна, внутреннего скролла нет.</p></div>
@@ -395,11 +400,13 @@
               <p>Исправь ветку <code>else</code>, чтобы печаталось большее число.</p>
             </div>
           </div>
-          <div class="ins" role="toolbar" aria-label="Вставка символов"><button class="ins__k ins__k--tab">Tab</button><button class="ins__k">{</button><button class="ins__k">}</button><button class="ins__k">(</button><button class="ins__k">)</button><button class="ins__k">"</button><button class="ins__k">;</button><button class="ins__k">→|</button></div>
           <div class="editor editor--code">
             <div class="edhead"><span>Код</span><span class="edhead__reset">Сбросить код</span><span class="switch"><span class="sw"><i></i></span>Перенос строк</span></div>
             <div class="edcode"><span class="cl">class Main {</span><span class="cl">    public static void main(String[]</span><span class="cl cl--cont">args) {</span><span class="cl">        int a = 7;</span><span class="cl">        int b = 12;</span><span class="cl"> </span><span class="cl">        if (a &gt; b) {</span><span class="cl">            System.out.println(a);</span><span class="cl">        } else {</span><span class="cl">            System.out.println(a);</span><span class="cl cl--cont">// ← исправь</span><span class="cl">        }</span><span class="cl">    }</span><span class="cl">}</span></div>
           </div>
+        </div>
+        <div class="ins ins--bar" role="toolbar" aria-label="Вставка символов">
+          <button class="ins__k ins__k--tab">Tab</button><button class="ins__k">{</button><button class="ins__k">}</button><button class="ins__k">(</button><button class="ins__k">)</button><button class="ins__k">"</button><button class="ins__k">;</button><button class="ins__k">→|</button><span class="ins__more" aria-hidden="true">→</span>
         </div>
         <div class="actionbar actionbar--plain"><div class="btnrow"><button class="btn btn--primary">Проверить</button></div></div>
       </div>
@@ -416,11 +423,13 @@
         </div>
         <div class="body body--focus">
           <div class="ctx"><span class="ctx__t">Максимум из двух</span><button class="ctx__u">Условие ▸</button></div>
-          <div class="ins" role="toolbar" aria-label="Вставка символов"><button class="ins__k ins__k--tab">Tab</button><button class="ins__k">{</button><button class="ins__k">}</button><button class="ins__k">(</button><button class="ins__k">)</button><button class="ins__k">"</button><button class="ins__k">;</button><button class="ins__k">→|</button></div>
           <div class="editor editor--code">
             <div class="edhead"><span>Код</span><span class="edhead__reset">Сбросить код</span><span class="switch"><span class="sw"><i></i></span>Перенос строк</span></div>
-            <div class="edcode edcode--focus"><span class="cl">        int a = 7;</span><span class="cl">        int b = 12;</span><span class="cl"> </span><span class="cl">        if (a &gt; b) {</span><span class="cl">            System.out.println(a);</span><span class="cl">        } else {</span><span class="cl">            System.out.println(<span class="caret"></span>a);</span><span class="cl cl--cont">// ← исправь</span></div>
+            <div class="edcode edcode--focus"><span class="cl">class Main {</span><span class="cl">    public static void main(String[]</span><span class="cl cl--cont">args) {</span><span class="cl">        int a = 7;</span><span class="cl">        int b = 12;</span><span class="cl"> </span><span class="cl">        if (a &gt; b) {</span><span class="cl">            System.out.println(a);</span><span class="cl">        } else {</span><span class="cl">            System.out.println(<span class="caret"></span>a);</span></div>
           </div>
+        </div>
+        <div class="ins ins--bar" role="toolbar" aria-label="Вставка символов">
+          <button class="ins__k ins__k--tab">Tab</button><button class="ins__k">{</button><button class="ins__k">}</button><button class="ins__k">(</button><button class="ins__k">)</button><button class="ins__k">"</button><button class="ins__k">;</button><button class="ins__k">→|</button><span class="ins__more" aria-hidden="true">→</span>
         </div>
         <div class="actionbar actionbar--kb"><div class="btnrow"><button class="btn btn--primary">Проверить</button></div></div>
         <div class="kb" aria-hidden="true">
@@ -454,14 +463,17 @@
             <h1 class="h1 h1--sm" style="font-size:22px">Метод объекта</h1>
             <div class="cond" style="margin-top:10px">
               <p>У класса <code>Person</code> есть метод <code>introduce</code>. Сейчас он печатает только <code>My name is</code> — без имени.</p>
-              <p>Добавь в вывод поле <code>name</code>.</p>
+              
             </div>
           </div>
-          <div class="ins" role="toolbar" aria-label="Вставка символов"><button class="ins__k ins__k--tab">Tab</button><button class="ins__k">{</button><button class="ins__k">}</button><button class="ins__k">(</button><button class="ins__k">)</button><button class="ins__k">"</button><button class="ins__k">;</button><button class="ins__k">→|</button></div>
           <div class="editor editor--code">
             <div class="edhead"><span>Код</span><span class="edhead__reset">Сбросить код</span><span class="switch"><span class="sw"><i></i></span>Перенос строк</span></div>
             <div class="edcode"><span class="cl">class Person {</span><span class="cl">    String name;</span><span class="cl"> </span><span class="cl">    void introduce() {</span><span class="cl">        System.out.println("My name</span><span class="cl cl--cont">is"); // ← добавь имя</span><span class="cl">    }</span><span class="cl">}</span><span class="cl"> </span><span class="cl">class Main {</span><span class="cl">    public static void main(String[]</span><span class="cl cl--cont">args) {</span><span class="cl">        Person p = new Person();</span><span class="cl">        p.name = "Alex";</span></div>
           </div>
+        </div>
+        <p class="wrapnote"><svg width="16" height="16" aria-hidden="true"><use href="#i-info"/></svg><span>Длинная строка переносится, Enter нажимать не нужно.</span></p>
+        <div class="ins ins--bar" role="toolbar" aria-label="Вставка символов">
+          <button class="ins__k ins__k--tab">Tab</button><button class="ins__k">{</button><button class="ins__k">}</button><button class="ins__k">(</button><button class="ins__k">)</button><button class="ins__k">"</button><button class="ins__k">;</button><button class="ins__k">→|</button><span class="ins__more" aria-hidden="true">→</span>
         </div>
         <div class="actionbar actionbar--plain"><div class="btnrow"><button class="btn btn--primary">Проверить</button></div></div>
       </div>
@@ -482,29 +494,33 @@
             <h1 class="h1 h1--sm" style="font-size:22px">Метод объекта</h1>
             <div class="cond" style="margin-top:10px">
               <p>У класса <code>Person</code> есть метод <code>introduce</code>. Сейчас он печатает только <code>My name is</code> — без имени.</p>
-              <p>Добавь в вывод поле <code>name</code>.</p>
+              
             </div>
           </div>
-          <div class="ins" role="toolbar" aria-label="Вставка символов"><button class="ins__k ins__k--tab">Tab</button><button class="ins__k">{</button><button class="ins__k">}</button><button class="ins__k">(</button><button class="ins__k">)</button><button class="ins__k">"</button><button class="ins__k">;</button><button class="ins__k">→|</button></div>
           <div class="editor editor--code">
             <div class="edhead"><span>Код</span><span class="edhead__reset">Сбросить код</span><span class="switch"><span class="sw sw--off"><i></i></span>Перенос строк</span></div>
             <div class="edcode edge"><span class="cl">class Person {</span><span class="cl">    String name;</span><span class="cl"> </span><span class="cl">    void introduce() {</span><span class="cl">        System.out.println("My name is"); // ← добавь имя</span><span class="cl">    }</span><span class="cl">}</span><span class="cl"> </span><span class="cl">class Main {</span><span class="cl">    public static void main(String[] args) {</span><span class="cl">        Person p = new Person();</span><span class="cl">        p.name = "Alex";</span><span class="cl">    }</span><span class="cl">}</span><span class="edge__arrow">→</span></div>
           </div>
+        </div>
+        <div class="ins ins--bar" role="toolbar" aria-label="Вставка символов">
+          <button class="ins__k ins__k--tab">Tab</button><button class="ins__k">{</button><button class="ins__k">}</button><button class="ins__k">(</button><button class="ins__k">)</button><button class="ins__k">"</button><button class="ins__k">;</button><button class="ins__k">→|</button><span class="ins__more" aria-hidden="true">→</span>
         </div>
         <div class="actionbar actionbar--plain"><div class="btnrow"><button class="btn btn--primary">Проверить</button></div></div>
       </div>
     </figure>
   </div>
 
-  <div class="chapter"><h2>Панель вставки</h2><span>05</span><p>8 кнопок по 44 px: Tab, {, }, (, ), ", ;, →|. При 366 px ряд занимает 380 px — скролл на 14 px, восьмая кнопка частично видна. Вставка в каретку, фокус не теряется.</p></div>
+  <div class="chapter"><h2>Панель вставки</h2><span>05</span><p>8 кнопок в один ряд: Tab, {, }, (, ), ", ;, →|. 44 px, зазоры 2, 366 при 390 — все видны. 320 или больше кнопок — карусель со snap, затухание и стрелка. Вставка в каретку, фокус не теряется.</p></div>
   <div class="frames">
     <figure class="frame">
       <div class="framecap"><b>05 · Панель вставки · крупно</b><span>тёмная</span></div>
       <div class="zoomcard">
         <h3>Вставка символов</h3>
-        <p style="font:14px/1.5 var(--font-ui);color:var(--text-2);margin:0">Ряд 44 px, скролл по горизонтали. Тап `{` вставил символ в каретку.</p>
-        <div class="ins" role="toolbar" aria-label="Вставка символов"><button class="ins__k ins__k--tab">Tab</button><button class="ins__k">{</button><button class="ins__k">}</button><button class="ins__k">(</button><button class="ins__k">)</button><button class="ins__k">"</button><button class="ins__k">;</button><button class="ins__k">→|</button></div>
-        <div class="lbl"><span>8 × 44 px</span><span>380 px → скролл 14 px</span></div>
+        <p style="font:14px/1.5 var(--font-ui);color:var(--text-2);margin:0">8 кнопок в один ряд, зазоры 2. 8 × 44 + 7 × 2 = 366 — все видны целиком. На 320 — карусель со snap. Тап `{` вставил символ в каретку.</p>
+        <div class="ins ins--bar" role="toolbar" aria-label="Вставка символов">
+          <button class="ins__k ins__k--tab">Tab</button><button class="ins__k">{</button><button class="ins__k">}</button><button class="ins__k">(</button><button class="ins__k">)</button><button class="ins__k">"</button><button class="ins__k">;</button><button class="ins__k">→|</button><span class="ins__more" aria-hidden="true">→</span>
+        </div>
+        <div class="lbl"><span>8 × 44 + 7 × 2 = 366</span><span>390 · все видны</span></div>
         <div class="demo" style="margin-top:12px">int[] a = <span style="background:var(--accent-soft);color:var(--accent)">{</span><span class="caret"></span> };</div>
         <p style="font:12px/1.5 var(--font-mono);color:var(--text-3);margin:10px 0 0">Каретка осталась после `{`; Tab даёт 4 пробела.</p>
       </div>
@@ -528,12 +544,14 @@
               <p>Исправь ветку <code>else</code>.</p>
             </div>
           </div>
-          <div class="ins" role="toolbar" aria-label="Вставка символов"><button class="ins__k ins__k--tab">Tab</button><button class="ins__k">{</button><button class="ins__k">}</button><button class="ins__k">(</button><button class="ins__k">)</button><button class="ins__k">"</button><button class="ins__k">;</button><button class="ins__k">→|</button></div>
           <div class="editor editor--code">
             <div class="edhead"><span>Код</span><span class="edhead__reset">Сбросить код</span><span class="switch"><span class="sw"><i></i></span>Перенос строк</span></div>
             <div class="edcode edcode--sm"><span class="cl">class Main {</span><span class="cl">    public static void main(</span><span class="cl cl--cont">String[] args) {</span><span class="cl">        int a = 7;</span><span class="cl">        int b = 12;</span><span class="cl"> </span><span class="cl">        if (a &gt; b) {</span></div>
           </div>
           <div class="foot"><span>Учебный тренажёр · вопросы с пояснениями</span><span>0.175</span></div>
+        </div>
+        <div class="ins ins--bar" role="toolbar" aria-label="Вставка символов">
+          <button class="ins__k ins__k--tab">Tab</button><button class="ins__k">{</button><button class="ins__k">}</button><button class="ins__k">(</button><button class="ins__k">)</button><button class="ins__k">"</button><button class="ins__k">;</button><button class="ins__k">→|</button><span class="ins__more" aria-hidden="true">→</span>
         </div>
         <div class="actionbar actionbar--plain"><div class="btnrow"><button class="btn btn--primary">Проверить</button></div></div>
       </div>
@@ -559,11 +577,13 @@
               <p>Есть два числа, <code>a = 7</code> и <code>b = 12</code>. Программа печатает <code>a</code> в обеих ветках.</p>
             </div>
           </div>
-          <div class="ins" role="toolbar" aria-label="Вставка символов"><button class="ins__k ins__k--tab">Tab</button><button class="ins__k">{</button><button class="ins__k">}</button><button class="ins__k">(</button><button class="ins__k">)</button><button class="ins__k">"</button><button class="ins__k">;</button><button class="ins__k">→|</button></div>
           <div class="editor editor--code">
             <div class="edhead"><span>Код</span><span class="edhead__reset">Сбросить код</span><span class="switch"><span class="sw"><i></i></span>Перенос строк</span></div>
             <div class="edcode edcode--sm"><span class="cl">        int a = 7;</span><span class="cl">        int b = 12;</span><span class="cl"> </span><span class="cl">        if (a &gt; b) {</span><span class="cl">            System.out.println(a);</span><span class="cl">        } else {</span><span class="cl">            System.out.println(b);</span><span class="cl">        }</span></div>
           </div>
+        </div>
+        <div class="ins ins--bar" role="toolbar" aria-label="Вставка символов">
+          <button class="ins__k ins__k--tab">Tab</button><button class="ins__k">{</button><button class="ins__k">}</button><button class="ins__k">(</button><button class="ins__k">)</button><button class="ins__k">"</button><button class="ins__k">;</button><button class="ins__k">→|</button><span class="ins__more" aria-hidden="true">→</span>
         </div>
         <div class="actionbar actionbar--plain"><div class="btnrow"><button class="btn btn--primary">Проверить</button></div></div>
         <div class="scrim">
@@ -579,7 +599,7 @@
   </div>
 
   <div class="boardrule">
-    <p><b>Ответы на открытые вопросы.</b> 1) Перенос: 4 пробела + вертикальная черта 2 px слева — не добавляет символ в код, однозначно отделяет продолжение от новой строки и работает в обеих темах. 2) Панель: 8 кнопок в один ряд с горизонтальным скроллом; второй ряд отнял бы 48 px у редактора в режиме кода, а `;` не должна уезжать. Восьмая кнопка частично видна — это и есть аффорданс скролла. 3) В режиме кода остаётся заголовок задачи одной строкой, условие и подсказки сворачиваются в «Условие ▸»: пользователь не теряет контекст, а редактор получает максимум места.</p>
+    <p><b>Ответы на открытые вопросы.</b> 1) Перенос: 4 пробела + акцентная вертикальная черта 2 px слева — не добавляет символ в код, однозначно отделяет продолжение от новой строки и работает в обеих темах. 2) Панель: 8 кнопок в один ряд, зазоры 2 — 366 px при 390, все видны. На 320 или при большем числе кнопок — карусель со snap, затухание у края и стрелка; видимая часть следующей кнопки — норма, но не срез без градиента. 3) В режиме кода остаётся заголовок задачи одной строкой, условие и подсказки сворачиваются в «Условие ▸»: пользователь не теряет контекст, а редактор получает максимум места.</p>
     <p><b>Цена.</b> Перенос с чертой и отключение переноса с затуханием — это кастомный слой поверх textarea (или замена на contenteditable); обычный textarea так не умеет. Это главный риск реализации, он записан в requirements.</p>
   </div>
 </div>
