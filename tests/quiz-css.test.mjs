@@ -79,25 +79,14 @@ const selectorsOf = (rule) => rule.selector.split(",").map((part) => part.trim()
 test("AC-03: маркеры WAVE 2 и закрывающий маркер последний", () => {
   assert(startIndex >= 0, "нет начального маркера WAVE 2");
   assert(endIndex > startIndex, "нет конечного маркера WAVE 2");
-  /* Волна 2b добавляет закрытый блок после END волны 2; дальше идёт волна 2d. */
+  /* Волна 2b схлопнута: после END волны 2 сразу идёт закрытый блок волны 2d. */
   let tail = css.slice(endIndex + END.length).trim();
-  const wave2bStart = "/* === WAVE 2b v1.0: лекция и конспект — начало === */";
-  const wave2bEnd = "/* === WAVE 2b v1.0: лекция и конспект — конец === */";
-  if (tail) {
-    assert(tail.startsWith(wave2bStart), "после END волны 2 есть контент вне WAVE 2b");
-    const wave2bAt = tail.indexOf(wave2bEnd);
-    assert(wave2bAt > 0, "блок WAVE 2b не закрыт");
-    tail = tail.slice(wave2bAt + wave2bEnd.length).trim();
-  }
   const wave2dStart = "/* === WAVE 2d v1.0: задача практики — начало === */";
   const wave2dEnd = "/* === WAVE 2d v1.0: задача практики — конец === */";
-  const strip = (startMarker, endMarker, label) => {
-    assert(tail.startsWith(startMarker), `после WAVE 2b есть контент вне блока ${label}`);
-    const at = tail.indexOf(endMarker, startMarker.length);
-    assert(at > 0, `блок ${label} не закрыт`);
-    tail = tail.slice(at + endMarker.length).trim();
-  };
-  if (tail) strip(wave2dStart, wave2dEnd, "WAVE 2d");
+  assert(tail.startsWith(wave2dStart), "после END волны 2 есть контент вне WAVE 2d");
+  const wave2dAt = tail.indexOf(wave2dEnd);
+  assert(wave2dAt > 0, "блок WAVE 2d не закрыт");
+  tail = tail.slice(wave2dAt + wave2dEnd.length).trim();
   assert(tail === "", "после WAVE 2d есть контент");
   assert(css.indexOf(START) === startIndex, "начальный маркер WAVE 2 встречается дважды");
 });

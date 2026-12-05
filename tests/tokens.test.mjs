@@ -234,12 +234,10 @@ test("AC-05: body без radial-gradient, --dim-opacity 0.62, нет transition:
 const START_MARKER = "/* === PILOT v0.3: главная и оболочка — начало === */";
 const END_MARKER = "/* === PILOT v0.3: главная и оболочка — конец === */";
 /* Волна 2: после END пилота допустим блок WAVE 2 до своего END, затем
-   волна 2b — до своего END, после которого — только перевод строки
-   (санкционированная правка одной ассерции под цепочку wave-блоков). */
+   волна 2d — до своего END, после которого — только перевод строки
+   (волны 2b и 2c схлопнуты, их маркеров в файле нет). */
 const WAVE_START_MARKER = "/* === WAVE 2 v0.2: квиз и результат — начало === */";
 const WAVE_END_MARKER = "/* === WAVE 2 v0.2: квиз и результат — конец === */";
-const WAVE2B_START_MARKER = "/* === WAVE 2b v1.0: лекция и конспект — начало === */";
-const WAVE2B_END_MARKER = "/* === WAVE 2b v1.0: лекция и конспект — конец === */";
 
 test("AC-06: маркеры блока и закрывающий маркер последний", () => {
   const start = css.indexOf(START_MARKER);
@@ -249,7 +247,6 @@ test("AC-06: маркеры блока и закрывающий маркер п
   let tail = css.slice(end + END_MARKER.length);
   const chain = [
     [WAVE_START_MARKER, WAVE_END_MARKER, "WAVE 2"],
-    [WAVE2B_START_MARKER, WAVE2B_END_MARKER, "WAVE 2b"],
     ["/* === WAVE 2d v1.0: задача практики — начало === */", "/* === WAVE 2d v1.0: задача практики — конец === */", "WAVE 2d"],
   ];
   chain.forEach(([waveStart, waveEnd, label]) => {
@@ -260,6 +257,7 @@ test("AC-06: маркеры блока и закрывающий маркер п
     tail = tail.slice(0, from) + tail.slice(to + waveEnd.length);
   });
   assert(tail.trim() === "", "после закрывающего маркера есть контент");
+  assert(!css.includes("WAVE 2b"), "маркер WAVE 2b вернулся в файл");
 });
 
 test("AC-06: удалённые селекторы и остатки хвоста шапки", () => {
@@ -293,7 +291,7 @@ test("AC-06: баланс скобок и не тронутые правила 5
   const media = css.slice(mediaStart, css.indexOf("\n}\n", mediaStart));
   assert(media.includes(".pill"), "в @media 560 пропал .pill");
   assert(media.includes(".stat"), "в @media 560 пропал .stat");
-  assert(css.includes(".lecture-block__title"), "пропало правило вне скоупа .lecture-block__title");
+  assert(css.includes(".lecture-locked"), "пропало правило вне скоупа .lecture-locked");
   assert(css.includes(".task-row"), "пропало правило вне скоупа .task-row");
 });
 

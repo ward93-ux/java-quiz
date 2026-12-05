@@ -1459,9 +1459,8 @@ body[data-screen="task"] .app {
 
 /* ---------- Обучение по лекциям ---------- */
 
-.lecture-screen { display: flex; flex-direction: column; gap: 26px; padding-bottom: 24px; }
-.lecture-back { align-self: flex-start; border: 1px solid var(--border); background: var(--btn-bg); color: var(--text-soft); border-radius: 10px; padding: 9px 13px; font: inherit; font-size: var(--fs-sm); cursor: pointer; }
-.lecture-back:hover { background: var(--btn-hover); }
+/* Экран лекции и конспекта: одна колонка без шага секций. */
+.lecture-screen { display: flex; flex-direction: column; gap: 0; padding-bottom: 0; }
 
 .lecture-head { display: flex; flex-direction: column; gap: 8px; }
 .lecture-kicker { margin: 0; color: var(--muted); font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: 0.08em; text-transform: uppercase; }
@@ -1472,144 +1471,152 @@ body[data-screen="task"] .app {
 .lecture-status--done { color: var(--ok); border-color: rgba(var(--ok-rgb), 0.4); }
 .lecture-status--locked { color: var(--muted); }
 
-.lecture-done { border: 1px solid rgba(var(--ok-rgb), 0.35); background: var(--ok-soft); color: var(--text); border-radius: 12px; padding: 12px 14px; font-size: var(--fs-sm); }
 .lecture-locked { border: 1px solid var(--border); background: var(--bg-soft); color: var(--muted); border-radius: 12px; padding: 12px 14px; font-size: var(--fs-sm); line-height: 1.5; }
 
-.lecture-section { display: flex; flex-direction: column; gap: 10px; }
-.lecture-section h2 { margin: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: var(--fs-lg); letter-spacing: -0.02em; }
-.lecture-count { color: var(--muted); font-family: var(--font-mono); font-size: var(--fs-xs); font-weight: 400; }
-.lecture-muted { margin: 0; color: var(--muted); font-size: var(--fs-sm); line-height: 1.55; max-width: 62ch; }
-
-.lecture-notes { display: grid; gap: 12px; }
-.lecture-note { border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; background: var(--card); }
-.lecture-note h3 { margin: 0 0 6px; font-size: var(--fs-md); letter-spacing: -0.01em; }
-.lecture-note p { margin: 0; color: var(--text-soft); font-size: var(--fs-sm); line-height: 1.6; }
-.lecture-note pre { margin: 10px 0 0; padding: 10px 12px; overflow: auto; background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; color: var(--code-fg); font-family: var(--font-mono); font-size: 12.5px; line-height: 1.55; }
-
-.lecture-topics { display: grid; gap: 8px; }
-.lecture-topic { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); color: var(--text); text-align: left; font: inherit; cursor: pointer; }
-.lecture-topic:hover { background: var(--card-hover); }
-.lecture-topic:disabled { opacity: 0.5; cursor: not-allowed; }
-.lecture-topic.is-done { border-color: rgba(var(--ok-rgb), 0.3); }
-.lecture-topic__icon { color: var(--muted); display: inline-flex; }
-.lecture-topic__body { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
-.lecture-topic__title { font-size: var(--fs-sm); }
-.lecture-topic__meta { color: var(--muted); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
-.lecture-topic__state { color: var(--muted); font-size: var(--fs-xs); white-space: nowrap; }
-.lecture-topic.is-done .lecture-topic__state { color: var(--ok); }
-
-.lecture-next { align-self: flex-start; }
 .lecture-screen .btn { align-self: flex-start; }
 
 @media (max-width: 45em) {
-  
-  
   .lecture-screen .btn { align-self: stretch; }
-  .lecture-next { align-self: stretch; }
 }
 
-.lecture-block {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
-  width: 100%;
-  padding: 16px 18px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--card);
-  color: var(--text);
-  text-align: left;
-  font: inherit;
+/* ---------- Лекция ---------- */
+
+.lecture-screen .lec-head { margin: 0; padding: 14px 0 0; }
+.lecture-screen .lec-kicker { margin: 0; font: 12px/1.4 var(--font-mono); letter-spacing: .08em;
+  text-transform: uppercase; color: var(--text-3); }
+.lecture-screen .lec-title { margin: 6px 0 8px; font-size: 24px; font-weight: 700; line-height: 1.12;
+  letter-spacing: -.028em; overflow-wrap: anywhere; }
+.lecture-screen .lec-lead { margin: 0 0 10px; font-size: 16px; line-height: 1.5;
+  color: var(--text-2); max-width: 66ch; }
+.lecture-screen .lec-stat { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 0;
+  font: 12px/1.5 var(--font-mono); color: var(--text-3); font-variant-numeric: tabular-nums; }
+.lecture-screen .lec-stat__state { color: var(--text-2); }
+.lecture-screen .lec-route { display: flex; gap: 2px; margin-top: 18px; }
+.lecture-screen .lec-route__i { flex: 1; min-width: 0; padding-top: 8px;
+  border-top: 2px solid var(--surface-2); font: 12px/1.4 var(--font-mono);
+  letter-spacing: .02em; color: var(--text-3); overflow-wrap: anywhere; }
+.lecture-screen .lec-route__i.is-done { border-top-color: var(--accent); color: var(--text-2); }
+.lecture-screen .lec-route__i.is-now { border-top-color: var(--accent-line); color: var(--text); }
+
+/* закрытая лекция: причина и лист */
+.lecture-screen .lec-lock { display: flex; flex-direction: column; gap: 2px; width: 100%;
+  min-height: 44px; margin-top: 16px; padding: 12px 13px; border: 1px dashed var(--line-2);
+  border-radius: var(--r-8); background: transparent; color: var(--text-2);
+  font: 14px/1.5 var(--font-ui); text-align: left; }
+.lecture-screen .lec-lock__title { color: var(--text); font-weight: 600; }
+
+/* строки: конспект, темы, практика — общий шов */
+.lecture-screen .lec-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px;
+  align-items: start; width: 100%; min-height: 62px; padding: 13px 16px; border: 0;
+  border-bottom: 1px solid var(--line); border-radius: 0; background: none; color: inherit;
+  font: inherit; text-align: left; transition: none; }
+.lecture-screen .lec-row--summary { border-top: 1px solid var(--line); }
+.lecture-screen .lec-row__body { min-width: 0; }
+.lecture-screen .lec-row__title { display: block; font-size: 16px; font-weight: 600; line-height: 1.3;
+  letter-spacing: -.015em; overflow-wrap: anywhere; }
+.lecture-screen .lec-row__meta { display: block; margin-top: 3px; font: 12px/1.45 var(--font-mono);
+  color: var(--text-3); overflow-wrap: anywhere; }
+.lecture-screen .lec-row__sub { display: -webkit-box; margin-top: 3px; overflow: hidden;
+  font-size: 14px; line-height: 1.5; color: var(--text-2);
+  -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.lecture-screen .lec-row__right { justify-self: end; padding-top: 2px;
+  font: 12px/1.4 var(--font-mono); color: var(--accent); white-space: nowrap; }
+.lecture-screen .lec-row.is-done .lec-row__right { color: var(--ok); }
+.lecture-screen .lec-row.is-locked .lec-row__title { color: var(--text-2); }
+.lecture-screen .lec-row.is-locked .lec-row__right { color: var(--text-3); }
+/* Класс .lecture-practice-card остался в разметке кнопки практики. Старые
+   стили карточки сняты; курсор держим точечно, чтобы не менять поведение. */
+.lecture-screen .lec-row.lecture-practice-card { cursor: pointer; }
+.lecture-screen .lec-bar { display: block; height: 3px; margin-top: 9px; background: var(--surface-2); }
+.lecture-screen .lec-bar > span { display: block; height: 100%; width: var(--w, 0%);
+  background: var(--accent); }
+.lecture-screen .lec-note { margin: 0 0 6px; font-size: 14px; line-height: 1.5; color: var(--text-3); }
+.lecture-screen [data-topics] { scroll-margin-top: calc(var(--topbar-h, 52px) + 8px); }
+
+/* панель экзамена */
+.lecture-screen .lec-exam { margin-top: 14px; padding: 14px; border: 1px solid var(--line-2);
+  border-radius: var(--r-8); background: var(--surface); }
+.lecture-screen .lec-exam.is-locked { border-style: dashed; background: transparent; }
+.lecture-screen .lec-exam__kicker { margin: 0; font: 12px/1.4 var(--font-mono);
+  letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); }
+.lecture-screen .lec-exam__text { margin: 8px 0 0; font-size: 16px; line-height: 1.5;
+  color: var(--text-2); }
+.lecture-screen .lec-exam__now { margin: 8px 0 0; font: 12px/1.45 var(--font-mono);
+  color: var(--text-3); overflow-wrap: anywhere; }
+.lecture-screen .lec-exam .btn { width: 100%; margin-top: 12px; }
+.lecture-screen .lec-exam__btn { display: inline-flex; align-items: center; justify-content: center;
+  width: 100%; min-height: 44px; margin-top: 12px; padding: 0 16px;
+  border: 1px dashed var(--line-2); border-radius: var(--r-8); background: transparent;
+  color: var(--text-2); font: 600 16px/1.2 var(--font-ui); }
+.lecture-screen .lec-next { width: 100%; margin-top: 24px; align-self: stretch; }
+
+/* ---------- Конспект ---------- */
+
+.summary-screen { padding-bottom: 0; }
+.summary-screen .sum-readline { position: sticky; top: var(--topbar-h, 52px); z-index: 3;
+  height: 2px; margin: 0 -16px; background: var(--surface-2); }
+.summary-screen .sum-readline i { display: block; height: 2px; width: var(--read, 0%);
+  background: var(--accent); }
+.summary-screen .sum-blocks { margin-top: 6px; }
+.summary-screen .sum-block { padding: 18px 0; border-top: 1px solid var(--line); }
+.summary-screen .sum-block h2 { margin: 0 0 8px; font-size: 18px; font-weight: 600;
+  line-height: 1.3; letter-spacing: -.015em; }
+.summary-screen .sum-block p { margin: 0; font-size: 16px; line-height: 1.55; color: var(--text-2); }
+.summary-screen .sum-code { margin-top: 12px; padding: 12px; overflow-x: auto;
+  border: 1px solid var(--line); border-radius: var(--r-8); background: var(--code-bg);
+  color: var(--code-fg); font: 13px/1.65 var(--font-mono); white-space: pre; tab-size: 2; }
+.summary-screen .sum-state { color: var(--text-3); }
+.summary-screen .sum-state.is-done { color: var(--ok); }
+.summary-screen .summary-actions { position: sticky; bottom: 0; z-index: var(--z-dock);
+  display: flex; flex-wrap: nowrap; align-items: stretch; justify-content: stretch; gap: 8px;
+  margin: 24px -16px 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  border: 0; border-top: 1px solid var(--line-2); border-radius: 0; background: var(--surface); }
+.summary-screen .summary-actions .btn { flex: 1 1 auto; }
+
+/* лист закрытой темы: только содержимое, вне .lecture-screen */
+.modal--sheet { align-items: end; padding: 0; }
+.modal--sheet .modal__card { width: 100%; max-width: 100%; border: 0;
+  border-top: 1px solid var(--line-2); border-radius: var(--r-10) var(--r-10) 0 0;
+  padding: 18px 16px calc(16px + env(safe-area-inset-bottom)); background: var(--surface); }
+.modal--sheet .modal__title { font-size: 18px; letter-spacing: -.02em; }
+.modal--sheet .modal__text { font-size: 14px; line-height: 1.5; }
+.modal--sheet .lec-sheet__lead { margin: 0 0 10px; font-size: 14px; line-height: 1.5; color: var(--text-2); }
+.modal--sheet .lec-sheet__list { margin: 0; padding: 0; list-style: none; }
+.modal--sheet .lec-sheet__row { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0;
+  border-bottom: 1px solid var(--line); font-size: 14px; }
+.modal--sheet .lec-sheet__row:last-child { border-bottom: 0; }
+.modal--sheet .lec-sheet__mark { width: 16px; flex: none; font: 12px/1.5 var(--font-mono); color: var(--text-3); }
+.modal--sheet .lec-sheet__label { color: var(--text-2); }
+.modal--sheet .lec-sheet__value { margin-left: auto; font: 12px/1.45 var(--font-mono); color: var(--text-3);
+  text-align: right; font-variant-numeric: tabular-nums; }
+.modal--sheet .lec-sheet__row.is-done .lec-sheet__mark,
+.modal--sheet .lec-sheet__row.is-done .lec-sheet__value { color: var(--ok); }
+
+/* фокус, тач, движение, 320 */
+.lecture-screen .lec-row:focus-visible, .lecture-screen .lec-lock:focus-visible {
+  outline: 2px solid var(--focus); outline-offset: -2px; }
+.lecture-screen .lec-exam__btn:focus-visible,
+.summary-screen .summary-actions .btn:focus-visible {
+  outline: 2px solid var(--focus); outline-offset: 2px; }
+.lecture-screen .lec-row:active, .lecture-screen .lec-lock:active { background-color: var(--surface-2); }
+
+@media (hover: hover) and (pointer: fine) {
+  .lecture-screen .lec-row:hover { background-color: var(--surface-2); }
 }
 
-button.lecture-block { cursor: pointer; transition: background-color 0.16s ease, border-color 0.16s ease; }
-button.lecture-block:hover { background: var(--card-hover); border-color: var(--border-strong); }
-
-.lecture-block__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.lecture-block__kicker { color: var(--muted); font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: 0.1em; text-transform: uppercase; }
-.lecture-block__status { color: var(--muted); font-family: var(--font-mono); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
-.lecture-block__title { font-size: var(--fs-lg); letter-spacing: -0.02em; }
-.lecture-block__desc { margin: 0; color: var(--muted); font-size: var(--fs-sm); line-height: 1.55; }
-.lecture-block__cta { color: var(--accent-on-soft); font-size: var(--fs-sm); }
-.lecture-block__bar { display: block; height: 4px; border-radius: 999px; background: var(--tint-strong); overflow: hidden; }
-.lecture-block__bar > span { display: block; height: 100%; width: var(--w); background: var(--ok); border-radius: inherit; }
-
-.lecture-block--exam .btn, .lecture-block--practice .btn { align-self: flex-start; }
-
-.lecture-practice-details { border-top: 1px solid var(--border); padding-top: 8px; }
-.lecture-practice-details summary { cursor: pointer; color: var(--text-soft); font-size: var(--fs-sm); }
-.lecture-practice li.is-solved { color: var(--ok); }
-
-.summary-bar {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  position: sticky;
-  top: calc(var(--topbar-h, 64px) + 8px);
-  z-index: 3;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--bg-soft);
-}
-.summary-bar .btn { align-self: auto; }
-
-@media (max-width: 45em) {
-  .summary-bar { position: static; }
-  .lecture-block--exam .btn, .lecture-block--practice .btn { align-self: stretch; }
+@media (max-width: 359.98px) {
+  .lecture-screen .lec-title { font-size: 21px; }
+  .lecture-screen .lec-row { padding-left: 12px; padding-right: 12px; }
+  .summary-screen .sum-readline { margin-left: -12px; margin-right: -12px; }
+  .summary-screen .summary-actions { margin-left: -12px; margin-right: -12px;
+    padding-left: 12px; padding-right: 12px; }
+  .modal--sheet .modal__card { padding-left: 12px; padding-right: 12px; }
 }
 
-.lecture-practice-list { display: grid; gap: 6px; margin-top: 8px; }
-.lecture-practice-task {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  width: 100%;
-  padding: 9px 10px;
-  border: 1px solid var(--border);
-  border-radius: 9px;
-  background: var(--bg-soft);
-  color: var(--text);
-  font: inherit;
-  font-size: var(--fs-sm);
-  text-align: left;
-  cursor: pointer;
+@media (prefers-reduced-motion: reduce) {
+  .lecture-screen .lec-row, .lecture-screen .lec-lock, .lecture-screen .lec-exam__btn,
+  .summary-screen .summary-actions .btn, .modal--sheet .modal__card { transition: none; animation: none; }
 }
-.lecture-practice-task:hover { background: var(--card-hover); border-color: var(--border-strong); }
-.lecture-practice-task.is-solved { border-color: rgba(var(--ok-rgb), 0.3); }
-.lecture-practice-task__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lecture-practice-task__meta { color: var(--muted); font-family: var(--font-mono); font-size: var(--fs-xs); white-space: nowrap; }
-.lecture-practice-task.is-solved .lecture-practice-task__meta { color: var(--ok); }
-
-.summary-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 18px;
-  padding: 12px 14px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--card);
-}
-.summary-read { display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-sm); }
-.summary-read b { color: var(--ok); }
-.summary-read span { color: var(--muted); font-size: var(--fs-xs); }
-.summary-status.is-done { color: var(--ok); }
-.summary-screen { padding-bottom: 8px; }
-
-@media (max-width: 45em) {
-  .summary-actions { align-items: stretch; }
-  .summary-actions .btn { flex: 1 1 auto; }
-}
-
-/* Номера лекций в стиле контурных иконок */
-
-/* Выключенная кнопка в светлой теме */
 
 /* Контекстная шапка: назад вместо логотипа */
 .topbar__back {
@@ -1708,43 +1715,6 @@ button.lecture-block:hover { background: var(--card-hover); border-color: var(--
 @media (min-width: 45em) {
   .task-actions .btn--primary { flex: 0 0 auto; min-width: 240px; max-width: 320px; }
 }
-
-/* Практика лекции: модуль с иконкой */
-.lecture-practice-card {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  width: 100%;
-  padding: 12px 13px;
-  border: 1px solid var(--border);
-  border-radius: 13px;
-  background: var(--card);
-  color: var(--text);
-  text-align: left;
-  font: inherit;
-  cursor: pointer;
-  transition: background-color 0.16s ease, border-color 0.16s ease;
-}
-.lecture-practice-card:hover { background: var(--card-hover); border-color: var(--border-strong); }
-.lecture-practice-card__icon {
-  width: 34px;
-  height: 34px;
-  flex: 0 0 auto;
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--border-strong);
-  border-radius: 9px;
-  background: var(--tint-soft);
-  color: var(--muted);
-}
-.lecture-practice-card__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
-.lecture-practice-card__head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-.lecture-practice-card__head b { font-size: var(--fs-sm); font-weight: 600; letter-spacing: -0.01em; }
-.lecture-practice-card__head span { color: var(--muted); font-family: var(--font-mono); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
-.lecture-practice-card__bar { display: block; height: 3px; border-radius: 999px; background: var(--tint-strong); overflow: hidden; }
-.lecture-practice-card__bar > span { display: block; height: 100%; width: var(--w, 0%); background: var(--ok); border-radius: inherit; }
-.lecture-practice-card__meta { color: var(--muted); font-size: 10px; }
-.lecture-practice-card__cta { color: var(--accent-on-soft); font-size: 16px; }
 
 /* Финальный экран: терминальный отчёт */
 .result--terminal {
@@ -3636,153 +3606,6 @@ body.is-telegram.is-tg-fullscreen .topbar {
 }
 
 /* === WAVE 2 v0.2: квиз и результат — конец === */
-
-/* === WAVE 2b v1.0: лекция и конспект — начало === */
-
-/* ---------- 3.1 Лекция: шапка, статус, маршрут ---------- */
-.lecture-screen { display: flex; flex-direction: column; gap: 0; padding-bottom: 0; }
-.lecture-screen .lec-head { margin: 0; padding: 14px 0 0; }
-.lecture-screen .lec-kicker { margin: 0; font: 12px/1.4 var(--font-mono); letter-spacing: .08em;
-  text-transform: uppercase; color: var(--text-3); }
-.lecture-screen .lec-title { margin: 6px 0 8px; font-size: 24px; font-weight: 700; line-height: 1.12;
-  letter-spacing: -.028em; overflow-wrap: anywhere; }
-.lecture-screen .lec-lead { margin: 0 0 10px; font-size: 16px; line-height: 1.5;
-  color: var(--text-2); max-width: 66ch; }
-.lecture-screen .lec-stat { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 0;
-  font: 12px/1.5 var(--font-mono); color: var(--text-3); font-variant-numeric: tabular-nums; }
-.lecture-screen .lec-stat__state { color: var(--text-2); }
-.lecture-screen .lec-route { display: flex; gap: 2px; margin-top: 18px; }
-.lecture-screen .lec-route__i { flex: 1; min-width: 0; padding-top: 8px;
-  border-top: 2px solid var(--surface-2); font: 12px/1.4 var(--font-mono);
-  letter-spacing: .02em; color: var(--text-3); overflow-wrap: anywhere; }
-.lecture-screen .lec-route__i.is-done { border-top-color: var(--accent); color: var(--text-2); }
-.lecture-screen .lec-route__i.is-now { border-top-color: var(--accent-line); color: var(--text); }
-
-/* ---------- 3.3 Закрытая лекция ---------- */
-.lecture-screen .lec-lock { display: flex; flex-direction: column; gap: 2px; width: 100%;
-  min-height: 44px; margin-top: 16px; padding: 12px 13px; border: 1px dashed var(--line-2);
-  border-radius: var(--r-8); background: transparent; color: var(--text-2);
-  font: 14px/1.5 var(--font-ui); text-align: left; }
-.lecture-screen .lec-lock__title { color: var(--text); font-weight: 600; }
-
-/* ---------- 3.2, 3.4, 3.5 строки ---------- */
-.lecture-screen .lec-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px;
-  align-items: start; width: 100%; min-height: 62px; padding: 13px 16px; border: 0;
-  border-bottom: 1px solid var(--line); border-radius: 0; background: none; color: inherit;
-  font: inherit; text-align: left; transition: none; }
-.lecture-screen .lec-row--summary { border-top: 1px solid var(--line); }
-.lecture-screen .lec-row__body { min-width: 0; }
-.lecture-screen .lec-row__title { display: block; font-size: 16px; font-weight: 600; line-height: 1.3;
-  letter-spacing: -.015em; overflow-wrap: anywhere; }
-.lecture-screen .lec-row__meta { display: block; margin-top: 3px; font: 12px/1.45 var(--font-mono);
-  color: var(--text-3); overflow-wrap: anywhere; }
-.lecture-screen .lec-row__sub { display: -webkit-box; margin-top: 3px; overflow: hidden;
-  font-size: 14px; line-height: 1.5; color: var(--text-2);
-  -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.lecture-screen .lec-row__right { justify-self: end; padding-top: 2px;
-  font: 12px/1.4 var(--font-mono); color: var(--accent); white-space: nowrap; }
-.lecture-screen .lec-row.is-done .lec-row__right { color: var(--ok); }
-.lecture-screen .lec-row.is-locked .lec-row__title { color: var(--text-2); }
-.lecture-screen .lec-row.is-locked .lec-row__right { color: var(--text-3); }
-.lecture-screen .lec-bar { display: block; height: 3px; margin-top: 9px; background: var(--surface-2); }
-.lecture-screen .lec-bar > span { display: block; height: 100%; width: var(--w, 0%);
-  background: var(--accent); }
-.lecture-screen .lec-note { margin: 0 0 6px; font-size: 14px; line-height: 1.5; color: var(--text-3); }
-.lecture-screen [data-topics] { scroll-margin-top: calc(var(--topbar-h, 52px) + 8px); }
-
-/* ---------- 3.6 панель экзамена ---------- */
-.lecture-screen .lec-exam { margin-top: 14px; padding: 14px; border: 1px solid var(--line-2);
-  border-radius: var(--r-8); background: var(--surface); }
-.lecture-screen .lec-exam.is-locked { border-style: dashed; background: transparent; }
-.lecture-screen .lec-exam__kicker { margin: 0; font: 12px/1.4 var(--font-mono);
-  letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); }
-.lecture-screen .lec-exam__text { margin: 8px 0 0; font-size: 16px; line-height: 1.5;
-  color: var(--text-2); }
-.lecture-screen .lec-exam__now { margin: 8px 0 0; font: 12px/1.45 var(--font-mono);
-  color: var(--text-3); overflow-wrap: anywhere; }
-.lecture-screen .lec-exam .btn { width: 100%; margin-top: 12px; }
-.lecture-screen .lec-exam__btn { display: inline-flex; align-items: center; justify-content: center;
-  width: 100%; min-height: 44px; margin-top: 12px; padding: 0 16px;
-  border: 1px dashed var(--line-2); border-radius: var(--r-8); background: transparent;
-  color: var(--text-2); font: 600 16px/1.2 var(--font-ui); }
-.lecture-screen .lec-next { width: 100%; margin-top: 24px; align-self: stretch; }
-
-/* ---------- 3.8 конспект ---------- */
-.summary-screen { padding-bottom: 0; }
-.summary-screen .sum-readline { position: sticky; top: var(--topbar-h, 52px); z-index: 3;
-  height: 2px; margin: 0 -16px; background: var(--surface-2); }
-.summary-screen .sum-readline i { display: block; height: 2px; width: var(--read, 0%);
-  background: var(--accent); }
-.summary-screen .sum-blocks { margin-top: 6px; }
-.summary-screen .sum-block { padding: 18px 0; border-top: 1px solid var(--line); }
-.summary-screen .sum-block h2 { margin: 0 0 8px; font-size: 18px; font-weight: 600;
-  line-height: 1.3; letter-spacing: -.015em; }
-.summary-screen .sum-block p { margin: 0; font-size: 16px; line-height: 1.55; color: var(--text-2); }
-.summary-screen .sum-code { margin-top: 12px; padding: 12px; overflow-x: auto;
-  border: 1px solid var(--line); border-radius: var(--r-8); background: var(--code-bg);
-  color: var(--code-fg); font: 13px/1.65 var(--font-mono); white-space: pre; tab-size: 2; }
-.summary-screen .sum-state { color: var(--text-3); }
-.summary-screen .sum-state.is-done { color: var(--ok); }
-.summary-screen .summary-actions { position: sticky; bottom: 0; z-index: var(--z-dock);
-  display: flex; flex-wrap: nowrap; align-items: stretch; justify-content: stretch; gap: 8px;
-  margin: 24px -16px 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
-  border: 0; border-top: 1px solid var(--line-2); border-radius: 0; background: var(--surface); }
-.summary-screen .summary-actions .btn { flex: 1 1 auto; }
-
-/* ---------- 3.3.4 лист ---------- */
-.modal--sheet { align-items: end; padding: 0; }
-.modal--sheet .modal__card { width: 100%; max-width: 100%; border: 0;
-  border-top: 1px solid var(--line-2); border-radius: var(--r-10) var(--r-10) 0 0;
-  padding: 18px 16px calc(16px + env(safe-area-inset-bottom)); background: var(--surface); }
-.modal--sheet .modal__title { font-size: 18px; letter-spacing: -.02em; }
-.modal--sheet .modal__text { font-size: 14px; line-height: 1.5; }
-.modal--sheet .lec-sheet__lead { margin: 0 0 10px; font-size: 14px; line-height: 1.5; color: var(--text-2); }
-.modal--sheet .lec-sheet__list { margin: 0; padding: 0; list-style: none; }
-.modal--sheet .lec-sheet__row { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0;
-  border-bottom: 1px solid var(--line); font-size: 14px; }
-.modal--sheet .lec-sheet__row:last-child { border-bottom: 0; }
-.modal--sheet .lec-sheet__mark { width: 16px; flex: none; font: 12px/1.5 var(--font-mono); color: var(--text-3); }
-.modal--sheet .lec-sheet__label { color: var(--text-2); }
-.modal--sheet .lec-sheet__value { margin-left: auto; font: 12px/1.45 var(--font-mono); color: var(--text-3);
-  text-align: right; font-variant-numeric: tabular-nums; }
-.modal--sheet .lec-sheet__row.is-done .lec-sheet__mark,
-.modal--sheet .lec-sheet__row.is-done .lec-sheet__value { color: var(--ok); }
-
-/* ---------- 3.11 фокус, тач, движение, 320 ---------- */
-.lecture-screen .lec-row:focus-visible, .lecture-screen .lec-lock:focus-visible {
-  outline: 2px solid var(--focus); outline-offset: -2px; }
-.lecture-screen .lec-exam__btn:focus-visible,
-.summary-screen .summary-actions .btn:focus-visible {
-  outline: 2px solid var(--focus); outline-offset: 2px; }
-.lecture-screen .lec-row:active, .lecture-screen .lec-lock:active { background-color: var(--surface-2); }
-
-/* F03/M1: старый .lecture-practice-card:hover (0,2,0) залипает на тач и тянет
-   border-color. Нейтрализатор держит нижний шов --line, внутри @media — hover. */
-.lecture-screen .lec-row.lecture-practice-card:hover {
-  background: none;
-  border-color: var(--line);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .lecture-screen .lec-row:hover,
-  .lecture-screen .lec-row.lecture-practice-card:hover { background-color: var(--surface-2); }
-}
-
-@media (max-width: 359.98px) {
-  .lecture-screen .lec-title { font-size: 21px; }
-  .lecture-screen .lec-row { padding-left: 12px; padding-right: 12px; }
-  .summary-screen .sum-readline { margin-left: -12px; margin-right: -12px; }
-  .summary-screen .summary-actions { margin-left: -12px; margin-right: -12px;
-    padding-left: 12px; padding-right: 12px; }
-  .modal--sheet .modal__card { padding-left: 12px; padding-right: 12px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .lecture-screen .lec-row, .lecture-screen .lec-lock, .lecture-screen .lec-exam__btn,
-  .summary-screen .summary-actions .btn, .modal--sheet .modal__card { transition: none; animation: none; }
-}
-
-/* === WAVE 2b v1.0: лекция и конспект — конец === */
 
 /* === WAVE 2d v1.0: задача практики — начало === */
 /* Экран задачи: одна колонка 390/320, bleed-компоненты край в край.
