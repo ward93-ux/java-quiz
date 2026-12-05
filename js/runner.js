@@ -8,15 +8,9 @@ const JUDGE0_STATUS = "https://ce.judge0.com/submissions/";
 const POLL_INTERVAL_MS = globalThis.__RUNNER_POLL_INTERVAL_MS__ || 1500;
 const POLL_TOTAL_MS = globalThis.__RUNNER_POLL_TOTAL_MS__ || 20000;
 const JUDGE0_JAVA = 91; // Java (JDK 17.0.6)
-const WANDBOX_ENDPOINT = "https://wandbox.org/api/compile.json";
-const WANDBOX_COMPILER = "openjdk-jdk-22+36";
-/* Без этих флагов Wandbox пишет вывод в ASCII: «Возраст: 25» → «???????: 25». */
-const WANDBOX_RUNTIME = "-Dfile.encoding=UTF-8 -Dsun.stdout.encoding=UTF-8 -Dsun.stderr.encoding=UTF-8";
-const PAIZA_CREATE = "https://api.paiza.io/runners/create";
-const PAIZA_DETAILS = "https://api.paiza.io/runners/get_details";
-const PAIZA_POLL_MS = globalThis.__RUNNER_PAIZA_POLL_MS__ || 1500;
-const PAIZA_TOTAL_MS = globalThis.__RUNNER_PAIZA_TOTAL_MS__ || 15000;
 const TIMEOUT_MS = 20000;
+/* Резервные провайдеры вызываются через наш Worker: браузеру мешает CORS. */
+const RUN_PROXY = "https://java-quiz-sync.u-vouba.workers.dev/api/run";
 
 export class RunnerError extends Error {
   constructor(message, kind = "network") {
@@ -164,57 +158,30 @@ const runJudge0 = async (code) => {
   return { ok: true, output };
 };
 
-const runWandbox = async (code) => {
-  const data = await postJson(WANDBOX_ENDPOINT, {
-    compiler: WANDBOX_COMPILER,
-    code,
-    "runtime-option-raw": WANDBOX_RUNTIME,
-  });
-
-  if (data.compiler_error) {
-    return { ok: false, kind: "compile", message: data.compiler_error, output: "" };
-  }
-  if (data.program_error) {
-    return { ok: false, kind: "runtime", message: data.program_error, output: data.program_output || "" };
-  }
-
-  return { ok: true, output: data.program_output || "" };
-};
-
 /* Paiza:create → id, затем опрос get_details. Держит UTF-8 без флагов. */
-const runPaiza = async (code) => {
-  const created = await postForm(PAIZA_CREATE, {
-    source_code: code,
-    language: "java",
-    api_key: "guest",
-  });
-  const id = created && created.id;
-  if (!id) throw new RunnerError("Сервер запуска не принял код. Попробуй ещё раз.", "server");
 
-  const startedAt = Date.now();
-  let details = null;
-  let status = "";
-
-  while (Date.now() - startedAt < PAIZA_TOTAL_MS) {
-    await sleep(PAIZA_POLL_MS);
-    const raw = await getJson(`${PAIZA_DETAILS}?id=${encodeURIComponent(id)}&api_key=guest`);
-    details = Array.isArray(raw) ? raw[0] : raw;
-    status = (details && details.status) || "";
-    if (status === "completed") break;
+const runProxy = async (code) => {
+  let data;
+  try {
+    data = await postJson(RUN_PROXY, { source: code });
+  } catch (error) {
+    if (error.kind === "server") {
+      throw new RunnerError(
+        "Сервер запуска перегружен: код не дошёл до выполнения. Попробуй ещё раз через минуту.",
+        "busy"
+      );
+    }
+    throw error;
   }
 
-  if (!details || status !== "completed") {
-    throw new RunnerError("Сервер запуска перегружен: код не дошёл до выполнения. Попробуй ещё раз через минуту.", "busy");
+  if (data && data.error === "busy") {
+    throw new RunnerError(
+      "Сервер запуска перегружен: код не дошёл до выполнения. Попробуй ещё раз через минуту.",
+      "busy"
+    );
   }
-
-  if (details.build_result && details.build_result !== "success") {
-    return { ok: false, kind: "compile", message: details.build_stderr || "Ошибка компиляции", output: "" };
-  }
-  if (details.result !== "success") {
-    return { ok: false, kind: "runtime", message: details.stderr || "Ошибка выполнения", output: details.stdout || "" };
-  }
-
-  return { ok: true, output: details.stdout || "" };
+  if (data && data.ok) return { ok: true, output: data.output || "" };
+  return { ok: false, kind: data.kind || "runtime", message: data.message || "Ошибка выполнения", output: data.output || "" };
 };
 
 export const checkOutput = (output, check) => {
@@ -239,7 +206,7 @@ export const runJava = async (code) => {
   /* Три провайдера идут одновременно: публичный Judge0 часто перегружен,
      Wandbox бывает медленным, Paiza — запасной. Ждём первый успешный ответ,
      а не перебираем их по очереди (иначе проверка занимает до минуты). */
-  const providers = [runJudge0, runWandbox, runPaiza];
+  const providers = [runJudge0, runProxy];
   const failures = [];
   const results = [];
 

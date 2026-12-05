@@ -49,100 +49,83 @@ await test("R-02: исходник кодируется, вывод декоди
   assert(source.includes("fromBase64(data.stdout)"), "stdout не декодируется");
 });
 
-await test("R-03: Judge0 отдаёт результат, кириллица целая", async () => {
+const JUDGE0 = "https://ce.judge0.com";
+const PROXY = "https://java-quiz-sync.u-vouba.workers.dev/api/run";
+
+const mockJudge0 = (code, { busy = false } = {}) => async (url, options = {}) => {
+  const target = String(url);
+  if (target.startsWith(JUDGE0) && target.includes("/submissions?")) {
+    return { ok: true, json: async () => ({ token: "t" }) };
+  }
+  if (target.startsWith(JUDGE0)) {
+    return busy
+      ? { ok: true, json: async () => ({ status: { id: 1, description: "In Queue" } }) }
+      : { ok: true, json: async () => ({ status: { id: 3 }, stdout: b64(code) }) };
+  }
+  throw new Error("proxy-down");
+};
+
+await test("R-03: Judge0 отдаёт результат", async () => {
+  globalThis.fetch = mockJudge0("Возраст: 25\n");
+  const { runJava } = await import("../js/runner.js");
+  const result = await runJava(CODE);
+  assert(result.ok === true, "runJava вернул ошибку");
+  assert(result.output === "Возраст: 25\n", `вывод: ${JSON.stringify(result.output)}`);
+});
+
+await test("R-04: Judge0 в очереди → ответ даёт наш прокси", async () => {
   const calls = [];
   globalThis.fetch = async (url, options = {}) => {
-    const target = String(url);
-    calls.push({ target, body: options.body ? JSON.parse(options.body) : null });
-    if (target.includes("/submissions?")) return { ok: true, json: async () => ({ token: "t1" }) };
-    if (target.startsWith("https://ce.judge0.com")) {
-      return {
-        ok: true,
-        json: async () => ({ status: { id: 3, description: "Accepted" }, stdout: b64("Возраст: 25\n") }),
-      };
+    calls.push(String(url));
+    if (String(url).startsWith(JUDGE0) && String(url).includes("/submissions?")) {
+      return { ok: true, json: async () => ({ token: "t" }) };
     }
-    throw new Error("other-provider-down");
+    if (String(url).startsWith(JUDGE0)) {
+      return { ok: true, json: async () => ({ status: { id: 1 } }) };
+    }
+    if (String(url) === PROXY) {
+      return { ok: true, json: async () => ({ ok: true, output: "Возраст: 25\n" }) };
+    }
+    throw new Error("unexpected " + url);
   };
 
   const { runJava } = await import("../js/runner.js");
   const result = await runJava(CODE);
 
-  const judge0Submit = calls.find((call) => call.target.includes("/submissions?"));
-  assert(judge0Submit.body.source_code === b64(CODE), "source_code не в base64");
-  assert(calls.some((call) => call.target.includes("t1")), "не запрошен статус по токену");
+  assert(calls.includes(PROXY), "не было запроса к прокси");
   assert(result.ok === true, "runJava вернул ошибку");
   assert(result.output === "Возраст: 25\n", `вывод: ${JSON.stringify(result.output)}`);
 });
 
-await test("R-04: перегрузка Judge0 → уходим в Wandbox с UTF-8 флагами", async () => {
-  const calls = [];
-  globalThis.fetch = async (url, options = {}) => {
-    const target = String(url);
-    const body = options.body ? JSON.parse(options.body) : null;
-    calls.push({ target, body });
-    if (target.includes("/submissions?")) return { ok: true, json: async () => ({ token: "t2" }) };
-    if (target.startsWith("https://ce.judge0.com")) {
-      return { ok: true, json: async () => ({ status: { id: 1, description: "In Queue" } }) };
-    }
-    if (target.includes("wandbox")) return { ok: true, json: async () => ({ program_output: "Возраст: 25\n" }) };
-    throw new Error("unexpected " + target);
-  };
-
-  const { runJava } = await import("../js/runner.js");
-  const result = await runJava(CODE);
-
-  const wandbox = calls.find((call) => call.target.includes("wandbox"));
-  assert(wandbox, "не было запроса в Wandbox");
-  assert(/sun\.stdout\.encoding=UTF-8/.test(wandbox.body["runtime-option-raw"] || ""), "нет UTF-8 флагов");
-  assert(result.ok === true, "runJava вернул ошибку");
-  assert(result.output === "Возраст: 25\n", `вывод: ${JSON.stringify(result.output)}`);
-});
-
-await test("R-05: Judge0 и Wandbox лежат → Paiza отдаёт вывод", async () => {
-  globalThis.fetch = async (url, options = {}) => {
-    const target = String(url);
-    if (target.includes("/submissions?")) return { ok: true, json: async () => ({ token: "t3" }) };
-    if (target.startsWith("https://ce.judge0.com")) {
-      return { ok: true, json: async () => ({ status: { id: 1, description: "In Queue" } }) };
-    }
-    if (target.includes("wandbox")) throw new Error("wandbox-down");
-    if (target.includes("runners/create")) return { ok: true, json: async () => ({ id: "p1" }) };
-    if (target.includes("get_details")) {
-      return { ok: true, json: async () => [{ status: "completed", build_result: "success", result: "success", stdout: "Возраст: 25\n" }] };
-    }
-    throw new Error("unexpected " + target);
-  };
-
-  const { runJava } = await import("../js/runner.js");
-  const result = await runJava(CODE);
-
-  assert(result.ok === true, "runJava вернул ошибку");
-  assert(result.output === "Возраст: 25\n", `вывод: ${JSON.stringify(result.output)}`);
-});
-
-await test("R-06: все три лежат → ошибка busy, а не молчание", async () => {
+await test("R-05: прокси вернул 503 → понятная ошибка busy", async () => {
   globalThis.fetch = async (url) => {
-    const target = String(url);
-    if (target.includes("/submissions?")) return { ok: true, json: async () => ({ token: "t4" }) };
-    if (target.startsWith("https://ce.judge0.com")) {
-      return { ok: true, json: async () => ({ status: { id: 1, description: "In Queue" } }) };
-    }
-    if (target.includes("wandbox")) throw new Error("wandbox-down");
-    if (target.includes("runners/create")) return { ok: true, json: async () => ({ id: "p2" }) };
-    return { ok: true, json: async () => [{ status: "running" }] };
+    if (String(url).includes("/submissions?")) return { ok: true, json: async () => ({ token: "t" }) };
+    if (String(url).startsWith(JUDGE0)) return { ok: true, json: async () => ({ status: { id: 1 } }) };
+    return { ok: false, status: 503, json: async () => ({ error: "busy" }) };
   };
 
   const { runJava, RunnerError } = await import("../js/runner.js");
   let error = null;
-  try {
-    await runJava(CODE);
-  } catch (caught) {
-    error = caught;
-  }
+  try { await runJava(CODE); } catch (caught) { error = caught; }
 
   assert(error instanceof RunnerError, "нет RunnerError");
   assert(error.kind === "busy", `kind: ${error.kind}`);
   assert(/перегружен/i.test(error.message), error.message);
+});
+
+await test("R-06: прокси вернул ошибку компиляции — отдаём как есть", async () => {
+  globalThis.fetch = async (url) => {
+    if (String(url).includes("/submissions?")) return { ok: true, json: async () => ({ token: "t" }) };
+    if (String(url).startsWith(JUDGE0)) return { ok: true, json: async () => ({ status: { id: 1 } }) };
+    return { ok: true, json: async () => ({ ok: false, kind: "compile", message: "Main.java:3: error: ';' expected", output: "" }) };
+  };
+
+  const { runJava } = await import("../js/runner.js");
+  const result = await runJava(CODE);
+
+  assert(result.ok === false, "должна быть ошибка");
+  assert(result.kind === "compile", `kind: ${result.kind}`);
+  assert(/expected/.test(result.message), result.message);
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);

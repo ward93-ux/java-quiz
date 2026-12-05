@@ -1,23 +1,23 @@
 /* Практика кода: список задач, экран задачи и проверка решения. */
 
-import { LESSONS } from "../data.js?v=0.182";
-import { PRACTICE_TASKS, PRACTICE_LEVELS } from "../practice.js?v=0.182";
-import { ALL_PRACTICE_TASKS, blockForTask } from "../practice-blocks.js?v=0.182";
-import { blockState } from "../practice-state.js?v=0.182";
-import { escapeHtml, plural } from "../util.js?v=0.182";
-import { loadPractice, saveTaskCode, markTaskSolved, recordActivity } from "../storage.js?v=0.182";
-import { runJava, checkOutput, RunnerError } from "../runner.js?v=0.182";
-import { chevronIcon } from "../icons.js?v=0.182";
-import { hapticError, hapticSuccess } from "../telegram.js?v=0.182";
-import { renderBlock } from "./block.js?v=0.182";
-import { mountTaskEditor } from "../task-editor.js?v=0.182";
+import { LESSONS } from "../data.js?v=0.183";
+import { PRACTICE_TASKS, PRACTICE_LEVELS } from "../practice.js?v=0.183";
+import { ALL_PRACTICE_TASKS, blockForTask } from "../practice-blocks.js?v=0.183";
+import { blockState } from "../practice-state.js?v=0.183";
+import { escapeHtml, plural } from "../util.js?v=0.183";
+import { loadPractice, saveTaskCode, markTaskSolved, recordActivity } from "../storage.js?v=0.183";
+import { runJava, checkOutput, RunnerError } from "../runner.js?v=0.183";
+import { chevronIcon } from "../icons.js?v=0.183";
+import { hapticError, hapticSuccess } from "../telegram.js?v=0.183";
+import { renderBlock } from "./block.js?v=0.183";
+import { mountTaskEditor } from "../task-editor.js?v=0.183";
 import {
   diffOutput,
   summaryHtml,
   shouldShowAllButton,
   emptyMarker,
-} from "../task-diff.js?v=0.182";
-import { humanizeCompileError } from "../compile-hints.js?v=0.182";
+} from "../task-diff.js?v=0.183";
+import { humanizeCompileError } from "../compile-hints.js?v=0.183";
 
 export const taskById = (id) => ALL_PRACTICE_TASKS.find((task) => task.id === id);
 

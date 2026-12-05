@@ -336,6 +336,105 @@ const handleTelegramWebhook = async (request, env) => {
   return json({ ok: true });
 };
 
+
+/* Прокси для запуска кода: браузеру мешает CORS у Wandbox/Paiza,
+   поэтому резервные провайдеры вызываем со своего воркера. */
+const WANDBOX_ENDPOINT = "https://wandbox.org/api/compile.json";
+const WANDBOX_COMPILER = "openjdk-jdk-22+36";
+const WANDBOX_RUNTIME =
+  "-Dfile.encoding=UTF-8 -Dsun.stdout.encoding=UTF-8 -Dsun.stderr.encoding=UTF-8";
+const PAIZA_CREATE = "https://api.paiza.io/runners/create";
+const PAIZA_DETAILS = "https://api.paiza.io/runners/get_details";
+const RUN_MAX_SOURCE = 20000;
+
+const fetchJson = async (url, options = {}, timeoutMs = 25000) => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(url, { ...options, signal: controller.signal });
+    if (!response.ok) throw new Error(`http-${response.status}`);
+    return await response.json();
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+const runOnWandbox = async (source) => {
+  const data = await fetchJson(WANDBOX_ENDPOINT, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      compiler: WANDBOX_COMPILER,
+      code: source,
+      "runtime-option-raw": WANDBOX_RUNTIME,
+    }),
+  });
+
+  if (data.compiler_error) {
+    return { ok: false, kind: "compile", message: data.compiler_error, output: "" };
+  }
+  if (data.program_error) {
+    return { ok: false, kind: "runtime", message: data.program_error, output: data.program_output || "" };
+  }
+  return { ok: true, output: data.program_output || "" };
+};
+
+const runOnPaiza = async (source) => {
+  const created = await fetchJson(
+    PAIZA_CREATE,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ source_code: source, language: "java", api_key: "guest" }).toString(),
+    },
+    15000
+  );
+
+  const id = created && created.id;
+  if (!id) throw new Error("no-id");
+
+  const startedAt = Date.now();
+  while (Date.now() - startedAt < 20000) {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    const raw = await fetchJson(
+      `${PAIZA_DETAILS}?id=${encodeURIComponent(id)}&api_key=guest`,
+      {},
+      8000
+    );
+    const details = Array.isArray(raw) ? raw[0] : raw;
+    if (!details || details.status !== "completed") continue;
+
+    if (details.build_result && details.build_result !== "success") {
+      return { ok: false, kind: "compile", message: details.build_stderr || "Ошибка компиляции", output: "" };
+    }
+    if (details.result !== "success") {
+      return { ok: false, kind: "runtime", message: details.stderr || "Ошибка выполнения", output: details.stdout || "" };
+    }
+    return { ok: true, output: details.stdout || "" };
+  }
+
+  throw new Error("timeout");
+};
+
+const handleRun = async (request, env) => {
+  const { body, error } = await readBody(request);
+  if (error) return error;
+
+  const source = String(body.source || "");
+  if (!source.trim()) return json({ error: "empty-source" }, 400);
+  if (source.length > RUN_MAX_SOURCE) return json({ error: "too-long" }, 413);
+
+  try {
+    return json(await runOnWandbox(source));
+  } catch (wandboxError) {
+    try {
+      return json(await runOnPaiza(source));
+    } catch (paizaError) {
+      return json({ error: "busy" }, 503);
+    }
+  }
+};
+
 const sendFileToOwner = async (request, env) => {
   const { body, error } = await readBody(request);
   if (error) return error;
@@ -1074,6 +1173,10 @@ export default {
 
     if (url.pathname === "/api/telegram/notify") {
       return withCors(await handleTelegramNotify(request, env));
+    }
+
+    if (url.pathname === "/api/run") {
+      return withCors(await handleRun(request, env));
     }
 
     if (url.pathname === "/api/backlog") {

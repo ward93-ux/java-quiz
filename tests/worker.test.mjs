@@ -1120,6 +1120,111 @@ await test("telegram: setup настраивает webhook и меню", async (
   }
 });
 
+
+/* ---------- PUT /api/run: прокси запуска кода ---------- */
+
+const withRunFetch = async (handlers) => {
+  const original = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url, options = {}) => {
+    const target = String(url);
+    calls.push({ target, body: options.body ? String(options.body) : "" });
+    for (const [match, respond] of handlers) {
+      if (target.includes(match)) return respond(target, options);
+    }
+    throw new Error("unexpected " + target);
+  };
+  try {
+    return calls;
+  } finally {
+    globalThis.fetch = original;
+  }
+};
+
+const runRequest = (source) =>
+  new Request("https://example.com/api/run", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ source }),
+  });
+
+await test("/api/run: Wandbox отдаёт вывод", async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    assert(String(url).includes("wandbox"), String(url));
+    return new Response(JSON.stringify({ program_output: "Возраст: 25\n" }), { status: 200 });
+  };
+  try {
+    const response = await worker.fetch(runRequest("class Main {}"), env());
+    const data = await response.json();
+    assert(response.status === 200, `статус: ${response.status}`);
+    assert(data.ok === true, "нет ok");
+    assert(data.output === "Возраст: 25\n", data.output);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+await test("/api/run: ошибка компиляции уходит клиенту", async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = async () =>
+    new Response(JSON.stringify({ compiler_error: "Main.java:3: error: ';' expected" }), { status: 200 });
+  try {
+    const response = await worker.fetch(runRequest("class Main {}"), env());
+    const data = await response.json();
+    assert(data.ok === false, "должна быть ошибка");
+    assert(data.kind === "compile", data.kind);
+    assert(/expected/.test(data.message), data.message);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+await test("/api/run: Wandbox лёг → Paiza", async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    const target = String(url);
+    if (target.includes("wandbox")) throw new Error("down");
+    if (target.includes("runners/create")) {
+      return new Response(JSON.stringify({ id: "p1" }), { status: 200 });
+    }
+    return new Response(
+      JSON.stringify([{ status: "completed", build_result: "success", result: "success", stdout: "ok\n" }]),
+      { status: 200 }
+    );
+  };
+  try {
+    const response = await worker.fetch(runRequest("class Main {}"), env());
+    const data = await response.json();
+    assert(data.ok === true, "нет ok");
+    assert(data.output === "ok\n", data.output);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+await test("/api/run: оба легли → 503 busy", async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    const target = String(url);
+    if (target.includes("wandbox")) throw new Error("down");
+    throw new Error("down");
+  };
+  try {
+    const response = await worker.fetch(runRequest("class Main {}"), env());
+    const data = await response.json();
+    assert(response.status === 503, `статус: ${response.status}`);
+    assert(data.error === "busy", data.error);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+await test("/api/run: пустой код — 400", async () => {
+  const response = await worker.fetch(runRequest("   "), env());
+  assert(response.status === 400, `статус: ${response.status}`);
+});
+
 console.log(`\n${passed} / ${passed + failed} проверок прошло`);
 if (failed > 0) {
   console.error(`\n${failed} проверок упало`);
