@@ -91,10 +91,8 @@ const ruleFor = (selector) => rules.find((rule) => rule.selector.replace(/\s+/g,
 
 test("маркеры WAVE 2b существуют, END — последняя содержательная строка", () => {
   assert(start >= 0 && end > start, "нет маркеров WAVE 2b");
-  /* Волны 2c/2d добавляют по одному закрытому блоку после END волны 2b. */
+  /* Волна 2d добавляет закрытый блок после END волны 2b. */
   let tail = css.slice(end + END.length).trim();
-  const wave2cStart = "/* === WAVE 2c v1.0: прогресс — начало === */";
-  const wave2cEnd = "/* === WAVE 2c v1.0: прогресс — конец === */";
   const wave2dStart = "/* === WAVE 2d v1.0: задача практики — начало === */";
   const wave2dEnd = "/* === WAVE 2d v1.0: задача практики — конец === */";
   const strip = (startMarker, endMarker, label) => {
@@ -103,7 +101,6 @@ test("маркеры WAVE 2b существуют, END — последняя с
     assert(at > 0, `блок ${label} не закрыт`);
     tail = tail.slice(at + endMarker.length).trim();
   };
-  if (tail) strip(wave2cStart, wave2cEnd, "WAVE 2c");
   if (tail) strip(wave2dStart, wave2dEnd, "WAVE 2d");
   assert(tail === "", "после последнего END есть контент");
 });

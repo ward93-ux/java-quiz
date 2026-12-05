@@ -107,10 +107,10 @@ test("AC-45: блок WAVE 2d последний, после END — тольк�
   assert(css.indexOf(START) === startIndex && css.indexOf(END) === endIndex, "маркеры не уникальны");
 });
 
-test("AC-45: цепочка 2c → 2d не разрезана", () => {
-  const wave2cEnd = "/* === WAVE 2c v1.0: прогресс — конец === */";
-  const at = css.indexOf(wave2cEnd);
-  assert(at > 0 && at < startIndex, "WAVE 2c END должен идти до WAVE 2d");
+test("AC-45: цепочка 2b → 2d не разрезана", () => {
+  const wave2bEnd = "/* === WAVE 2b v1.0: лекция и конспект — конец === */";
+  const at = css.indexOf(wave2bEnd);
+  assert(at > 0 && at < startIndex, "WAVE 2b END должен идти до WAVE 2d");
 });
 
 test("AC-42/R-3: в блоке нет .task-row* и .task-list*", () => {

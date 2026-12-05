@@ -1,4 +1,6 @@
-/* CSS-блок WAVE 2c: маркеры, scoping, запреты, шкала, тач-цели, шкала 75%. */
+/* CSS компонента «Мой прогресс»: маркеров нет, файл читается целиком.
+   Проверяем scoping, запреты, сводку 2×2, спарклайн, строки/аккордеон,
+   шкалу темы и лист сброса. */
 
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -25,12 +27,6 @@ const assert = (condition, message) => {
 };
 
 const css = readFileSync(join(ROOT, "css/styles.css"), "utf8");
-const START = "/* === WAVE 2c v1.0: прогресс — начало === */";
-const END = "/* === WAVE 2c v1.0: прогресс — конец === */";
-
-const start = css.indexOf(START);
-const end = css.indexOf(END);
-const block = start >= 0 && end > start ? css.slice(start + START.length, end) : "";
 
 const parseRules = (source) => {
   const stripped = source.replace(/\/\*[\s\S]*?\*\//g, "");
@@ -61,7 +57,12 @@ const parseRules = (source) => {
         body += inner;
         cursor += 1;
       }
-      rules.push({ selector: prelude, body, media: stack.slice() });
+      rules.push({
+        selector: prelude,
+        selectors: prelude.split(",").map((part) => part.trim()).filter(Boolean),
+        body,
+        media: stack.slice(),
+      });
       index = cursor + 1;
       continue;
     }
@@ -82,12 +83,9 @@ const parseRules = (source) => {
   return rules;
 };
 
-const rules = parseRules(block);
-const selectors = rules.flatMap((rule) =>
-  rule.selector.split(",").map((part) => part.trim()).filter(Boolean)
-);
-const rulesFor = (selector) =>
-  rules.filter((rule) => rule.selector.split(",").map((part) => part.trim()).includes(selector));
+const rules = parseRules(css);
+
+const rulesFor = (selector) => rules.filter((rule) => rule.selectors.includes(selector));
 const ruleFor = (selector) => rulesFor(selector)[0];
 const hasDeclaration = (rule, name, valuePattern) =>
   rule.body
@@ -99,57 +97,91 @@ const hasDeclaration = (rule, name, valuePattern) =>
       return part.slice(0, colon).trim() === name && valuePattern.test(part.slice(colon + 1).trim());
     });
 
-test("маркеры WAVE 2c существуют, END — последняя содержательная строка", () => {
-  assert(start >= 0 && end > start, "нет маркеров WAVE 2c");
-  /* Волна 2d добавляет один закрытый блок после END волны 2c. */
-  let tail = css.slice(end + END.length).trim();
-  const wave2dStart = "/* === WAVE 2d v1.0: задача практики — начало === */";
-  const wave2dEnd = "/* === WAVE 2d v1.0: задача практики — конец === */";
-  if (tail) {
-    assert(tail.startsWith(wave2dStart), "после END есть контент вне блока WAVE 2d");
-    const at = tail.indexOf(wave2dEnd, wave2dStart.length);
-    assert(at > 0, "блок WAVE 2d не закрыт");
-    tail = tail.slice(at + wave2dEnd.length).trim();
+/* Селекторы, которые относятся к компоненту прогресса. Базовые .stat/.stats
+   сюда не входят: это общий класс, который компонент только перекрывает. */
+const PROGRESS_SELECTOR = /\.progress-screen|\.prg-|\.progress-topic|\.progress-stats/;
+const SHEET_FOCUS = ".modal--sheet .modal__actions .btn:focus-visible";
+const isProgressSelector = (selector) =>
+  PROGRESS_SELECTOR.test(selector) ||
+  selector.startsWith(".modal--sheet .prg-sheet__") ||
+  selector === SHEET_FOCUS;
+
+const allSelectors = [...new Set(rules.flatMap((rule) => rule.selectors))];
+const progressSelectors = allSelectors.filter(isProgressSelector);
+const progressRules = rules.filter((rule) => rule.selectors.some(isProgressSelector));
+
+test("компонент прогресса — в базовой секции, а не в хвосте-патче", () => {
+  const head = css.indexOf(".progress-screen .prg-head");
+  const nextComponent = css.indexOf(".task-list {");
+  assert(head >= 0, "нет .progress-screen .prg-head");
+  assert(nextComponent > head, "правила прогресса не в секции компонента");
+
+  /* Пока в файле есть волны-патчи, прогресс не должен снова оказаться в хвосте. */
+  const firstPatch = css.search(/\/\* === (?:PILOT|WAVE)\b/);
+  if (firstPatch >= 0) {
+    const tail = css.slice(firstPatch);
+    [".progress-screen", ".prg-", ".progress-topic", ".progress-stats"].forEach((needle) => {
+      assert(!tail.includes(needle), `прогресс остался в хвосте-патче: ${needle}`);
+    });
   }
-  assert(tail === "", "после END есть контент");
 });
 
-test("все правила блока scoped: .progress-screen / .modal--sheet .prg-sheet__ / .modal--sheet .modal__", () => {
-  const allowed = /^(\.progress-screen([\s.:>]|$)|\.modal--sheet \.(prg-sheet__|modal__))/;
-  selectors.forEach((selector) => {
+test("все прогресс-селекторы scoped: .progress-screen / .modal--sheet .prg-sheet__ / .modal__", () => {
+  const allowed = /^(\.progress-screen([\s.:>#\[]|$)|\.modal--sheet \.(prg-sheet__|modal__))/;
+  assert(progressSelectors.length > 0, "не найдено ни одного правила прогресса");
+  progressSelectors.forEach((selector) => {
     assert(allowed.test(selector), `правило без префикса: ${selector}`);
   });
 });
 
-test("нет правил, стартующих с глобальных классов (AC-164)", () => {
-  [
-    ".progress-stats",
-    ".stat",
-    ".activity",
-    ".step",
-    ".progress-topic",
-    ".more-actions",
-    ".section-title",
-    ".sec-head",
-    ".rows",
-    ".btn",
-    ".offline-bar",
-    ".modal",
-  ].forEach((global) => {
-    selectors.forEach((selector) => {
-      if (global === ".modal" && /^\.modal--sheet([\s.:>]|$)/.test(selector)) return;
-      assert(!selector.startsWith(global), `переопределён ${global}: ${selector}`);
-    });
+/* Старые базовые правила прогресса: если вернуть любое из них, компонент
+   снова начнёт зависеть от порядка и дублей. */
+const LEGACY_PROGRESS = [
+  ".progress-stats",
+  ".progress-list",
+  ".progress-topic",
+  ".progress-topic:hover",
+  ".progress-topic__head",
+  ".progress-topic__title",
+  ".progress-topic__title svg",
+  ".progress-topic__best",
+  ".progress-topic__best--weak",
+  ".progress-topic__best--half",
+  ".progress-topic__best--empty",
+  ".progress-topic__bar",
+  ".progress-topic__goal",
+  ".progress-topic__bar span",
+  ".progress-topic__meta",
+  ".progress-hint",
+  ".step-list",
+  ".step",
+  ".step:hover",
+  ".step__body",
+  ".step__title",
+  ".step__note",
+  ".step__cta",
+  ".more-actions",
+  ".more-actions .btn",
+  ".activity__meta",
+  ".progress-done",
+];
+
+test("старые базовые правила прогресса удалены (AC-164)", () => {
+  LEGACY_PROGRESS.forEach((selector) => {
+    const found = rules.filter((rule) => rule.selectors.includes(selector));
+    assert(found.length === 0, `осталось глобальное правило ${selector}`);
   });
 });
 
 test("нет hex, transition: all, position: fixed, box-shadow, !important, z-index (AC-165)", () => {
-  assert(!/#[0-9a-fA-F]{3,8}/.test(block), "в блоке есть hex");
-  assert(!/transition\s*:\s*all/.test(block), "transition: all");
-  assert(!/position\s*:\s*fixed/.test(block), "position: fixed");
-  assert(!/box-shadow/.test(block), "box-shadow");
-  assert(!/!important/.test(block), "!important");
-  assert(!/z-index/.test(block), "z-index");
+  progressRules.forEach((rule) => {
+    assert(!/#[0-9a-fA-F]{3,8}/.test(rule.body), `в правиле есть hex: ${rule.selector}`);
+    assert(!/transition\s*:\s*all/.test(rule.body), `transition: all: ${rule.selector}`);
+    assert(!/position\s*:\s*fixed/.test(rule.body), `position: fixed: ${rule.selector}`);
+    assert(!/box-shadow/.test(rule.body), `box-shadow: ${rule.selector}`);
+    assert(!/!\s*important/i.test(rule.body), `!important: ${rule.selector}`);
+    assert(!/z-index/.test(rule.body), `z-index: ${rule.selector}`);
+  });
 });
 
 test("баланс скобок файла сходится", () => {
@@ -164,7 +196,7 @@ test("баланс скобок файла сходится", () => {
 
 test("кегли только из шкалы; 19px — только .prg-title на 320 (AC-166)", () => {
   const allowed = new Set([12, 14, 16, 18, 20, 24, 32, 48]);
-  rules.forEach((rule) => {
+  progressRules.forEach((rule) => {
     rule.body
       .split(";")
       .map((part) => part.trim())
@@ -205,6 +237,7 @@ test(".prg-title: 20/700, −0.022em, 1.12; на 320 — 19px", () => {
 
 test("сводка: матрица 2×2, gap 0, швы --line-2/--line, карточки погашены", () => {
   const stats = ruleFor(".progress-screen .progress-stats");
+  assert(stats, "нет .progress-screen .progress-stats");
   assert(hasDeclaration(stats, "display", /^grid$/), "не grid");
   assert(hasDeclaration(stats, "grid-template-columns", /^1fr 1fr$/), "не 1fr 1fr");
   assert(hasDeclaration(stats, "gap", /^0$/), "gap не 0");
@@ -212,19 +245,22 @@ test("сводка: матрица 2×2, gap 0, швы --line-2/--line, карт
   assert(hasDeclaration(stats, "border-left", /^1px solid var\(--line\)$/), "border-left");
 
   const stat = ruleFor(".progress-screen .progress-stats .stat");
+  assert(stat, "нет .progress-screen .progress-stats .stat");
   assert(hasDeclaration(stat, "border-radius", /^0$/), "radius не 0");
   assert(hasDeclaration(stat, "background", /^none$/), "background не none");
   assert(hasDeclaration(stat, "border-right", /^1px solid var\(--line\)$/), "border-right");
   assert(hasDeclaration(stat, "border-bottom", /^1px solid var\(--line\)$/), "border-bottom");
 
   const value = ruleFor(".progress-screen .stat__value");
+  assert(value, "нет .stat__value");
   assert(/600 18px/.test(value.body), "значение не 600 18 mono");
   assert(/tabular-nums/.test(value.body), "нет tabular-nums");
 
   [".progress-screen .stat__label", ".progress-screen .stat__delta", ".progress-screen .prg-group__right", ".progress-screen .progress-topic__best"].forEach(
     (selector) => {
       const rule = ruleFor(selector);
-      assert(rule && /tabular-nums/.test(rule.body), `${selector}: нет tabular-nums`);
+      assert(rule, `нет ${selector}`);
+      assert(/tabular-nums/.test(rule.body), `${selector}: нет tabular-nums`);
     }
   );
 });
@@ -236,10 +272,13 @@ test("спарклайн: 14 баров, чёрточка 2×8, активный
   assert(hasDeclaration(base, "height", /^8px$/), "чёрточка не 8px");
   assert(hasDeclaration(base, "background", /^var\(--line-2\)$/), "цвет чёрточки");
   const on = ruleFor(".progress-screen .prg-activity__bar.is-on::before");
+  assert(on, "нет ::before активного бара");
   assert(hasDeclaration(on, "width", /^6px$/), "активный не 6px");
   assert(hasDeclaration(on, "height", /^var\(--h, 8px\)$/), "активный не var(--h)");
   assert(hasDeclaration(on, "background", /^var\(--accent\)$/), "активный не accent");
-  assert(!/border-(top|bottom)/.test(ruleFor(".progress-screen .prg-activity").body), "оси/сетка");
+  const activity = ruleFor(".progress-screen .prg-activity");
+  assert(activity, "нет .prg-activity");
+  assert(!/border-(top|bottom)/.test(activity.body), "оси/сетка");
 });
 
 test("строки: min-height 62, radius 0, transition none у темы", () => {
@@ -251,7 +290,9 @@ test("строки: min-height 62, radius 0, transition none у темы", () =>
       assert(hasDeclaration(rule, "border-radius", /^0$/), `${selector}: radius`);
     }
   );
-  assert(hasDeclaration(ruleFor(".progress-screen .progress-topic"), "transition", /^none$/), "transition не none");
+  const topic = ruleFor(".progress-screen .progress-topic");
+  assert(hasDeclaration(topic, "transition", /^none$/), "transition не none");
+  assert(hasDeclaration(topic, "cursor", /^pointer$/), "потерян cursor: pointer");
   assert(
     hasDeclaration(ruleFor(".progress-screen .prg-empty .btn"), "min-height", /^44px$/),
     "кнопка пустого < 44"
@@ -260,15 +301,19 @@ test("строки: min-height 62, radius 0, transition none у темы", () =>
 
 test("шкала темы: 3px, насечка left 75%", () => {
   const bar = ruleFor(".progress-screen .progress-topic__bar");
+  assert(bar, "нет .progress-topic__bar");
   assert(hasDeclaration(bar, "height", /^3px$/), "трек не 3px");
   const goal = ruleFor(".progress-screen .progress-topic__goal");
+  assert(goal, "нет .progress-topic__goal");
   assert(hasDeclaration(goal, "left", /^75%$/), "насечка не 75%");
 });
 
 test("«Ещё»: сброс отделён 16px и красный", () => {
   const danger = ruleFor(".progress-screen .prg-row--danger");
+  assert(danger, "нет .prg-row--danger");
   assert(hasDeclaration(danger, "margin-top", /^16px$/), "нет margin-top 16");
   const title = ruleFor(".progress-screen .prg-row--danger .prg-row__title");
+  assert(title, "нет заголовка danger");
   assert(hasDeclaration(title, "color", /^var\(--bad\)$/), "заголовок не --bad");
 });
 
@@ -278,8 +323,9 @@ test("фокус: --focus 2px, строки offset −2, кнопки offset 2",
   assert(/outline:\s*2px solid var\(--focus\)/.test(rows.body), "кольцо не --focus");
   assert(hasDeclaration(rows, "outline-offset", /^-2px$/), "offset не −2");
   const button = ruleFor(".progress-screen .prg-empty .btn:focus-visible");
+  assert(button, "нет focus-visible кнопки пустого");
   assert(hasDeclaration(button, "outline-offset", /^2px$/), "кнопка offset не 2");
-  const sheetButton = ruleFor(".modal--sheet .modal__actions .btn:focus-visible");
+  const sheetButton = ruleFor(SHEET_FOCUS);
   assert(sheetButton && hasDeclaration(sheetButton, "outline-offset", /^2px$/), "лист offset не 2");
 });
 
@@ -289,22 +335,42 @@ test("hover строк scoped и нейтрализует старую карт�
   );
   assert(hover, "нет scoped hover темы с border-color");
   assert(hasDeclaration(hover, "border-color", /^var\(--line\)$/), "hover не --line");
+  const background = rulesFor(".progress-screen .progress-topic:hover").find((rule) =>
+    /background/.test(rule.body)
+  );
+  assert(background, "нет scoped hover-фона темы");
+  assert(hasDeclaration(background, "background", /^var\(--surface-2\)$/), "hover-фон не surface-2");
+  assert(!rules.some((rule) => rule.selectors.includes(".progress-topic:hover")), "остался глобальный hover карточки");
 });
 
 test("медиа 359.98 и prefers-reduced-motion на месте", () => {
-  assert(/@media \(max-width: 359\.98px\)/.test(block), "нет медиа 359.98");
-  assert(/@media \(prefers-reduced-motion: reduce\)/.test(block), "нет медиа reduced-motion");
-  const reduced = rules.find((rule) =>
-    rule.media.some((media) => media.includes("prefers-reduced-motion"))
+  const narrow = progressRules.filter((rule) =>
+    rule.media.some((media) => media.includes("359.98"))
+  );
+  assert(narrow.length > 0, "нет медиа 359.98 для прогресса");
+  const reduced = progressRules.find(
+    (rule) =>
+      rule.media.some((media) => media.includes("prefers-reduced-motion")) &&
+      rule.selectors.includes(".progress-screen .prg-chev")
   );
   assert(reduced && /transition:\s*none/.test(reduced.body), "шеврон не отключён");
+  const reducedActive = progressRules.find(
+    (rule) =>
+      rule.media.some((media) => media.includes("prefers-reduced-motion")) &&
+      /transform:\s*none/.test(rule.body)
+  );
+  assert(reducedActive, "active-трансформ не отключён");
 });
 
-test("лист сброса: текстовые классы и — только в блоке, без правки .modal--sheet", () => {
+test("лист сброса: текстовые классы и — только scoped, без правки .modal--sheet", () => {
   assert(ruleFor(".modal--sheet .prg-sheet__lead"), "нет .prg-sheet__lead");
   const warn = ruleFor(".modal--sheet .prg-sheet__warn");
   assert(warn, "нет .prg-sheet__warn");
   assert(/mono/.test(warn.body), "warn не mono");
+  assert(
+    !rules.some((rule) => rule.selectors.some((selector) => /^\.prg-sheet__/.test(selector))),
+    "есть нескоупленный .prg-sheet__*"
+  );
 });
 
 console.log(`\n${passed} / ${passed + failed} проверок прошло`);

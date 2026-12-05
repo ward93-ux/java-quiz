@@ -344,13 +344,6 @@ body {
   color: var(--muted);
 }
 
-.progress-topic__title svg {
-  display: inline-block;
-  vertical-align: -2px;
-}
-
-/* ---------- Карточки тем ---------- */
-
 /* ---------- Экран вопроса ---------- */
 
 .quiz-head {
@@ -1059,127 +1052,120 @@ body.is-telegram .update-bar {
 
 /* ---------- Мой прогресс ---------- */
 
-.progress-stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 12px;
-  margin-bottom: 8px;
+/* Экран прогресса целиком: все правила скоупятся .progress-screen,
+   кроме листа сброса .modal--sheet .prg-sheet__*. */
+.progress-screen .prg-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 14px 0 0; }
+.progress-screen .prg-title { margin: 0; font-size: 20px; line-height: 1.12; font-weight: 700; letter-spacing: -0.022em; overflow-wrap: anywhere; }
+.progress-screen .prg-head__meta { font: 12px/1.45 var(--font-mono); color: var(--text-3); font-variant-numeric: tabular-nums; }
+.progress-screen .prg-cloud { margin: 12px 0 0; }
+/* 3.0: scoped-уменьшение шага секций, чтобы контент уложился в AC-214. */
+.progress-screen .sec-head { margin: 18px 0 10px; }
+
+/* сводка: матрица 2×2, карточки базового .stat погашены */
+.progress-screen .progress-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border-top: 1px solid var(--line-2); border-left: 1px solid var(--line); margin: 16px 0 0; }
+.progress-screen .progress-stats .stat { padding: 12px 14px; background: none; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); border-radius: 0; }
+.progress-screen .stat__value { display: block; font: 600 18px/1.05 var(--font-mono); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.progress-screen .stat__label { display: block; margin-top: 4px; font: 12px/1.35 var(--font-mono); color: var(--text-3); font-variant-numeric: tabular-nums; }
+.progress-screen .stat__delta { display: block; margin-top: 2px; font: 12px/1.35 var(--font-mono); color: var(--text-3); font-variant-numeric: tabular-nums; }
+
+/* активность */
+.progress-screen .prg-activity { display: flex; align-items: flex-end; gap: 4px; height: 56px; }
+.progress-screen .prg-activity__bar { position: relative; flex: 1 1 0; height: 56px; }
+.progress-screen .prg-activity__bar::before { content: ""; position: absolute; left: 50%; bottom: 0; width: 2px; height: 8px; background: var(--line-2); border-radius: 1px; transform: translateX(-50%); }
+.progress-screen .prg-activity__bar.is-on::before { width: 6px; height: var(--h, 8px); background: var(--accent); }
+.progress-screen .prg-activity__labels { display: flex; justify-content: space-between; gap: 10px; margin-top: 8px; font: 12px/1.4 var(--font-mono); color: var(--text-3); }
+.progress-screen .prg-activity__meta { margin: 5px 0 0; font: 12px/1.4 var(--font-mono); color: var(--text-3); }
+
+/* пусто */
+.progress-screen .prg-empty { margin-top: 12px; padding: 14px; border: 1px solid var(--line-2); border-radius: var(--r-8); background: var(--surface); }
+.progress-screen .prg-empty__title { display: block; font-size: 16px; font-weight: 600; letter-spacing: -0.015em; }
+.progress-screen .prg-empty__text { margin: 6px 0 12px; font-size: 14px; line-height: 1.5; color: var(--text-3); }
+.progress-screen .prg-empty .btn { width: 100%; min-height: 44px; }
+
+/* строки: шаги, группы, «Ещё» — общий шов */
+.progress-screen .prg-step:hover,
+.progress-screen .prg-group:hover,
+.progress-screen .prg-row:hover,
+.progress-screen .progress-topic:hover { background: var(--surface-2); }
+.progress-screen .progress-topic:hover { border-color: var(--line); }
+.progress-screen .prg-step,
+.progress-screen .prg-group,
+.progress-screen .prg-row {
+  display: grid; align-items: start; gap: 12px; width: 100%; min-height: 62px;
+  padding: 13px 16px; text-align: left; color: inherit; font: inherit;
+  background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0;
+}
+.progress-screen .prg-step { grid-template-columns: minmax(0, 1fr) auto; }
+.progress-screen .prg-group,
+.progress-screen .prg-row { grid-template-columns: minmax(0, 1fr) auto; }
+.progress-screen .prg-step__body,
+.progress-screen .prg-group__body,
+.progress-screen .prg-row__body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.progress-screen .prg-step__title,
+.progress-screen .prg-group__title,
+.progress-screen .prg-row__title { font-size: 16px; font-weight: 600; line-height: 1.3; letter-spacing: -0.015em; overflow-wrap: anywhere; }
+.progress-screen .prg-step__note,
+.progress-screen .prg-group__note,
+.progress-screen .prg-row__note { font: 12px/1.45 var(--font-mono); color: var(--text-3); overflow-wrap: anywhere; }
+.progress-screen .prg-step__cta { font: 12px/1.4 var(--font-mono); color: var(--accent); white-space: nowrap; padding-top: 3px; }
+.progress-screen .prg-group__right { justify-self: end; display: flex; align-items: center; gap: 6px; font: 12px/1.4 var(--font-mono); color: var(--text-3); white-space: nowrap; padding-top: 3px; font-variant-numeric: tabular-nums; }
+.progress-screen .prg-chev { font: 14px/1 var(--font-mono); color: var(--text-3); transition: transform var(--dur) var(--ease); }
+.progress-screen .prg-group.is-open .prg-chev { transform: rotate(180deg); }
+.progress-screen .prg-row__right { justify-self: end; padding-top: 3px; font: 14px/1.4 var(--font-mono); color: var(--text-3); }
+.progress-screen .prg-row--danger { margin-top: 16px; }
+.progress-screen .prg-row--danger .prg-row__title { color: var(--bad); }
+.progress-screen .prg-done { margin: 0; font-size: 14px; line-height: 1.5; color: var(--ok); }
+.progress-screen .prg-remind { padding: 12px 16px 0; }
+.progress-screen .prg-step:active,
+.progress-screen .prg-group:active,
+.progress-screen .prg-row:active,
+.progress-screen .progress-topic:active { transform: translateY(1px); }
+.progress-screen .prg-step:focus-visible,
+.progress-screen .prg-group:focus-visible,
+.progress-screen .prg-row:focus-visible,
+.progress-screen .progress-topic:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.progress-screen .prg-empty .btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* строки тем: карточка стала строкой со шкалой */
+.progress-screen .progress-topic {
+  display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: start; gap: 12px;
+  width: 100%; min-height: 62px; padding: 13px 16px; text-align: left; color: inherit; font: inherit; cursor: pointer;
+  background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; transition: none;
+}
+.progress-screen .progress-topic__num { font: 12px/1.45 var(--font-mono); color: var(--text-3); padding-top: 2px; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+.progress-screen .progress-topic__body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.progress-screen .progress-topic__title { font-size: 16px; font-weight: 600; line-height: 1.3; letter-spacing: -0.015em; color: var(--text-2); overflow-wrap: anywhere; }
+.progress-screen .progress-topic__meta { margin: 0; font: 12px/1.45 var(--font-mono); color: var(--text-3); overflow-wrap: anywhere; }
+.progress-screen .progress-topic__bar { position: relative; display: block; height: 3px; margin-top: 9px; background: var(--surface-2); border-radius: 1px; }
+.progress-screen .progress-topic__bar > span { display: block; height: 100%; width: var(--w, 0%); background: var(--accent); border-radius: 1px; transition: none; }
+.progress-screen .progress-topic__goal { position: absolute; left: 75%; top: -4px; bottom: -4px; width: 1px; background: var(--text-2); opacity: 0.8; }
+.progress-screen .progress-topic__best { justify-self: end; padding-top: 3px; font: 12px/1.4 var(--font-mono); color: var(--text-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.progress-screen .progress-topic[data-level="low"] .progress-topic__best { color: var(--text-3); }
+.progress-screen .progress-topic[data-level="warm"] .progress-topic__best { color: var(--text-2); }
+.progress-screen .progress-topic[data-level="goal"] .progress-topic__best { color: var(--accent); }
+
+@media (max-width: 359.98px) {
+  .progress-screen .prg-title { font-size: 19px; }
+  .progress-screen .progress-stats .stat { padding: 10px; }
+  .progress-screen .stat__value { font-size: 16px; }
+  .progress-screen .prg-step,
+  .progress-screen .prg-group,
+  .progress-screen .prg-row,
+  .progress-screen .progress-topic { padding-left: 12px; padding-right: 12px; }
 }
 
-.progress-list { display: flex; flex-direction: column; gap: 10px; }
-
-.progress-topic {
-  display: block;
-  width: 100%;
-  padding: 14px 16px;
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: background-color 0.16s ease, border-color 0.16s ease;
+@media (prefers-reduced-motion: reduce) {
+  .progress-screen .prg-chev { transition: none; }
+  .progress-screen .prg-step:active,
+  .progress-screen .prg-group:active,
+  .progress-screen .prg-row:active,
+  .progress-screen .progress-topic:active { transform: none; }
 }
 
-.progress-topic:hover { background: var(--card-hover); border-color: var(--border-strong); }
-
-.progress-topic__head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 8px;
-}
-
-.progress-topic__title { font-weight: 600; font-size: 14.5px; }
-.progress-topic__best { font-weight: 700; font-size: 14px; color: var(--ok); }
-.progress-topic__best--weak { color: var(--bad); }
-.progress-topic__best--half { color: var(--accent); }
-.progress-topic__best--empty { color: var(--muted); font-weight: 600; }
-
-.progress-topic__bar {
-  display: block;
-  position: relative;
-  height: 4px;
-  border-radius: 999px;
-  background: var(--tint-strong);
-  overflow: visible;
-}
-
-.progress-topic__goal {
-  position: absolute;
-  left: 80%;
-  top: -3px;
-  bottom: -3px;
-  width: 1px;
-  background: var(--text-soft);
-  opacity: 0.45;
-}
-
-.progress-topic__bar span {
-  display: block;
-  height: 100%;
-  width: var(--w, 0%);
-  background: linear-gradient(90deg, var(--accent), var(--accent-bright));
-  border-radius: 999px;
-  transition: width 0.4s ease;
-}
-
-.progress-topic__meta { margin-top: 8px; font-size: 12.5px; color: var(--muted); }
-
-.progress-hint {
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.5;
-  margin: -6px 0 18px;
-  max-width: 62ch;
-}
-
-.step-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 26px; }
-
-.step {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  width: 100%;
-  padding: 13px 16px;
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-left: 3px solid var(--accent);
-  border-radius: 12px;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: background-color 0.16s ease, border-color 0.16s ease;
-}
-
-.step:hover { background: var(--card-hover); border-color: var(--border-strong); border-left-color: var(--accent); }
-
-.step__body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.step__title { font-weight: 600; font-size: 14.5px; }
-.step__note { color: var(--muted); font-size: 12px; }
-.step__cta { color: var(--accent); font-size: 13px; white-space: nowrap; }
-
-.more-actions {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  margin-bottom: 28px;
-}
-
-.more-actions .btn { width: auto; }
-
-.activity__meta {
-  margin-top: 5px;
-  color: var(--muted);
-  font-size: 11px;
-}
-
-.progress-done { color: var(--ok); font-size: 14px; margin: 6px 0 0; }
+/* лист сброса: только содержимое, вне .progress-screen */
+.modal--sheet .prg-sheet__lead { margin: 0 0 8px; font-size: 14px; line-height: 1.5; color: var(--text-2); }
+.modal--sheet .prg-sheet__warn { margin: 0 0 6px; font: 12px/1.5 var(--font-mono); color: var(--text-3); }
+.modal--sheet .modal__actions .btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 .task-list {
   display: flex;
@@ -3797,123 +3783,6 @@ body.is-telegram.is-tg-fullscreen .topbar {
 }
 
 /* === WAVE 2b v1.0: лекция и конспект — конец === */
-
-/* === WAVE 2c v1.0: прогресс — начало === */
-
-.progress-screen .prg-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 14px 0 0; }
-.progress-screen .prg-title { margin: 0; font-size: 20px; line-height: 1.12; font-weight: 700; letter-spacing: -0.022em; overflow-wrap: anywhere; }
-.progress-screen .prg-head__meta { font: 12px/1.45 var(--font-mono); color: var(--text-3); font-variant-numeric: tabular-nums; }
-.progress-screen .prg-cloud { margin: 12px 0 0; }
-/* 3.0: scoped-уменьшение шага секций, чтобы контент уложился в AC-214. */
-.progress-screen .sec-head { margin: 18px 0 10px; }
-
-/* сводка: матрица 2×2, гасим карточки старого .progress-stats/.stat */
-.progress-screen .progress-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border-top: 1px solid var(--line-2); border-left: 1px solid var(--line); margin: 16px 0 0; }
-.progress-screen .progress-stats .stat { padding: 12px 14px; background: none; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); border-radius: 0; }
-.progress-screen .stat__value { display: block; font: 600 18px/1.05 var(--font-mono); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
-.progress-screen .stat__label { display: block; margin-top: 4px; font: 12px/1.35 var(--font-mono); color: var(--text-3); font-variant-numeric: tabular-nums; }
-.progress-screen .stat__delta { display: block; margin-top: 2px; font: 12px/1.35 var(--font-mono); color: var(--text-3); font-variant-numeric: tabular-nums; }
-
-/* активность */
-.progress-screen .prg-activity { display: flex; align-items: flex-end; gap: 4px; height: 56px; }
-.progress-screen .prg-activity__bar { position: relative; flex: 1 1 0; height: 56px; }
-.progress-screen .prg-activity__bar::before { content: ""; position: absolute; left: 50%; bottom: 0; width: 2px; height: 8px; background: var(--line-2); border-radius: 1px; transform: translateX(-50%); }
-.progress-screen .prg-activity__bar.is-on::before { width: 6px; height: var(--h, 8px); background: var(--accent); }
-.progress-screen .prg-activity__labels { display: flex; justify-content: space-between; gap: 10px; margin-top: 8px; font: 12px/1.4 var(--font-mono); color: var(--text-3); }
-.progress-screen .prg-activity__meta { margin: 5px 0 0; font: 12px/1.4 var(--font-mono); color: var(--text-3); }
-
-/* пусто */
-.progress-screen .prg-empty { margin-top: 12px; padding: 14px; border: 1px solid var(--line-2); border-radius: var(--r-8); background: var(--surface); }
-.progress-screen .prg-empty__title { display: block; font-size: 16px; font-weight: 600; letter-spacing: -0.015em; }
-.progress-screen .prg-empty__text { margin: 6px 0 12px; font-size: 14px; line-height: 1.5; color: var(--text-3); }
-.progress-screen .prg-empty .btn { width: 100%; min-height: 44px; }
-
-/* строки: шаги, группы, «Ещё» — общий шов */
-.progress-screen .prg-step:hover,
-.progress-screen .prg-group:hover,
-.progress-screen .prg-row:hover,
-.progress-screen .progress-topic:hover { background: var(--surface-2); }
-.progress-screen .progress-topic:hover { border-color: var(--line); }
-.progress-screen .prg-step,
-.progress-screen .prg-group,
-.progress-screen .prg-row {
-  display: grid; align-items: start; gap: 12px; width: 100%; min-height: 62px;
-  padding: 13px 16px; text-align: left; color: inherit; font: inherit;
-  background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0;
-}
-.progress-screen .prg-step { grid-template-columns: minmax(0, 1fr) auto; }
-.progress-screen .prg-group,
-.progress-screen .prg-row { grid-template-columns: minmax(0, 1fr) auto; }
-.progress-screen .prg-step__body,
-.progress-screen .prg-group__body,
-.progress-screen .prg-row__body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.progress-screen .prg-step__title,
-.progress-screen .prg-group__title,
-.progress-screen .prg-row__title { font-size: 16px; font-weight: 600; line-height: 1.3; letter-spacing: -0.015em; overflow-wrap: anywhere; }
-.progress-screen .prg-step__note,
-.progress-screen .prg-group__note,
-.progress-screen .prg-row__note { font: 12px/1.45 var(--font-mono); color: var(--text-3); overflow-wrap: anywhere; }
-.progress-screen .prg-step__cta { font: 12px/1.4 var(--font-mono); color: var(--accent); white-space: nowrap; padding-top: 3px; }
-.progress-screen .prg-group__right { justify-self: end; display: flex; align-items: center; gap: 6px; font: 12px/1.4 var(--font-mono); color: var(--text-3); white-space: nowrap; padding-top: 3px; font-variant-numeric: tabular-nums; }
-.progress-screen .prg-chev { font: 14px/1 var(--font-mono); color: var(--text-3); transition: transform var(--dur) var(--ease); }
-.progress-screen .prg-group.is-open .prg-chev { transform: rotate(180deg); }
-.progress-screen .prg-row__right { justify-self: end; padding-top: 3px; font: 14px/1.4 var(--font-mono); color: var(--text-3); }
-.progress-screen .prg-row--danger { margin-top: 16px; }
-.progress-screen .prg-row--danger .prg-row__title { color: var(--bad); }
-.progress-screen .prg-done { margin: 0; font-size: 14px; line-height: 1.5; color: var(--ok); }
-.progress-screen .prg-remind { padding: 12px 16px 0; }
-.progress-screen .prg-step:active,
-.progress-screen .prg-group:active,
-.progress-screen .prg-row:active,
-.progress-screen .progress-topic:active { transform: translateY(1px); }
-.progress-screen .prg-step:focus-visible,
-.progress-screen .prg-group:focus-visible,
-.progress-screen .prg-row:focus-visible,
-.progress-screen .progress-topic:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
-.progress-screen .prg-empty .btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-
-/* строки тем: гасим старую карточку .progress-topic */
-.progress-screen .progress-topic {
-  display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: start; gap: 12px;
-  width: 100%; min-height: 62px; padding: 13px 16px; text-align: left; color: inherit; font: inherit;
-  background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; transition: none;
-}
-.progress-screen .progress-topic__num { font: 12px/1.45 var(--font-mono); color: var(--text-3); padding-top: 2px; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
-.progress-screen .progress-topic__body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.progress-screen .progress-topic__title { font-size: 16px; font-weight: 600; line-height: 1.3; letter-spacing: -0.015em; color: var(--text-2); overflow-wrap: anywhere; }
-.progress-screen .progress-topic__meta { margin: 0; font: 12px/1.45 var(--font-mono); color: var(--text-3); overflow-wrap: anywhere; }
-.progress-screen .progress-topic__bar { position: relative; display: block; height: 3px; margin-top: 9px; background: var(--surface-2); border-radius: 1px; }
-.progress-screen .progress-topic__bar > span { display: block; height: 100%; width: var(--w, 0%); background: var(--accent); border-radius: 1px; transition: none; }
-.progress-screen .progress-topic__goal { position: absolute; left: 75%; top: -4px; bottom: -4px; width: 1px; background: var(--text-2); opacity: 0.8; }
-.progress-screen .progress-topic__best { justify-self: end; padding-top: 3px; font: 12px/1.4 var(--font-mono); color: var(--text-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.progress-screen .progress-topic[data-level="low"] .progress-topic__best { color: var(--text-3); }
-.progress-screen .progress-topic[data-level="warm"] .progress-topic__best { color: var(--text-2); }
-.progress-screen .progress-topic[data-level="goal"] .progress-topic__best { color: var(--accent); }
-
-@media (max-width: 359.98px) {
-  .progress-screen .prg-title { font-size: 19px; }
-  .progress-screen .progress-stats .stat { padding: 10px; }
-  .progress-screen .stat__value { font-size: 16px; }
-  .progress-screen .prg-step,
-  .progress-screen .prg-group,
-  .progress-screen .prg-row,
-  .progress-screen .progress-topic { padding-left: 12px; padding-right: 12px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .progress-screen .prg-chev { transition: none; }
-  .progress-screen .prg-step:active,
-  .progress-screen .prg-group:active,
-  .progress-screen .prg-row:active,
-  .progress-screen .progress-topic:active { transform: none; }
-}
-
-/* лист сброса: только содержимое, вне .progress-screen */
-.modal--sheet .prg-sheet__lead { margin: 0 0 8px; font-size: 14px; line-height: 1.5; color: var(--text-2); }
-.modal--sheet .prg-sheet__warn { margin: 0 0 6px; font: 12px/1.5 var(--font-mono); color: var(--text-3); }
-.modal--sheet .modal__actions .btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-
-/* === WAVE 2c v1.0: прогресс — конец === */
 
 /* === WAVE 2d v1.0: задача практики — начало === */
 /* Экран задачи: одна колонка 390/320, bleed-компоненты край в край.
