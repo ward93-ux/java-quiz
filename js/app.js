@@ -1,6 +1,6 @@
-import { TOPICS } from "./data.js?v=0.187";
-import { LECTURES } from "./lectures.js?v=0.187";
-import { escapeHtml, shuffle } from "./util.js?v=0.187";
+import { TOPICS } from "./data.js?v=0.188";
+import { LECTURES } from "./lectures.js?v=0.188";
+import { escapeHtml, shuffle } from "./util.js?v=0.188";
 import {
   loadProgress,
   saveProgress,
@@ -12,15 +12,15 @@ import {
   loadExplanation,
   migrateStorage,
   storageProbe,
-} from "./storage.js?v=0.187";
+} from "./storage.js?v=0.188";
 import {
   encodeProgress,
   decodeProgress,
   mergeProgress,
-} from "./share.js?v=0.187";
-import { PRACTICE_TASKS } from "./practice.js?v=0.187";
-import { ALL_PRACTICE_TASKS, BLOCK_TASKS, blockById } from "./practice-blocks.js?v=0.187";
-import { blockState } from "./practice-state.js?v=0.187";
+} from "./share.js?v=0.188";
+import { PRACTICE_TASKS } from "./practice.js?v=0.188";
+import { ALL_PRACTICE_TASKS, BLOCK_TASKS, blockById } from "./practice-blocks.js?v=0.188";
+import { blockState } from "./practice-state.js?v=0.188";
 import {
   showModal,
   toast,
@@ -28,53 +28,53 @@ import {
   clearHash,
   isModalOpen,
   closeModal,
-} from "./ui.js?v=0.187";
+} from "./ui.js?v=0.188";
 import {
   isTelegram,
   setBackButton,
   setClosingConfirmation,
-} from "./telegram.js?v=0.187";
-import { getReminders, setReminders } from "./cloud.js?v=0.187";
-import { renderProgress as renderProgressScreen, toggleLessonGroup, resetLessonGroups } from "./screens/progress.js?v=0.187";
-import { renderHome as renderHomeScreen } from "./screens/home.js?v=0.187";
-import { renderBlock as renderBlockScreen } from "./screens/block.js?v=0.187";
-import { renderLecture as renderLectureScreen, showLectureLockSheet } from "./screens/lecture.js?v=0.187";
-import { renderSummary as renderSummaryScreen } from "./screens/summary.js?v=0.187";
-import { renderQuiz as renderQuizScreen, renderResult as renderResultScreen } from "./screens/quiz.js?v=0.187";
-import { createQuizFlow } from "./screens/quiz-flow.js?v=0.187";
-import { setupShell } from "./app-shell.js?v=0.187";
-import { createCloudSetup } from "./cloud-setup.js?v=0.187";
-import { setupEvents } from "./events.js?v=0.187";
-import { createTopbar } from "./topbar.js?v=0.187";
-import { navigationContext } from "./navigation.js?v=0.187";
-import { explanationIcon } from "./icons.js?v=0.187";
+} from "./telegram.js?v=0.188";
+import { getReminders, setReminders } from "./cloud.js?v=0.188";
+import { renderProgress as renderProgressScreen, toggleLessonGroup, resetLessonGroups } from "./screens/progress.js?v=0.188";
+import { renderHome as renderHomeScreen } from "./screens/home.js?v=0.188";
+import { renderBlock as renderBlockScreen } from "./screens/block.js?v=0.188";
+import { renderLecture as renderLectureScreen, showLectureLockSheet } from "./screens/lecture.js?v=0.188";
+import { renderSummary as renderSummaryScreen } from "./screens/summary.js?v=0.188";
+import { renderQuiz as renderQuizScreen, renderResult as renderResultScreen } from "./screens/quiz.js?v=0.188";
+import { createQuizFlow } from "./screens/quiz-flow.js?v=0.188";
+import { setupShell } from "./app-shell.js?v=0.188";
+import { createCloudSetup } from "./cloud-setup.js?v=0.188";
+import { setupEvents } from "./events.js?v=0.188";
+import { createTopbar } from "./topbar.js?v=0.188";
+import { navigationContext } from "./navigation.js?v=0.188";
+import { explanationIcon } from "./icons.js?v=0.188";
 import {
   explanationProgress,
   explanationUnlockedNow,
   setExplanationPreview,
-} from "./explanation-state.js?v=0.187";
-import { normalizeExplanationSection } from "./explanation-hub.js?v=0.187";
-import { normalizeExplanationPhraseMode } from "./explanation-phrase-state.js?v=0.187";
-import { createExplanationFlow } from "./explanation-flow.js?v=0.187";
-import { createExplanationCodeFlow } from "./explanation-code-flow.js?v=0.187";
-import { createExplanationPhraseFlow } from "./explanation-phrase-flow.js?v=0.187";
-import { createExplanationMixedFlow } from "./explanation-mixed-flow.js?v=0.187";
-import { createExplanationSrsFlow } from "./explanation-srs-flow.js?v=0.187";
+} from "./explanation-state.js?v=0.188";
+import { normalizeExplanationSection } from "./explanation-hub.js?v=0.188";
+import { normalizeExplanationPhraseMode } from "./explanation-phrase-state.js?v=0.188";
+import { createExplanationFlow } from "./explanation-flow.js?v=0.188";
+import { createExplanationCodeFlow } from "./explanation-code-flow.js?v=0.188";
+import { createExplanationPhraseFlow } from "./explanation-phrase-flow.js?v=0.188";
+import { createExplanationMixedFlow } from "./explanation-mixed-flow.js?v=0.188";
+import { createExplanationSrsFlow } from "./explanation-srs-flow.js?v=0.188";
 import {
   renderExplanationHub,
   renderExplanationSection,
   renderExplanationSession,
-} from "./screens/explanation.js?v=0.187";
-import { renderExplanationCodeSession } from "./screens/explanation-code.js?v=0.187";
-import { renderExplanationPhraseSession } from "./screens/explanation-phrase.js?v=0.187";
-import { renderExplanationMixedSession } from "./screens/explanation-mixed.js?v=0.187";
-import { renderExplanationSrsSession } from "./screens/explanation-srs.js?v=0.187";
+} from "./screens/explanation.js?v=0.188";
+import { renderExplanationCodeSession } from "./screens/explanation-code.js?v=0.188";
+import { renderExplanationPhraseSession } from "./screens/explanation-phrase.js?v=0.188";
+import { renderExplanationMixedSession } from "./screens/explanation-mixed.js?v=0.188";
+import { renderExplanationSrsSession } from "./screens/explanation-srs.js?v=0.188";
 import {
   taskById,
   renderPractice as renderPracticeScreen,
   renderTask as renderTaskScreen,
   runTaskCheck as runTaskCheckScreen,
-} from "./screens/practice.js?v=0.187";
+} from "./screens/practice.js?v=0.188";
 
 (() => {
   "use strict";
