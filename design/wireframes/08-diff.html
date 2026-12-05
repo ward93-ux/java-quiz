@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Java Time — волна 2d: diff вывода</title>
+<style>
+  :root{
+    --font-ui:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    --font-mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    --board:#e6e3dc; --board-ink:#1d2024; --board-muted:#5f656c; --board-line:#c3bcae;
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  html,body{margin:0}
+  body{background:var(--board);color:var(--board-ink);font:14px/1.55 var(--font-ui);-webkit-font-smoothing:antialiased}
+  .doc{max-width:920px;margin:0 auto;padding:36px 20px 80px}
+  .k{font:11px/1.4 var(--font-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--board-muted);margin:0}
+  h1.doc-h{font-size:28px;line-height:1.15;letter-spacing:-.025em;margin:10px 0 10px;font-weight:700}
+  .lead{font-size:15px;line-height:1.6;color:#3f444a;max-width:66ch;margin:0 0 12px}
+  .spec{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 28px;margin:22px 0 0;border-top:1px solid var(--board-line);padding-top:18px}
+  .spec div{font-size:12.5px;line-height:1.5}
+  .spec b{display:block;font:11px/1.4 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--board-muted);margin-bottom:4px;font-weight:400}
+  .frames{display:flex;flex-wrap:wrap;gap:28px 32px;margin-top:26px}
+  .frame{width:390px;margin:0}
+  .frame figcaption{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0 0 8px;font:11px/1.4 var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--board-muted)}
+  .frame figcaption b{font-weight:600;color:var(--board-ink);letter-spacing:.02em;text-transform:none;font-size:12px}
+  .boardrule{margin:38px 0 0;border-top:1px solid var(--board-line);padding-top:18px;font-size:13px;line-height:1.6;color:#3f444a}
+  .boardrule b{color:var(--board-ink)}
+
+  /* ================= токены варианта A ================= */
+  .screen{
+    --bg:#0d0f12; --surface:#14171b; --surface-2:#1a1f24;
+    --line:#252a31; --line-2:#343b44; --control:#5d6773;
+    --text:#e9edf2; --text-2:#a7b2be; --text-3:#7f8a96;
+    --accent:#f89820; --accent-soft:rgba(248,152,32,.13); --accent-line:rgba(248,152,32,.45); --accent-ink:#20160a;
+    --ok:#4cc38a; --ok-soft:rgba(76,195,138,.12); --ok-fill:rgba(76,195,138,.22); --bad-fill:rgba(255,107,95,.22); --on-ok:#062016; --on-bad:#2a0a07;
+    --bad:#ff6b5f; --bad-soft:rgba(255,107,95,.12);
+    --code-bg:#0a0c0f; --code-fg:#dfe6ed; --tint:rgba(255,255,255,.045);
+    --fs-12:12px; --fs-14:14px; --fs-16:16px; --fs-18:18px; --fs-20:20px; --fs-24:24px; --fs-32:32px; --fs-48:48px;
+    width:390px;height:844px;display:flex;flex-direction:column;overflow:hidden;position:relative;
+    background:var(--bg);color:var(--text);font-family:var(--font-ui);font-size:var(--fs-16);line-height:1.55;
+    border:1px solid #3a3f45;border-radius:14px
+  }
+  .screen[data-theme="light"]{
+    --bg:#f3f1ec; --surface:#fbfaf7; --surface-2:#eae6dd;
+    --line:#ded9ce; --line-2:#cbc4b6; --control:#8e8677;
+    --text:#191c20; --text-2:#4e565f; --text-3:#5f6871;
+    --accent:#a34f06; --accent-soft:rgba(163,79,6,.09); --accent-line:rgba(163,79,6,.38); --accent-ink:#fffdf8;
+    --ok:#16703f; --ok-soft:rgba(22,112,63,.10); --ok-fill:rgba(22,112,63,.12); --bad-fill:rgba(167,42,32,.12); --on-ok:#ffffff; --on-bad:#ffffff;
+    --bad:#a72a20; --bad-soft:rgba(167,42,32,.09);
+    --code-bg:#e9e5dc; --code-fg:#1c2024; --tint:rgba(25,28,32,.045);
+    border-color:#a9a196
+  }
+  .screen svg{display:block}
+  .status{height:22px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 20px;font:10px/1 var(--font-mono);color:var(--text-3);letter-spacing:.04em}
+  .status span{display:inline-flex;align-items:center;gap:5px}
+  .bars{display:inline-flex;gap:2px;align-items:flex-end}
+  .bars i{width:3px;background:var(--text-3);border-radius:1px}
+  .bars i:nth-child(1){height:4px}.bars i:nth-child(2){height:6px}.bars i:nth-child(3){height:8px}
+  .top{height:52px;flex:none;display:flex;align-items:center;gap:6px;padding:0 10px 0 8px;border-bottom:1px solid var(--line)}
+  .top--brand{padding-left:14px;gap:10px}
+  .back{display:flex;align-items:center;gap:7px;min-height:44px;padding:0 8px 0 2px;min-width:44px;max-width:calc(100% - 54px);font-size:14px;font-weight:600;letter-spacing:-.01em;color:var(--text)}
+  .back__ctx{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .back svg{width:18px;height:18px;flex:none;color:var(--text-2)}
+  .brand{display:flex;align-items:center;gap:9px;min-height:44px;font-size:15px;font-weight:700;letter-spacing:-.025em}
+  .brand .mark{width:22px;height:22px;display:grid;place-items:center;border:1px solid var(--accent-line);border-radius:5px;color:var(--accent)}
+  .top__spacer{margin-left:auto}
+  .iconbtn{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:8px;color:var(--text-2);border:0;background:none;padding:0}
+  .iconbtn:active{background:var(--tint)}
+  .body{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:0 16px}
+  .body--flush{padding:0}
+  .body::-webkit-scrollbar{width:0}
+
+  /* шапка экрана */
+  .head{padding-top:18px}
+  .kicker{font:12px/1.4 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--text-3);margin:0}
+  .h1{font-size:var(--fs-24);line-height:1.12;letter-spacing:-.028em;margin:8px 0 8px;font-weight:700;overflow-wrap:anywhere}
+  .h1--sm{font-size:var(--fs-20);letter-spacing:-.022em}
+  .lead{font-size:var(--fs-16);line-height:1.5;color:var(--text-2);margin:0 0 10px}
+  .sub{font:12px/1.45 var(--font-mono);color:var(--text-3);margin:0;letter-spacing:.01em}
+  .statline{display:flex;flex-wrap:wrap;gap:4px 10px;font:12px/1.5 var(--font-mono);color:var(--text-3);margin:8px 0 0}
+  .statline b{font-weight:500;color:var(--text-2)}
+
+  .sh{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:26px 0 10px}
+  .sh h2{font-size:var(--fs-16);font-weight:600;letter-spacing:-.015em;margin:0}
+  .sh .cnt{font:12px/1.4 var(--font-mono);color:var(--text-3);letter-spacing:.02em;text-transform:lowercase}
+  .sh .cnt--accent{color:var(--accent)}
+
+  /* данные */
+  .strip{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line-2);border-bottom:1px solid var(--line);margin:18px 0 0}
+  .strip--2{grid-template-columns:1fr 1fr}
+  .cell{padding:11px 12px 11px 0}
+  .cell+.cell{border-left:1px solid var(--line);padding-left:12px}
+  .v{display:block;font:600 var(--fs-20)/1.05 var(--font-mono);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+  .l{display:block;font:12px/1.35 var(--font-mono);color:var(--text-3);margin-top:5px}
+  .matrix{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line-2);border-left:1px solid var(--line);margin:16px 0 0}
+  .matrix .cell{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 14px}
+  .matrix .v{font-size:var(--fs-18)}
+  .matrix .l{margin-top:4px}
+
+  /* строки-швы */
+  .rows{margin:0 -16px}
+  .row{position:relative;display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:12px;align-items:start;padding:13px 16px;border-bottom:1px solid var(--line);min-height:62px;width:100%;text-align:left;background:none;border-left:0;border-right:0;border-top:0;color:inherit;font:inherit}
+  .row--plain{grid-template-columns:minmax(0,1fr) auto}
+  .row--now::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--accent)}
+  .row--now{background:linear-gradient(90deg,var(--accent-soft),transparent 62%)}
+  .num{font:12px/1.45 var(--font-mono);color:var(--text-3);padding-top:2px;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+  .row__body{min-width:0}
+  .title{display:block;font-size:var(--fs-16);font-weight:600;line-height:1.3;letter-spacing:-.015em;overflow-wrap:anywhere}
+  .subb{display:block;font:12px/1.45 var(--font-mono);color:var(--text-3);margin-top:3px;overflow-wrap:anywhere}
+  .right{justify-self:end;font:12px/1.4 var(--font-mono);color:var(--text-3);white-space:nowrap;text-align:right;padding-top:3px;display:flex;align-items:center;gap:6px}
+  .right--on{color:var(--accent)}
+  .right svg{width:14px;height:14px;color:var(--text-3)}
+  .chev{color:var(--text-3);font:14px/1 var(--font-mono)}
+
+  /* прогресс */
+  .meter{position:relative;height:3px;border-radius:1px;background:var(--surface-2);margin-top:9px}
+  .meter__fill{position:absolute;left:0;top:0;bottom:0;width:var(--w,0%);background:var(--accent);border-radius:1px}
+  .meter__fill--mute{background:var(--text-3)}
+  .meter__goal{position:absolute;left:75%;top:-4px;bottom:-4px;width:1px;background:var(--text-2);opacity:.8}
+  .meterrow{display:flex;justify-content:space-between;gap:10px;margin-top:6px;font:12px/1.4 var(--font-mono);color:var(--text-3);font-variant-numeric:tabular-nums}
+  .seg{display:flex;gap:2px;margin-top:9px;max-width:208px}
+  .seg i{flex:1;height:4px;border-radius:1px;background:var(--surface-2)}
+  .seg i.done{background:var(--accent)}
+  .seg i.now{background:var(--accent-line)}
+  .seg i.done-mute{background:var(--text-3)}
+
+  /* кнопки */
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;padding:0 16px;border:1px solid transparent;border-radius:8px;font:600 var(--fs-16)/1.2 var(--font-ui);letter-spacing:-.01em;background:var(--surface-2);color:var(--text);text-align:center}
+  .btn--primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .btn--secondary{background:transparent;border-color:var(--control);color:var(--text)}
+  .btn--ghost{background:transparent;color:var(--text-2);min-height:44px}
+  .btn--danger{background:transparent;border-color:var(--bad);color:var(--bad)}
+  .btn--sm{min-height:40px;font-size:var(--fs-14);width:auto;padding:0 14px}
+  .btn:active{transform:translateY(1px)}
+  .btn:disabled{background:var(--surface-2);border-color:var(--line);color:var(--text-3)}
+  .btnrow{display:flex;gap:8px;margin-top:10px}
+  .btnrow .btn{margin-top:0}
+
+  /* герой */
+  .hero{border:1px solid var(--line-2);border-top:2px solid var(--accent);border-radius:4px 4px 10px 10px;background:var(--surface);padding:14px 14px 13px;margin-top:6px}
+  .hero .h1{margin-top:6px}
+  .hero .btn{margin-top:14px}
+
+  /* код */
+  .code{position:relative;background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:12px;overflow-x:auto;font:13px/1.65 var(--font-mono);color:var(--code-fg);white-space:pre;margin-top:12px;tab-size:2}
+  .editor{border:1px solid var(--line-2);border-radius:8px;background:var(--code-bg);margin-top:10px;padding:10px 12px 12px}
+  .editor__head{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:10px}
+  .editor__head span{font:12px/1.4 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--text-3)}
+  .editor__link{font:12px/1.4 var(--font-mono);color:var(--accent);min-height:44px;display:inline-flex;align-items:center;padding:0 2px}
+  .editor__code{font:16px/1.5 var(--font-mono);color:var(--code-fg);white-space:pre-wrap;overflow-wrap:normal;word-break:normal}
+  .gutter{color:var(--text-3);text-align:right;user-select:none}
+
+  /* варианты ответа */
+  .opt{display:grid;grid-template-columns:26px minmax(0,1fr);gap:12px;align-items:start;width:100%;min-height:56px;padding:14px 12px;border:1px solid var(--control);border-radius:8px;background:var(--surface);color:var(--text);text-align:left;font:var(--fs-16)/1.4 var(--font-ui);margin-top:8px}
+  .opt__key{width:26px;height:26px;display:grid;place-items:center;border:1px solid var(--control);border-radius:4px;font:12px/1 var(--font-mono);color:var(--text-2)}
+  .opt__t{min-width:0;overflow-wrap:anywhere}
+  .opt--sel{border-color:var(--accent);background:var(--accent-soft);box-shadow:inset 2px 0 0 var(--accent)}
+  .opt--sel .opt__key{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .opt--ok{border:2px solid var(--ok);background:var(--ok-fill);box-shadow:inset 4px 0 0 var(--ok)}
+  .opt--ok .opt__key{background:var(--ok);border-color:var(--ok);color:var(--on-ok);font-size:14px}
+  .opt--bad{border:2px solid var(--bad);background:var(--bad-fill);box-shadow:inset 4px 0 0 var(--bad)}
+  .opt--bad .opt__key{background:var(--bad);border-color:var(--bad);color:var(--on-bad);font-size:14px}
+  .badge--ok{color:var(--ok);border-color:var(--ok)}
+  .badge--bad{color:var(--bad);border-color:var(--bad)}
+  .opt--dim{opacity:.62}
+  .badge{display:inline-block;vertical-align:1px;margin-left:6px;font:11px/1.3 var(--font-mono);letter-spacing:.02em;text-transform:lowercase;color:var(--text-2);border:1px solid var(--line-2);border-radius:3px;padding:2px 5px}
+
+  /* фидбэк */
+  .feedback{margin-top:18px;padding:4px 0 0 14px;border-left:2px solid var(--bad)}
+  .feedback--ok{border-left-color:var(--ok)}
+  .feedback__status{font:12px/1.4 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--bad);margin:0 0 10px}
+  .feedback--ok .feedback__status{color:var(--ok)}
+  .flabel{font:11px/1.4 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--text-2);margin:0 0 2px}
+  .ftext{font-size:var(--fs-16);line-height:1.5;margin:0 0 12px;overflow-wrap:anywhere}
+  .shortfall{font:12px/1.4 var(--font-mono);color:var(--accent);margin:6px 0 0;letter-spacing:.02em}
+  .shortfall--ok{color:var(--ok)}
+  .fdiv{border-top:1px solid var(--line);margin:2px 0 12px}
+
+  /* панель действий и док */
+  .actionbar{flex:none;border-top:1px solid var(--line-2);padding:10px 16px 22px;background:var(--surface)}
+  .actionbar--plain{padding-bottom:20px}
+  .hint{font:12px/1.4 var(--font-mono);color:var(--text-3);text-align:center;margin:0 0 8px}
+  .actionbar .btnrow{margin-top:0}
+  .tabs{flex:none;display:flex;border-top:1px solid var(--line-2);padding:6px 4px 20px;background:var(--surface)}
+  .tab{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:56px;padding:6px 4px 0;font:12px/1 var(--font-mono);letter-spacing:.02em;color:var(--text-3);text-align:center}
+  .tab svg{width:20px;height:20px}
+  .tab--on{color:var(--accent)}
+  .tab--on::before{content:"";position:absolute;top:0;left:14px;right:14px;height:2px;background:var(--accent)}
+  .tab b{position:absolute;top:9px;right:calc(50% - 25px);width:6px;height:6px;border-radius:50%;background:var(--accent)}
+
+  /* прочее */
+  .note{display:flex;gap:10px;padding:11px 12px;border-left:2px solid var(--line-2);background:var(--surface-2);border-radius:0 6px 6px 0;font:12px/1.5 var(--font-mono);color:var(--text-2);margin-top:12px}
+  .note svg{width:15px;height:15px;flex:none;margin-top:1px;color:var(--text-3)}
+  .note b{color:var(--text);font-weight:500}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+  .chip{display:inline-flex;align-items:center;height:26px;padding:0 8px;border:1px solid var(--line-2);border-radius:4px;font:12px/1 var(--font-mono);color:var(--text-2);white-space:nowrap}
+  .chip--on{height:44px;padding:0 12px;border-color:var(--accent);color:var(--accent);border-radius:6px}
+  .chip--filter{height:44px;padding:0 12px;border-radius:6px}
+  .foot{padding:22px 0 28px;display:flex;justify-content:space-between;gap:10px;font:12px/1.5 var(--font-mono);color:var(--text-3);border-top:1px solid var(--line);margin-top:26px}
+  .activity{display:flex;align-items:flex-end;gap:4px;height:56px;margin-top:12px}
+  .activity i{flex:1;position:relative;height:56px;display:block}
+  .activity i::before{content:"";position:absolute;left:50%;transform:translateX(-50%);bottom:0;width:2px;height:8px;background:var(--line-2);border-radius:1px}
+  .activity i.on::before{width:6px;height:34px;background:var(--accent)}
+  .actlabels{display:flex;justify-content:space-between;gap:10px;margin-top:8px;font:12px/1.4 var(--font-mono);color:var(--text-3)}
+
+  /* 320: контейнерные правила — кадр сжимается, компоненты те же */
+  .screen{container-type:inline-size}
+  .screen--320{width:320px}
+  @container (max-width:340px){
+    .body{padding-left:12px;padding-right:12px}
+    .rows{margin-left:-12px;margin-right:-12px}
+    .row{padding-left:12px;padding-right:12px}
+    .top--brand{padding-left:12px}
+    .actionbar{padding-left:12px;padding-right:12px}
+    .tab{font-size:11px}
+    .h1{font-size:21px}
+    .h1--sm{font-size:19px}
+    .strip{grid-template-columns:1fr 1fr}
+    .strip .cell:nth-child(3){grid-column:1/-1;border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:10px}
+    .matrix .cell{padding:10px}
+    .matrix .v{font-size:var(--fs-16)}
+    .right{white-space:normal}
+    .opt{padding:12px 10px;gap:10px}
+    .note{padding:9px 10px}
+    .segs{}
+  }
+  /* ---- разбор ошибок: обязательная секция результата ---- */
+  .mistakes{margin-top:22px;border-top:2px solid var(--line-2)}
+  .mistakes__head{display:flex;align-items:center;gap:10px;padding:14px 0 10px;border-bottom:1px solid var(--line)}
+  .mistakes__head h2{font-size:var(--fs-16);font-weight:600;letter-spacing:-.015em;margin:0}
+  .mistakes__count{font:12px/1.4 var(--font-mono);color:var(--text-3);font-variant-numeric:tabular-nums}
+  .mistakes__toggle{margin-left:auto;min-height:44px;display:inline-flex;align-items:center;gap:6px;font:12px/1.4 var(--font-mono);color:var(--text-3)}
+  .mistake{border-bottom:1px solid var(--line)}
+  .mistake__row{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:start;width:100%;padding:12px 0;min-height:56px;text-align:left;background:none;border:0;color:inherit;font:inherit}
+  .mistake__x{width:20px;height:20px;display:grid;place-items:center;border:1px solid var(--bad);border-radius:4px;color:var(--bad);font:12px/1 var(--font-mono);margin-top:2px;flex:none}
+  .mistake__q{display:block;font-size:15px;line-height:1.35;font-weight:600;letter-spacing:-.01em}
+  .mistake--open .mistake__sum{display:none}
+  .mistake__sum{display:block;margin-top:3px;font-size:13px;line-height:1.45;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mistake__chev{color:var(--text-3);font:14px/1 var(--font-mono);padding-top:4px}
+  .mistake__body{padding:0 0 14px 32px}
+  .mline{display:grid;grid-template-columns:88px minmax(0,1fr);gap:10px;padding:5px 0;font-size:14px;line-height:1.5}
+  .mlabel{font:11px/1.4 var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--text-3);padding-top:2px}
+  .mtext{color:var(--text-2);margin:0}
+  .mtext--bad{color:var(--bad)}
+  .mtext--ok{color:var(--ok)}
+  .mexplain{margin:10px 0 0;padding-top:10px;border-top:1px solid var(--line);font-size:14px;line-height:1.5;color:var(--text-2)}
+  @media (max-width:860px){.doc{padding:24px 14px 60px}.frames{gap:24px}.frame{width:100%;max-width:390px}.spec{grid-template-columns:1fr}}
+
+  /* ---- расширение системы A для полного набора экранов ---- */
+  .route{display:flex;gap:2px;margin-top:18px}
+  .route__i{flex:1;min-width:0;border-top:2px solid var(--surface-2);padding-top:8px;font:12px/1.4 var(--font-mono);color:var(--text-3);letter-spacing:.02em}
+  .route__i--done{border-top-color:var(--accent);color:var(--text-2)}
+  .route__i--now{border-top-color:var(--accent-line);color:var(--text)}
+  .tag{display:inline-block;font:12px/1.3 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent);border:1px solid var(--accent-line);border-radius:3px;padding:2px 6px}
+  .alert{display:flex;gap:10px;align-items:flex-start;padding:12px 13px;border:1px dashed var(--line-2);border-radius:8px;margin-top:14px;font:14px/1.5 var(--font-ui);color:var(--text-2)}
+  .alert svg{width:17px;height:17px;flex:none;margin-top:2px;color:var(--text-3)}
+  .alert b{display:block;color:var(--text);font-weight:600;margin-bottom:2px;font-size:15px}
+  .bignum{font:600 var(--fs-48)/1 var(--font-mono);letter-spacing:-.05em;font-variant-numeric:tabular-nums;margin:18px 0 6px;display:block}
+  .bignum small{font-size:var(--fs-24);letter-spacing:-.02em}
+  .protocol{margin-top:18px;border-top:1px solid var(--line-2);font:13px/1.55 var(--font-mono)}
+  .protocol>div{display:grid;grid-template-columns:92px minmax(0,1fr);gap:12px;padding:8px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+  .protocol dt{color:var(--text-3)}
+  .protocol .ok{color:var(--ok)}
+  .protocol .bad{color:var(--bad)}
+  .acc{border-bottom:1px solid var(--line)}
+  .acc__h{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:14px 0;min-height:52px;font-size:15px;font-weight:600;line-height:1.35}
+  .acc__b{padding:0 0 14px;font-size:15px;line-height:1.5;color:var(--text-2)}
+  .acc__b b{color:var(--text);font-weight:600}
+  .panel{border:1px solid var(--line-2);border-radius:8px;background:var(--surface);padding:14px;margin-top:14px}
+  .panel__row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0}
+  .panel__note{font:12px/1.5 var(--font-mono);color:var(--text-3);margin:10px 0 0}
+  .panel .seg i{background:var(--line-2)}
+  .panel .meter{background:var(--line-2)}
+  .groupbar{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:11px 0 9px;margin:0 -16px;padding-left:16px;padding-right:16px;background:var(--bg);border-bottom:1px solid var(--line-2)}
+  .groupbar h2{font-size:var(--fs-14);font-weight:600;margin:0;letter-spacing:-.01em}
+  .groupbar span{font:12px/1.4 var(--font-mono);color:var(--text-3)}
+  .groupnote{font:12px/1.5 var(--font-mono);color:var(--text-3);margin:8px 0 0}
+  .mutedline{font-size:var(--fs-14);line-height:1.5;color:var(--text-3);margin:0 0 6px}
+  .note--bad{border-left-color:var(--bad)}
+  .note--accent{border-left-color:var(--accent)}
+  .framecap{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0 0 8px;font:11px/1.4 var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--board-muted)}
+  .framecap b{font-weight:600;color:var(--board-ink);text-transform:none;letter-spacing:.01em;font-size:12px}
+  .chapter{margin:44px 0 0;padding-top:16px;border-top:1px solid var(--board-line);display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+  .chapter h2{font-size:18px;letter-spacing:-.015em;margin:0;font-weight:700}
+  .chapter span{font:11px/1.4 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--board-muted)}
+  .chapter p{margin:0;flex:1 1 320px;font-size:12.5px;line-height:1.5;color:#3f444a}
+
+  /* ---- wave 2d: diff в одну колонку ---- */
+  .ds{margin-top:16px;border-top:2px solid var(--line-2);padding-top:12px}
+  .ds__sum{font:14px/1.5 var(--font-ui);color:var(--text-2);margin:0 0 12px;overflow-wrap:anywhere}
+  .ds__sum b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+  .ds__sum span{color:var(--text-3)}
+  .pair{margin-top:10px}
+  .pair:first-of-type{margin-top:0}
+  .prow{display:grid;grid-template-columns:26px 78px 18px minmax(0,1fr);gap:8px;align-items:start;padding:8px 10px;border-left:2px solid transparent;border-radius:0 4px 4px 0}
+  .prow--exp{background:var(--ok-fill);border-left-color:var(--ok)}
+  .prow--got{background:var(--bad-fill);border-left-color:var(--bad)}
+  .prow--miss{background:var(--surface-2);border-left:2px dashed var(--line-2)}
+  .prow--extra{background:var(--surface-2);border-left:2px dashed var(--bad)}
+  .pnum{font:12px/1.5 var(--font-mono);color:var(--text-3);text-align:right;font-variant-numeric:tabular-nums}
+  .ptag{font:11px/1.5 var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--text-3);padding-top:1px;white-space:nowrap}
+  .pmark{font:12px/1.5 var(--font-mono);text-align:center}
+  .prow--exp .pmark{color:var(--ok)}
+  .prow--got .pmark{color:var(--bad)}
+  .prow--miss .pmark,.prow--extra .pmark{color:var(--text-3)}
+  .ptext{font:14px/1.5 var(--font-mono);color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere;min-width:0}
+  .prow--miss .ptext,.prow--extra .ptext{color:var(--text-2)}
+  .prow--got .ptext--empty{color:var(--text-3)}
+  .dshow{margin-top:14px;width:100%;min-height:44px;border:1px solid var(--control);border-radius:8px;background:transparent;color:var(--text-2);font:600 14px/1.2 var(--font-ui)}
+  .shead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:14px 0 6px;font:11px/1.4 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--text-3)}
+  .shead:first-of-type{margin-top:0}
+  .shead b{color:var(--text-2);font-weight:500;letter-spacing:.02em}
+  .slist{border:1px solid var(--line-2);border-radius:6px;overflow:hidden}
+  .sline{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;padding:2px 8px;border-left:2px solid transparent;border-bottom:1px solid var(--line)}
+  .sline:last-child{border-bottom:0}
+  .snum{font:12px/1.45 var(--font-mono);color:var(--text-3);text-align:right;font-variant-numeric:tabular-nums}
+  .stext{font:14px/1.45 var(--font-mono);white-space:pre-wrap;overflow-wrap:anywhere;min-width:0;color:var(--text)}
+  .sline--ok{background:var(--ok-fill);border-left-color:var(--ok)}
+  .sline--bad{background:var(--bad-fill);border-left-color:var(--bad)}
+  .sline--miss{background:var(--surface-2);border-left:2px dashed var(--line-2)}
+  .sline--extra{background:var(--surface-2);border-left:2px dashed var(--bad)}
+  .stag{display:inline-block;margin-left:8px;padding:0 4px;border:1px dashed var(--line-2);border-radius:3px;font:11px/1.4 var(--font-mono);letter-spacing:.04em;text-transform:uppercase;color:var(--text-3);vertical-align:1px}
+  .sline--miss .stag{border-color:var(--line-2)}
+  .actionbar .btn--secondary{font-size:var(--fs-14);padding:0 12px;flex:1.25}
+  .actionbar .btnrow .btn--primary{flex:1}
+  @container (max-width:340px){
+    .prow{grid-template-columns:22px 64px 16px minmax(0,1fr);gap:6px;padding:7px 8px}
+    .ptag{font-size:11px;letter-spacing:.02em}
+    .actionbar .btnrow{flex-direction:column;gap:8px}
+    .actionbar .btnrow .btn{width:100%;flex:none}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-theme" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M4 6.5h16M4 12h16M4 17.5h10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+  <symbol id="i-term" viewBox="0 0 24 24"><path d="M5 7l4.5 5L5 17M12.5 17H19" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M5 19v-7M10 19V5M15 19v-9M20 19v-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="M9 8l-4 4 4 4M15 8l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 11v5M12 8h.01" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 4v11M8 8l4-4 4 4M5 15v4h14v-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</defs></svg>
+<div class="doc">
+  <p class="k">Java Time · волна 2d · diff · 05.12.2026</p>
+  <h1 class="doc-h">Расхождение вывода: построчно или стопкой</h1>
+  <p class="lead">Две подачи одного и того же расхождения. Вариант 1 — построчное сопоставление в одну колонку (рекомендация). Вариант 2 — стопка «Ожидалось / Получено» для сравнения. Восемь тёмных кадров: короткая строка, длинная 60+, десять строк с двумя расхождениями и пропуском, 320 и пустой вывод. Горизонтального скролла страницы нет; длинные строки переносятся.</p>
+  <div class="spec">
+    <div><b>Вариант 1</b>Пара строк на каждое расхождение: номер, метка «ожидалось»/«получено», ✓/✕, текст. Пропуски и лишние — отдельными строками с пометкой. Сверху сводка.</div>
+    <div><b>Вариант 2</b>Два блока целиком: «Ожидалось» и ниже «Получено», номера строк независимые, расхождения подсвечены. Для длинного вывода быстро упирается в высоту.</div>
+    <div><b>Общее</b>Язык A, тёмная — эталон, 390; 320 для варианта 1. Тексты: «Ожидалось / Получено» и существующие; новые строки — в PRACTICE-TASK.md.</div>
+    <div><b>Что выбрать</b>Вариант 1: он масштабируется на коллекции, SQL и вывод API, где строки длинные и их много; вариант 2 — только для коротких одиночных выводов.</div>
+  </div>
+
+  <div class="chapter"><h2>Короткая строка</h2><span>01–02</span><p>Сегодняшний массовый случай: одна строка, число. Разница в компактности минимальна, но у варианта 1 сразу виден номер и пара.</p></div>
+  <div class="frames">
+    <figure class="frame">
+      <div class="framecap"><b>01 · Вариант 1 · короткая</b><span>тёмная</span></div>
+      <div class="screen" data-theme="dark">
+        <div class="status"><span>9:41</span><span class="bars"><i></i><i></i><i></i></span></div>
+        <div class="top">
+          <div class="back"><svg><use href="#i-back"/></svg><span class="back__ctx">Практика</span></div>
+          <span class="top__spacer"></span>
+          <button class="iconbtn" aria-label="Тема"><svg width="18" height="18"><use href="#i-theme"/></svg></button>
+        </div>
+        <div class="body">
+          <div class="head">
+            <p class="kicker">Лекция 3 · Задача 3</p>
+            <h1 class="h1 h1--sm" style="font-size:22px">Число без кавычек</h1>
+          </div>
+          <div class="ds">
+            <p class="ds__sum">Не совпало в <b>1</b> строке</p>
+            <div class="pair">
+              <div class="prow prow--exp"><span class="pnum">1</span><span class="ptag">ожидалось</span><span class="pmark">✓</span><span class="ptext">42</span></div>
+              <div class="prow prow--got"><span class="pnum">1</span><span class="ptag">получено</span><span class="pmark">✕</span><span class="ptext">0</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="actionbar actionbar--plain"><div class="btnrow"><button class="btn btn--secondary">Показать решение</button><button class="btn btn--primary">Проверить</button></div></div>
+      </div>
+    </figure>
+
+    <figure class="frame">
+      <div class="framecap"><b>02 · Вариант 2 · короткая</b><span>тёмная</span></div>
+      <div class="screen" data-theme="dark">
+        <div class="status"><span>9:41</span><span class="bars"><i></i><i></i><i></i></span></div>
+        <div class="top">
+          <div class="back"><svg><use href="#i-back"/></svg><span class="back__ctx">Практика</span></div>
+          <span class="top__spacer"></span>
+          <button class="iconbtn" aria-label="Тема"><svg width="18" height="18"><use href="#i-theme"/></svg></button>
+        </div>
+        <div class="body">
+          <div class="head">
+            <p class="kicker">Лекция 3 · Задача 3</p>
+            <h1 class="h1 h1--sm" style="font-size:22px">Число без кавычек</h1>
+          </div>
+          <div class="ds">
+            <p class="ds__sum">Не совпало в <b>1</b> строке</p>
+            <div class="shead"><span>Ожидалось</span><b>1 строка</b></div>
+            <div class="slist"><div class="sline sline--ok"><span class="snum">1</span><span class="stext">42</span></div></div>
+            <div class="shead"><span>Получено</span><b>1 строка</b></div>
+            <div class="slist"><div class="sline sline--bad"><span class="snum">1</span><span class="stext">0</span></div></div>
+          </div>
+        </div>
+        <div class="actionbar actionbar--plain"><div class="btnrow"><button class="btn btn--secondary">Показать решение</button><button class="btn btn--primary">Проверить</button></div></div>
+      </div>
+    </figure>
+  </div>
+
+  <div class="chapter"><h2>Длинная строка 60+</h2><span>03–04</span><p>Строка отчёта: текст переносится, не обрезается и не даёт горизонтального скролла. В варианте 1 пара строк читается как один блок; в стопке те же строки разнесены блоками.</p></div>
+  <div class="frames">
+    <figure class="frame">
+      <div class="framecap"><b>03 · Вариант 1 · длинная</b><span>тёмная</span></div>
+      <div class="screen" data-theme="dark">
+        <div class="status"><span>9:41</span><span class="bars"><i></i><i></i><i></i></span></div>
+        <div class="top">
+          <div class="back"><svg><use href="#i-back"/></svg><span class="back__ctx">Практика</span></div>
+          <span class="top__spacer"></span>
+          <button class="iconbtn" aria-label="Тема"><svg width="18" height="18"><use href="#i-theme"/></svg></button>
+        </div>
+        <div class="body">
+          <div class="head">
+            <h1 class="h1 h1--sm" style="font-size:22px">Строка отчёта</h1>
+          </div>
+          <div class="ds">
+            <p class="ds__sum">Не совпало в <b>1</b> строке, лишняя <b>1</b></p>
+            <div class="pair">
+              <div class="prow prow--exp"><span class="pnum">1</span><span class="ptag">ожидалось</span><span class="pmark">✓</span><span class="ptext">Отчёт: обработано 1 248 записей, ошибок 0, время 1 250 мс, память 64 МБ</span></div>
+              <div class="prow prow--got"><span class="pnum">1</span><span class="ptag">получено</span><span class="pmark">✕</span><span class="ptext">Отчёт: обработано 1 248 записей, ошибок 3, время 1 250 мс, память 64 МБ</span></div>
+            </div>
+            <div class="prow prow--extra" style="margin-top:10px"><span class="pnum">2</span><span class="ptag">лишняя</span><span class="pmark">—</span><span class="ptext">Отчёт сформирован</span></div>
+          </div>
+        </div>
+        <div class="actionbar actionbar--plain"><div class="btnrow"><button class="btn btn--secondary">Показать решение</button><button class="btn btn--primary">Проверить</button></div></div>
+      </div>
+    </figure>
+
+    <figure class="frame">
+      <div class="framecap"><b>04 · Вариант 2 · длинная</b><span>тёмная</span></div>
+      <div class="screen" data-theme="dark">
+        <div class="status"><span>9:41</span><span class="bars"><i></i><i></i><i></i></span></div>
+        <div class="top">
+          <div class="back"><svg><use href="#i-back"/></svg><span class="back__ctx">Практика</span></div>
+          <span class="top__spacer"></span>
+          <button class="iconbtn" aria-label="Тема"><svg width="18" height="18"><use href="#i-theme"/></svg></button>
+        </div>
+        <div class="body">
+          <div class="head">
+            <h1 class="h1 h1--sm" style="font-size:22px">Строка отчёта</h1>
+          </div>
+          <div class="ds">
+            <p class="ds__sum">Не совпало в <b>1</b> строке, лишняя <b>1</b></p>
+            <div class="shead"><span>Ожидалось</span><b>1 строка</b></div>
+            <div class="slist">
+              <div class="sline sline--ok"><span class="snum">1</span><span class="stext">Отчёт: обработано 1 248 записей, ошибок 0, время 1 250 мс, память 64 МБ</span></div>
+            </div>
+            <div class="shead"><span>Получено</span><b>2 строки</b></div>
+            <div class="slist">
+              <div class="sline sline--bad"><span class="snum">1</span><span class="stext">Отчёт: обработано 1 248 записей, ошибок 3, время 1 250 мс, память 64 МБ</span></div>
+              <div class="sline sline--extra"><span class="snum">2</span><span class="stext">Отчёт сформирован<span class="stag">лишняя</span></span></div>
+            </div>
+          </div>
+        </div>
+        <div class="actionbar actionbar--plain"><div class="btnrow"><button class="btn btn--secondary">Показать решение</button><button class="btn btn--primary">Проверить</button></div></div>
+      </div>
+    </figure>
+  </div>
+
+  <div class="chapter"><h2>Десять строк: два расхождения и пропуск</h2><span>05–06</span><p>Вариант 1 показывает только расхождения и пропуск, остальное сворачивает («Показать все 10 строк»). Вариант 2 показывает оба блока целиком и упирается в высоту; после пропуска номера блоков расходятся.</p></div>
+  <div class="frames">
+    <figure class="frame">
+      <div class="framecap"><b>05 · Вариант 1 · 10 строк</b><span>тёмная</span></div>
+      <div class="screen" data-theme="dark">
+        <div class="status"><span>9:41</span><span class="bars"><i></i><i></i><i></i></span></div>
+        <div class="top">
+          <div class="back"><svg><use href="#i-back"/></svg><span class="back__ctx">Практика</span></div>
+          <span class="top__spacer"></span>
+          <button class="iconbtn" aria-label="Тема"><svg width="18" height="18"><use href="#i-theme"/></svg></button>
+        </div>
+        <div class="body">
+          <div class="head">
+            <h1 class="h1 h1--sm" style="font-size:22px">Таблица умножения</h1>
+          </div>
+          <div class="ds">
+            <p class="ds__sum">Не совпало в <b>2</b> строках, не хватает <b>1</b></p>
+            <div class="pair">
+              <div class="prow prow--exp"><span class="pnum">3</span><span class="ptag">ожидалось</span><span class="pmark">✓</span><span class="ptext">3 x 3 = 9</span></div>
+              <div class="prow prow--got"><span class="pnum">3</span><span class="ptag">получено</span><span class="pmark">✕</span><span class="ptext">3 x 3 = 8</span></div>
+            </div>
+            <div class="pair">
+              <div class="prow prow--exp"><span class="pnum">7</span><span class="ptag">ожидалось</span><span class="pmark">✓</span><span class="ptext">3 x 7 = 21</span></div>
+              <div class="prow prow--got"><span class="pnum">7</span><span class="ptag">получено</span><span class="pmark">✕</span><span class="ptext">3 x 7 = 22</span></div>
+            </div>
+            <div class="prow prow--miss" style="margin-top:10px"><span class="pnum">9</span><span class="ptag">не хватает</span><span class="pmark">—</span><span class="ptext">3 x 9 = 27</span></div>
+            <button class="dshow">Показать все 10 строк</button>
+          </div>
+        </div>
+        <div class="actionbar actionbar--plain"><div class="btnrow"><button class="btn btn--secondary">Показать решение</button><button class="btn btn--primary">Проверить</button></div></div>
+      </div>
+    </figure>
+
+    <figure class="frame">
+      <div class="framecap"><b>06 · Вариант 2 · 10 строк</b><span>тёмная</span></div>
+      <div class="screen" data-theme="dark">
+        <div class="status"><span>9:41</span><span class="bars"><i></i><i></i><i></i></span></div>
+        <div class="top">
+          <div class="back"><svg><use href="#i-back"/></svg><span class="back__ctx">Практика</span></div>
+          <span class="top__spacer"></span>
+          <button class="iconbtn" aria-label="Тема"><svg width="18" height="18"><use href="#i-theme"/></svg></button>
+        </div>
+        <div class="body">
+          <div class="head">
+            <h1 class="h1 h1--sm" style="font-size:20px;margin-bottom:0">Таблица умножения</h1>
+          </div>
+          <div class="ds" style="margin-top:10px">
+            <p class="ds__sum" style="margin-bottom:8px">Не совпало в <b>2</b> строках, не хватает <b>1</b></p>
+            <div class="shead" style="margin:8px 0 4px"><span>Ожидалось</span><b>10 строк</b></div>
+            <div class="slist">
+              <div class="sline"><span class="snum">1</span><span class="stext">3 x 1 = 3</span></div>
+              <div class="sline"><span class="snum">2</span><span class="stext">3 x 2 = 6</span></div>
+              <div class="sline sline--ok"><span class="snum">3</span><span class="stext">3 x 3 = 9</span></div>
+              <div class="sline"><span class="snum">4</span><span class="stext">3 x 4 = 12</span></div>
+              <div class="sline"><span class="snum">5</span><span class="stext">3 x 5 = 15</span></div>
+              <div class="sline"><span class="snum">6</span><span class="stext">3 x 6 = 18</span></div>
+              <div class="sline sline--ok"><span class="snum">7</span><span class="stext">3 x 7 = 21</span></div>
+              <div class="sline"><span class="snum">8</span><span class="stext">3 x 8 = 24</span></div>
+              <div class="sline sline--miss"><span class="snum">9</span><span class="stext">3 x 9 = 27<span class="stag">не хватает</span></span></div>
+              <div class="sline"><span class="snum">10</span><span class="stext">3 x 10 = 30</span></div>
+            </div>
+            <div class="shead" style="margin:10px 0 4px"><span>Получено</span><b>9 строк</b></div>
+            <div class="slist">
+              <div class="sline"><span class="snum">1</span><span class="stext">3 x 1 = 3</span></div>
+              <div class="sline"><span class="snum">2</span><span class="stext">3 x 2 = 6</span></div>
+              <div class="sline sline--bad"><span class="snum">3</span><span class="stext">3 x 3 = 8</span></div>
+              <div class="sline"><span class="snum">4</span><span class="stext">3 x 4 = 12</span></div>
+              <div class="sline"><span class="snum">5</span><span class="stext">3 x 5 = 15</span></div>
+              <div class="sline"><span class="snum">6</span><span class="stext">3 x 6 = 18</span></div>
+              <div class="sline sline--bad"><span class="snum">7</span><span class="stext">3 x 7 = 22</span></div>
+              <div class="sline"><span class="snum">8</span><span class="stext">3 x 8 = 24</span></div>
+              <div class="sline"><span class="snum">9</span><span class="stext">3 x 10 = 30</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="actionbar actionbar--plain"><div class="btnrow"><button class="btn btn--secondary">Показать решение</button><button class="btn btn--primary">Проверить</button></div></div>
+      </div>
+    </figure>
+  </div>
+
+  <div class="chapter"><h2>320 и пустой вывод</h2><span>07–08</span><p>Вариант 1 на 320: те же номера и метки, текст переносится, страница не расширяется. Для пустого вывода — существующее «(пусто)».</p></div>
+  <div class="frames">
+    <figure class="frame">
+      <div class="framecap"><b>07 · Вариант 1 · 320 · длинная</b><span>тёмная</span></div>
+      <div class="screen screen--320" data-theme="dark">
+        <div class="status"><span>9:41</span><span class="bars"><i></i><i></i><i></i></span></div>
+        <div class="top">
+          <div class="back"><svg><use href="#i-back"/></svg><span class="back__ctx">Практика</span></div>
+          <span class="top__spacer"></span>
+          <button class="iconbtn" aria-label="Тема"><svg width="18" height="18"><use href="#i-theme"/></svg></button>
+        </div>
+        <div class="body">
+          <div class="head">
+            <h1 class="h1 h1--sm" style="font-size:21px">Строка отчёта</h1>
+          </div>
+          <div class="ds">
+            <p class="ds__sum">Не совпало в <b>1</b> строке, лишняя <b>1</b></p>
+            <div class="pair">
+              <div class="prow prow--exp"><span class="pnum">1</span><span class="ptag">ожидалось</span><span class="pmark">✓</span><span class="ptext">Отчёт: обработано 1 248 записей, ошибок 0, время 1 250 мс, память 64 МБ</span></div>
+              <div class="prow prow--got"><span class="pnum">1</span><span class="ptag">получено</span><span class="pmark">✕</span><span class="ptext">Отчёт: обработано 1 248 записей, ошибок 3, время 1 250 мс, память 64 МБ</span></div>
+            </div>
+            <div class="prow prow--extra" style="margin-top:10px"><span class="pnum">2</span><span class="ptag">лишняя</span><span class="pmark">—</span><span class="ptext">Отчёт сформирован</span></div>
+          </div>
+        </div>
+        <div class="actionbar actionbar--plain"><div class="btnrow"><button class="btn btn--secondary">Показать решение</button><button class="btn btn--primary">Проверить</button></div></div>
+      </div>
+    </figure>
+
+    <div class="framecap"><b>08 · Вариант 1 · пусто</b><span>тёмная</span></div>
+      <div class="screen" data-theme="dark">
+        <div class="status"><span>9:41</span><span class="bars"><i></i><i></i><i></i></span></div>
+        <div class="top">
+          <div class="back"><svg><use href="#i-back"/></svg><span class="back__ctx">Практика</span></div>
+          <span class="top__spacer"></span>
+          <button class="iconbtn" aria-label="Тема"><svg width="18" height="18"><use href="#i-theme"/></svg></button>
+        </div>
+        <div class="body">
+          <div class="head">
+            <p class="kicker">Лекция 3 · Задача 7</p>
+            <h1 class="h1 h1--sm" style="font-size:22px">Сумма переменных</h1>
+          </div>
+          <div class="ds">
+            <p class="ds__sum">Не совпало в <b>1</b> строке</p>
+            <div class="pair">
+              <div class="prow prow--exp"><span class="pnum">1</span><span class="ptag">ожидалось</span><span class="pmark">✓</span><span class="ptext">12</span></div>
+              <div class="prow prow--got"><span class="pnum">1</span><span class="ptag">получено</span><span class="pmark">✕</span><span class="ptext ptext--empty">(пусто)</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="actionbar actionbar--plain"><div class="btnrow"><button class="btn btn--secondary">Показать решение</button><button class="btn btn--primary">Проверить</button></div></div>
+      </div>
+    </figure>
+  </div>
+
+  <div class="boardrule">
+    <p><b>Рекомендация.</b> Вариант 1: одна колонка, пара строк на расхождение, номера и метки. Он одинаково читается на одной строке, на 60+ символах и на десяти строках; пропуск и лишняя строка не ломают нумерацию, если diff считает выравнивание (LCS), а не сравнивает по индексу. Вариант 2 оставлен для сравнения: на коротком выводе он почти так же компактен, на длинном и многострочном быстро упирается в высоту, а независимые номера блоков после пропуска расходятся.</p>
+    <p><b>Что нужно от владельца.</b> Выбрать вариант 1 или 2. После выбора заменить двухколоночный diff в <code>07-wave2d-practice.html</code> на выбранный компонент; строки-подписи и сводку добавить в PRACTICE-TASK.md.</p>
+  </div>
+</div>
+</body>
+</html>
