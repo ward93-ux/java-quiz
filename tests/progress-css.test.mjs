@@ -110,20 +110,12 @@ const allSelectors = [...new Set(rules.flatMap((rule) => rule.selectors))];
 const progressSelectors = allSelectors.filter(isProgressSelector);
 const progressRules = rules.filter((rule) => rule.selectors.some(isProgressSelector));
 
-test("компонент прогресса — в базовой секции, а не в хвосте-патче", () => {
+test("маркеров волн нет, компонент прогресса — в базовой секции", () => {
+  assert(!/\bPILOT\b|\bWAVE\b/i.test(css), "маркер волны остался в файле");
   const head = css.indexOf(".progress-screen .prg-head");
   const nextComponent = css.indexOf(".task-list {");
   assert(head >= 0, "нет .progress-screen .prg-head");
   assert(nextComponent > head, "правила прогресса не в секции компонента");
-
-  /* Пока в файле есть волны-патчи, прогресс не должен снова оказаться в хвосте. */
-  const firstPatch = css.search(/\/\* === (?:PILOT|WAVE)\b/);
-  if (firstPatch >= 0) {
-    const tail = css.slice(firstPatch);
-    [".progress-screen", ".prg-", ".progress-topic", ".progress-stats"].forEach((needle) => {
-      assert(!tail.includes(needle), `прогресс остался в хвосте-патче: ${needle}`);
-    });
-  }
 });
 
 test("все прогресс-селекторы scoped: .progress-screen / .modal--sheet .prg-sheet__ / .modal__", () => {

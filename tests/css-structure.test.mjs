@@ -1,9 +1,9 @@
 /* Структурный страж CSS: маркеры-патчи, дубли простых классов, порядок
    секций и !important. Текстовый тест, браузер не нужен.
  *
- * Пока идёт разбор #78, в файле остаются известные маркеры и дубли. Они
- * перечислены ниже как baseline: тест падает на НОВЫХ маркерах/дублях, а
- * известные записи можно удалять по мере схлопывания блоков (#79–#83).
+ * Маркеров волн в файле больше нет: KNOWN_MARKERS пуст и должен остаться
+ * пустым. KNOWN_DUPLICATES — остаточные дубли «Разбора», не связанные с
+ * волнами: тест падает на новых, известные записи можно сокращать.
  * Полный computed-контур — tools/css-baseline.mjs (npm run css:check).
  */
 
@@ -34,15 +34,11 @@ const assert = (condition, message) => {
 
 /* ---------- baseline известных маркеров ---------- */
 
-/* Полные тексты комментариев. Удаляй строку вместе с блоком при схлопывании:
-   тест проверяет только появление новых маркеров, поэтому «лишняя» запись
-   не ломает прогон — но и не защищает от возврата старого блока. */
-const KNOWN_MARKERS = new Map([
-  ["/* === PILOT v0.3: главная и оболочка — начало === */", 1],
-  ["/* === PILOT v0.3: главная и оболочка — конец === */", 1],
-]);
+/* Маркеров волн в файле больше нет: любой PILOT/WAVE/«начало—конец»
+   комментарий — регрессия, а не известный долг. */
+const KNOWN_MARKERS = new Map();
 
-const MARKER_PATTERN = /PILOT v0\.3|WAVE\s*2[A-Za-z0-9.]*|[—–-]\s*(?:начало|конец)/i;
+const MARKER_PATTERN = /\bPILOT\b|\bWAVE\b|[—–-]\s*(?:начало|конец)/i;
 
 /* ---------- baseline известных дублей ---------- */
 
@@ -50,16 +46,10 @@ const MARKER_PATTERN = /PILOT v0\.3|WAVE\s*2[A-Za-z0-9.]*|[—–-]\s*(?:нач�
    селекторы вида ровно `.class`; `.class .child`, `.class:hover` и медиа
    с другим условием — отдельные контексты. */
 const KNOWN_DUPLICATES = [
-  ["(none)", ".brand__logo", 3],
   ["(none)", ".cloud-badge", 3],
   ["(none)", ".cloud-badge__icon", 3],
   ["(none)", ".explanation-hero__card", 3],
-  ["(none)", ".topbar__right", 3],
-  ["(none)", ".app-nav__icon", 2],
-  ["(none)", ".app-nav__item", 2],
   ["(none)", ".block-refresh__term", 2],
-  ["(none)", ".brand__title", 2],
-  ["(none)", ".btn--primary", 2],
   ["(none)", ".explanation-guide", 2],
   ["(none)", ".explanation-guide__steps", 2],
   ["(none)", ".explanation-hero", 2],
@@ -86,10 +76,7 @@ const KNOWN_DUPLICATES = [
   ["(none)", ".section-card__icon", 2],
   ["(none)", ".section-card__meta", 2],
   ["(none)", ".section-card__title", 2],
-  ["(none)", ".topbar__back", 2],
-  ["(none)", ".topbar__inner", 2],
   ["@media (max-width: 26em)", ".explanation-hero__card", 2],
-  ["@media (max-width: 380px)", ".topbar__right", 2],
 ];
 
 const knownDuplicates = new Map(KNOWN_DUPLICATES.map(([media, selector, count]) => [`${media}\u0000${selector}`, count]));
@@ -155,24 +142,10 @@ const comments = [...css.matchAll(/\/\*[\s\S]*?\*\//g)].map((match) => match[0].
 
 /* ---------- 1. маркеры-патчи ---------- */
 
-test("маркеры-патчи: новых нет, известные — только из baseline", () => {
-  const found = new Map();
-  comments
-    .filter((comment) => MARKER_PATTERN.test(comment))
-    .forEach((comment) => found.set(comment, (found.get(comment) || 0) + 1));
-
-  const unexpected = [...found.keys()].filter((comment) => !KNOWN_MARKERS.has(comment));
-  assert(unexpected.length === 0, `новый маркер-патч: ${unexpected.map((item) => `«${item}»`).join(", ")}`);
-
-  for (const [comment, count] of found) {
-    const allowed = KNOWN_MARKERS.get(comment);
-    assert(count <= allowed, `маркер «${comment}» встречается ${count} раз, в baseline ${allowed}`);
-  }
-
-  const stale = [...KNOWN_MARKERS.keys()].filter((comment) => !found.has(comment));
-  if (stale.length > 0) {
-    console.log(`NOTE  baseline маркеров можно сократить: ${stale.length} шт.`);
-  }
+test("маркеров-патчей нет: любой PILOT/WAVE/«начало—конец» — регрессия", () => {
+  assert(KNOWN_MARKERS.size === 0, "baseline маркеров должен оставаться пустым");
+  const found = comments.filter((comment) => MARKER_PATTERN.test(comment));
+  assert(found.length === 0, `маркер-патч вернулся: ${found.map((item) => `«${item}»`).join(", ")}`);
 });
 
 /* ---------- 2. дубли простых классов в одном media-контексте ---------- */

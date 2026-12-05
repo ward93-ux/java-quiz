@@ -189,18 +189,19 @@ const LEGACY_KEPT = new Set([".task-result code"]);
 
 /* ---------- Границы компонента и scoping ---------- */
 
-test("компонент «Задача практики» — в базовой секции, а не в хвосте-патче", () => {
+test("компонент «Задача практики» — в своей базовой секции", () => {
+  const section = css.indexOf("/* ---------- Задача практики ---------- */");
   const head = css.indexOf(".task-view {");
-  const firstPatch = css.search(/\/\* === PILOT\b/);
   assert(head >= 0, "нет .task-view");
-  assert(firstPatch >= 0, "в файле не осталось маркера PILOT");
-  assert(head < firstPatch, "правила задачи остались после маркера-патча");
+  assert(section >= 0 && head > section, "правила задачи вне секции «Задача практики»");
 });
 
-test("маркеров схлопнутых волн нет; PILOT END — последняя секция", () => {
-  assert(!css.includes("WAVE"), "маркер схлопнутой волны вернулся");
-  const end = "/* === PILOT v0.3: главная и оболочка — конец === */";
-  assert(css.trimEnd().endsWith(end), "после PILOT END есть контент");
+test("маркеров волн нет; после последней секции — ничего", () => {
+  assert(!/\bPILOT\b|\bWAVE\b/i.test(css), "маркер схлопнутой волны вернулся");
+  const clean = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const lastBrace = clean.lastIndexOf("}");
+  assert(lastBrace >= 0, "в файле нет закрывающих скобок");
+  assert(clean.slice(lastBrace + 1).trim() === "", "после последней секции остался мусор");
 });
 
 test(".task-view объявлен ровно один раз top-level", () => {

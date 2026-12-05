@@ -1,4 +1,4 @@
-/* Токены и каскад пилота: css/styles.css (AC-01…AC-06, AC-63, AC-14 grep).
+/* Токены и каскад оболочки/главной: css/styles.css (AC-01…AC-06, AC-63, AC-14 grep).
    Проверки текстовые: файл читается как строка, браузер не нужен. */
 
 import { readFileSync } from "node:fs";
@@ -231,18 +231,18 @@ test("AC-05: body без radial-gradient, --dim-opacity 0.62, нет transition:
 
 /* ---------- AC-06: маркеры, удалённые селекторы, баланс ---------- */
 
-const START_MARKER = "/* === PILOT v0.3: главная и оболочка — начало === */";
-const END_MARKER = "/* === PILOT v0.3: главная и оболочка — конец === */";
-/* Все волны схлопнуты: после END пилота — только конец файла. */
+const WITHOUT_COMMENTS = css.replace(/\/\*[\s\S]*?\*\//g, "");
 
-test("AC-06: маркеры блока и закрывающий маркер последний", () => {
-  const start = css.indexOf(START_MARKER);
-  const end = css.indexOf(END_MARKER);
-  assert(start >= 0, "нет начального маркера");
-  assert(end > start, "нет конечного маркера");
-  const tail = css.slice(end + END_MARKER.length);
-  assert(tail.trim() === "", "после закрывающего маркера есть контент");
-  assert(!css.includes("WAVE"), "маркер волны вернулся в файл");
+test("AC-06: ни PILOT, ни WAVE; после последней секции — ничего", () => {
+  assert(!/\bPILOT\b|\bWAVE\b/i.test(css), "в файле остался маркер волны");
+  assert(
+    !/\/\*\s*===[^*]*\b(?:PILOT|WAVE)\b[^*]*===\s*\*\//i.test(css),
+    "в файле остался блок-патч волны"
+  );
+  const lastBrace = WITHOUT_COMMENTS.lastIndexOf("}");
+  assert(lastBrace >= 0, "в файле нет закрывающих скобок");
+  const tail = WITHOUT_COMMENTS.slice(lastBrace + 1);
+  assert(tail.trim() === "", `после последней секции остался текст: «${tail.trim().slice(0, 80)}»`);
 });
 
 test("AC-06: удалённые селекторы и остатки хвоста шапки", () => {

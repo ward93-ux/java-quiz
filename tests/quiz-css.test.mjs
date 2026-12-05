@@ -94,8 +94,8 @@ const mustRule = (selector, options) => {
 /* ---------- AC-03: маркеры волн, EOF, баланс ---------- */
 
 test("AC-03: маркеров волн нет, после последней секции — ничего", () => {
-  assert(!css.includes("WAVE"), "в файле остался маркер WAVE");
-  assert(!/\/\* ===[^*]*WAVE/i.test(css), "в файле остался блок-патч волны");
+  assert(!/\bPILOT\b|\bWAVE\b/i.test(css), "в файле остался маркер волны");
+  assert(!/\/\*\s*===[^*]*\b(?:PILOT|WAVE)\b[^*]*===\s*\*\//i.test(css), "в файле остался блок-патч волны");
   assert(trailing === "", `после последнего правила остался текст: «${trailing.slice(0, 80)}»`);
   assert(rules.length > 500, `правил в файле: ${rules.length}`);
 });
@@ -119,12 +119,10 @@ test("AC-03: правила обоих экранов на месте", () => {
   );
 });
 
-test("AC-03: квиз и результат — в секциях компонента, до PILOT", () => {
+test("AC-03: квиз и результат — в своих секциях компонента", () => {
   const sectionStart = css.indexOf("/* ---------- Экран вопроса ---------- */");
   const sectionEnd = css.indexOf("/* ---------- Поделиться прогрессом ---------- */");
-  const pilot = css.indexOf("/* === PILOT v0.3: главная и оболочка — начало === */");
   assert(sectionStart >= 0 && sectionEnd > sectionStart, "не найдены границы секции");
-  assert(pilot > sectionEnd, "секция результата стоит после PILOT");
   scopedRules.forEach((rule) => {
     assert(
       rule.start > sectionStart && rule.start < sectionEnd,

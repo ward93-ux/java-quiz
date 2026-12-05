@@ -108,21 +108,12 @@ const isComponentSelector = (selector) =>
 const componentRules = rules.filter((rule) => rule.selectors.some(isComponentSelector));
 const componentSelectors = [...new Set(componentRules.flatMap((rule) => rule.selectors))];
 
-test("WAVE 2b схлопнут: маркера нет, компоненты в базовой секции", () => {
-  assert(!css.includes("WAVE 2b"), "маркер WAVE 2b остался в файле");
+test("маркеров волн нет, компоненты лекции — в базовой секции", () => {
+  assert(!/\bPILOT\b|\bWAVE\b/i.test(css), "маркер волны остался в файле");
   const head = css.indexOf(".lecture-screen .lec-head");
-  const nextComponent = css.indexOf(".topbar__back {");
+  const nextComponent = css.indexOf(".task-view {");
   assert(head >= 0, "нет .lecture-screen .lec-head");
   assert(nextComponent > head, "правила лекции не в секции компонента");
-
-  /* Пока в файле есть волны-патчи, лекция не должна снова оказаться в хвосте. */
-  const firstPatch = css.search(/\/\* === (?:PILOT|WAVE)\b/);
-  if (firstPatch >= 0) {
-    const tail = css.slice(firstPatch);
-    [".lecture-screen", ".lec-", ".sum-", ".summary-screen"].forEach((needle) => {
-      assert(!tail.includes(needle), `компонент остался в хвосте-патче: ${needle}`);
-    });
-  }
 });
 
 test("все селекторы компонентов scoped: .lecture-screen / .summary-screen / .modal--sheet", () => {
