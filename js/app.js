@@ -20,7 +20,7 @@ import {
 } from "./share.js?v=0.189";
 import { PRACTICE_TASKS } from "./practice.js?v=0.189";
 import { ALL_PRACTICE_TASKS, BLOCK_TASKS, blockById } from "./practice-blocks.js?v=0.189";
-import { blockState } from "./practice-state.js?v=0.189";
+import { blockState, resetTaskAssist } from "./practice-state.js?v=0.189";
 import {
   showModal,
   toast,
@@ -124,7 +124,9 @@ import {
     quizLecture: null,
     practiceLecture: null,
     practiceId: null,
+    assistTaskId: null,
     hintsShown: 0,
+    solutionShown: false,
     practiceBlock: null,
     returnBlock: null,
     blockFocus: null,
@@ -613,7 +615,7 @@ import {
     }
     state.screen = "task";
     state.practiceId = id;
-    state.hintsShown = 0;
+    resetTaskAssist(state, id);
     state.returnLecture = lectureId === null || lectureId === undefined ? null : Number(lectureId);
     state.practiceBlock = block ? block.id : null;
     state.returnBlock = block ? block.id : null;

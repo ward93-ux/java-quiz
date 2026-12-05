@@ -20,10 +20,12 @@ import {
   isTaskRunning,
   applyTaskStarter,
   showTaskSolution,
+  hideTaskSolution,
   toggleTaskWrap,
   toggleTaskCondition,
   toggleTaskDiff,
 } from "./screens/practice.js?v=0.189";
+import { resetTaskAssist } from "./practice-state.js?v=0.189";
 
 /* Guard от повторного перехода: второй клик по тому же действию и тем же
    данным после перерисовки игнорируется — история не растёт дважды (AC-23). */
@@ -489,6 +491,12 @@ document.addEventListener("click", (event) => {
       }
       break;
     }
+    case "hide-solution": {
+      /* «Скрыть и попробовать»: решение убирается, флаги сброшены, фокус — в
+         редактор. Задача остаётся в очереди до чистого успеха (§7.2). */
+      if (!isTaskRunning()) hideTaskSolution(state);
+      break;
+    }
     case "toggle-lesson": {
       /* Аккордеон групп тем: только DOM-тумблер, без render() и storage (3.5). */
       const lessonId = Number(target.dataset.lesson);
@@ -777,6 +785,9 @@ window.addEventListener("popstate", () => {
     }
     state.screen = "task";
     state.practiceId = taskId;
+    /* AC-75: браузерные «вперёд/назад» в задачу — это новый вход в неё;
+       показанное решение и подсказки прошлого экрана не переносятся. */
+    resetTaskAssist(state, taskId);
     state.returnLecture = history.state.returnLecture ?? null;
     state.returnBlock = history.state.returnBlock ?? null;
     state.practiceBlock = state.returnBlock;

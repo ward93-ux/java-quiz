@@ -3169,6 +3169,50 @@ body[data-screen="task"] .app {
 
 .task-view .codeout + .ftext { margin-top: 10px; }
 
+/* Показ решения на повторе: SRS не двигается, пока нет чистого запуска */
+.task-view .task-assist-note {
+  margin: 14px var(--task-pad) 0;
+  padding: 12px 14px;
+  border: 1px solid var(--accent-line);
+  border-radius: var(--r-8);
+  background: var(--accent-soft);
+}
+
+.task-view .task-assist-note__status {
+  margin: 0 0 4px;
+  color: var(--accent);
+  font: 11px/1.4 var(--font-mono);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.task-view .task-assist-note__text {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.task-view .task-assist-note__button {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-4);
+  background: none;
+  color: var(--accent);
+  font: 600 14px/1.2 var(--font-ui);
+  letter-spacing: -.01em;
+  cursor: pointer;
+}
+
+.task-view .task-assist-note__button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
 /* diff в одну колонку */
 .task-view .ds {
   margin-top: 16px;

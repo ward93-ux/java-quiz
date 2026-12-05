@@ -493,7 +493,11 @@ export const mountTaskEditor = (options) => {
   const controller = new AbortController();
   const signal = controller.signal;
 
-  let model = String(initialValue ?? "").replace(/\r\n/g, "\n");
+  const initialModel = String(initialValue ?? "").replace(/\r\n/g, "\n");
+  let model = initialModel;
+  /* Режим «показано решение»: значение живёт только в модели, ни одна
+     точка сохранения не пишет его в practice[id].code (AC-46, §7.2). */
+  let solutionPreview = false;
   let wrap = readWrap(typeof localStorage === "undefined" ? null : localStorage);
   let cols = 38;
   let charWidth = 9.6;
@@ -523,7 +527,7 @@ export const mountTaskEditor = (options) => {
 
   const saveDraft = (force = false) => {
     clearSaveTimer();
-    if (preview || !save) return false;
+    if (preview || !save || solutionPreview) return false;
     if (!force && model === lastSaved) return false;
     lastSaved = model;
     try {
@@ -535,12 +539,18 @@ export const mountTaskEditor = (options) => {
   };
 
   const scheduleSave = () => {
-    if (preview || !save) return;
+    if (preview || !save || solutionPreview) return;
     clearSaveTimer();
     saveTimer = window.setTimeout(() => {
       saveTimer = 0;
       saveDraft(false);
     }, SAVE_DEBOUNCE_MS);
+  };
+
+  /* Первый пользовательский ввод после показа решения делает значение
+     обычным черновиком — дальше оно сохраняется как раньше. */
+  const releaseSolutionPreview = () => {
+    if (solutionPreview) solutionPreview = false;
   };
 
   const writeVvh = () => {
@@ -708,6 +718,7 @@ export const mountTaskEditor = (options) => {
   const applyChange = (next, { record = true, caret = null } = {}) => {
     const targetCaret = caret === null ? next.caret : caret;
     if (record) stack.record({ text: model, caret: currentCaret() });
+    releaseSolutionPreview();
     model = next.text;
     render(targetCaret);
     scheduleSave();
@@ -814,6 +825,7 @@ export const mountTaskEditor = (options) => {
   const undo = () => {
     const state = stack.undo({ text: model, caret: currentCaret() });
     if (!state) return;
+    releaseSolutionPreview();
     model = state.text;
     render(state.caret);
     lastCaret = state.caret;
@@ -824,6 +836,7 @@ export const mountTaskEditor = (options) => {
   const redo = () => {
     const state = stack.redo({ text: model, caret: currentCaret() });
     if (!state) return;
+    releaseSolutionPreview();
     model = state.text;
     render(state.caret);
     lastCaret = state.caret;
@@ -837,6 +850,7 @@ export const mountTaskEditor = (options) => {
     if (next === model) return;
     const caret = clamp(caretOffsetOrLast(), 0, next.length);
     stack.record({ text: model, caret: lastCaret });
+    releaseSolutionPreview();
     model = next;
     render(caret);
     scheduleSave();
@@ -962,6 +976,7 @@ export const mountTaskEditor = (options) => {
       const caret = clamp(caretOffsetOrLast(), 0, next.length);
       stack.record(compositionBase || { text: model, caret: lastCaret });
       compositionBase = null;
+      releaseSolutionPreview();
       model = next;
       render(caret);
       scheduleSave();
@@ -1118,6 +1133,33 @@ export const mountTaskEditor = (options) => {
     getValue() {
       return model;
     },
+    isSolutionPreview() {
+      return solutionPreview;
+    },
+    /* Показать решение: модель = решение, но ни autosave, ни blur/pagehide/
+       destroy его не сохраняют. lastSaved = model, чтобы после снятия режима
+       первый же ввод отличался от сохранённого и обычный autosave сработал. */
+    setSolution(value) {
+      model = String(value ?? "").replace(/\r\n/g, "\n");
+      stack.clear();
+      clearSaveTimer();
+      solutionPreview = true;
+      lastSaved = model;
+      lastCaret = model.length;
+      render(clamp(model.length, 0, model.length));
+    },
+    /* Вернуть редактор к значению, с которым он смонтирован (черновик или
+       starter), и снять блокировку сохранения. Возвращает это значение. */
+    clearSolution() {
+      model = initialModel;
+      stack.clear();
+      clearSaveTimer();
+      solutionPreview = false;
+      lastSaved = model;
+      lastCaret = 0;
+      render(0);
+      return model;
+    },
     getStarter() {
       return String(starter ?? "");
     },
@@ -1137,6 +1179,7 @@ export const mountTaskEditor = (options) => {
       return focused ? currentCaret() : lastCaret;
     },
     setValue(value, { persist = false, focus = false, caret = 0 } = {}) {
+      releaseSolutionPreview();
       model = String(value ?? "").replace(/\r\n/g, "\n");
       stack.clear();
       if (persist && !preview && save) {

@@ -17,13 +17,21 @@ import {
   practiceStatusLine,
   practiceSummary,
   practiceTaskLecture,
+  taskAssistFlags,
 } from "../practice-state.js?v=0.189";
+import {
+  dayStart,
+  isValidSrs,
+  next as nextPracticeSrs,
+  PRACTICE_SRS_INTERVALS,
+} from "../practice-srs.js?v=0.189";
 import { escapeHtml, plural, pluralTaskAcc } from "../util.js?v=0.189";
 import {
   loadPractice,
   loadPracticeLast,
   saveTaskCode,
   markTaskSolved,
+  markTaskRepeatFailed,
   recordActivity,
 } from "../storage.js?v=0.189";
 import { runJava, checkOutput, RunnerError } from "../runner.js?v=0.189";
@@ -40,6 +48,133 @@ import {
 import { humanizeCompileError } from "../compile-hints.js?v=0.189";
 
 export const taskById = (id) => ALL_PRACTICE_TASKS.find((task) => task.id === id);
+
+/* ---------- Правила успеха/провала повтора (§7.1–7.4) ----------
+   Чистые планы: storage пишет только то, что решил экран, а тесты проверяют
+   матрицу «чистый / подсказка / решение / блок / preview» без DOM и сети. */
+
+const recordHasSrs = (record) =>
+  Boolean(record) && record.solved === true && isValidSrs(record.srs);
+
+const dueDateLabel = (time) =>
+  new Date(time).toLocaleDateString("ru-RU", { day: "numeric", month: "long" });
+
+const intervalDays = (step) =>
+  PRACTICE_SRS_INTERVALS[
+    Math.min(Math.max(Number(step) || 1, 1) - 1, PRACTICE_SRS_INTERVALS.length - 1)
+  ];
+
+const srsSuccessToast = (previous, now) => {
+  const today = dayStart(now);
+  if (isValidSrs(previous) && previous.due > today) {
+    return `Повтор по плану — ${dueDateLabel(previous.due)}`;
+  }
+  const next = nextPracticeSrs(previous, true, now);
+  if (next.step <= 1) return "Засчитано. Повтор через 3 дня";
+  const days = intervalDays(next.step);
+  return `Повтор через ${days} ${plural(days, "день", "дня", "дней")}`;
+};
+
+export const practiceSuccessPlan = ({
+  record = {},
+  hasBlock = false,
+  preview = false,
+  hintsShown = 0,
+  solutionShown = false,
+  now = Date.now(),
+} = {}) => {
+  if (preview) {
+    return {
+      write: false,
+      counted: false,
+      mode: "preview",
+      toast: "Просмотр: результат не сохранён",
+      statusText: "Верно",
+      mainText: hasBlock
+        ? "Режим просмотра: задача решена, но прогресс не сохранён. Закрой preview и пройди практику после экзамена."
+        : "Режим просмотра: решение и прогресс не сохраняются.",
+    };
+  }
+
+  /* Блок живёт вне SRS: успех закрывает задачу, но подсказка его не отменяет. */
+  if (hasBlock) {
+    return {
+      write: true,
+      counted: true,
+      mode: "block",
+      toast: "Задача решена",
+      statusText: "Верно",
+      mainText: "",
+    };
+  }
+
+  const hasSrs = recordHasSrs(record);
+  const assisted = Number(hintsShown) > 0 || solutionShown === true;
+
+  if (assisted) {
+    if (hasSrs) {
+      return {
+        write: true,
+        counted: false,
+        mode: "assisted",
+        toast: "Повтор не засчитан",
+        /* При показанном решении пояснение уже в .task-assist-note,
+           результат остаётся обычным «Верно» (§7.2). */
+        statusText: solutionShown ? "Верно" : "Повтор не засчитан",
+        mainText: solutionShown
+          ? ""
+          : "Повтор засчитывается только успешным запуском без подсказки.",
+      };
+    }
+    return {
+      write: true,
+      counted: false,
+      mode: "assisted",
+      toast: "Задача решена",
+      statusText: "Верно",
+      mainText:
+        "Задача решена, но повтор не запланирован: была подсказка или показано решение.",
+    };
+  }
+
+  return {
+    write: true,
+    counted: true,
+    mode: "clean",
+    toast: srsSuccessToast(record.srs, now),
+    statusText: "Верно",
+    mainText: "Задача решена и сохранена — можно идти дальше.",
+  };
+};
+
+/* Провал засчитывается только на повторe с наступившим due; ошибка раннера,
+   preview и задачи блока сюда не попадают (§7.4). */
+export const practiceRepeatFailurePlan = ({
+  record = {},
+  hasBlock = false,
+  preview = false,
+  now = Date.now(),
+} = {}) => {
+  if (preview || hasBlock) return null;
+  if (!recordHasSrs(record)) return null;
+  if (record.srs.due > dayStart(now)) return null;
+  return { toast: "Повторить завтра" };
+};
+
+/* Пояснение «Повтор не засчитан» — только на задаче с валидным srs и
+   показанным решением; без srs / в preview его нет (AC-42, AC-44). */
+export const shouldShowTaskAssistNote = ({
+  record = {},
+  solutionShown = false,
+  preview = false,
+} = {}) => !preview && solutionShown === true && recordHasSrs(record);
+
+export const practiceAssistNoteHtml = () => `
+  <div class="task-assist-note" role="note">
+    <p class="task-assist-note__status">Повтор не засчитан</p>
+    <p class="task-assist-note__text">Повтор засчитывается только успешным запуском без подсказки.</p>
+    <button class="task-assist-note__button" type="button" data-action="hide-solution">Скрыть и попробовать</button>
+  </div>`;
 
 const formatTaskText = (text) =>
   escapeHtml(text)
@@ -476,6 +611,21 @@ const kickerFor = (task, block) => {
 
 const pageLines = (task) => String(task.description || "").replace(/^(Лекция\s+\d+\.|Первая практика\.)\s*/i, "");
 
+/* ---------- Пояснение «Повтор не засчитан» ---------- */
+
+const removeAssistNote = () => {
+  const note = document.querySelector(".task-assist-note");
+  if (note) note.remove();
+};
+
+const mountAssistNote = () => {
+  if (document.querySelector(".task-assist-note")) return;
+  const view = document.querySelector(".task-view");
+  const editor = view && view.querySelector(".task-editor");
+  if (!editor) return;
+  editor.insertAdjacentHTML("beforebegin", practiceAssistNoteHtml());
+};
+
 /* ---------- Экран задачи ---------- */
 
 export const renderTask = ({ app, state, announce }) => {
@@ -508,14 +658,25 @@ export const renderTask = ({ app, state, announce }) => {
 
   const data = loadPractice();
   const record = data[task.id] || {};
+  const assist = taskAssistFlags(state, task.id);
   const level = PRACTICE_LEVELS.find((item) => item.id === task.level);
   const hints = task.hints || [];
   const showAllHints = task.level === 0;
-  const shown = showAllHints ? hints.length : Math.min(state.hintsShown, hints.length);
+  const shown = showAllHints ? hints.length : Math.min(assist.hintsShown, hints.length);
   const stat = block ? blockState(block.id, undefined, preview) : null;
   const required = task.required !== false;
   const title = task.title;
   const description = pageLines(task);
+  /* Показанное решение не пишется черновиком и даёт пояснение только там,
+     где есть что не засчитывать — на задаче с валидным srs (§7.2). */
+  const solutionShown = assist.solutionShown && !preview;
+  const assistNote = shouldShowTaskAssistNote({
+    record,
+    solutionShown: assist.solutionShown,
+    preview,
+  })
+    ? practiceAssistNoteHtml()
+    : "";
 
   const hintsHtml = hints.length
     ? `<details class="hints">
@@ -566,6 +727,8 @@ export const renderTask = ({ app, state, announce }) => {
       <div class="cond cond--code" id="task-cond-code" hidden>${formatTaskText(description)}</div>
 
       ${hintsHtml}
+
+      ${assistNote}
 
       <section class="task-editor">
         <div class="edhead">
@@ -623,6 +786,10 @@ export const renderTask = ({ app, state, announce }) => {
     starter: task.starter,
     save: preview ? null : (code) => saveTaskCode(task.id, code),
   });
+  /* Возврат в задачу с показанным решением (AC-75 сбрасывает флаг, но
+     show-hint/облако перерисовывают экран без сброса): редактор сразу
+     в режиме solutionPreview, черновик не затирается. */
+  if (activeEditor && solutionShown && task.solution) activeEditor.setSolution(task.solution);
   renderActions("default", boundContext);
 };
 
@@ -834,6 +1001,11 @@ export const applyTaskStarter = (state, { focus = true } = {}) => {
   const task = taskById(state.practiceId);
   if (!editor || !task) return false;
   const preview = Boolean(state.previewBlock && blockForTask(task.id)?.id === state.previewBlock);
+  /* Сброс кода — явный выход из режима показанного решения. */
+  if (state.assistTaskId === task.id && state.solutionShown) {
+    state.solutionShown = false;
+    removeAssistNote();
+  }
   editor.setValue(task.starter, { persist: !preview, focus, caret: 0 });
   clearTaskResult();
   return true;
@@ -844,12 +1016,30 @@ export const showTaskSolution = (state) => {
   const task = taskById(state.practiceId);
   if (!editor || !task || !task.solution) return false;
   const preview = Boolean(state.previewBlock && blockForTask(task.id)?.id === state.previewBlock);
-  editor.setValue(task.solution, {
-    persist: !preview,
-    focus: false,
-    caret: task.solution.length,
-  });
+  /* Черновик пользователя уходит в storage до показа решения; само решение
+     живёт только в модели редактора (§7.2). */
+  flushTaskDraft();
+  editor.setSolution(task.solution);
+  state.assistTaskId = task.id;
+  state.solutionShown = true;
   clearTaskResult();
+  if (shouldShowTaskAssistNote({ record: loadPractice()[task.id], solutionShown: true, preview })) {
+    mountAssistNote();
+  }
+  return true;
+};
+
+/* «Скрыть и попробовать»: возвращает черновик/starter, снимает блокировку
+   сохранения и убирает пояснение; фокус — в редактор (AC-43). */
+export const hideTaskSolution = (state) => {
+  const editor = activeEditor;
+  if (!editor) return false;
+  if (state.assistTaskId !== state.practiceId) return false;
+  state.solutionShown = false;
+  editor.clearSolution();
+  removeAssistNote();
+  clearTaskResult();
+  editor.focus();
   return true;
 };
 
@@ -926,7 +1116,21 @@ export const runTaskCheck = async ({ app, state, announce }) => {
   editor.exitCodeMode();
   editor.flush();
   const code = editor.getValue();
-  if (!preview) saveTaskCode(task.id, code);
+  /* Показанное решение не становится черновиком даже при «Проверить» (AC-46). */
+  const solutionPreview = editor.isSolutionPreview();
+  if (!preview && !solutionPreview) saveTaskCode(task.id, code);
+
+  const registerRepeatFailure = () => {
+    if (preview) return;
+    const plan = practiceRepeatFailurePlan({
+      record: loadPractice()[task.id] || {},
+      hasBlock: Boolean(block),
+      preview,
+    });
+    if (!plan) return;
+    markTaskRepeatFailed(task.id);
+    announce(plan.toast);
+  };
 
   editor.setBusy(true);
   renderCheckResult(
@@ -945,6 +1149,7 @@ export const runTaskCheck = async ({ app, state, announce }) => {
 
     if (!result.ok) {
       hapticError();
+      registerRepeatFailure();
       const title =
         result.kind === "compile"
           ? "Ошибка компиляции"
@@ -966,29 +1171,35 @@ export const runTaskCheck = async ({ app, state, announce }) => {
     const outputOk = checkOutput(result.output, task.check);
 
     if (outputOk && missingCode.length === 0) {
-      if (!preview) {
-        markTaskSolved(task.id);
+      const now = Date.now();
+      const assistFlags = taskAssistFlags(state, task.id);
+      const plan = practiceSuccessPlan({
+        record: preview ? {} : loadPractice()[task.id] || {},
+        hasBlock: Boolean(block),
+        preview,
+        hintsShown: assistFlags.hintsShown,
+        solutionShown: assistFlags.solutionShown,
+        now,
+      });
+
+      if (plan.write) {
+        markTaskSolved(task.id, { now, counted: plan.counted });
         recordActivity(1);
         updateSolvedChip();
         if (block) updateBlockPanel(block);
       }
-      announce(preview ? "Просмотр: результат не сохранён" : "Задача решена");
+      announce(plan.toast);
       hapticSuccess();
-      const mainText = preview
-        ? block
-          ? "Режим просмотра: задача решена, но прогресс не сохранён. Закрой preview и пройди практику после экзамена."
-          : "Режим просмотра: решение и прогресс не сохраняются."
-        : block
-          ? ""
-          : "Задача решена и сохранена — можно идти дальше.";
+      const statusMark =
+        plan.statusText === "Верно" ? '<span aria-hidden="true">✓</span> ' : "";
       renderCheckResult(
         {
           kind: block ? "correct-block" : "default",
           html: `<div class="feedback feedback--ok">
-            <p class="feedback__status"><span aria-hidden="true">✓</span> Верно</p>
+            <p class="feedback__status">${statusMark}${escapeHtml(plan.statusText)}</p>
             <p class="flabel">вывод программы</p>
             ${codeout(result.output.slice(0, 800))}
-            ${mainText ? `<p class="ftext">${escapeHtml(mainText)}</p>` : ""}
+            ${plan.mainText ? `<p class="ftext">${escapeHtml(plan.mainText)}</p>` : ""}
           </div>`,
           actions: { task, block, preview, stat: block ? blockState(block.id) : null },
         },
@@ -998,6 +1209,7 @@ export const runTaskCheck = async ({ app, state, announce }) => {
     }
 
     if (task.check.type === "containsAll") {
+      registerRepeatFailure();
       renderCheckResult(
         {
           kind: "wrong",
@@ -1011,6 +1223,7 @@ export const runTaskCheck = async ({ app, state, announce }) => {
 
     const diff = diffOutput(String(task.check.value ?? ""), result.output);
     if (diff.changed + diff.missing + diff.extra === 0) {
+      registerRepeatFailure();
       const status = missingCode.length ? "Почти получилось" : "Вывод не совпал";
       renderCheckResult(
         {
@@ -1030,6 +1243,7 @@ export const runTaskCheck = async ({ app, state, announce }) => {
       actions: { task, block, preview, stat: block ? blockState(block.id) : null },
     };
     model.html = diffHtml(diff, false);
+    registerRepeatFailure();
     renderCheckResult(model, { focus: true });
   } catch (error) {
     if (!isCurrentCheck(sequence, task.id)) return;

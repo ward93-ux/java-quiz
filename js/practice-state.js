@@ -16,6 +16,25 @@ import { loadExamBest, loadPractice } from "./storage.js?v=0.189";
 
 export const BLOCK_PASS_PERCENT = 75;
 
+/* Флаги помощи на экране задачи (§7.2, AC-75): привязаны к конкретной задаче,
+   чтобы подсказка/решение не переехали на соседнюю. Сбрасываются в openTask
+   и в popstate-ветке task; перерисовки (show-hint, облако) их не трогают. */
+export const resetTaskAssist = (state, taskId = null) => {
+  state.assistTaskId = taskId ?? null;
+  state.hintsShown = 0;
+  state.solutionShown = false;
+  return state;
+};
+
+export const taskAssistFlags = (state, taskId) => {
+  const active = Boolean(state) && state.assistTaskId === taskId;
+  const hints = active ? Number(state.hintsShown) : 0;
+  return {
+    hintsShown: Number.isFinite(hints) && hints > 0 ? hints : 0,
+    solutionShown: active && state.solutionShown === true,
+  };
+};
+
 /* Общий счётчик набора задач: required !== false — обязательная.
    Для старых 26 задач поля required нет, поэтому все они обязательные и
    результат прежний. Необязательные не влияют на done, но видны отдельно. */

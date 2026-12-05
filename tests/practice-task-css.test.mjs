@@ -116,6 +116,10 @@ const TASK_CLASSES = new Set([
   "task-link",
   "task-dock",
   "task-result",
+  "task-assist-note",
+  "task-assist-note__status",
+  "task-assist-note__text",
+  "task-assist-note__button",
   "block-panel",
   "block-panel__row",
   "block-panel__label",
@@ -488,6 +492,20 @@ test("AC-29: feedback ok, status/flabel/ftext, codeout", () => {
   eq("codeout pad", decl(".task-view .codeout", "padding"), "8px 10px");
   eq("codeout white", decl(".task-view .codeout", "white-space"), "pre");
   eq("codeout scroll", decl(".task-view .codeout", "overflow-x"), "auto");
+});
+
+test("AC-42: .task-assist-note — accent-soft, статус-кикер, кнопка 44 px", () => {
+  eq("border", decl(".task-view .task-assist-note", "border"), "1px solid var(--accent-line)");
+  eq("bg", decl(".task-view .task-assist-note", "background"), "var(--accent-soft)");
+  eq("radius", decl(".task-view .task-assist-note", "border-radius"), "var(--r-8)");
+  eq("status", decl(".task-view .task-assist-note__status", "font"), "11px/1.4 var(--font-mono)");
+  eq(
+    "status transform",
+    decl(".task-view .task-assist-note__status", "text-transform"),
+    "uppercase"
+  );
+  eq("text", decl(".task-view .task-assist-note__text", "font-size"), "14px");
+  eq("button hit", decl(".task-view .task-assist-note__button", "min-height"), "var(--tap)");
 });
 
 test("AC-31: .ds, .prow grid 26/78/18, пары, (пусто), dshow", () => {

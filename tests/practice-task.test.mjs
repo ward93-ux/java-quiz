@@ -1,6 +1,9 @@
 /* Волна 2d: редактор задачи и diff. Чистые функции без DOM.
    Покрывает AC-10, 13, 19, 20, 21, 25, 31–37 (модель) и AC-22 (наблюдатель
-   viewport в unit-режиме, F20). */
+   viewport в unit-режиме, F20).
+
+   Этап 3 #85: засчитывание повтора, assist-флаги и решение без черновика —
+   AC-34…AC-46, AC-75, AC-76. DOM для AC-76 — минимальный стенд редактора. */
 
 import {
   layoutCode,
@@ -12,6 +15,7 @@ import {
   writeWrap,
   viewportHeight,
   createViewportWatcher,
+  mountTaskEditor,
   WRAP_KEY,
   LINE_HEIGHT,
   CONT_INDENT_PX,
@@ -47,6 +51,34 @@ const eq = (actual, expected, label) =>
     JSON.stringify(actual) === JSON.stringify(expected),
     `${label}: получили ${JSON.stringify(actual)}, ждали ${JSON.stringify(expected)}`
   );
+
+/* Storage и экран задачи требуют localStorage/document уже на импорте. */
+const local = new Map();
+globalThis.localStorage = {
+  getItem: (key) => (local.has(key) ? local.get(key) : null),
+  setItem: (key, value) => local.set(key, String(value)),
+  removeItem: (key) => local.delete(key),
+  clear: () => local.clear(),
+};
+globalThis.document = { dispatchEvent: () => {} };
+
+const {
+  practiceSuccessPlan,
+  practiceRepeatFailurePlan,
+  shouldShowTaskAssistNote,
+  practiceAssistNoteHtml,
+} = await import("../js/screens/practice.js");
+const { resetTaskAssist, taskAssistFlags } = await import("../js/practice-state.js");
+const { loadPractice, markTaskSolved, markTaskRepeatFailed } = await import(
+  "../js/storage.js"
+);
+
+const PRACTICE_KEY = "java-quiz.practice.v1";
+const NOW = new Date(2026, 11, 5, 15, 0, 0).getTime();
+/* D(0) — локальная полночь 5 декабря 2026. */
+const D = (offset = 0) => new Date(2026, 11, 5 + offset, 0, 0, 0).getTime();
+const writePractice = (records) =>
+  local.set(PRACTICE_KEY, JSON.stringify(records || {}));
 
 /* ---------- AC-10: точки переноса ---------- */
 
@@ -338,6 +370,390 @@ test("AC-37: checkOutput false при пустом diff — счётчики 0 (
   eq(summaryHtml(diff), "", "сводки нет");
   const notContains = diffOutput("a\nb", "a\nb");
   eq(notContains.lines.every((line) => line.type === "ok"), true, "все строки равны");
+});
+
+/* ---------- Этап 3 #85: засчитывание, провал, assist ---------- */
+
+test("AC-34/35/36: чистый успех двигает SRS 3/7/14/30 и даёт тост", () => {
+  local.clear();
+
+  const first = practiceSuccessPlan({ record: {}, now: NOW });
+  eq(first.counted, true, "первый успех counted");
+  eq(first.toast, "Засчитано. Повтор через 3 дня", "тост первого успеха");
+  markTaskSolved("l0-t5", { now: NOW, counted: first.counted });
+  let record = loadPractice()["l0-t5"];
+  eq(record.srs, { step: 1, due: D(3) }, "первый шаг +3");
+  eq(record.solvedAt, NOW, "solvedAt первого успеха");
+
+  writePractice({ "l0-t5": { solved: true, solvedAt: 1, srs: { step: 1, due: D(0) } } });
+  const second = practiceSuccessPlan({ record: loadPractice()["l0-t5"], now: NOW });
+  eq(second.toast, "Повтор через 7 дней", "тост второго успеха");
+  markTaskSolved("l0-t5", { now: NOW, counted: second.counted });
+  record = loadPractice()["l0-t5"];
+  eq(record.srs, { step: 2, due: D(7) }, "шаг 2 → +7");
+
+  writePractice({ "l0-t5": { solved: true, solvedAt: 1, srs: { step: 2, due: D(0) } } });
+  const third = practiceSuccessPlan({ record: loadPractice()["l0-t5"], now: NOW });
+  eq(third.toast, "Повтор через 14 дней", "тост третьего успеха");
+  markTaskSolved("l0-t5", { now: NOW, counted: third.counted });
+  record = loadPractice()["l0-t5"];
+  eq(record.srs, { step: 3, due: D(14) }, "шаг 3 → +14");
+
+  writePractice({ "l0-t5": { solved: true, solvedAt: 1, srs: { step: 3, due: D(0) } } });
+  const fourth = practiceSuccessPlan({ record: loadPractice()["l0-t5"], now: NOW });
+  eq(fourth.toast, "Повтор через 30 дней", "тост четвёртого успеха");
+  markTaskSolved("l0-t5", { now: NOW, counted: fourth.counted });
+  record = loadPractice()["l0-t5"];
+  eq(record.srs, { step: 4, due: D(30) }, "шаг 4 → +30");
+});
+
+test("AC-37/AC-43: досрочный успех не двигает SRS, тост «Повтор по плану»", () => {
+  writePractice({ "l0-t1": { solved: true, solvedAt: 111, srs: { step: 2, due: D(3) } } });
+  const early = practiceSuccessPlan({ record: loadPractice()["l0-t1"], now: NOW });
+  eq(early.counted, true, "досрочный успех counted");
+  eq(early.toast, "Повтор по плану — 8 декабря", "тост досрочного успеха");
+  markTaskSolved("l0-t1", { now: NOW, counted: early.counted });
+  let record = loadPractice()["l0-t1"];
+  eq(record.srs, { step: 2, due: D(3) }, "шаг и дата не изменились");
+  eq(record.solvedAt, NOW, "solvedAt обновлён");
+
+  /* AC-43: после провала due = завтра; «Скрыть и попробовать» → чистый успех. */
+  writePractice({ "l0-t1": { solved: true, solvedAt: 111, srs: { step: 0, due: D(1) } } });
+  const afterHide = practiceSuccessPlan({
+    record: loadPractice()["l0-t1"],
+    hintsShown: 0,
+    solutionShown: false,
+    now: NOW,
+  });
+  eq(afterHide.counted, true, "после скрытия — снова чистый");
+  eq(afterHide.toast, "Повтор по плану — 6 декабря", "завтра: досрочно, дата из due");
+  markTaskSolved("l0-t1", { now: NOW, counted: afterHide.counted });
+  record = loadPractice()["l0-t1"];
+  eq(record.srs, { step: 0, due: D(1) }, "досрочный успех не сдвинул завтрашний due");
+});
+
+test("AC-42/44/45: успех после решения или подсказки — counted:false, SRS заморожен", () => {
+  const base = { solved: true, solvedAt: 111, code: "мой код", srs: { step: 2, due: D(0) } };
+  writePractice({ "l0-t1": base });
+
+  const shown = practiceSuccessPlan({ record: base, solutionShown: true, now: NOW });
+  eq(shown.counted, false, "после решения counted:false");
+  eq(shown.toast, "Повтор не засчитан", "тост после решения");
+  eq(shown.statusText, "Верно", "результат после решения — обычное «Верно»");
+  eq(shown.mainText, "", "пояснение уже в .task-assist-note");
+  markTaskSolved("l0-t1", { now: NOW, counted: shown.counted });
+  eq(loadPractice()["l0-t1"], base, "решение не изменило запись");
+
+  const hint = practiceSuccessPlan({ record: base, hintsShown: 1, now: NOW });
+  eq(hint.counted, false, "после подсказки counted:false");
+  eq(hint.toast, "Повтор не засчитан", "тост после подсказки");
+  eq(hint.statusText, "Повтор не засчитан", "статус в результате");
+  eq(
+    hint.mainText,
+    "Повтор засчитывается только успешным запуском без подсказки.",
+    "текст подсказки"
+  );
+  markTaskSolved("l0-t1", { now: NOW, counted: hint.counted });
+  eq(loadPractice()["l0-t1"], base, "подсказка не изменила запись");
+
+  writePractice({ "l0-t5": { code: "x" } });
+  const bare = practiceSuccessPlan({
+    record: loadPractice()["l0-t5"],
+    solutionShown: true,
+    now: NOW,
+  });
+  eq(bare.counted, false, "без srs counted:false");
+  eq(bare.toast, "Задача решена", "без srs тост «Задача решена»");
+  eq(
+    bare.mainText,
+    "Задача решена, но повтор не запланирован: была подсказка или показано решение.",
+    "текст без srs"
+  );
+  markTaskSolved("l0-t5", { now: NOW, counted: bare.counted });
+  eq(loadPractice()["l0-t5"], { code: "x", solved: true }, "solved без srs/solvedAt");
+});
+
+test("AC-47/preview: блок вне SRS, просмотр ничего не пишет", () => {
+  const blockPlan = practiceSuccessPlan({
+    record: { solved: true, srs: { step: 1, due: D(0) } },
+    hasBlock: true,
+    hintsShown: 1,
+    now: NOW,
+  });
+  eq(blockPlan.write, true, "блок пишется");
+  eq(blockPlan.counted, true, "блок засчитывается");
+  eq(blockPlan.toast, "Задача решена", "тост блока");
+  eq(blockPlan.mainText, "", "у блока нет пояснения про SRS");
+
+  const previewPlan = practiceSuccessPlan({ record: {}, hasBlock: true, preview: true, now: NOW });
+  eq(previewPlan.write, false, "preview не пишет");
+  eq(previewPlan.toast, "Просмотр: результат не сохранён", "тост preview");
+});
+
+test("AC-38/39/40: провал повтора — шаг 0 и завтра; без srs/досрочно — без тоста", () => {
+  writePractice({
+    "l0-t4": { solved: true, solvedAt: 111, code: "x", srs: { step: 1, due: D(0) } },
+  });
+
+  const plan = practiceRepeatFailurePlan({ record: loadPractice()["l0-t4"], now: NOW });
+  eq(plan?.toast, "Повторить завтра", "тост провала повтора");
+  assert(markTaskRepeatFailed("l0-t4", NOW) === true, "провал не записан");
+  const record = loadPractice()["l0-t4"];
+  eq(record.srs, { step: 0, due: D(1) }, "шаг 0 и завтра");
+  eq(record.solved, true, "solved остался");
+  eq(record.solvedAt, 111, "solvedAt не изменился");
+  eq(record.code, "x", "черновик сохранён");
+
+  eq(
+    practiceRepeatFailurePlan({ record: { solved: true, srs: { step: 2, due: D(3) } }, now: NOW }),
+    null,
+    "досрочный провал — плана нет"
+  );
+  eq(practiceRepeatFailurePlan({ record: { code: "x" }, now: NOW }), null, "без srs — плана нет");
+  eq(
+    practiceRepeatFailurePlan({
+      record: { solved: true, srs: { step: 1, due: D(0) } },
+      hasBlock: true,
+      now: NOW,
+    }),
+    null,
+    "задача блока вне SRS"
+  );
+  assert(markTaskRepeatFailed("l0-t2", NOW) === false, "провал без записи сработал");
+});
+
+test("AC-42/44: пояснение — только на задаче с srs и показанным решением", () => {
+  const record = { solved: true, solvedAt: 1, srs: { step: 1, due: D(0) } };
+  eq(shouldShowTaskAssistNote({ record, solutionShown: true }), true, "srs + решение");
+  eq(shouldShowTaskAssistNote({ record, solutionShown: false }), false, "решение не показано");
+  eq(
+    shouldShowTaskAssistNote({ record: { code: "x" }, solutionShown: true }),
+    false,
+    "без srs блока нет"
+  );
+  eq(
+    shouldShowTaskAssistNote({ record, solutionShown: true, preview: true }),
+    false,
+    "в preview блока нет"
+  );
+
+  const html = practiceAssistNoteHtml();
+  assert(html.includes('class="task-assist-note" role="note"'), "нет .task-assist-note/role");
+  assert(html.includes("Повтор не засчитан"), "нет статуса");
+  assert(
+    html.includes("Повтор засчитывается только успешным запуском без подсказки."),
+    "нет текста"
+  );
+  assert(
+    html.includes('data-action="hide-solution"') && html.includes("Скрыть и попробовать"),
+    "нет кнопки «Скрыть и попробовать»"
+  );
+});
+
+test("AC-75: assist-флаги привязаны к задаче и сбрасываются на входе", () => {
+  const state = { assistTaskId: null, hintsShown: 0, solutionShown: false };
+
+  resetTaskAssist(state, "l0-t5");
+  eq(state.assistTaskId, "l0-t5", "assistTaskId");
+  eq(taskAssistFlags(state, "l0-t5"), { hintsShown: 0, solutionShown: false }, "сброс");
+
+  state.hintsShown = 2;
+  state.solutionShown = true;
+  eq(
+    taskAssistFlags(state, "l0-t5"),
+    { hintsShown: 2, solutionShown: true },
+    "флаги текущей задачи"
+  );
+  eq(
+    taskAssistFlags(state, "l0-t1"),
+    { hintsShown: 0, solutionShown: false },
+    "чужая задача не видит флаги"
+  );
+
+  /* Повторный вход (openTask/popstate) — те же три присваивания. */
+  resetTaskAssist(state, "l0-t5");
+  eq(
+    taskAssistFlags(state, "l0-t5"),
+    { hintsShown: 0, solutionShown: false },
+    "повторный вход сбросил"
+  );
+});
+
+/* ---------- AC-76: DOM-стенд редактора ---------- */
+
+const fakeClassList = () => {
+  const names = new Set();
+  return {
+    add: (...list) => list.forEach((name) => names.add(name)),
+    remove: (...list) => list.forEach((name) => names.delete(name)),
+    toggle: (name, force) => {
+      const on = force === undefined ? !names.has(name) : Boolean(force);
+      if (on) names.add(name);
+      else names.delete(name);
+      return on;
+    },
+    contains: (name) => names.has(name),
+  };
+};
+
+const fakeElement = () => {
+  const listeners = new Map();
+  return {
+    listeners,
+    style: {},
+    classList: fakeClassList(),
+    dataset: {},
+    hidden: false,
+    isConnected: true,
+    scrollWidth: 0,
+    clientWidth: 390,
+    scrollTop: 0,
+    scrollHeight: 0,
+    clientHeight: 200,
+    textContent: "",
+    innerHTML: "",
+    addEventListener(type, handler) {
+      listeners.set(type, handler);
+    },
+    removeEventListener(type) {
+      listeners.delete(type);
+    },
+    dispatch(type, event = {}) {
+      const handler = listeners.get(type);
+      if (handler) handler(event);
+    },
+    setAttribute() {},
+    getAttribute() {
+      return null;
+    },
+    appendChild() {},
+    remove() {},
+    focus() {},
+    blur() {},
+    querySelector() {
+      return null;
+    },
+    querySelectorAll() {
+      return [];
+    },
+    contains() {
+      return false;
+    },
+    closest() {
+      return null;
+    },
+    getBoundingClientRect() {
+      return { width: 96, top: 0, left: 0 };
+    },
+    insertAdjacentHTML() {},
+  };
+};
+
+const docListeners = new Map();
+const winListeners = new Map();
+
+const installEditorDom = () => {
+  const root = fakeElement();
+  const section = fakeElement();
+  const view = fakeElement();
+  view.querySelector = (selector) => {
+    if (selector === ".code-editor") return root;
+    if (selector === ".task-editor") return section;
+    return null;
+  };
+
+  globalThis.document = {
+    visibilityState: "visible",
+    body: { appendChild() {}, classList: fakeClassList() },
+    documentElement: { style: { setProperty() {}, removeProperty() {} } },
+    createElement: () => fakeElement(),
+    getElementById: () => null,
+    querySelector: () => null,
+    addEventListener(type, handler) {
+      docListeners.set(type, handler);
+    },
+    removeEventListener(type) {
+      docListeners.delete(type);
+    },
+    dispatchEvent() {},
+  };
+  globalThis.window = {
+    innerWidth: 390,
+    innerHeight: 844,
+    scrollY: 0,
+    scrollTo() {},
+    setTimeout: (fn, ms) => setTimeout(fn, ms),
+    clearTimeout: (id) => clearTimeout(id),
+    cancelAnimationFrame() {},
+    getSelection: () => null,
+    getComputedStyle: () => ({
+      fontFamily: "monospace",
+      fontSize: "14px",
+      lineHeight: "24px",
+      letterSpacing: "0px",
+      paddingLeft: "16px",
+      paddingRight: "16px",
+    }),
+    addEventListener(type, handler) {
+      winListeners.set(type, handler);
+    },
+    removeEventListener(type) {
+      winListeners.delete(type);
+    },
+  };
+
+  return { root, view };
+};
+
+test("AC-76: setSolution не пишет черновик ни в одной точке сохранения", () => {
+  const { root, view } = installEditorDom();
+  const saved = [];
+  const editor = mountTaskEditor({
+    view,
+    task: { id: "l0-t5" },
+    initialValue: "мой код",
+    save: (code) => saved.push(code),
+  });
+
+  editor.setSolution("class Main {}");
+  eq(editor.getValue(), "class Main {}", "решение в модели");
+  eq(editor.isSolutionPreview(), true, "режим solutionPreview");
+  eq(editor.flush(), false, "flush не сохранил");
+
+  root.dispatch("focusout", { relatedTarget: null });
+  globalThis.document.visibilityState = "hidden";
+  docListeners.get("visibilitychange")();
+  winListeners.get("pagehide")();
+  eq(saved, [], "blur/visibilitychange/pagehide не сохранили");
+
+  editor.destroy();
+  eq(saved, [], "destroy не сохранил решение");
+});
+
+test("AC-76: clearSolution возвращает initialValue; первый ввод снова сохраняется", () => {
+  installEditorDom();
+  const { root, view } = installEditorDom();
+  const saved = [];
+  const editor = mountTaskEditor({
+    view,
+    task: { id: "l0-t5" },
+    initialValue: "мой код",
+    save: (code) => saved.push(code),
+  });
+
+  editor.setSolution("class Main {}");
+  eq(editor.clearSolution(), "мой код", "clearSolution вернул черновик");
+  eq(editor.getValue(), "мой код", "в редакторе черновик");
+  eq(editor.isSolutionPreview(), false, "режим снят");
+
+  /* Первый ввод после показа решения — обычный черновик, он сохраняется. */
+  root.textContent = "class Main { }";
+  root.dispatch("input");
+  editor.flush();
+  eq(saved, ["class Main { }"], "ввод после setSolution сохраняется");
+
+  editor.destroy();
+  eq(saved, ["class Main { }"], "повторного сохранения нет");
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);
