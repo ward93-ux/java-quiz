@@ -253,7 +253,6 @@ test("AC-06: удалённые селекторы и остатки хвост�
     "body.is-compact .brand__logo",
     "body.is-compact .brand__title",
     "body.is-compact .brand__subtitle",
-    "@media (max-width: 479.98px)",
     "@media (min-width: 45.06em)",
     "@media (max-width: 720px)",
     "padding-bottom: calc(96px",

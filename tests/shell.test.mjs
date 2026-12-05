@@ -53,13 +53,13 @@ test("AC-17: три вкладки дока с data-action и подписями
   assert(icons === 3, `иконок дока: ${icons}`);
 });
 
-test("AC-10: знак 14 px, span-заголовок, aria-label, без подзаголовка", () => {
+test("AC-10: знак 28/24 px по спеке, span-заголовок, aria-label, без подзаголовка", () => {
   assert(header.includes('class="brand"'), "нет .brand");
   assert(header.includes('data-action="home"'), "бренд не ведёт на главную");
   assert(header.includes('aria-label="Java Time — на главную"'), "нет aria-label бренда");
   assert(
-    /<span class="brand__logo"[^>]*>[\s\S]*?<svg viewBox="0 0 64 64" width="14" height="14"/.test(header),
-    "знак не 14 × 14"
+    /<span class="brand__logo"[^>]*>[\s\S]*?<svg viewBox="0 0 64 64"(?![^>]*width=)/.test(header),
+    "знак без фиксированного размера в атрибутах (размер задаёт CSS: 28/24)"
   );
   assert(
     /<span class="brand__title">Java Time<\/span>/.test(header),
