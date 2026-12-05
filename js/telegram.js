@@ -1,7 +1,7 @@
 /* Интеграция с Telegram Mini Apps: viewport, системная кнопка «назад»,
    подтверждение закрытия, вибрация. В браузере все функции — пустышки. */
 
-import { themeColor } from "./theme.js?v=0.181";
+import { themeColor } from "./theme.js?v=0.182";
 
 const webApp = () => (typeof window !== "undefined" && window.Telegram && window.Telegram.WebApp) || null;
 

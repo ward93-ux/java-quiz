@@ -1,22 +1,23 @@
 /* Практика кода: список задач, экран задачи и проверка решения. */
 
-import { LESSONS } from "../data.js?v=0.181";
-import { PRACTICE_TASKS, PRACTICE_LEVELS } from "../practice.js?v=0.181";
-import { ALL_PRACTICE_TASKS, blockForTask } from "../practice-blocks.js?v=0.181";
-import { blockState } from "../practice-state.js?v=0.181";
-import { escapeHtml, plural } from "../util.js?v=0.181";
-import { loadPractice, saveTaskCode, markTaskSolved, recordActivity } from "../storage.js?v=0.181";
-import { runJava, checkOutput, RunnerError } from "../runner.js?v=0.181";
-import { chevronIcon } from "../icons.js?v=0.181";
-import { hapticError, hapticSuccess } from "../telegram.js?v=0.181";
-import { renderBlock } from "./block.js?v=0.181";
-import { mountTaskEditor } from "../task-editor.js?v=0.181";
+import { LESSONS } from "../data.js?v=0.182";
+import { PRACTICE_TASKS, PRACTICE_LEVELS } from "../practice.js?v=0.182";
+import { ALL_PRACTICE_TASKS, blockForTask } from "../practice-blocks.js?v=0.182";
+import { blockState } from "../practice-state.js?v=0.182";
+import { escapeHtml, plural } from "../util.js?v=0.182";
+import { loadPractice, saveTaskCode, markTaskSolved, recordActivity } from "../storage.js?v=0.182";
+import { runJava, checkOutput, RunnerError } from "../runner.js?v=0.182";
+import { chevronIcon } from "../icons.js?v=0.182";
+import { hapticError, hapticSuccess } from "../telegram.js?v=0.182";
+import { renderBlock } from "./block.js?v=0.182";
+import { mountTaskEditor } from "../task-editor.js?v=0.182";
 import {
   diffOutput,
   summaryHtml,
   shouldShowAllButton,
   emptyMarker,
-} from "../task-diff.js?v=0.181";
+} from "../task-diff.js?v=0.182";
+import { humanizeCompileError } from "../compile-hints.js?v=0.182";
 
 export const taskById = (id) => ALL_PRACTICE_TASKS.find((task) => task.id === id);
 
@@ -421,6 +422,21 @@ const focusResult = () => {
   }
 };
 
+const compileErrHtml = (message) => {
+  const { text, line, original } = humanizeCompileError(message);
+  const title = line ? `Ошибка компиляции · строка ${line}` : "Ошибка компиляции";
+  return `
+  <div class="err">
+    <p class="err__title">${escapeHtml(title)}</p>
+    <p class="err__text">${escapeHtml(text)}</p>
+    <details class="err__more">
+      <summary>Показать оригинал javac</summary>
+      <pre class="err__pre">${escapeHtml(original.slice(0, 1200))}</pre>
+    </details>
+    <p class="err__text">Проверь точку с запятой, парность скобок и имя класса <code>Main</code>.</p>
+  </div>`;
+};
+
 const errHtml = (title, message, hint) => `
   <div class="err">
     <p class="err__title">${escapeHtml(title)}</p>
@@ -688,7 +704,7 @@ export const runTaskCheck = async ({ app, state, announce }) => {
       renderCheckResult(
         {
           kind: "default",
-          html: errHtml(title, result.message, true),
+          html: result.kind === "compile" ? compileErrHtml(result.message) : errHtml(title, result.message, true),
           actions: { task, block, preview, stat: block ? blockState(block.id) : null },
         },
         { focus: true }

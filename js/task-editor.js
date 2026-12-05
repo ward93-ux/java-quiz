@@ -12,9 +12,9 @@ export const WRAP_KEY = "java-quiz.ui.v1";
 export const LINE_HEIGHT = 24;
 export const CONT_INDENT_PX = 38;
 export const CONT_INDENT_CHARS = 4;
-export const MIN_HEIGHT_WIDE = 200;
-export const MIN_HEIGHT_NARROW = 160;
-export const MIN_HEIGHT_CODE_MODE = 192;
+export const MIN_HEIGHT_WIDE = 160;
+export const MIN_HEIGHT_NARROW = 144;
+export const MIN_HEIGHT_CODE_MODE = 176;
 export const NARROW_WIDTH = 340;
 export const SAVE_DEBOUNCE_MS = 300;
 

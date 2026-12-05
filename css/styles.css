@@ -1433,6 +1433,15 @@ body.is-telegram .update-bar {
 
 /* Подвал на экране задачи: место дороже, версия есть на других экранах. */
 body[data-screen="task"] .footer { display: none; }
+
+/* На экране задачи нет нижнего дока — зарезервированные под него 72 px
+   превращались в пустую полосу под панелью «Проверить». */
+body[data-screen="task"] .app {
+  padding-bottom: 0;
+  /* Шапка живёт вне .app (53 px), а min-height:100dvh её не учитывал —
+     отсюда лишние 53 px прокрутки под панелью «Проверить». */
+  min-height: calc(100dvh - var(--topbar-h, 53px));
+}
   
   .actions .btn { flex: 1; }
   .modal__actions .btn { flex: 1; }
@@ -4781,5 +4790,22 @@ body.is-code-mode { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .task-view .spin { animation: none; }
 }
+/* Ошибка компиляции: русский текст + раскрывающийся оригинал javac. */
+.task-view .err__more { margin: 8px 0 0; }
+.task-view .err__more summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  color: var(--accent);
+  font: 500 13px/1.4 var(--font-mono);
+  list-style: none;
+}
+.task-view .err__more summary::-webkit-details-marker { display: none; }
+.task-view .err__more summary::before { content: "▸"; font-size: 12px; }
+.task-view .err__more[open] summary::before { content: "▾"; }
+.task-view .err__more .err__pre { margin-top: 6px; }
+
 /* === WAVE 2d v1.0: задача практики — конец === */
 
