@@ -105,7 +105,7 @@ worker/src/index.js        Worker API + D1 + Telegram
 tests/                     Node-тесты
 tools/                     bump, release, admin-release
 content-source/            канонические ситуации
-docs/                      карта курса и скриншоты
+docs/                      карта курса, скриншоты, logo-final.html
 ```
 
 ## 7. Контент
