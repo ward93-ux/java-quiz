@@ -64,6 +64,8 @@ const createDb = () => {
   const backlog = new Map();
   const hits = new Map();
   const stats = new Map();
+  const providerState = new Map();
+  const meta = new Map();
 
   const statement = (sql, args) => ({
     async first() {
@@ -74,6 +76,9 @@ const createDb = () => {
       if (sql.includes("FROM backlog_cache")) {
         const row = backlog.get(args[0]);
         return row ? { data: row.data, synced_at: row.synced_at } : null;
+      }
+      if (sql.includes("FROM meta")) {
+        return meta.has(args[0]) ? { value: meta.get(args[0]) } : null;
       }
       if (sql.includes("SELECT data")) {
         const row = rows.get(args[0]);
@@ -124,6 +129,31 @@ const createDb = () => {
           ms_sum: previous.ms_sum + Number(ms),
         });
       }
+      if (sql.includes("INSERT INTO provider_state")) {
+        const [provider, lastOk, lastMs, kind, updatedAt] = args;
+        const previous = providerState.get(provider);
+        providerState.set(provider, {
+          provider,
+          last_ok:
+            lastOk === null || lastOk === undefined
+              ? previous
+                ? previous.last_ok
+                : null
+              : Number(lastOk),
+          last_ms:
+            lastMs === null || lastMs === undefined
+              ? previous
+                ? previous.last_ms
+                : null
+              : Number(lastMs),
+          last_kind: String(kind),
+          updated_at: Number(updatedAt),
+        });
+      }
+      if (sql.includes("INSERT INTO meta")) {
+        const [key, value] = args;
+        meta.set(key, String(value));
+      }
       if (sql.includes("DELETE FROM run_hits")) {
         const cutoff = Number(args[0]);
         for (const [id, hit] of hits) {
@@ -143,6 +173,19 @@ const createDb = () => {
         }
         return { results, success: true };
       }
+      if (sql.includes("FROM provider_state")) {
+        return { results: [...providerState.values()], success: true };
+      }
+      if (sql.includes("FROM run_stats")) {
+        const day = String(args[0]);
+        const results = [];
+        for (const [id, row] of stats) {
+          const [rowDay, provider] = id.split("\u0000");
+          if (rowDay !== day) continue;
+          results.push({ provider, ok: row.ok, total: row.total, ms_sum: row.ms_sum });
+        }
+        return { results, success: true };
+      }
       return { results: [], success: true };
     },
   });
@@ -153,6 +196,8 @@ const createDb = () => {
     backlog,
     hits,
     stats,
+    providerState,
+    meta,
     prepare(sql) {
       const build = (args) => statement(sql, args);
       return {
@@ -166,6 +211,11 @@ const createDb = () => {
 };
 
 const env = (overrides = {}) => ({ DB: createDb(), BOT_TOKEN, ...overrides });
+
+/* Фиксированное время Cron для старых тестов: 12:00 UTC — не час heartbeat,
+   поэтому scheduled не шлёт лишних сообщений в зависимости от времени прогона. */
+const SCHEDULED_NOON = Date.UTC(2026, 0, 15, 12, 0, 0);
+const scheduledAt = (at) => ({ scheduledTime: at });
 
 const call = (envValue, path, { method = "POST", body, origin } = {}) =>
   worker.fetch(
@@ -658,7 +708,7 @@ await test("scheduled шлёт сообщение и обновляет last_rem
   await enableReminders(envValue, initData);
 
   const calls = [];
-  await withTelegramFetch(calls, () => worker.scheduled({}, envValue, {}));
+  await withTelegramFetch(calls, () => worker.scheduled(scheduledAt(SCHEDULED_NOON), envValue, {}));
 
   assert(calls.length === 1, `вызовов Bot API: ${calls.length}`);
   const [sent] = calls;
@@ -689,7 +739,7 @@ await test("scheduled склоняет число вопросов", async () =>
     await enableReminders(envValue, initData);
 
     const calls = [];
-    await withTelegramFetch(calls, () => worker.scheduled({}, envValue, {}));
+    await withTelegramFetch(calls, () => worker.scheduled(scheduledAt(SCHEDULED_NOON), envValue, {}));
     assert(calls.length === 1, `due=${due}: вызовов ${calls.length}`);
     assert(
       calls[0].body.text.startsWith(`Пора повторить: ${due} ${word} по Java.`),
@@ -705,8 +755,8 @@ await test("scheduled не повторяет напоминание в тече
 
   const calls = [];
   await withTelegramFetch(calls, async () => {
-    await worker.scheduled({}, envValue, {});
-    await worker.scheduled({}, envValue, {});
+    await worker.scheduled(scheduledAt(SCHEDULED_NOON), envValue, {});
+    await worker.scheduled(scheduledAt(SCHEDULED_NOON), envValue, {});
   });
 
   assert(calls.length === 1, `вызовов Bot API: ${calls.length}`);
@@ -718,7 +768,7 @@ await test("scheduled молчит, когда нет просроченных �
   await enableReminders(envValue, initData);
 
   const calls = [];
-  await withTelegramFetch(calls, () => worker.scheduled({}, envValue, {}));
+  await withTelegramFetch(calls, () => worker.scheduled(scheduledAt(SCHEDULED_NOON), envValue, {}));
   assert(calls.length === 0, `вызовов Bot API: ${calls.length}`);
 });
 
@@ -728,7 +778,7 @@ await test("scheduled не шлёт выключившим напоминани�
   await postRemind(envValue, { initData, mode: "set", enabled: false });
 
   const calls = [];
-  await withTelegramFetch(calls, () => worker.scheduled({}, envValue, {}));
+  await withTelegramFetch(calls, () => worker.scheduled(scheduledAt(SCHEDULED_NOON), envValue, {}));
   assert(calls.length === 0, `вызовов Bot API: ${calls.length}`);
 });
 
@@ -738,7 +788,7 @@ await test("scheduled не обновляет last_reminded при отказе 
   await enableReminders(envValue, initData);
 
   const calls = [];
-  await withTelegramFetch(calls, () => worker.scheduled({}, envValue, {}), { ok: false });
+  await withTelegramFetch(calls, () => worker.scheduled(scheduledAt(SCHEDULED_NOON), envValue, {}), { ok: false });
 
   assert(calls.length === 1, `вызовов Bot API: ${calls.length}`);
   assert(envValue.DB.users.get(USER_ID).last_reminded === 0, "last_reminded обновился при ok:false");
@@ -752,7 +802,7 @@ await test("сбой одного пользователя не мешает о�
   await enableReminders(envValue, second);
 
   const calls = [];
-  await withTelegramFetch(calls, () => worker.scheduled({}, envValue, {}), {
+  await withTelegramFetch(calls, () => worker.scheduled(scheduledAt(SCHEDULED_NOON), envValue, {}), {
     failFor: (body) => body.chat_id === 111,
   });
 
@@ -1465,6 +1515,324 @@ await test("/api/run: оба легли → 503 busy", async () => {
 await test("/api/run: пустой код — 400", async () => {
   const response = await worker.fetch(runRequest("   "), env());
   assert(response.status === 400, `статус: ${response.status}`);
+});
+
+
+/* ---------- Наблюдаемость (#94): deep health, provider_state, gate, heartbeat, алерт ---------- */
+
+const runWithCtx = async (request, envValue) => {
+  const pending = [];
+  const response = await worker.fetch(request, envValue, {
+    waitUntil: (promise) => pending.push(Promise.resolve(promise)),
+  });
+  /* Дать проигравшему провайдеру записать состояние до проверки D1. */
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  await Promise.all(pending);
+  return response;
+};
+
+const statKey = (day, provider) => `${day}\u0000${provider}`;
+
+await test("health?deep=1 отдаёт providers, today и runEnabled", async () => {
+  const db = createDb();
+  const now = Date.now();
+  const day = new Date(now).toISOString().slice(0, 10);
+
+  db.providerState.set("wandbox", {
+    provider: "wandbox",
+    last_ok: now - 120 * 1000,
+    last_ms: 812,
+    last_kind: "ok",
+    updated_at: now - 60 * 1000,
+  });
+  db.providerState.set("paiza", {
+    provider: "paiza",
+    last_ok: now - 2 * 60 * 60 * 1000,
+    last_ms: 1500,
+    last_kind: "ok",
+    updated_at: now - 30 * 1000,
+  });
+  db.stats.set(statKey(day, "wandbox"), { ok: 3, total: 4, ms_sum: 4000 });
+  db.stats.set(statKey(day, "paiza"), { ok: 1, total: 1, ms_sum: 1500 });
+  db.stats.set(statKey(day, "gate"), { ok: 0, total: 2, ms_sum: 0 });
+  db.stats.set(statKey(day, "busy"), { ok: 0, total: 1, ms_sum: 0 });
+
+  const response = await call(env({ DB: db }), "/api/health?deep=1", { method: "GET" });
+  const data = await response.json();
+
+  assert(response.status === 200, `статус: ${response.status}`);
+  assert(response.headers.get("Cache-Control") === "no-store", "нет Cache-Control: no-store");
+
+  assert(data.ok === true && data.db === true, "нет базовых полей health");
+  assert(data.runEnabled === true, `runEnabled: ${data.runEnabled}`);
+  assert(data.providers && data.providers.wandbox && data.providers.paiza, "нет providers");
+  assert(data.providers.wandbox.lastOk === now - 120 * 1000, "wandbox.lastOk");
+  assert(data.providers.wandbox.lastMs === 812, `lastMs: ${data.providers.wandbox.lastMs}`);
+  assert(data.providers.wandbox.lastKind === "ok", `lastKind: ${data.providers.wandbox.lastKind}`);
+  assert(
+    data.providers.wandbox.ageSec >= 119 && data.providers.wandbox.ageSec <= 121,
+    `ageSec: ${data.providers.wandbox.ageSec}`
+  );
+  assert(data.providers.paiza.lastMs === 1500, `paiza.lastMs: ${data.providers.paiza.lastMs}`);
+
+  assert(data.today.runs === 5, `runs: ${data.today.runs}`);
+  assert(data.today.ok === 4, `ok: ${data.today.ok}`);
+  assert(data.today.busy === 1, `busy: ${data.today.busy}`);
+  assert(data.today.gate === 2, `gate: ${data.today.gate}`);
+
+  const disabled = await call(env({ DB: db, RUN_ENABLED: "0" }), "/api/health?deep=1", {
+    method: "GET",
+  });
+  assert((await disabled.json()).runEnabled === false, "runEnabled не следует RUN_ENABLED");
+});
+
+await test("health без deep — прежний вид", async () => {
+  const response = await call(env(), "/api/health", { method: "GET" });
+  const data = await response.json();
+
+  assert(response.status === 200, `статус: ${response.status}`);
+  assert(data.ok === true && data.db === true && data.auth === true, "нет базовых полей");
+  assert(typeof data.build === "string", "нет build");
+  for (const key of ["providers", "today", "runEnabled"]) {
+    assert(!(key in data), `без deep появилось поле ${key}`);
+  }
+});
+
+await test("provider_state: успех Wandbox обновляет last_ok и last_ms", async () => {
+  const db = createDb();
+  const envValue = env({ DB: db });
+  const original = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    if (String(url).includes("wandbox")) {
+      return new Response(JSON.stringify({ program_output: "ok\n" }), { status: 200 });
+    }
+    throw new Error("down");
+  };
+  try {
+    const response = await runWithCtx(runRequest("class Main {}"), envValue);
+    assert(response.status === 200, `статус: ${response.status}`);
+  } finally {
+    globalThis.fetch = original;
+  }
+
+  const wandbox = db.providerState.get("wandbox");
+  assert(wandbox, "нет строки provider_state для wandbox");
+  assert(wandbox.last_kind === "ok", `last_kind: ${wandbox.last_kind}`);
+  assert(
+    typeof wandbox.last_ok === "number" && wandbox.last_ok > 0,
+    `last_ok: ${wandbox.last_ok}`
+  );
+  assert(typeof wandbox.last_ms === "number" && wandbox.last_ms >= 0, `last_ms: ${wandbox.last_ms}`);
+
+  const paiza = db.providerState.get("paiza");
+  assert(paiza, "нет строки provider_state для paiza");
+  assert(paiza.last_ok === null, `у упавшего paiza появился last_ok: ${paiza.last_ok}`);
+  assert(["busy", "http", "timeout"].includes(paiza.last_kind), `paiza.last_kind: ${paiza.last_kind}`);
+});
+
+await test("provider_state: ошибка провайдера не затирает last_ok", async () => {
+  const db = createDb();
+  const lastOk = Date.now() - 5 * 60 * 1000;
+  db.providerState.set("wandbox", {
+    provider: "wandbox",
+    last_ok: lastOk,
+    last_ms: 900,
+    last_kind: "ok",
+    updated_at: lastOk,
+  });
+
+  const original = globalThis.fetch;
+  globalThis.fetch = async () => {
+    throw new Error("down");
+  };
+  try {
+    const response = await runWithCtx(runRequest("class Main {}"), env({ DB: db }));
+    assert(response.status === 503, `статус: ${response.status}`);
+  } finally {
+    globalThis.fetch = original;
+  }
+
+  const wandbox = db.providerState.get("wandbox");
+  assert(wandbox.last_ok === lastOk, `last_ok затёрт: ${wandbox.last_ok}`);
+  assert(wandbox.last_ms === 900, `last_ms затёрт: ${wandbox.last_ms}`);
+  assert(wandbox.last_kind === "busy", `last_kind: ${wandbox.last_kind}`);
+  assert(wandbox.updated_at > lastOk, "updated_at не обновился");
+
+  const paiza = db.providerState.get("paiza");
+  assert(paiza && paiza.last_ok === null, "у paiza не появилась ошибка без успеха");
+});
+
+await test("/api/run: 429 пишет run_stats('gate')", async () => {
+  const db = createDb();
+  const envValue = env({ DB: db, RUN_PER_MIN: "0" });
+  let providerCalls = 0;
+  const original = globalThis.fetch;
+  globalThis.fetch = async () => {
+    providerCalls += 1;
+    return new Response("{}", { status: 200 });
+  };
+  try {
+    const response = await worker.fetch(
+      runRequest("class Main {}", { ip: "203.0.113.50" }),
+      envValue
+    );
+    assert(response.status === 429, `статус: ${response.status}`);
+  } finally {
+    globalThis.fetch = original;
+  }
+
+  const day = new Date().toISOString().slice(0, 10);
+  const gate = db.stats.get(statKey(day, "gate"));
+  assert(gate && gate.total === 1 && gate.ok === 0, `gate: ${JSON.stringify(gate)}`);
+  assert(gate.ms_sum === 0, `gate.ms_sum: ${gate.ms_sum}`);
+  assert(providerCalls === 0, `провайдеры вызваны: ${providerCalls}`);
+});
+
+await test("/api/run: 503 (выключено и потолок) пишет run_stats('gate')", async () => {
+  const day = new Date().toISOString().slice(0, 10);
+
+  for (const overrides of [{ RUN_ENABLED: "0" }, { RUN_DAY_GLOBAL: "0" }]) {
+    const db = createDb();
+    let providerCalls = 0;
+    const original = globalThis.fetch;
+    globalThis.fetch = async () => {
+      providerCalls += 1;
+      return new Response("{}", { status: 200 });
+    };
+    try {
+      const response = await worker.fetch(
+        runRequest("class Main {}", { ip: "203.0.113.51" }),
+        env({ DB: db, ...overrides })
+      );
+      assert(response.status === 503, `${JSON.stringify(overrides)}: ${response.status}`);
+    } finally {
+      globalThis.fetch = original;
+    }
+
+    const gate = db.stats.get(statKey(day, "gate"));
+    assert(gate && gate.total === 1, `${JSON.stringify(overrides)}: ${JSON.stringify(gate)}`);
+    assert(providerCalls === 0, `${JSON.stringify(overrides)}: провайдеры вызваны`);
+  }
+});
+
+await test("scheduled: heartbeat в 09:00 UTC — ровно раз в сутки", async () => {
+  const now = Date.UTC(2026, 11, 9, 9, 0, 0);
+  const day = "2026-12-09";
+  const db = createDb();
+  db.stats.set(statKey(day, "wandbox"), { ok: 4, total: 5, ms_sum: 4000 });
+  db.stats.set(statKey(day, "gate"), { ok: 0, total: 2, ms_sum: 0 });
+  db.providerState.set("wandbox", {
+    provider: "wandbox",
+    last_ok: now - 60 * 1000,
+    last_ms: 812,
+    last_kind: "ok",
+    updated_at: now - 30 * 1000,
+  });
+  db.providerState.set("paiza", {
+    provider: "paiza",
+    last_ok: now - 2 * 60 * 1000,
+    last_ms: 1500,
+    last_kind: "ok",
+    updated_at: now - 30 * 1000,
+  });
+
+  const envValue = env({ DB: db, OWNER_ID: String(USER_ID) });
+  const calls = [];
+  await withTelegramFetch(calls, async () => {
+    await worker.scheduled(scheduledAt(now), envValue, {});
+    await worker.scheduled(scheduledAt(now + 60 * 60 * 1000), envValue, {});
+  });
+
+  assert(calls.length === 1, `вызовов Bot API: ${calls.length}`);
+  const [sent] = calls;
+  assert(sent.body.chat_id === USER_ID, `chat_id: ${sent.body.chat_id}`);
+  assert(/Запусков: 5, ok: 4/.test(sent.body.text), sent.body.text);
+  assert(/busy: 0 \(0%\)/.test(sent.body.text), sent.body.text);
+  assert(/gate: 2/.test(sent.body.text), sent.body.text);
+  assert(/wandbox: 1 мин назад, 812 мс/.test(sent.body.text), sent.body.text);
+  assert(db.meta.has(`heartbeat:${day}`), "нет ключа heartbeat в meta");
+});
+
+await test("scheduled: алерт, когда оба провайдера молчат и запуски были", async () => {
+  const now = Date.UTC(2026, 11, 9, 12, 0, 0);
+  const db = createDb();
+  db.providerState.set("wandbox", {
+    provider: "wandbox",
+    last_ok: now - 2 * 60 * 60 * 1000,
+    last_ms: 900,
+    last_kind: "http",
+    updated_at: now - 5 * 60 * 1000,
+  });
+  db.providerState.set("paiza", {
+    provider: "paiza",
+    last_ok: now - 90 * 60 * 1000,
+    last_ms: 1200,
+    last_kind: "timeout",
+    updated_at: now - 5 * 60 * 1000,
+  });
+
+  const envValue = env({ DB: db, OWNER_ID: String(USER_ID) });
+  const calls = [];
+  await withTelegramFetch(calls, async () => {
+    await worker.scheduled(scheduledAt(now), envValue, {});
+    await worker.scheduled(scheduledAt(now + 10 * 60 * 1000), envValue, {});
+  });
+
+  assert(calls.length === 1, `вызовов Bot API: ${calls.length}`);
+  assert(
+    /оба провайдера запуска не отвечают/i.test(calls[0].body.text),
+    calls[0].body.text
+  );
+  assert(/wandbox: 2 ч назад/.test(calls[0].body.text), calls[0].body.text);
+  assert(db.meta.has("alert:providers"), "нет антиспам-ключа алерта в meta");
+});
+
+await test("scheduled: без запусков за час алерт молчит", async () => {
+  const now = Date.UTC(2026, 11, 9, 12, 0, 0);
+  const db = createDb();
+  for (const provider of ["wandbox", "paiza"]) {
+    db.providerState.set(provider, {
+      provider,
+      last_ok: now - 3 * 60 * 60 * 1000,
+      last_ms: 900,
+      last_kind: "http",
+      updated_at: now - 2 * 60 * 60 * 1000,
+    });
+  }
+
+  const calls = [];
+  await withTelegramFetch(calls, () =>
+    worker.scheduled(scheduledAt(now), env({ DB: db, OWNER_ID: String(USER_ID) }), {})
+  );
+
+  assert(calls.length === 0, `вызовов Bot API: ${calls.length}`);
+  assert(!db.meta.has("alert:providers"), "алерт записался без запусков");
+});
+
+await test("scheduled: алерт молчит, если жив хотя бы один провайдер", async () => {
+  const now = Date.UTC(2026, 11, 9, 12, 0, 0);
+  const db = createDb();
+  db.providerState.set("wandbox", {
+    provider: "wandbox",
+    last_ok: now - 2 * 60 * 60 * 1000,
+    last_ms: 900,
+    last_kind: "http",
+    updated_at: now - 5 * 60 * 1000,
+  });
+  db.providerState.set("paiza", {
+    provider: "paiza",
+    last_ok: now - 5 * 60 * 1000,
+    last_ms: 1200,
+    last_kind: "ok",
+    updated_at: now - 5 * 60 * 1000,
+  });
+
+  const calls = [];
+  await withTelegramFetch(calls, () =>
+    worker.scheduled(scheduledAt(now), env({ DB: db, OWNER_ID: String(USER_ID) }), {})
+  );
+
+  assert(calls.length === 0, `вызовов Bot API: ${calls.length}`);
 });
 
 console.log(`\n${passed} / ${passed + failed} проверок прошло`);

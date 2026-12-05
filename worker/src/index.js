@@ -20,9 +20,12 @@
        last_reminded INTEGER NOT NULL DEFAULT 0,
        updated_at TEXT NOT NULL
      );
-     run_hits / run_stats — счётчики и агрегаты запусков кода.
+     run_hits / run_stats — счётчики и агрегаты запусков кода;
+     provider_state — последний успех/ошибка Wandbox и Paiza;
+     meta — ключи планировщика (heartbeat, антиспам алертов).
 
-   Напоминания о просроченных повторениях шлёт Cron Trigger раз в час. */
+   Напоминания о просроченных повторениях шлёт Cron Trigger раз в час.
+   В 09:00 UTC он же отправляет суточный heartbeat и алерт о деградации. */
 
 const DEFAULT_ORIGIN = "https://ward93-ux.github.io";
 const APP_URL = "https://ward93-ux.github.io/java-quiz/";
@@ -432,6 +435,196 @@ const recordRunStat = async (env, { provider, ok, ms, at }) => {
     .run();
 };
 
+/* ---------- Наблюдаемость (#94): состояние провайдеров и срезы run_stats ---------- */
+
+const PROVIDER_NAMES = ["wandbox", "paiza"];
+const GATE_PROVIDER = "gate";
+const BUSY_PROVIDER = "busy";
+
+const utcDay = (at) => new Date(at).toISOString().slice(0, 10);
+
+const emptyToday = () => ({ runs: 0, ok: 0, busy: 0, gate: 0 });
+const emptyProvider = () => ({ lastOk: null, ageSec: null, lastMs: null, lastKind: null });
+
+/* Отказ на входе: лимит по IP, глобальный потолок или kill switch.
+   Считаем отдельной строкой 'gate', чтобы видеть, сколько людей отсекает лимит. */
+const recordGate = async (env, at) => {
+  if (!env || !env.DB) return;
+  try {
+    await recordRunStat(env, {
+      provider: GATE_PROVIDER,
+      ok: false,
+      ms: 0,
+      at: at || Date.now(),
+    });
+  } catch (error) {
+    /* счётчик отказов не должен мешать ответу клиенту */
+  }
+};
+
+/* Ошибки провайдера → last_kind. HTTP 429/503 — провайдер перегружен (busy),
+   остальные HTTP и сетевые ошибки — http, обрыв по таймауту — timeout. */
+const providerErrorKind = (error) => {
+  const message = String((error && error.message) || "");
+  if ((error && error.name === "AbortError") || /timeout/i.test(message)) return "timeout";
+  const match = /^http-(\d+)$/.exec(message);
+  if (match) return ["429", "503"].includes(match[1]) ? "busy" : "http";
+  if (error && error.name === "TypeError") return "http";
+  return "busy";
+};
+
+/* Одна строка на провайдера. COALESCE сохраняет last_ok/last_ms при ошибке:
+   health показывает возраст последнего успеха, а не последней попытки. */
+const recordProviderState = async (env, { provider, ok, ms, kind, at }) => {
+  if (!env || !env.DB || !PROVIDER_NAMES.includes(provider)) return;
+  const stamp = at || Date.now();
+  await env.DB.prepare(
+    `INSERT INTO provider_state (provider, last_ok, last_ms, last_kind, updated_at)
+     VALUES (?, ?, ?, ?, ?)
+     ON CONFLICT(provider) DO UPDATE SET
+       last_ok = COALESCE(excluded.last_ok, provider_state.last_ok),
+       last_ms = COALESCE(excluded.last_ms, provider_state.last_ms),
+       last_kind = excluded.last_kind,
+       updated_at = excluded.updated_at`
+  )
+    .bind(
+      provider,
+      ok ? stamp : null,
+      ok ? Math.max(0, Math.round(Number(ms) || 0)) : null,
+      ok ? "ok" : String(kind || "busy"),
+      stamp
+    )
+    .run();
+};
+
+const trackProviderState = (env, ctx, state) => {
+  const pending = recordProviderState(env, state).catch(() => {});
+  if (ctx && typeof ctx.waitUntil === "function") {
+    ctx.waitUntil(pending);
+    return null;
+  }
+  return pending;
+};
+
+/* Обёртка вокруг вызова провайдера: пишет состояние и не глотает ошибку. */
+const trackProvider = async (env, ctx, provider, run) => {
+  const startedAt = Date.now();
+  try {
+    const result = await run();
+    const ok = Boolean(result && result.ok === true);
+    const pending = trackProviderState(env, ctx, {
+      provider,
+      ok,
+      ms: Date.now() - startedAt,
+      kind: ok ? "ok" : String((result && result.kind) || "runtime"),
+      at: Date.now(),
+    });
+    if (pending) await pending;
+    return result;
+  } catch (error) {
+    const pending = trackProviderState(env, ctx, {
+      provider,
+      ok: false,
+      ms: Date.now() - startedAt,
+      kind: providerErrorKind(error),
+      at: Date.now(),
+    });
+    if (pending) await pending;
+    throw error;
+  }
+};
+
+/* Срез run_stats за сутки UTC. 'gate' и 'busy' — исходы запроса, а не
+   провайдеры: в runs они не входят, чтобы не считать дважды. */
+const readRunStats = async (env, day) => {
+  const today = emptyToday();
+  if (!env || !env.DB) return today;
+
+  const result = await env.DB.prepare(
+    "SELECT provider, ok, total FROM run_stats WHERE day = ?"
+  )
+    .bind(day)
+    .all();
+  const rows = (result && result.results) || [];
+
+  for (const row of rows) {
+    const total = Number(row.total) || 0;
+    if (row.provider === GATE_PROVIDER) {
+      today.gate += total;
+    } else if (row.provider === BUSY_PROVIDER) {
+      today.busy += total;
+    } else {
+      today.runs += total;
+      today.ok += Number(row.ok) || 0;
+    }
+  }
+  return today;
+};
+
+const readProviderRows = async (env) => {
+  if (!env || !env.DB) return [];
+  const result = await env.DB.prepare(
+    "SELECT provider, last_ok, last_ms, last_kind, updated_at FROM provider_state"
+  ).all();
+  const rows = (result && result.results) || [];
+  return rows.filter((row) => row && PROVIDER_NAMES.includes(row.provider));
+};
+
+const shapeProviders = (rows, now) => {
+  const providers = {};
+  for (const name of PROVIDER_NAMES) {
+    const row = rows.find((item) => item.provider === name);
+    const lastOk =
+      row && row.last_ok !== null && row.last_ok !== undefined ? Number(row.last_ok) : null;
+    const lastMs =
+      row && row.last_ms !== null && row.last_ms !== undefined ? Number(row.last_ms) : null;
+    providers[name] = {
+      lastOk,
+      ageSec: lastOk ? Math.max(0, Math.round((now - lastOk) / 1000)) : null,
+      lastMs,
+      lastKind: row && row.last_kind ? String(row.last_kind) : null,
+    };
+  }
+  return providers;
+};
+
+const health = async (env, url) => {
+  const base = {
+    ok: true,
+    db: Boolean(env.DB),
+    auth: Boolean(env.BOT_TOKEN),
+    admin: Boolean(env.ADMIN_PASSWORD_HASH && env.ADMIN_SESSION_SECRET),
+    build: env.BUILD || "dev",
+  };
+  if (url.searchParams.get("deep") !== "1") return json(base);
+
+  const now = Date.now();
+  let providers = { wandbox: emptyProvider(), paiza: emptyProvider() };
+  let today = emptyToday();
+
+  if (env && env.DB) {
+    try {
+      providers = shapeProviders(await readProviderRows(env), now);
+    } catch (error) {
+      /* health не должен падать из-за D1 */
+    }
+    try {
+      today = await readRunStats(env, utcDay(now));
+    } catch (error) {
+      /* health не должен падать из-за D1 */
+    }
+  }
+
+  const response = json({
+    ...base,
+    providers,
+    today,
+    runEnabled: runConfig(env).enabled,
+  });
+  response.headers.set("Cache-Control", "no-store");
+  return response;
+};
+
 const logRun = ({ provider, ok, kind, ms, bytes }) => {
   console.log(JSON.stringify({ event: "run", provider, ok, kind, ms, bytes }));
 };
@@ -570,6 +763,7 @@ const handleRun = async (request, env, ctx) => {
   /* 3. Kill switch: выключено — провайдеры не трогаем вовсе. */
   const config = runConfig(env);
   if (!config.enabled) {
+    await recordGate(env, Date.now());
     return json({ error: "disabled" }, 503);
   }
 
@@ -581,16 +775,28 @@ const handleRun = async (request, env, ctx) => {
       const key = await runClientKey(request, env);
 
       const perMinute = await consumeQuota(env, key, "min", windowStart(now, WINDOW_MIN));
-      if (perMinute > config.perMin) return rateLimited(now, WINDOW_MIN);
+      if (perMinute > config.perMin) {
+        await recordGate(env, now);
+        return rateLimited(now, WINDOW_MIN);
+      }
 
       const perHour = await consumeQuota(env, key, "hour", windowStart(now, WINDOW_HOUR));
-      if (perHour > config.perHour) return rateLimited(now, WINDOW_HOUR);
+      if (perHour > config.perHour) {
+        await recordGate(env, now);
+        return rateLimited(now, WINDOW_HOUR);
+      }
 
       const perDay = await consumeQuota(env, key, "day", windowStart(now, WINDOW_DAY));
-      if (perDay > config.perDay) return rateLimited(now, WINDOW_DAY);
+      if (perDay > config.perDay) {
+        await recordGate(env, now);
+        return rateLimited(now, WINDOW_DAY);
+      }
 
       const globalDay = await consumeQuota(env, "global", "day", windowStart(now, WINDOW_DAY));
-      if (globalDay > config.dayGlobal) return globalBusy(now);
+      if (globalDay > config.dayGlobal) {
+        await recordGate(env, now);
+        return globalBusy(now);
+      }
     } catch (error) {
       /* D1 недоступен — не раздаём бесплатные запуски. */
       return json({ error: "busy" }, 503);
@@ -616,20 +822,41 @@ const handleRun = async (request, env, ctx) => {
       ms,
       bytes,
     });
-    const pending = recordRunStat(env, {
-      provider,
-      ok: result.ok === true,
-      ms,
-      at: startedAt,
-    }).catch(() => {});
+    const writes = [
+      recordRunStat(env, {
+        provider,
+        ok: result.ok === true,
+        ms,
+        at: startedAt,
+      }),
+    ];
+    /* 'busy' отдельной строкой: иначе отказ обоих провайдеров не отличить
+       от ошибки компиляции. В today.runs эта строка не входит. */
+    if (!result.ok && result.kind === "busy") {
+      writes.push(
+        recordRunStat(env, {
+          provider: BUSY_PROVIDER,
+          ok: false,
+          ms: 0,
+          at: startedAt,
+        })
+      );
+    }
+    const pending = Promise.all(writes).catch(() => {});
     if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(pending);
     return pending;
   };
 
   try {
     const raced = await raceProviders([
-      { name: "wandbox", run: () => runOnWandbox(source) },
-      { name: "paiza", run: () => runOnPaiza(source) },
+      {
+        name: "wandbox",
+        run: () => trackProvider(env, ctx, "wandbox", () => runOnWandbox(source)),
+      },
+      {
+        name: "paiza",
+        run: () => trackProvider(env, ctx, "paiza", () => runOnPaiza(source)),
+      },
     ]);
     const { provider, ...result } = raced;
     const pending = finish(provider || "none", result);
@@ -813,6 +1040,141 @@ const handleRemind = async (request, env) => {
   return json({ error: "bad-mode" }, 400);
 };
 
+/* ---------- Heartbeat и алерты в Telegram (#94) ---------- */
+
+const HEARTBEAT_HOUR_UTC = 9;
+const PROVIDER_DEAD_MS = 30 * 60 * 1000;
+const PROVIDER_ACTIVITY_MS = 60 * 60 * 1000;
+const ALERT_COOLDOWN_MS = 60 * 60 * 1000;
+const META_PROVIDER_ALERT = "alert:providers";
+
+const metaGet = async (env, key) => {
+  if (!env || !env.DB) return null;
+  const row = await env.DB.prepare("SELECT value FROM meta WHERE key = ?").bind(key).first();
+  return row && row.value !== null && row.value !== undefined ? String(row.value) : null;
+};
+
+const metaSet = async (env, key, value) => {
+  if (!env || !env.DB) return;
+  await env.DB.prepare(
+    `INSERT INTO meta (key, value) VALUES (?, ?)
+     ON CONFLICT(key) DO UPDATE SET value = excluded.value`
+  )
+    .bind(key, String(value))
+    .run();
+};
+
+const sendOwnerMessage = async (env, text) => {
+  if (!env || !env.BOT_TOKEN) return false;
+  const chatId = await ownerChatId(env);
+  if (!chatId) return false;
+  try {
+    await telegramApi(env, "sendMessage", {
+      chat_id: chatId,
+      text,
+      disable_web_page_preview: true,
+    });
+    return true;
+  } catch (error) {
+    return false;
+  }
+};
+
+const formatAge = (ageMs) => {
+  if (ageMs === null || ageMs === undefined) return "успеха не было";
+  const minutes = Math.max(0, Math.round(Number(ageMs) / 60000));
+  if (minutes < 1) return "только что";
+  if (minutes < 60) return `${minutes} мин назад`;
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return rest ? `${hours} ч ${rest} мин назад` : `${hours} ч назад`;
+};
+
+const formatMs = (ms) => (ms === null || ms === undefined ? "—" : `${Math.round(Number(ms))} мс`);
+
+const heartbeatText = (day, today, providers, now) => {
+  const busyPercent = today.runs > 0 ? Math.round((today.busy / today.runs) * 100) : 0;
+  const lines = [
+    `Java Quiz, ${day} (UTC)`,
+    `Запусков: ${today.runs}, ok: ${today.ok}, busy: ${today.busy} (${busyPercent}%), gate: ${today.gate}`,
+  ];
+  for (const name of PROVIDER_NAMES) {
+    const state = providers[name];
+    lines.push(
+      `${name}: ${formatAge(state.lastOk ? now - state.lastOk : null)}, ${formatMs(state.lastMs)}`
+    );
+  }
+  return lines.join("\n");
+};
+
+const providerAlertText = (rows, now) => {
+  const lines = ["Алерт: оба провайдера запуска не отвечают"];
+  for (const name of PROVIDER_NAMES) {
+    const row = rows.find((item) => item.provider === name);
+    const lastOk =
+      row && row.last_ok !== null && row.last_ok !== undefined ? Number(row.last_ok) : null;
+    const kind = row && row.last_kind ? String(row.last_kind) : "нет данных";
+    lines.push(`${name}: ${formatAge(lastOk ? now - lastOk : null)}, последняя ошибка: ${kind}`);
+  }
+  return lines.join("\n");
+};
+
+/* Раз в сутки в 09:00 UTC (Cron каждый час). Ключ в meta — чтобы повторный
+   запуск в тот же день ничего не отправлял. */
+const sendDailyHeartbeat = async (env, now) => {
+  if (!env || !env.DB) return false;
+  const day = utcDay(now);
+  const key = `heartbeat:${day}`;
+  if (await metaGet(env, key)) return false;
+
+  const [today, rows] = await Promise.all([readRunStats(env, day), readProviderRows(env)]);
+  const text = heartbeatText(day, today, shapeProviders(rows, now), now);
+  if (!(await sendOwnerMessage(env, text))) return false;
+  await metaSet(env, key, String(now));
+  return true;
+};
+
+/* Оба провайдера молчат больше 30 минут, но за последний час их вызывали
+   (updated_at) — значит, запуски были. Иначе не алертим: тишина ночью — норма. */
+const alertBothProvidersDown = async (env, now) => {
+  if (!env || !env.DB) return false;
+  const rows = await readProviderRows(env);
+
+  const recent = rows.some((row) => Number(row.updated_at) >= now - PROVIDER_ACTIVITY_MS);
+  if (!recent) return false;
+
+  const dead = PROVIDER_NAMES.every((name) => {
+    const row = rows.find((item) => item.provider === name);
+    if (!row) return true;
+    const lastOk = row.last_ok === null || row.last_ok === undefined ? 0 : Number(row.last_ok);
+    return !lastOk || now - lastOk > PROVIDER_DEAD_MS;
+  });
+  if (!dead) return false;
+
+  const lastAlert = Number(await metaGet(env, META_PROVIDER_ALERT)) || 0;
+  if (lastAlert && now - lastAlert < ALERT_COOLDOWN_MS) return false;
+
+  if (!(await sendOwnerMessage(env, providerAlertText(rows, now)))) return false;
+  await metaSet(env, META_PROVIDER_ALERT, String(now));
+  return true;
+};
+
+const runScheduledTelemetry = async (env, now) => {
+  if (!env || !env.DB || !env.BOT_TOKEN) return;
+  if (new Date(now).getUTCHours() === HEARTBEAT_HOUR_UTC) {
+    try {
+      await sendDailyHeartbeat(env, now);
+    } catch (error) {
+      /* heartbeat не должен ломать напоминания */
+    }
+  }
+  try {
+    await alertBothProvidersDown(env, now);
+  } catch (error) {
+    /* алерт не должен ломать напоминания */
+  }
+};
+
 const scheduled = async (event, env, ctx) => {
   if (!env || !env.DB) return;
 
@@ -826,6 +1188,14 @@ const scheduled = async (event, env, ctx) => {
   }
 
   if (!env.BOT_TOKEN) return;
+
+  /* Cloudflare кладёт в event время срабатывания Cron; в ручном вызове его нет. */
+  const scheduledAt = Number(event && event.scheduledTime) || Date.now();
+  try {
+    await runScheduledTelemetry(env, scheduledAt);
+  } catch (error) {
+    /* наблюдаемость не должна ломать напоминания */
+  }
 
   if (env.GITHUB_TOKEN) {
     const repo = env.GITHUB_REPO || DEFAULT_REPO;
@@ -1367,15 +1737,7 @@ export default {
     }
 
     if (url.pathname === "/api/health") {
-      return withCors(
-        json({
-          ok: true,
-          db: Boolean(env.DB),
-          auth: Boolean(env.BOT_TOKEN),
-          admin: Boolean(env.ADMIN_PASSWORD_HASH && env.ADMIN_SESSION_SECRET),
-          build: env.BUILD || "dev",
-        })
-      );
+      return withCors(await health(env, url));
     }
 
     if (url.pathname === "/api/remind") {

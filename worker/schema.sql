@@ -28,6 +28,8 @@ CREATE TABLE IF NOT EXISTS run_hits (
 );
 
 -- Агрегат для наблюдаемости (#94): одна строка на провайдера за сутки.
+-- provider: 'wandbox' / 'paiza' — запуски; 'gate' — отказы на входе (429/503);
+-- 'busy' — запуск, где не ответил ни один провайдер.
 CREATE TABLE IF NOT EXISTS run_stats (
   day TEXT NOT NULL,
   provider TEXT NOT NULL,
@@ -35,4 +37,21 @@ CREATE TABLE IF NOT EXISTS run_stats (
   total INTEGER NOT NULL DEFAULT 0,
   ms_sum INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (day, provider)
+);
+
+-- Последнее состояние каждого провайдера (#94). Обновляется после каждого
+-- вызова: успех — last_ok/last_ms/last_kind='ok', ошибка — только last_kind
+-- (compile|runtime|timeout|http|busy), last_ok остаётся прежним.
+CREATE TABLE IF NOT EXISTS provider_state (
+  provider TEXT PRIMARY KEY,
+  last_ok INTEGER,
+  last_ms INTEGER,
+  last_kind TEXT,
+  updated_at INTEGER
+);
+
+-- Служебные ключи планировщика (#94): heartbeat и антиспам алертов.
+CREATE TABLE IF NOT EXISTS meta (
+  key TEXT PRIMARY KEY,
+  value TEXT
 );

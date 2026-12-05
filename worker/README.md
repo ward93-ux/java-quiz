@@ -61,6 +61,19 @@ CREATE TABLE IF NOT EXISTS run_stats (
   ms_sum INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (day, provider)
 );
+
+CREATE TABLE IF NOT EXISTS provider_state (
+  provider TEXT PRIMARY KEY,
+  last_ok INTEGER,
+  last_ms INTEGER,
+  last_kind TEXT,
+  updated_at INTEGER
+);
+
+CREATE TABLE IF NOT EXISTS meta (
+  key TEXT PRIMARY KEY,
+  value TEXT
+);
 ```
 
 ### 3. Привязка базы к Worker
@@ -91,6 +104,11 @@ Worker → **Settings** → **Variables and secrets** → **Add**:
 | `RUN_PER_HOUR` | `200` | запусков в час с одного IP |
 | `RUN_PER_DAY` | `100` | запусков в сутки с одного IP |
 | `RUN_DAY_GLOBAL` | `1000` | запусков в сутки на весь Worker |
+
+Для heartbeat и алертов (#94) нужны те же `BOT_TOKEN` и `OWNER_ID` — числовой
+Telegram id владельца (Text-переменная). Если `OWNER_ID` не задан, Worker берёт
+`user_id` последнего пользователя из `users`; без получателя сообщения просто
+не отправляются.
 
 ### 5. Код
 
@@ -205,7 +223,48 @@ openssl rand -hex 32                                # → ADMIN_SESSION_SECRET
 {"event":"run","provider":"wandbox","ok":true,"kind":"ok","ms":812,"bytes":113}
 ```
 
+В `run_stats` кроме провайдеров есть два служебных значения `provider`:
+
+- `gate` — отказ на входе: лимит по IP (`429`), глобальный потолок или
+  `RUN_ENABLED=0` (`503`). Показывает, сколько запусков отсекает защита;
+- `busy` — запуск дошёл до провайдеров, но не ответил ни один (`503 busy`).
+
 Исходный код в лог не пишется. Посмотреть логи: `npx wrangler tail`.
+
+### `GET /api/health`
+
+Без параметров отдаёт прежние флаги:
+
+```json
+{ "ok": true, "db": true, "auth": true, "admin": true, "build": "dev" }
+```
+
+`GET /api/health?deep=1` добавляет состояние запуска (ответ с
+`Cache-Control: no-store`):
+
+```json
+{
+  "ok": true, "db": true, "auth": true, "admin": true, "build": "dev",
+  "runEnabled": true,
+  "providers": {
+    "wandbox": { "lastOk": 1796806800000, "ageSec": 42, "lastMs": 812, "lastKind": "ok" },
+    "paiza":   { "lastOk": null, "ageSec": null, "lastMs": null, "lastKind": "timeout" }
+  },
+  "today": { "runs": 42, "ok": 40, "busy": 1, "gate": 3 }
+}
+```
+
+- `providers` — из таблицы `provider_state`: время последнего **успеха**
+  (`lastOk`, мс) и его возраст (`ageSec`), длительность последнего успешного
+  запуска (`lastMs`) и тип последнего исхода (`lastKind`:
+  `ok` / `compile` / `runtime` / `timeout` / `http` / `busy`);
+- `today` — срез `run_stats` за текущие сутки UTC: `runs` — запуски,
+  дошедшие до провайдеров, `ok` — из них успешных, `busy` — отказы обоих
+  провайдеров, `gate` — отказы на входе;
+- `runEnabled` — значение `RUN_ENABLED` из `runConfig` (kill switch).
+
+Секретов, IP и исходного кода в ответе нет: `provider_state` хранит только
+время, длительность и тип исхода.
 
 ## Напоминания
 
@@ -279,6 +338,35 @@ crons = ["0 * * * *"]
 
 Или в дашборде: Worker → **Settings** → **Triggers** → **Cron Triggers** →
 **Add Cron Trigger** → `0 * * * *`.
+
+### Heartbeat и алерт
+
+Тот же Cron раз в час, кроме напоминаний, шлёт владельцу (`OWNER_ID`) два вида
+сообщений. Оба — только при работающем `BOT_TOKEN`; сбой отправки не мешает
+напоминаниям.
+
+**Heartbeat — раз в сутки в 09:00 UTC.** Короткий отчёт за текущие сутки UTC:
+
+```
+Java Quiz, 2026-12-09 (UTC)
+Запусков: 42, ok: 40, busy: 1 (2%), gate: 3
+wandbox: 4 мин назад, 812 мс
+paiza: 2 ч назад, 1530 мс
+```
+
+`busy` — доля запусков, где не ответил ни один провайдер; `gate` — отказы на
+входе. Возраст — от последнего успеха. Факт отправки хранится в `meta` под
+ключом `heartbeat:YYYY-MM-DD`, поэтому повторный запуск в тот же день молчит.
+
+**Алерт о деградации — не чаще раза в час.** Отправляется, если:
+
+- за последний час провайдеров вызывали (`updated_at` в `provider_state`), и
+- у **обоих** `last_ok` пустой или старше 30 минут.
+
+Текст: «Алерт: оба провайдера запуска не отвечают» и по каждому провайдеру
+возраст последнего успеха и тип последней ошибки. Если запусков не было —
+алерта нет: ночная тишина не считается деградацией. Антиспам — ключ
+`alert:providers` в `meta` (unix-мс последней отправки).
 
 ### Деплой
 
@@ -361,4 +449,4 @@ curl "http://localhost:8787/__scheduled?cron=0+*+*+*+*"
 - исходник на `/api/run` ≤ 20 000 символов;
 - `auth_date` не старше 7 дней;
 - `/api/run`: 20/мин, 200/час и 100/сутки с одного IP, 1 000/сутки на Worker;
-- D1 free: 5 ГБ, 100 000 записей в день (запуск кода — до 5 записей).
+- D1 free: 5 ГБ, 100 000 записей в день (запуск кода — до 8 записей).
