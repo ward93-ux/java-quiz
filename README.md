@@ -149,7 +149,7 @@ docs/                       программа курса, скриншоты, �
 
 ```bash
 npm test          # 324 проверки
-npm run smoke     # 114 сценариев в headless Chrome
+npm run smoke     # 115 сценариев в headless Chrome
 ```
 
 - data 20, content 8, check 7, srs 18, share 9, cloud 15, storage 11,
