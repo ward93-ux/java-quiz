@@ -298,6 +298,8 @@ curl -X POST https://java-quiz-sync.u-vouba.workers.dev/api/telegram/notify \
   -d '{"text":"Волна готова"}'
 ```
 
+Удобная обёртка: `node tools/notify.mjs "текст"` (ключ из `.chrome-tmp/notify.key`).
+
 `notify` нужен, чтобы агент или CI сообщал о готовности релиза без админ-доступа:
 `send-file` умеет только файлы и требует админ-сессию.
 
