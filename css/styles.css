@@ -914,7 +914,7 @@ body.is-telegram.is-tg-fullscreen .topbar {
   border-radius: 12px;
   color: var(--text);
   font: inherit;
-  font-size: var(--fs-md);
+  font-size: var(--fs-16);
   cursor: pointer;
   transition: color 0.14s ease, background-color 0.14s ease, border-color 0.14s ease, transform 0.14s ease;
 }
@@ -976,7 +976,7 @@ body.is-telegram.is-tg-fullscreen .topbar {
   margin-bottom: 10px;
 }
 
-.feedback__status { font-weight: 700; font-size: 15px; letter-spacing: -0.01em; }
+.feedback__status { font-weight: 700; font-size: 14px; letter-spacing: -0.01em; }
 .feedback.is-ok .feedback__status { color: var(--ok); }
 .feedback.is-bad .feedback__status { color: var(--bad); }
 
@@ -991,18 +991,18 @@ body.is-telegram.is-tg-fullscreen .topbar {
 .feedback__label {
   display: block;
   margin-bottom: 4px;
-  font-size: 10px;
+  font: 11px/1.4 var(--font-mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);
 }
 
-.feedback__answer p { margin: 0; font-size: 14.5px; color: var(--text); }
+.feedback__answer p { margin: 0; font-size: 16px; color: var(--text); }
 
 .feedback__pre {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: 12px;
   line-height: 1.5;
   white-space: pre-wrap;
   word-break: break-word;
@@ -1013,7 +1013,7 @@ body.is-telegram.is-tg-fullscreen .topbar {
 
 .feedback code {
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: 12px;
   padding: 1px 5px;
   border-radius: 4px;
   background: var(--tint-strong);

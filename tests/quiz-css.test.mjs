@@ -155,11 +155,27 @@ test("AC-02: каждое общее правило либо scoped, либо п
   });
 });
 
+test("#70: база «Разбора» в шкале 16/14/11, код 12", () => {
+  const status = mustRule(".feedback__status");
+  assert(declarations(status.body, "font-size").includes("14px"), "статус разбора не 14 px");
+  const label = mustRule(".feedback__label");
+  assert(
+    declarations(label.body, "font").some((value) => value.startsWith("11px/1.4 var(--font-mono)")),
+    "метка разбора не 11 px mono"
+  );
+  const answer = mustRule(".feedback__answer p");
+  assert(declarations(answer.body, "font-size").includes("16px"), "цитата ответа не 16 px");
+  const pre = mustRule(".feedback__pre");
+  assert(declarations(pre.body, "font-size").includes("12px"), "код разбора не 12 px");
+  const code = mustRule(".feedback code");
+  assert(declarations(code.body, "font-size").includes("12px"), "inline-код разбора не 12 px");
+});
+
 test("AC-02: базовый .option «Разбора» цел и объявлен до scoped-правил", () => {
   const base = mustRule(".option");
   assert(
-    declarations(base.body, "font-size").includes("var(--fs-md)"),
-    "старый .option потерял font-size: var(--fs-md) (15.5 px)"
+    declarations(base.body, "font-size").includes("var(--fs-16)"),
+    "старый .option потерял font-size: var(--fs-16) (16 px)"
   );
   assert(
     declarations(base.body, "border-radius").includes("12px"),
