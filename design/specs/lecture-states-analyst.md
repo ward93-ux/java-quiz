@@ -54,7 +54,7 @@
 
 ## 3. Источники
 
-`docs/mockups/lecture-v2-designer/final-cards.*`, `state-*.png/html`, `states-notes.md`; `design/specs/lecture-states-skeptic.md`; код `js/lecture-model.js`, `js/screens/lecture.js`, `js/screens/summary.js`, `js/app.js`, `js/events.js`, `js/navigation.js`, `js/topbar.js`, `js/ui.js`, CSS `.lecture-screen`/`.modal--sheet`, тесты.
+`design/lecture-final/final-cards.*`, `state-*.png/html`, `states-notes.md` (утверждённые; черновики — `docs/mockups/lecture-v2-designer/`); `design/specs/lecture-states-skeptic.md`; код `js/lecture-model.js`, `js/screens/lecture.js`, `js/screens/summary.js`, `js/app.js`, `js/events.js`, `js/navigation.js`, `js/topbar.js`, `js/ui.js`, CSS `.lecture-screen`/`.modal--sheet`, тесты.
 
 ## 4. Реальные данные (главное)
 
