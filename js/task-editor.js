@@ -486,7 +486,6 @@ export const mountTaskEditor = (options) => {
   const condBox = view.querySelector(".cond--code");
   const fade = view.querySelector(".ed-fade");
   const arrow = view.querySelector(".edge__arrow");
-  const wrapNote = view.querySelector(".wrapnote");
 
   if (!root || !section) return null;
 
@@ -566,12 +565,6 @@ export const mountTaskEditor = (options) => {
     return true;
   };
 
-  const updateWrapNote = (layout) => {
-    const hasContinuation = Boolean(layout && layout.some((line) => line.visualRows > 1));
-    const visible = wrap && hasContinuation && !codeMode;
-    if (wrapNote) wrapNote.hidden = !visible;
-  };
-
   const updateEditorOverflow = () => {
     const maxScroll = root.scrollWidth - root.clientWidth;
     const overflow = !wrap && maxScroll > 1;
@@ -648,7 +641,6 @@ export const mountTaskEditor = (options) => {
     lastCaret = caretOffset === null || caretOffset === undefined ? lastCaret : caretOffset;
     if (focused && lastCaret !== null) setCaretOffset(root, lastCaret);
     updateHeight(layout);
-    updateWrapNote(layout);
     updateEditorOverflow();
     if (focused) scrollCaretIntoView();
     return layout;

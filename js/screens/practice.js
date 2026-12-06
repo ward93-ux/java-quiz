@@ -904,11 +904,6 @@ export const renderTask = ({ app, state, announce }) => {
         <span class="edge__arrow" aria-hidden="true">→</span>
       </section>
 
-      <p class="wrapnote" hidden>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01" stroke-width="1.7" stroke-linecap="round"/></svg>
-        <span>Длинная строка переносится, Enter нажимать не нужно.</span>
-      </p>
-
       <div id="task-result" class="task-result" aria-live="polite" tabindex="-1"></div>
 
       <div class="task-dock">

@@ -3043,28 +3043,6 @@ body[data-screen="progress"] .footer__version::before { content: "Версия "
 .task-view .ed-fade[hidden],
 .task-view .edge__arrow[hidden] { display: none; }
 
-.task-view .wrapnote {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin: 0 calc(-1 * var(--task-bleed-r)) 0 calc(-1 * var(--task-bleed-l));
-  padding: 4px 16px;
-  min-height: 42px;
-  background: var(--surface);
-  color: var(--text-2);
-  font: 12px/1.4 var(--font-ui);
-}
-
-.task-view .wrapnote[hidden] { display: none; }
-
-.task-view .wrapnote svg {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  margin-top: 1px;
-  color: var(--text-3);
-}
-
 /* нижний док: панель вставки + действия */
 .task-view .task-dock {
   position: sticky;
@@ -3090,6 +3068,9 @@ body[data-screen="progress"] .footer__version::before { content: "Версия "
 }
 
 .task-view .ins::-webkit-scrollbar { display: none; }
+
+/* Панель вставки — вторичный инструмент: только когда редактор в фокусе. */
+.task-view:not(.is-code-mode) .ins { display: none; }
 
 .task-view .ins__k {
   flex: none;
@@ -3473,9 +3454,6 @@ body[data-screen="progress"] .footer__version::before { content: "Версия "
 .task-view .err__more[open] summary::before { content: "▾"; }
 .task-view .err__more .err__pre { margin-top: 6px; }
 
-/* в состоянии «неверно» панель вставки скрыта до фокуса редактора */
-.task-view.has-wrong:not(.is-code-mode) .ins { display: none; }
-
 /* режим кода */
 body.is-code-mode { overflow: hidden; }
 
@@ -3541,7 +3519,6 @@ body.is-code-mode { overflow: hidden; }
 
 .task-view.is-code-mode .task-head,
 .task-view.is-code-mode .hints,
-.task-view.is-code-mode .wrapnote,
 .task-view.is-code-mode #task-result { display: none; }
 
 .task-view.is-code-mode .ctx { display: flex; flex: none; }
@@ -3590,7 +3567,6 @@ body.is-code-mode { overflow: hidden; }
   .task-view .edhead { gap: 8px; padding: 0 10px; }
   .task-view .task-link { font-size: 11px; }
   .task-view .code-editor { padding: 0 10px; }
-  .task-view .wrapnote { padding: 4px 12px; }
   .task-view .actionbar { flex-direction: column; gap: 8px; padding-left: 12px; padding-right: 12px; }
   .task-view .actionbar .btn { flex: none; width: 100%; }
   .task-view .prow { grid-template-columns: 22px 64px 16px minmax(0, 1fr); gap: 6px; padding: 7px 8px; }

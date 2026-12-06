@@ -519,6 +519,31 @@ try {
   await check("практика: задача и редактор", () =>
     evaluate("!!document.querySelector('.code-editor') && document.querySelector('.code-editor').textContent.includes('class Main')")
   );
+  await check("практика: панель символов только после тапа в код", async () => {
+    const before = await evaluate(`(() => {
+      const ins = document.querySelector('.ins');
+      return { ins: ins && getComputedStyle(ins).display, wrap: Boolean(document.querySelector('.wrapnote')) };
+    })()`);
+    const rect = await evaluate(`(() => {
+      const r = document.querySelector('.code-editor').getBoundingClientRect();
+      return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+    })()`);
+    await send("Input.dispatchMouseEvent", { type: "mousePressed", x: rect.x, y: rect.y, button: "left", clickCount: 1 });
+    await send("Input.dispatchMouseEvent", { type: "mouseReleased", x: rect.x, y: rect.y, button: "left", clickCount: 1 });
+    await sleep(350);
+    const after = await evaluate(`(() => {
+      const ins = document.querySelector('.ins');
+      const view = document.querySelector('.task-view');
+      return { ins: ins && getComputedStyle(ins).display, code: view?.classList.contains('is-code-mode') };
+    })()`);
+    await evaluate("document.activeElement && document.activeElement.blur()");
+    await sleep(300);
+    const blurred = await evaluate("getComputedStyle(document.querySelector('.ins')).display");
+    return {
+      ok: before.ins === "none" && !before.wrap && after.ins === "flex" && after.code && blurred === "none",
+      value: `ins ${before.ins} → ${after.ins}, blur ${blurred}, wrap=${before.wrap}`,
+    };
+  });
   await check("практика: подсказки свёрнуты", () =>
     evaluate("!!document.querySelector('.hints') && !document.querySelector('.hints').open")
   );

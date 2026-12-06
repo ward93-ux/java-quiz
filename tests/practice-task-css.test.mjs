@@ -133,7 +133,6 @@ const TASK_CLASSES = new Set([
   "ed-measure",
   "ed-fade",
   "edge__arrow",
-  "wrapnote",
   "switch",
   "sw",
   "code-editor",
@@ -363,11 +362,8 @@ test("AC-04/09: .ed-line 24 px, продолжение по отступу ст�
   }
 });
 
-test("AC-09: подсказка переноса — 42 px, 12/1.4, иконка 16, скрыта hidden", () => {
-  eq("min", decl(".task-view .wrapnote", "min-height"), "42px");
-  eq("font", decl(".task-view .wrapnote", "font"), "12px/1.4 var(--font-ui)");
-  eq("icon", decl(".task-view .wrapnote svg", "width"), "16px");
-  eq("hidden", decl(".task-view .wrapnote[hidden]", "display"), "none");
+test("AC-09: подсказка переноса удалена из CSS", () => {
+  assert(!css.includes("wrapnote"), "в CSS остался wrapnote");
 });
 
 test("AC-11: затухание 34 px и стрелка 36 px, обе pointer-events none", () => {
@@ -576,7 +572,6 @@ test("AC-22: код-режим — колонка по --vvh, скрытие ш�
   eq("head", decl(".task-view.is-code-mode .task-head", "display"), "none");
   eq("hints", decl(".task-view.is-code-mode .hints", "display"), "none");
   eq("result", decl(".task-view.is-code-mode #task-result", "display"), "none");
-  eq("wrapnote", decl(".task-view.is-code-mode .wrapnote", "display"), "none");
   eq("ctx", decl(".task-view.is-code-mode .ctx", "display"), "flex");
   eq("ctx base", decl(".task-view .ctx", "height"), "44px");
   eq("ctx title", decl(".task-view .ctx__t", "font-size"), "15px");
@@ -594,9 +589,10 @@ test("AC-23: условие в коде — ≤ 30% --vvh, внутренний 
   eq("editor", decl(".task-view.is-code-mode.cond-open .code-editor", "min-height"), "144px");
 });
 
-test("D-9: панель вставки скрыта в wrong и возвращается в режиме кода", () => {
-  eq("hidden", decl(".task-view.has-wrong:not(.is-code-mode) .ins", "display"), "none");
-  eq("code", decl(".task-view.is-code-mode .ctx", "display"), "flex");
+test("D-9: панель вставки только в режиме кода", () => {
+  eq("hidden", decl(".task-view:not(.is-code-mode) .ins", "display"), "none");
+  eq("base", decl(".task-view .ins", "display"), "flex");
+  eq("code ctx", decl(".task-view.is-code-mode .ctx", "display"), "flex");
 });
 
 test("F14: ручка листа сброса 36×4 px", () => {
