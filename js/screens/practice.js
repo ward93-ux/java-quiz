@@ -975,6 +975,15 @@ const renderActions = (kind, { task, block, preview, stat }) => {
 
 const resultBox = () => document.getElementById("task-result");
 
+const scrollResultIntoView = () => {
+  const box = resultBox();
+  if (!box || typeof box.scrollIntoView !== "function") return;
+  /* После проверки пользователь должен увидеть результат сам, а не искать его. */
+  window.requestAnimationFrame(() => {
+    box.scrollIntoView({ block: "start" });
+  });
+};
+
 const focusResult = () => {
   const box = resultBox();
   if (!box) return;
@@ -1015,6 +1024,30 @@ const networkErrHtml = (message) => `
   </div>`;
 
 const codeout = (text) => `<pre class="codeout">${escapeHtml(text)}</pre>`;
+
+const OUTPUT_PREVIEW_LINES = 8;
+const OUTPUT_PREVIEW_CHARS = 900;
+const OUTPUT_FULL_CHARS = 4000;
+
+/* П0: вывод — доказательство, а не полотно. Превью + details на полный. */
+const outputBlock = (value) => {
+  const raw = String(value ?? "").replace(/\r\n/g, "\n");
+  const lines = raw.split("\n");
+  const totalLines = lines.length;
+  if (raw.length <= OUTPUT_PREVIEW_CHARS && totalLines <= OUTPUT_PREVIEW_LINES) {
+    return codeout(raw);
+  }
+  const preview = lines.slice(0, OUTPUT_PREVIEW_LINES).join("\n").slice(0, OUTPUT_PREVIEW_CHARS);
+  const full = raw.slice(0, OUTPUT_FULL_CHARS);
+  const lineNote =
+    totalLines > OUTPUT_PREVIEW_LINES
+      ? `Показаны первые ${OUTPUT_PREVIEW_LINES} из ${totalLines} строк.`
+      : "Строка длинная — показано начало.";
+  const fullNote = raw.length > OUTPUT_FULL_CHARS ? " Полный вывод ограничен 4000 символами." : "";
+  return `${codeout(preview)}
+    <p class="outnote">${lineNote}${fullNote}</p>
+    <details class="outmore"><summary>Показать всё${totalLines > OUTPUT_PREVIEW_LINES ? ` · ${totalLines} строк` : ""}</summary>${codeout(full)}</details>`;
+};
 
 const missingCodeHtml = (missingCode) =>
   missingCode.length
@@ -1107,10 +1140,10 @@ const containsAllHtml = (task, output, missingCode, outputOk) => `
     <p class="flabel">Ожидалось</p>
     <p class="ftext">${escapeHtml(describeCheck(task.check))}</p>
     <p class="flabel">Получено</p>
-    ${codeout(output)}
+    ${outputBlock(output)}
   </div>`;
 
-const renderCheckResult = (model, { focus = true } = {}) => {
+const renderCheckResult = (model, { focus = true, scroll = true } = {}) => {
   const box = resultBox();
   if (!box) return;
   box.innerHTML = model.html;
@@ -1121,6 +1154,7 @@ const renderCheckResult = (model, { focus = true } = {}) => {
   }
   if (model.actions) renderActions(model.kind, model.actions);
   lastCheck = model;
+  if (scroll) scrollResultIntoView();
   if (focus) focusResult();
 };
 
@@ -1351,7 +1385,7 @@ export const runTaskCheck = async ({ app, state, announce }) => {
           html: `<div class="feedback feedback--ok">
             <p class="feedback__status">${statusMark}${escapeHtml(plan.statusText)}</p>
             <p class="flabel">вывод программы</p>
-            ${codeout(result.output.slice(0, 800))}
+            ${outputBlock(result.output)}
             ${plan.mainText ? `<p class="ftext">${escapeHtml(plan.mainText)}</p>` : ""}
           </div>`,
           actions: { task, block, preview, stat: block ? blockState(block.id) : null },

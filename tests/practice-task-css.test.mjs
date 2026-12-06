@@ -490,6 +490,14 @@ test("AC-29: feedback ok, status/flabel/ftext, codeout", () => {
   eq("codeout scroll", decl(".task-view .codeout", "overflow-x"), "auto");
 });
 
+test("P0: результат сам подкручивается, вывод — превью с details", () => {
+  eq("scroll top", decl(".task-view .task-result", "scroll-margin-top"), "72px");
+  eq("scroll bottom", decl(".task-view .task-result", "scroll-margin-bottom"), "90px");
+  eq("outnote", decl(".task-view .outnote", "font"), "11px/1.5 var(--font-mono)");
+  eq("more tap", decl(".task-view .outmore summary", "min-height"), "44px");
+  eq("more color", decl(".task-view .outmore summary", "color"), "var(--accent)");
+});
+
 test("AC-42: .task-assist-note — accent-soft, статус-кикер, кнопка 44 px", () => {
   eq("border", decl(".task-view .task-assist-note", "border"), "1px solid var(--accent-line)");
   eq("bg", decl(".task-view .task-assist-note", "background"), "var(--accent-soft)");
