@@ -153,6 +153,13 @@ body {
   flex-direction: column;
 }
 
+/* Нижний док есть не на всех экранах: без него не резервируем 72 px,
+   иначе внизу остаётся пустая полоса. */
+body.no-dock .app {
+  padding-bottom: 0;
+  min-height: calc(100dvh - var(--topbar-h, 53px));
+}
+
 @media (max-width: 359.98px) {
   .app { padding-left: 12px; padding-right: 12px; }
 }
@@ -1831,20 +1838,21 @@ body.is-telegram .update-bar {
 
 /* ---------- Футер ---------- */
 
-.footer {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-top: 34px;
-  /* AC-45: 1 px под подвалом — защита от целочисленного scrollHeight Chrome
-     (иначе зазор у низа 15,53 px). */
-  margin-bottom: 1px;
-  padding-top: 18px;
-  border-top: 1px solid var(--border);
-  color: #5f6f80;
-  font-size: 12px;
+.footer { display: none; }
+
+/* Версия — только строкой в «Прогрессе»; подвал на остальных экранах убран. */
+body[data-screen="progress"] .footer {
+  display: block;
+  margin: 18px 0 0;
+  padding: 0;
+  border: 0;
+  color: var(--text-3);
+  font: 11px/1.5 var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
+body[data-screen="progress"] .footer > span:not(.footer__version) { display: none; }
+body[data-screen="progress"] .footer__version { display: inline; color: var(--text-3); }
+body[data-screen="progress"] .footer__version::before { content: "Версия "; }
 
 /* ---------- Адаптив ---------- */
 
@@ -1868,17 +1876,6 @@ body.is-telegram .update-bar {
 
 .footer__hint { display: none; }
 
-/* Подвал на экране задачи: место дороже, версия есть на других экранах. */
-body[data-screen="task"] .footer { display: none; }
-
-/* На экране задачи нет нижнего дока — зарезервированные под него 72 px
-   превращались в пустую полосу под панелью «Проверить». */
-body[data-screen="task"] .app {
-  padding-bottom: 0;
-  /* Шапка живёт вне .app (53 px), а min-height:100dvh её не учитывал —
-     отсюда лишние 53 px прокрутки под панелью «Проверить». */
-  min-height: calc(100dvh - var(--topbar-h, 53px));
-}
 
   .actions .btn { flex: 1; }
   .modal__actions .btn { flex: 1; }

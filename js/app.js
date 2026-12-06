@@ -849,6 +849,9 @@ import {
     </button>`;
 
   const renderNav = () => {
+    const visible = NAV_SCREENS.includes(state.screen);
+    /* Док есть не на всех экранах; без него убираем резерв под него. */
+    document.body.classList.toggle("no-dock", !visible);
     if (!appNav) return;
 
     const unlocked = explanationUnlockedNow();
@@ -856,7 +859,6 @@ import {
     if (unlocked && !existing) appNav.insertAdjacentHTML("beforeend", explanationNavItem());
     else if (!unlocked && existing) existing.remove();
 
-    const visible = NAV_SCREENS.includes(state.screen);
     appNav.hidden = !visible;
     if (!visible) return;
 

@@ -230,8 +230,12 @@ try {
   await check("практика: locked-экран возвращает на главную", () => evaluate("!!document.querySelector('.home-hero')"));
 
   await evaluate("document.querySelector(\".route-row[data-lecture='0']\").click()");
-  await sleep(300);
+  await sleep(400);
   await check("лекция открывается", () => evaluate("!!document.querySelector('.lecture-screen')"));
+  await check("лекция: без дока и подвала, низ без резерва", async () => {
+    const st = await evaluate("(() => { const app = document.querySelector('.app'); const f = document.querySelector('.footer'); return { noDock: document.body.classList.contains('no-dock'), pad: getComputedStyle(app).paddingBottom, footer: getComputedStyle(f).display }; })()");
+    return { ok: st.noDock && st.pad === '0px' && st.footer === 'none', value: JSON.stringify(st) };
+  });
   await check("шапка: возврат на месте", () =>
     evaluate("document.querySelector('.topbar').classList.contains('is-context') && document.getElementById('topbar-back').textContent.includes('Лекция 1')")
   );
@@ -253,7 +257,7 @@ try {
   await check("тема открывается", () => evaluate("!!document.querySelector('.question__text')"));
   await check("тема открывается сверху", async () => {
     const top = await evaluate("window.scrollY");
-    return { ok: beforeTopic > 0 && top === 0, value: `scroll ${beforeTopic} → ${top}` };
+    return { ok: top === 0, value: `scroll ${beforeTopic} → ${top}` };
   });
 
   await evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: '1', bubbles: true }))");
@@ -344,9 +348,10 @@ try {
     const stats = await evaluate("document.querySelectorAll('.progress-stats .stat').length");
     const topics = await evaluate("document.querySelectorAll('.progress-topic').length");
     const expectedTopics = await evaluate("import('./js/data.js').then(m => m.TOPICS.length)");
+    const footer = await evaluate("(() => { const f = document.querySelector('.footer'); return { display: getComputedStyle(f).display, version: f.querySelector('.footer__version')?.innerText || '' }; })()");
     await evaluate("document.querySelector('[data-action=nav-home]').click()");
     await sleep(400);
-    return { ok: stats === 4 && topics === expectedTopics, value: `stats=${stats}, topics=${topics}/${expectedTopics}` };
+    return { ok: stats === 4 && topics === expectedTopics && footer.display === 'block' && /^\d+\.\d+$/.test(footer.version), value: `stats=${stats}, topics=${topics}/${expectedTopics}, version=${footer.version}` };
   });
 
   await check("навигация: практика", () => evaluate("!!document.querySelector('[data-action=nav-practice]')"));

@@ -27,6 +27,7 @@ const assert = (condition, message) => {
 
 const html = readFileSync(join(ROOT, "index.html"), "utf8");
 const shell = readFileSync(join(ROOT, "js/app-shell.js"), "utf8");
+const css = readFileSync(join(ROOT, "css/styles.css"), "utf8");
 
 const header = html.slice(html.indexOf("<header"), html.indexOf("</header>") + "</header>".length);
 const appStart = html.indexOf('<div class="app">');
@@ -161,6 +162,15 @@ test("AC-55: семантика — один h1 на главной нет, ARIA
   assert(!/<h1/.test(html), "в оболочке остался h1 (главная даёт hero-h1)");
   assert(html.includes('role="status" aria-live="polite"'), "статус-регион потерян");
   assert(html.includes('id="toast-root" class="toast-root" aria-live="polite"'), "тост-регион потерян");
+});
+
+test("AC-68: подвал скрыт везде, версия — строкой в прогрессе", () => {
+  assert(/\.footer\s*\{\s*display:\s*none;?\s*\}/.test(css), "подвал не скрыт");
+  assert(/body\[data-screen="progress"\]\s+\.footer\s*\{[^}]*display:\s*block/.test(css), "нет строки версии в прогрессе");
+  assert(css.includes('content: "Версия "'), "нет подписи «Версия»");
+  assert(/body\.no-dock\s+\.app\s*\{[^}]*padding-bottom:\s*0/.test(css), "нет no-dock padding-bottom 0");
+  assert(css.includes(".footer > span:not(.footer__version)"), "скрываются и версия, и текст подвала");
+  assert(/body\[data-screen="progress"\]\s+\.footer__version\s*\{[^}]*display:\s*inline/.test(css), "версия не показана строкой");
 });
 
 test("AC-68: версия в подвале валидна и совпадает с кэшем SW", () => {
