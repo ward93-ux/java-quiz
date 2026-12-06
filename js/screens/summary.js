@@ -70,6 +70,25 @@ export const renderSummary = ({ app, state }) => {
     return;
   }
 
+  /* Guard: у закрытой лекции конспект не рендерится и не помечается
+     прочитанным — только причина и возврат к текущей лекции (AC-15). */
+  if (!lecture.unlocked) {
+    const number = Number(lecture.id) + 1;
+    app.innerHTML = `
+      <section class="lecture-screen summary-screen">
+        <header class="lec-head">
+          <p class="lec-kicker">Конспект</p>
+          <h1 class="lec-title" tabindex="-1" data-screen-focus>${escapeHtml(lecture.title)}</h1>
+        </header>
+        <p class="lec-note">Конспект откроется после лекции ${number - 1}.</p>
+        <div class="summary-actions">
+          <button class="btn btn--primary" type="button" data-action="summary-locked-back" data-lecture="${lecture.id}">К лекции ${number}</button>
+        </div>
+      </section>
+    `;
+    return;
+  }
+
   const blocks = content.summary
     .map(
       (block) => `

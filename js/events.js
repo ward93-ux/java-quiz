@@ -26,6 +26,7 @@ import {
   toggleTaskDiff,
 } from "./screens/practice.js?v=0.190";
 import { resetTaskAssist } from "./practice-state.js?v=0.190";
+import { lectureState } from "./lecture-state.js?v=0.190";
 import {
   normalizePracticeFilter,
   practiceHistoryContext,
@@ -249,7 +250,14 @@ document.addEventListener("click", (event) => {
     case "summary-back":
       returnFromSummary();
       break;
-    case "mark-lecture-read":
+    case "summary-locked-back":
+      /* v0.191: из закрытого конспекта — только возврат к текущей лекции. */
+      openLecture(target.dataset.lecture);
+      break;
+    case "mark-lecture-read": {
+      /* Guard: у закрытой лекции прочтение игнорируется, данные не чистим. */
+      const lecture = lectureState(Number(target.dataset.lecture));
+      if (!lecture.unlocked) break;
       markLectureRead(Number(target.dataset.lecture));
       render();
       window.requestAnimationFrame(() => {
@@ -259,6 +267,7 @@ document.addEventListener("click", (event) => {
         }
       });
       break;
+    }
     case "lecture-exam":
       startExam(Number(target.dataset.lecture));
       break;

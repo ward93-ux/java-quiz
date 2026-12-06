@@ -40,6 +40,23 @@ test("лекция ведёт к лекциям", () => {
   assert(context.text.includes("Лекция 1"), context.text);
 });
 
+test("лекция: shortText для 320 — «Лекция N»", () => {
+  const context = navigationContext({ screen: "lecture", lectureId: 2 });
+  assert(context.shortText === "Лекция 3", context.shortText);
+  assert(context.text === "Лекция 3 · Переменные и примитивы", context.text);
+});
+
+test("лекция: битый id не даёт «Лекция NaN» (AC-21)", () => {
+  const context = navigationContext({ screen: "lecture", lectureId: "x" });
+  assert(!context.text.includes("NaN"), context.text);
+  assert(!context.shortText.includes("NaN"), context.shortText);
+});
+
+test("нелекционные контексты: shortText не задан (topbar берёт text)", () => {
+  const context = navigationContext({ screen: "summary", lectureId: 1 });
+  assert(context.shortText === undefined, context.shortText);
+});
+
 /* D14 / N-13: aria называет действие — возврат на главную. */
 test("лекция: aria возврата — «Вернуться на главную»", () => {
   const context = navigationContext({ screen: "lecture", lectureId: 2 });

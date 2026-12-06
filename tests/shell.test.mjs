@@ -79,7 +79,21 @@ test("AC-11: кнопка возврата — id, hidden, aria-label", () => {
     html.includes('<span class="topbar__back-arrow" aria-hidden="true">←</span>'),
     "стрелка ← не aria-hidden"
   );
-  assert(html.includes('<span class="topbar__back-label"></span>'), "нет label возврата");
+  assert(html.includes('<span class="topbar__back-label">'), "нет label возврата");
+});
+
+test("AC-10: две подписи возврата — полная и короткая для 320", () => {
+  assert(
+    html.includes(
+      '<span class="topbar__back-label"><span class="topbar__back-text"></span><span class="topbar__back-short"></span></span>'
+    ),
+    "нет двух span внутри topbar__back-label"
+  );
+  const topbar = readFileSync(join(ROOT, "js/topbar.js"), "utf8");
+  assert(topbar.includes("shortText"), "topbar.set не принимает shortText");
+  assert(topbar.includes("topbar__back-short"), "topbar не пишет короткую подпись");
+  assert(topbar.includes("has-short"), "нет класса has-short для 320");
+  assert(topbar.includes("shortText !== full"), "shortText не сравнивается с text");
 });
 
 test("AC-12: кнопка темы — 44 px, три иконки, data-pref, title/aria-label", () => {

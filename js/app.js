@@ -22,6 +22,7 @@ import {
 import { PRACTICE_TASKS } from "./practice.js?v=0.190";
 import { ALL_PRACTICE_TASKS, BLOCK_TASKS, blockById } from "./practice-blocks.js?v=0.190";
 import { blockState, resetTaskAssist } from "./practice-state.js?v=0.190";
+import { lectureState } from "./lecture-state.js?v=0.190";
 import {
   showModal,
   toast,
@@ -593,8 +594,21 @@ import {
     render();
   };
 
-  /* Позиция лекции сохраняется только при входе в конспект с лекции (A10). */
-  const openSummary = (id) => {
+  /* Позиция лекции сохраняется только при входе в конспект с лекции (A10).
+     v1.2: сначала Number(rawId), затем валидность; закрытая лекция уводит
+     на экран лекции (баннер), а не на главную (AC-15/AC-21). */
+  const openSummary = (rawId) => {
+    const id = Number(rawId);
+    if (!Number.isInteger(id) || !LECTURES.some((content) => content.id === id)) {
+      goHome();
+      return;
+    }
+    if (!lectureState(id).unlocked) {
+      openLecture(id);
+      history.replaceState({ screen: "lecture", lecture: id }, "");
+      render();
+      return;
+    }
     if (state.screen === "lecture") state.lectureScrollY = window.scrollY;
     else state.lectureScrollY = null;
     /* Запись истории родителя описывает экран, с которого уходим: после
@@ -609,8 +623,8 @@ import {
     state.screen = "summary";
     state.returnLecture = null;
     resetBlockState();
-    state.lectureId = Number(id);
-    history.pushState({ screen: "summary", lecture: Number(id) }, "");
+    state.lectureId = id;
+    history.pushState({ screen: "summary", lecture: id }, "");
     render();
   };
 
@@ -635,6 +649,7 @@ import {
     showLectureLockSheet({
       lectureId,
       kind,
+      returnFocus: document.activeElement,
       onOpenLecture: (id) => openLecture(id),
       onScrollTopics: () => {
         const target = app.querySelector("[data-topics]");
@@ -917,6 +932,7 @@ import {
     }
     topbarUi.set({
       text: context.text,
+      shortText: context.shortText,
       aria: context.aria,
       action: topbarActions[context.kind],
     });

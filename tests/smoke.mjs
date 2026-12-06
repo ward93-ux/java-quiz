@@ -551,7 +551,7 @@ try {
   await sleep(1500);
   await evaluate("document.querySelector(\".route-row[data-lecture='2']\").click()");
   await sleep(500);
-  await evaluate("document.querySelector('.lecture-practice-card').click()");
+  await evaluate("document.querySelector('[data-action=open-lecture-practice]').click()");
   await sleep(500);
   await check("практика лекции: хаб лекции", () =>
     evaluate(`(() => {

@@ -66,6 +66,7 @@ const showModal = ({
   input,
   returnFocus,
   sheet = false,
+  text = false,
   grab = false,
   onClose = null,
 }) => {
@@ -86,9 +87,16 @@ const showModal = ({
   document.addEventListener("keydown", onModalKeydown);
 
   const box = modalRoot.querySelector(".modal__actions");
+  const textActions = Boolean(text && sheet);
   actions.forEach(({ label, variant, onClick }) => {
     const button = document.createElement("button");
-    button.className = `btn${variant === "primary" ? " btn--primary" : variant === "danger" ? " btn--danger" : ""}`;
+    if (textActions) {
+      /* text/sheet: только текст, 44 px, primary — accent (H4). */
+      button.className = `modal__action${variant === "primary" ? " is-primary" : ""}`;
+    } else {
+      button.className = `btn${variant === "primary" ? " btn--primary" : variant === "danger" ? " btn--danger" : ""}`;
+    }
+    button.type = "button";
     button.textContent = label;
     button.addEventListener("click", () => {
       closeModal();

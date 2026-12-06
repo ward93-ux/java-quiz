@@ -99,9 +99,13 @@ export const practiceHistoryContext = (historyState = {}) => {
 
 export const navigationContext = (state) => {
   if (state.screen === "lecture") {
+    const lectureId = Number(state.lectureId);
+    const valid = Number.isInteger(lectureId);
     return {
       kind: "lecture",
-      text: lectureLabel(state.lectureId),
+      text: valid ? lectureLabel(lectureId) : "Лекция",
+      /* v0.191: на 320 подпись сокращается до «Лекция N» (AC-10). */
+      shortText: valid ? `Лекция ${lectureId + 1}` : "Лекция",
       aria: "Вернуться на главную",
     };
   }

@@ -1,6 +1,5 @@
-/* CSS компонентов «Лекция» и «Конспект»: маркеров нет, файл читается целиком.
-   Проверяем scoping, запреты, маршрут, строки, баннер причины, лист,
-   полосу чтения, липкую панель, 320 и reduced-motion. */
+/* CSS компонентов «Лекция» и «Конспект»: маршрут из 4 шагов, карточки
+   final-cards, лист text/sheet, 320 и reduced-motion. Файл читается целиком. */
 
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -27,6 +26,8 @@ const assert = (condition, message) => {
 };
 
 const css = readFileSync(join(ROOT, "css/styles.css"), "utf8");
+const screenSource = readFileSync(join(ROOT, "js/screens/lecture.js"), "utf8");
+const uiSource = readFileSync(join(ROOT, "js/ui.js"), "utf8");
 
 /* Разбор правил: selector + body + стек @media. */
 const parseRules = (source) => {
@@ -98,12 +99,14 @@ const hasDeclaration = (rule, name, valuePattern) =>
       return part.slice(0, colon).trim() === name && valuePattern.test(part.slice(colon + 1).trim());
     });
 
+const narrowRules = () => rules.filter((rule) => rule.media.some((media) => media.includes("359.98")));
+
 /* Селекторы компонентов лекции/конспекта и их листа. */
 const isComponentSelector = (selector) =>
   /\.lec-|\.lec-sheet__|\[data-topics\]/.test(selector) ||
   /\.sum-/.test(selector) ||
   selector === ".modal--sheet" ||
-  /^\.modal--sheet \.modal__(card|title|text)([\s.:>#\[]|$)/.test(selector);
+  /^\.modal--sheet \.modal__(card|title|text|action|actions)([\s.:>#\[]|$)/.test(selector);
 
 const componentRules = rules.filter((rule) => rule.selectors.some(isComponentSelector));
 const componentSelectors = [...new Set(componentRules.flatMap((rule) => rule.selectors))];
@@ -178,13 +181,6 @@ test("старые базовые правила лекции и конспек�
   assert(ruleFor(".summary-screen .summary-actions"), "нет .summary-screen .summary-actions");
 });
 
-test("старый .lecture-practice-card остался только классом-курсором", () => {
-  const cursor = ruleFor(".lecture-screen .lec-row.lecture-practice-card");
-  assert(cursor, "нет scoped курсора строки практики");
-  assert(hasDeclaration(cursor, "cursor", /^pointer$/), "курсор не pointer");
-  assert(!rules.some((rule) => rule.selectors.some((selector) => /^\.lecture-practice-card/.test(selector))), "вернулось глобальное правило карточки");
-});
-
 test("нет hex, transition: all, position: fixed, box-shadow, !important (AC-92)", () => {
   componentRules.forEach((rule) => {
     assert(!/#[0-9a-fA-F]{3,8}/.test(rule.body), `в правиле есть hex: ${rule.selector}`);
@@ -205,8 +201,13 @@ test("баланс скобок файла сходится", () => {
   assert(depth === 0, `баланс: ${depth}`);
 });
 
-test("кегли только из шкалы; 13px — sum-code, 21px — 320 (AC-93)", () => {
+test("кегли: базовая шкала + 10,5/11,5/13,5/15,5 для лекции и листа (H8/M3)", () => {
   const allowed = new Set([12, 13, 14, 16, 18, 20, 24, 32, 48]);
+  const extended = new Set([10.5, 11.5, 13.5, 15.5]);
+  const extendedSelector = (selector) =>
+    selector.startsWith(".lecture-screen") ||
+    selector.startsWith(".modal--sheet .lec-sheet") ||
+    selector.startsWith(".modal--sheet .modal__");
   componentRules.forEach((rule) => {
     rule.body
       .split(";")
@@ -231,20 +232,24 @@ test("кегли только из шкалы; 13px — sum-code, 21px — 320 (
             assert(rule.selector.includes("sum-code"), `13px вне sum-code: ${rule.selector}`);
             return;
           }
+          if (extended.has(size)) {
+            assert(extendedSelector(rule.selector), `${size}px вне лекции/листа: ${rule.selector}`);
+            return;
+          }
           assert(allowed.has(size), `${size}px вне шкалы: ${rule.selector}`);
         });
       });
   });
 });
 
-test("шапка: .lec-head 14px сверху, kicker 12 mono uppercase", () => {
+test("шапка: .lec-head 14px сверху, kicker 10,5 mono uppercase", () => {
   const head = ruleFor(".lecture-screen .lec-head");
   assert(head, "нет .lec-head");
   assert(hasDeclaration(head, "margin", /^0$/), "margin не 0");
   assert(hasDeclaration(head, "padding", /^14px 0 0$/), "padding не 14px 0 0");
   const kicker = ruleFor(".lecture-screen .lec-kicker");
   assert(kicker, "нет .lec-kicker");
-  assert(hasDeclaration(kicker, "font", /12px\/1\.4 var\(--font-mono\)/), "kicker не 12 mono");
+  assert(hasDeclaration(kicker, "font", /10\.5px\/1\.4 var\(--font-mono\)/), "kicker не 10,5 mono");
   assert(hasDeclaration(kicker, "text-transform", /^uppercase$/), "kicker не uppercase");
   assert(hasDeclaration(kicker, "letter-spacing", /^\.08em$/), "kicker letter-spacing");
 });
@@ -257,13 +262,11 @@ test(".lec-title: 24/700, −0.028em, 1.12; на 320 — 21px", () => {
   assert(hasDeclaration(title, "line-height", /^1\.12$/), "line-height");
   assert(hasDeclaration(title, "letter-spacing", /^-\.028em$/), "letter-spacing");
   assert(hasDeclaration(title, "overflow-wrap", /^anywhere$/), "overflow-wrap");
-  const small = rulesFor(".lecture-screen .lec-title").find((rule) =>
-    rule.media.some((media) => media.includes("359.98"))
-  );
+  const small = narrowRules().find((rule) => rule.selectors.includes(".lecture-screen .lec-title"));
   assert(small && hasDeclaration(small, "font-size", /^21px$/), "нет 21px на 320");
 });
 
-test("маршрут: 3 сегмента, шов 2px, is-done → accent, is-now → accent-line", () => {
+test("маршрут: 4 сегмента, шов 2px, done/now/locked без маркеров", () => {
   const route = ruleFor(".lecture-screen .lec-route");
   assert(route, "нет .lec-route");
   assert(hasDeclaration(route, "display", /^flex$/), "маршрут не flex");
@@ -271,43 +274,72 @@ test("маршрут: 3 сегмента, шов 2px, is-done → accent, is-now
   const item = ruleFor(".lecture-screen .lec-route__i");
   assert(item, "нет .lec-route__i");
   assert(hasDeclaration(item, "border-top", /^2px solid var\(--surface-2\)$/), "шов не 2px");
-  assert(hasDeclaration(item, "flex", /^1$/), "сегмент не flex: 1");
+  assert(hasDeclaration(item, "flex", /^1 1 auto$/), "сегмент не flex: 1 1 auto");
+  assert(hasDeclaration(item, "white-space", /^nowrap$/), "сегмент не nowrap");
+  assert(hasDeclaration(item, "overflow", /^hidden$/), "сегмент без overflow hidden");
   const done = ruleFor(".lecture-screen .lec-route__i.is-done");
   assert(done && hasDeclaration(done, "border-top-color", /^var\(--accent\)$/), "is-done не accent");
   const now = ruleFor(".lecture-screen .lec-route__i.is-now");
   assert(now && hasDeclaration(now, "border-top-color", /^var\(--accent-line\)$/), "is-now не accent-line");
+  assert(now && hasDeclaration(now, "font-weight", /^600$/), "is-now не 600");
+  assert(ruleFor(".lecture-screen .lec-route__i.is-locked"), "нет is-locked");
+  assert(ruleFor(".lecture-screen .lec-route__i.is-none"), "нет is-none");
 });
 
-test("F03: .lec-row — grid, min-height 62, radius 0, transition none", () => {
-  const row = ruleFor(".lecture-screen .lec-row");
-  assert(row, "нет .lecture-screen .lec-row");
-  assert(hasDeclaration(row, "display", /^grid$/), "не grid");
-  assert(hasDeclaration(row, "grid-template-columns", /^minmax\(0, 1fr\) auto$/), "не 2 колонки");
-  assert(hasDeclaration(row, "min-height", /^62px$/), "нет min-height: 62px");
-  assert(hasDeclaration(row, "border-radius", /^0$/), "нет border-radius: 0");
-  assert(hasDeclaration(row, "transition", /^none$/), "нет transition: none");
-  assert(hasDeclaration(row, "border-bottom", /^1px solid var\(--line\)$/), "нижний шов не --line");
+test("карточки: поверхность, border, radius 10, padding 14, шаг 12", () => {
+  const card = ruleFor(".lecture-screen .lec-card");
+  assert(card, "нет .lec-card");
+  assert(hasDeclaration(card, "padding", /^14px$/), "padding не 14");
+  assert(hasDeclaration(card, "border", /^1px solid var\(--line\)$/), "рамка не line");
+  assert(hasDeclaration(card, "border-radius", /^var\(--r-10\)$/), "radius не r-10");
+  assert(hasDeclaration(card, "background", /^var\(--surface\)$/), "фон не surface");
+  assert(hasDeclaration(card, "margin-top", /^12px$/), "шаг карточек не 12");
+  const head = ruleFor(".lecture-screen .lec-card__head");
+  assert(head && hasDeclaration(head, "flex-wrap", /^wrap$/), "шапка карточки не переносится");
 });
 
-test("строка: title 16/600, meta 12 mono, sub — 2 строки, right — accent", () => {
-  const title = ruleFor(".lecture-screen .lec-row__title");
-  assert(title, "нет .lec-row__title");
-  assert(hasDeclaration(title, "font-size", /^16px$/), "title не 16");
+test("статусы карточки: kicker 10,5, статус 11,5 mono, ✓ — --ok", () => {
+  const kicker = ruleFor(".lecture-screen .lec-card__kicker");
+  assert(kicker && hasDeclaration(kicker, "font", /10\.5px\/1\.4 var\(--font-mono\)/), "kicker не 10,5");
+  const status = ruleFor(".lecture-screen .lec-card__status");
+  assert(status && hasDeclaration(status, "font", /11\.5px\/1\.4 var\(--font-mono\)/), "статус не 11,5 mono");
+  assert(hasDeclaration(status, "font-variant-numeric", /^tabular-nums$/), "статус без tabular-nums");
+  assert(hasDeclaration(ruleFor(".lecture-screen .lec-card__status.is-ok"), "color", /^var\(--ok\)$/), "✓ не --ok");
+});
+
+test("текст карточки: title 15,5/600, text/note 13,5", () => {
+  const title = ruleFor(".lecture-screen .lec-card__title");
+  assert(title && hasDeclaration(title, "font-size", /^15\.5px$/), "title не 15,5");
   assert(hasDeclaration(title, "font-weight", /^600$/), "title не 600");
-  const meta = ruleFor(".lecture-screen .lec-row__meta");
-  assert(meta, "нет .lec-row__meta");
-  assert(hasDeclaration(meta, "font", /12px\/1\.45 var\(--font-mono\)/), "meta не 12 mono");
-  const sub = ruleFor(".lecture-screen .lec-row__sub");
-  assert(sub, "нет .lec-row__sub");
-  assert(hasDeclaration(sub, "font-size", /^14px$/), "sub не 14");
-  assert(hasDeclaration(sub, "-webkit-line-clamp", /^2$/), "sub не в 2 строки");
-  const right = ruleFor(".lecture-screen .lec-row__right");
-  assert(right, "нет .lec-row__right");
-  assert(hasDeclaration(right, "color", /^var\(--accent\)$/), "right не accent");
-  assert(hasDeclaration(right, "justify-self", /^end$/), "right не справа");
-  assert(hasDeclaration(ruleFor(".lecture-screen .lec-row.is-done .lec-row__right"), "color", /^var\(--ok\)$/), "done не --ok");
-  assert(hasDeclaration(ruleFor(".lecture-screen .lec-row.is-locked .lec-row__title"), "color", /^var\(--text-2\)$/), "locked title");
-  assert(hasDeclaration(ruleFor(".lecture-screen .lec-row.is-locked .lec-row__right"), "color", /^var\(--text-3\)$/), "locked right");
+  assert(hasDeclaration(ruleFor(".lecture-screen .lec-card__text"), "font-size", /^13\.5px$/), "text не 13,5");
+  assert(hasDeclaration(ruleFor(".lecture-screen .lec-card__note"), "font-size", /^13\.5px$/), "note не 13,5");
+});
+
+test("действия карточек: 44 px, без fill, primary accent, neutral text-2", () => {
+  const action = ruleFor(".lecture-screen .lec-card__action");
+  assert(action, "нет .lec-card__action");
+  assert(hasDeclaration(action, "min-height", /^44px$/), "действие < 44");
+  assert(hasDeclaration(action, "border", /^0$/), "у действия рамка");
+  assert(hasDeclaration(action, "background", /^none$/), "у действия заливка");
+  assert(hasDeclaration(action, "font", /^600 15\.5px\/1\.3 var\(--font-ui\)$/), "действие не 15,5/600");
+  assert(hasDeclaration(ruleFor(".lecture-screen .lec-card__action.is-primary"), "color", /^var\(--accent\)$/), "primary не accent");
+  assert(hasDeclaration(ruleFor(".lecture-screen .lec-card__action.is-neutral"), "color", /^var\(--text-2\)$/), "neutral не text-2");
+  assert(hasDeclaration(ruleFor(".lecture-screen .lec-card__action.is-secondary"), "color", /^var\(--text-2\)$/), "secondary не text-2");
+});
+
+test("строки тем: grid, 58 px, mark 18, right 13,5", () => {
+  const row = ruleFor(".lecture-screen .lec-topic");
+  assert(row, "нет .lec-topic");
+  assert(hasDeclaration(row, "display", /^grid$/), "не grid");
+  assert(hasDeclaration(row, "grid-template-columns", /^18px minmax\(0, 1fr\) auto$/), "не 3 колонки");
+  assert(hasDeclaration(row, "min-height", /^58px$/), "min-height не 58");
+  assert(hasDeclaration(row, "border-top", /^1px solid var\(--line\)$/), "верхний шов не --line");
+  const mark = ruleFor(".lecture-screen .lec-topic__mark");
+  assert(mark && hasDeclaration(mark, "border-radius", /^50%$/), "mark не круг");
+  assert(hasDeclaration(ruleFor(".lecture-screen .lec-topic__mark.is-done"), "border-color", /^var\(--ok\)$/), "done mark");
+  assert(hasDeclaration(ruleFor(".lecture-screen .lec-topic__title"), "font-size", /^15\.5px$/), "title темы");
+  assert(hasDeclaration(ruleFor(".lecture-screen .lec-topic__right"), "font-size", /^13\.5px$/), "right темы");
+  assert(hasDeclaration(ruleFor(".lecture-screen .lec-topic__right.is-primary"), "color", /^var\(--accent\)$/), "primary темы");
 });
 
 test("шкала практики: 3px, заливка accent, ширина из --w", () => {
@@ -321,39 +353,32 @@ test("шкала практики: 3px, заливка accent, ширина из
   assert(hasDeclaration(fill, "background", /^var\(--accent\)$/), "заливка не accent");
 });
 
-test("закрытая лекция: 44px, пунктир, заголовок внутри", () => {
+test("экзамен: закрытая карточка — пунктир и прозрачный фон", () => {
+  const locked = ruleFor(".lecture-screen .lec-card--exam.is-locked");
+  assert(locked, "нет .lec-card--exam.is-locked");
+  assert(hasDeclaration(locked, "border-style", /^dashed$/), "не пунктир");
+  assert(hasDeclaration(locked, "background", /^transparent$/), "фон не прозрачный");
+});
+
+test("баннер закрытой: 44px, пунктир, действие 44", () => {
   const lock = ruleFor(".lecture-screen .lec-lock");
   assert(lock, "нет .lec-lock");
   assert(hasDeclaration(lock, "min-height", /^44px$/), "lec-lock < 44");
   assert(hasDeclaration(lock, "border", /^1px dashed var\(--line-2\)$/), "не пунктир");
-  assert(hasDeclaration(lock, "border-radius", /^var\(--r-8\)$/), "radius не r-8");
-  assert(hasDeclaration(lock, "font", /14px\/1\.5 var\(--font-ui\)/), "шрифт не 14 UI");
-  assert(hasDeclaration(ruleFor(".lecture-screen .lec-lock__title"), "font-weight", /^600$/), "заголовок не 600");
+  assert(hasDeclaration(lock, "border-radius", /^var\(--r-10\)$/), "radius не r-10");
+  const action = ruleFor(".lecture-screen .lec-lock__action");
+  assert(action && hasDeclaration(action, "min-height", /^44px$/), "действие баннера < 44");
 });
 
-test("баннер причины: .lec-exam, is-locked — пунктир, кнопка 44", () => {
-  const exam = ruleFor(".lecture-screen .lec-exam");
-  assert(exam, "нет .lec-exam");
-  assert(hasDeclaration(exam, "margin-top", /^14px$/), "margin-top не 14");
-  assert(hasDeclaration(exam, "padding", /^14px$/), "padding не 14");
-  assert(hasDeclaration(exam, "border", /^1px solid var\(--line-2\)$/), "рамка не line-2");
-  assert(hasDeclaration(exam, "border-radius", /^var\(--r-8\)$/), "radius не r-8");
-  assert(hasDeclaration(exam, "background", /^var\(--surface\)$/), "фон не surface");
-  const locked = ruleFor(".lecture-screen .lec-exam.is-locked");
-  assert(locked && hasDeclaration(locked, "border-style", /^dashed$/), "is-locked не пунктир");
-  assert(hasDeclaration(locked, "background", /^transparent$/), "is-locked не прозрачный");
-  assert(hasDeclaration(ruleFor(".lecture-screen .lec-exam__text"), "font-size", /^16px$/), "текст не 16");
-  assert(hasDeclaration(ruleFor(".lecture-screen .lec-exam__now"), "font", /12px\/1\.45 var\(--font-mono\)/), "now не 12 mono");
-  assert(hasDeclaration(ruleFor(".lecture-screen .lec-exam .btn"), "width", /^100%$/), "кнопка экзамена не 100%");
-  const button = ruleFor(".lecture-screen .lec-exam__btn");
-  assert(button, "нет .lec-exam__btn");
-  assert(hasDeclaration(button, "min-height", /^44px$/), "lec-exam__btn < 44");
-  assert(hasDeclaration(button, "border", /^1px dashed var\(--line-2\)$/), "кнопка не пунктир");
+test("«Дальше»: 44 px, без fill, accent, в потоке", () => {
   const next = ruleFor(".lecture-screen .lec-next");
   assert(next, "нет .lec-next");
+  assert(hasDeclaration(next, "min-height", /^44px$/), "next < 44");
   assert(hasDeclaration(next, "width", /^100%$/), "next не 100%");
+  assert(hasDeclaration(next, "border", /^0$/), "у next рамка");
+  assert(hasDeclaration(next, "background", /^none$/), "у next заливка");
+  assert(hasDeclaration(next, "color", /^var\(--accent\)$/), "next не accent");
   assert(hasDeclaration(next, "margin-top", /^24px$/), "next margin-top");
-  assert(hasDeclaration(next, "align-self", /^stretch$/), "next не stretch");
 });
 
 test("полоса чтения: sticky 2px, заливка accent, ширина из --read", () => {
@@ -408,28 +433,31 @@ test("F03: липкая панель — nowrap, stretch, radius 0, safe-area", 
   assert(button && hasDeclaration(button, "flex", /^1 1 auto$/), "кнопки не 1 1 auto");
 });
 
-test("фокус: --focus 2px, строки offset −2, кнопки offset 2", () => {
-  const row = ruleFor(".lecture-screen .lec-row:focus-visible");
-  assert(row, "нет focus-visible строки");
-  assert(/outline:\s*2px solid var\(--focus\)/.test(row.body), "кольцо не --focus");
-  assert(hasDeclaration(row, "outline-offset", /^-2px$/), "строка offset не −2");
-  assert(hasDeclaration(ruleFor(".lecture-screen .lec-lock:focus-visible"), "outline-offset", /^-2px$/), "замок offset");
-  const button = ruleFor(".lecture-screen .lec-exam__btn:focus-visible");
-  assert(button && hasDeclaration(button, "outline-offset", /^2px$/), "кнопка offset не 2");
-  const summaryButton = ruleFor(".summary-screen .summary-actions .btn:focus-visible");
-  assert(summaryButton && hasDeclaration(summaryButton, "outline-offset", /^2px$/), "панель offset не 2");
-  assert(hasDeclaration(ruleFor(".lecture-screen .lec-row:active"), "background-color", /^var\(--surface-2\)$/), "active фон");
+test("фокус: --focus 2px, действия offset 2, active surface-2", () => {
+  [
+    ".lecture-screen .lec-card__action:focus-visible",
+    ".lecture-screen .lec-topic:focus-visible",
+    ".lecture-screen .lec-lock:focus-visible",
+    ".lecture-screen .lec-next:focus-visible",
+    ".summary-screen .summary-actions .btn:focus-visible",
+    ".modal--sheet .modal__action:focus-visible",
+  ].forEach((selector) => {
+    const rule = ruleFor(selector);
+    assert(rule, `нет ${selector}`);
+    assert(/outline:\s*2px solid var\(--focus\)/.test(rule.body), `кольцо не --focus: ${selector}`);
+    assert(hasDeclaration(rule, "outline-offset", /^2px$/), `offset не 2: ${selector}`);
+  });
+  assert(hasDeclaration(ruleFor(".lecture-screen .lec-topic:active"), "background-color", /^var\(--surface-2\)$/), "active темы");
 });
 
-test("hover строк — только внутри @media (hover: hover), глобального нет", () => {
-  const hover = rulesFor(".lecture-screen .lec-row:hover");
-  assert(hover.length === 1, `правил .lec-row:hover: ${hover.length}`);
+test("hover — только внутри @media (hover: hover)", () => {
+  const hover = rulesFor(".lecture-screen .lec-topic:hover");
+  assert(hover.length === 1, `правил .lec-topic:hover: ${hover.length}`);
   assert(hover[0].media.some((media) => media.includes("hover: hover")), "hover вне media");
   assert(hasDeclaration(hover[0], "background-color", /^var\(--surface-2\)$/), "hover-фон не surface-2");
-  assert(!rules.some((rule) => rule.selectors.includes(".lecture-practice-card:hover")), "вернулся hover старой карточки");
 });
 
-test("лист: .modal--sheet снизу, строки 9px, значение tabular-nums", () => {
+test("лист: .modal--sheet снизу, context 11,5, строки 9px, tabular-nums", () => {
   const sheet = ruleFor(".modal--sheet");
   assert(sheet, "нет .modal--sheet");
   assert(hasDeclaration(sheet, "align-items", /^end$/), "лист не снизу");
@@ -440,8 +468,9 @@ test("лист: .modal--sheet снизу, строки 9px, значение tab
   assert(hasDeclaration(card, "border-top", /^1px solid var\(--line-2\)$/), "верхний шов");
   assert(hasDeclaration(card, "border-radius", /^var\(--r-10\) var\(--r-10\) 0 0$/), "радиус листа");
   assert(hasDeclaration(ruleFor(".modal--sheet .modal__title"), "font-size", /^18px$/), "заголовок листа");
-  assert(hasDeclaration(ruleFor(".modal--sheet .modal__text"), "font-size", /^14px$/), "текст листа");
+  assert(hasDeclaration(ruleFor(".modal--sheet .modal__text"), "font-size", /^13\.5px$/), "текст листа");
   assert(ruleFor(".modal--sheet .lec-sheet__lead"), "нет .lec-sheet__lead");
+  assert(hasDeclaration(ruleFor(".modal--sheet .lec-sheet__context"), "font", /11\.5px\/1\.4 var\(--font-mono\)/), "context не 11,5 mono");
   assert(ruleFor(".modal--sheet .lec-sheet__list"), "нет .lec-sheet__list");
   const row = ruleFor(".modal--sheet .lec-sheet__row");
   assert(row, "нет .lec-sheet__row");
@@ -457,28 +486,67 @@ test("лист: .modal--sheet снизу, строки 9px, значение tab
   assert(!rules.some((rule) => rule.selectors.some((selector) => /^\.lec-sheet__/.test(selector))), "есть нескоупленный .lec-sheet__*");
 });
 
-test("320: title 21px, bleed полосы, панели и листа", () => {
-  const narrow = rules.filter((rule) => rule.media.some((media) => media.includes("359.98")));
+test("text/sheet: primary accent, secondary text-2, 44 px, без fill", () => {
+  const actions = ruleFor(".modal--sheet .modal__actions");
+  assert(actions && hasDeclaration(actions, "justify-content", /^space-between$/), "actions не space-between");
+  const action = ruleFor(".modal--sheet .modal__action");
+  assert(action, "нет .modal__action");
+  assert(hasDeclaration(action, "min-height", /^44px$/), "text-действие < 44");
+  assert(hasDeclaration(action, "background", /^none$/), "у text-действия заливка");
+  assert(hasDeclaration(action, "border", /^0$/), "у text-действия рамка");
+  assert(hasDeclaration(action, "color", /^var\(--text-2\)$/), "secondary не text-2");
+  assert(hasDeclaration(ruleFor(".modal--sheet .modal__action.is-primary"), "color", /^var\(--accent\)$/), "primary не accent");
+  assert(!/class="btn[^"]*btn--primary"/.test(screenSource), "экран лекции вернул fill-кнопки");
+  assert(uiSource.includes("modal__action"), "ui.js не рендерит modal__action");
+  assert(uiSource.includes("textActions"), "ui.js не знает вариант text");
+});
+
+test("один data-primary в разметке: атрибут только у primary", () => {
+  assert(screenSource.includes('const primaryAttr = (variant) => (variant === "primary" ? \' data-primary="true"\' : "")'), "нет primaryAttr");
+  assert((screenSource.match(/data-primary="true"/g) || []).length === 1, "data-primary задаётся не только в primaryAttr");
+});
+
+test("320: title 21, маршрут 10,5 gap 6, карточки 12, bleed листа", () => {
+  const narrow = narrowRules();
   const title = narrow.find((rule) => rule.selectors.includes(".lecture-screen .lec-title"));
   assert(title && hasDeclaration(title, "font-size", /^21px$/), "title не 21px");
-  const row = narrow.find((rule) => rule.selectors.includes(".lecture-screen .lec-row"));
-  assert(row && hasDeclaration(row, "padding-left", /^12px$/), "строка без padding 12");
+  const route = narrow.find((rule) => rule.selectors.includes(".lecture-screen .lec-route"));
+  assert(route && hasDeclaration(route, "gap", /^6px$/), "маршрут: gap не 6");
+  const segment = narrow.find((rule) => rule.selectors.includes(".lecture-screen .lec-route__i"));
+  assert(segment && hasDeclaration(segment, "font-size", /^10\.5px$/), "маршрут не 10,5");
+  const card = narrow.find((rule) => rule.selectors.includes(".lecture-screen .lec-card"));
+  assert(card && hasDeclaration(card, "padding", /^12px$/), "карточка без padding 12");
   const readline = narrow.find((rule) => rule.selectors.includes(".summary-screen .sum-readline"));
   assert(readline && hasDeclaration(readline, "margin-left", /^-12px$/), "полоса без bleed 12");
   const actions = narrow.find((rule) => rule.selectors.includes(".summary-screen .summary-actions"));
   assert(actions && hasDeclaration(actions, "margin-left", /^-12px$/), "панель без bleed 12");
-  const card = narrow.find((rule) => rule.selectors.includes(".modal--sheet .modal__card"));
-  assert(card && hasDeclaration(card, "padding-left", /^12px$/), "лист без padding 12");
+  const sheet = narrow.find((rule) => rule.selectors.includes(".modal--sheet .modal__card"));
+  assert(sheet && hasDeclaration(sheet, "padding-left", /^12px$/), "лист без padding 12");
 });
 
-test("reduced-motion гасит переходы строк, кнопок и листа", () => {
+test("топбар 320: короткая подпись вместо полной", () => {
+  assert(/\.topbar__back-short\s*\{\s*display:\s*none;?\s*\}/.test(css), "нет скрытой короткой подписи");
+  const narrow = narrowRules();
+  const text = narrow.find((rule) => rule.selectors.includes(".topbar__back-label.has-short .topbar__back-text"));
+  const short = narrow.find((rule) => rule.selectors.includes(".topbar__back-label.has-short .topbar__back-short"));
+  assert(text && hasDeclaration(text, "display", /^none$/), "полная не скрыта");
+  assert(short && hasDeclaration(short, "display", /^inline$/), "короткая не показана");
+});
+
+test("reduced-motion гасит переходы карточек, действий и листа", () => {
   const reduced = componentRules.filter((rule) =>
     rule.media.some((media) => media.includes("prefers-reduced-motion"))
   );
   assert(reduced.length === 1, `reduced-motion правил: ${reduced.length}`);
-  [".lecture-screen .lec-row", ".lecture-screen .lec-lock", ".lecture-screen .lec-exam__btn", ".summary-screen .summary-actions .btn", ".modal--sheet .modal__card"].forEach(
-    (selector) => assert(reduced[0].selectors.includes(selector), `нет ${selector} в reduced-motion`)
-  );
+  [
+    ".lecture-screen .lec-topic",
+    ".lecture-screen .lec-lock",
+    ".lecture-screen .lec-card__action",
+    ".lecture-screen .lec-next",
+    ".summary-screen .summary-actions .btn",
+    ".modal--sheet .modal__card",
+    ".modal--sheet .modal__action",
+  ].forEach((selector) => assert(reduced[0].selectors.includes(selector), `нет ${selector} в reduced-motion`));
   assert(/transition:\s*none/.test(reduced[0].body), "transition не none");
   assert(/animation:\s*none/.test(reduced[0].body), "animation не none");
 });

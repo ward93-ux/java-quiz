@@ -1,4 +1,10 @@
-/* Полоса прочтения конспекта: чистая функция и монотонность. */
+/* Полоса прочтения конспекта: чистая функция, guard закрытой лекции. */
+
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 
 let passed = 0;
 let failed = 0;
@@ -57,6 +63,45 @@ test("монотонность: 0 / 500 / 1000 / 1500 не убывает", () =
   for (let index = 1; index < values.length; index += 1) {
     assert(values[index] >= values[index - 1], `${values.join(" → ")}`);
   }
+});
+
+/* ---------- Guard закрытого конспекта (AC-15/AC-21) ---------- */
+
+const summarySource = readFileSync(join(ROOT, "js/screens/summary.js"), "utf8");
+const appSource = readFileSync(join(ROOT, "js/app.js"), "utf8");
+const eventsSource = readFileSync(join(ROOT, "js/events.js"), "utf8");
+
+test("renderSummary: у закрытой лекции — причина и summary-locked-back", () => {
+  assert(summarySource.includes("if (!lecture.unlocked)"), "нет guard !unlocked");
+  assert(summarySource.includes("Конспект откроется после лекции"), "нет копии причины");
+  assert(summarySource.includes('data-action="summary-locked-back"'), "нет кнопки summary-locked-back");
+  assert(summarySource.includes(">К лекции ${number}</button>") || summarySource.includes("К лекции ${number}"), "нет «К лекции N»");
+  const start = summarySource.indexOf("if (!lecture.unlocked)");
+  const end = summarySource.indexOf("const blocks", start);
+  assert(start >= 0 && end > start, "не найден guard-блок");
+  const block = summarySource.slice(start, end);
+  assert(!block.includes("mark-lecture-read"), "в guard остался mark-lecture-read");
+  assert(!block.includes("sum-block"), "в guard рендерятся блоки");
+});
+
+test("openSummary: Number(rawId) → invalid в goHome, locked → lecture + replaceState", () => {
+  const start = appSource.indexOf("const openSummary = (rawId)");
+  assert(start >= 0, "нет openSummary(rawId)");
+  const block = appSource.slice(start, appSource.indexOf("const returnFromSummary", start));
+  assert(/const id = Number\(rawId\);/.test(block), "нет Number(rawId)");
+  assert(block.indexOf("Number(rawId)") < block.indexOf("LECTURES.some"), "Number после валидации");
+  assert(block.includes("goHome()"), "invalid не уводит на главную");
+  assert(block.includes("lectureState(id).unlocked"), "нет проверки unlocked");
+  assert(block.includes("openLecture(id)"), "locked не открывает лекцию");
+  assert(block.includes('history.replaceState({ screen: "lecture", lecture: id }, "")'), "нет replaceState lecture");
+});
+
+test("events: mark-lecture-read только для unlocked, summary-locked-back → лекция", () => {
+  assert(eventsSource.includes('case "summary-locked-back"'), "нет summary-locked-back");
+  const start = eventsSource.indexOf('case "mark-lecture-read"');
+  const block = eventsSource.slice(start, eventsSource.indexOf('case "lecture-exam"', start));
+  assert(block.includes("lectureState(Number(target.dataset.lecture))"), "mark-read без lectureState");
+  assert(block.includes("if (!lecture.unlocked) break;"), "mark-read без guard unlocked");
 });
 
 console.log(`\n${passed} / ${passed + failed} проверок прошло`);
