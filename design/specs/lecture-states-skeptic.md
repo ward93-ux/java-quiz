@@ -1,7 +1,7 @@
 # Скептик-отчёт по ТЗ v1.0 — «Экран лекции: маршрут и состояния (final-cards)»
 
 **Проверено:** `design/specs/lecture-states-analyst.md` v1.0 (223 строки, AC-01…AC-17);
-утверждённые макеты `docs/mockups/lecture-v2-designer/final-cards.*`,
+утверждённые макеты `design/lecture-final/final-cards.*`,
 `state-locked.*`, `state-exam-open.*`, `state-practice-done.*`, `state-complete.*`,
 `states-notes.md`; вспомогательные `final-cards-notes.md`, `final-decisions.md`;
 код `js/lecture-model.js`, `js/screens/lecture.js`, `js/screens/summary.js`,
