@@ -68,6 +68,7 @@ const {
   practiceStatusLine,
   practiceSummary,
   practiceTaskLecture,
+  nextPracticeTask,
   clampPracticeScroll,
 } = await import("../js/practice-state.js");
 const { practiceHubHtml } = await import("../js/screens/practice.js");
@@ -866,6 +867,37 @@ test("§4.3: позиция прокрутки ограничена высото
   equal(clampPracticeScroll(-40, 2000), 0, "отрицательная");
   equal(clampPracticeScroll(600, 0), 0, "короткий документ");
   equal(clampPracticeScroll(600.4, 2000), 600, "округление");
+});
+
+test("next: следующая нерешённая, пропускает решённые", () => {
+  const [first, second, third] = PRACTICE_TASKS;
+  equal(nextPracticeTask({ task: first, state: {}, practice: {} }).taskId, second.id, "первая → вторая");
+  equal(
+    nextPracticeTask({ task: first, state: {}, practice: { [second.id]: { solved: true } } }).taskId,
+    third.id,
+    "решённая пропущена"
+  );
+  equal(nextPracticeTask({ task: first, state: { previewBlock: "first-practice" }, practice: {} }), null, "preview без next");
+});
+
+test("next: контекст лекции, блока и последней задачи", () => {
+  const [first] = PRACTICE_TASKS;
+  equal(
+    nextPracticeTask({ task: first, state: { practiceLecture: 3 }, practice: {} }).taskId,
+    PRACTICE_TASKS[1].id,
+    "лекция 3"
+  );
+  const block = blockById("first-practice");
+  const blockNext = nextPracticeTask({
+    task: block.tasks[0],
+    state: {},
+    practice: {},
+    blockId: block.id,
+  });
+  equal(blockNext.taskId, block.tasks[1].id, "блок");
+  equal(blockNext.blockId, block.id, "blockId");
+  const ordered = practiceOrderedTasks(PRACTICE_TASKS);
+  equal(nextPracticeTask({ task: ordered.at(-1), state: {}, practice: {} }), null, "последняя");
 });
 
 console.log(`\nХаб практики: пройдено ${passed}, провалено ${failed}`);

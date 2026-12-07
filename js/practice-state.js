@@ -339,6 +339,41 @@ export const practiceSummary = ({
 
 /* «Продолжить»: последняя открытая задача, если она ещё не решена в контексте,
    иначе первая нерешённая по порядку. lastOpenedId валидируется по PRACTICE_TASKS. */
+/* Следующая нерешённая задача в том же контексте. Возвращает destination
+   для primary «Дальше»; null — следующей нет, экран сам выберет fallback. */
+export const nextPracticeTask = ({
+  task,
+  state = {},
+  practice = {},
+  blockId = null,
+} = {}) => {
+  if (!task || state.previewBlock) return null;
+  const block = blockId ? blockById(blockId) : blockForTask(task.id);
+  let list;
+  let lecture = null;
+  if (block) {
+    list = block.tasks || [];
+  } else {
+    const raw = state.practiceLecture;
+    lecture = raw !== null && raw !== undefined ? Number(raw) : null;
+    list = lecture === null
+      ? PRACTICE_TASKS
+      : PRACTICE_TASKS.filter((item) => practiceTaskLecture(item) === lecture);
+    list = practiceOrderedTasks(list);
+  }
+  const index = list.findIndex((item) => item.id === task.id);
+  if (index < 0) return null;
+  const next = list
+    .slice(index + 1)
+    .find((item) => !solvedIn(practice[item.id]));
+  if (!next) return null;
+  return {
+    taskId: next.id,
+    lecture: block ? null : lecture,
+    blockId: block ? block.id : null,
+  };
+};
+
 export const practiceContinue = ({
   tasks = PRACTICE_TASKS,
   practice = {},

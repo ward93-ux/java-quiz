@@ -41,6 +41,7 @@ const NAV_GUARD_ACTIONS = new Set([
   "open-summary",
   "open-practice-block",
   "open-task",
+  "next-task",
   "lecture-exam",
   "review",
   "resume",
@@ -479,6 +480,7 @@ document.addEventListener("click", (event) => {
       openTask(target.dataset.task);
       break;
     case "open-task":
+    case "next-task":
       openTask(
         target.dataset.task,
         target.dataset.lecture === undefined ? null : target.dataset.lecture,

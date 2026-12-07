@@ -11,6 +11,7 @@ import {
   practiceFilterModel,
   practiceLectureTitle,
   practiceLectureUi,
+  nextPracticeTask,
   practiceRowState,
   practiceReview,
   practiceSections,
@@ -51,6 +52,18 @@ import {
 import { humanizeCompileError } from "../compile-hints.js?v=0.195";
 
 export const taskById = (id) => ALL_PRACTICE_TASKS.find((task) => task.id === id);
+
+let taskViewState = null;
+
+const nextTaskTarget = (task, block = null) => {
+  if (!task || !taskViewState) return null;
+  return nextPracticeTask({
+    task,
+    state: taskViewState,
+    practice: loadPractice(),
+    blockId: block ? block.id : null,
+  });
+};
 
 /* ---------- Правила успеха/провала повтора (§7.1–7.4) ----------
    Чистые планы: storage пишет только то, что решил экран, а тесты проверяют
@@ -923,6 +936,7 @@ export const renderTask = ({ app, state, announce }) => {
     </section>`;
 
   const view = app.querySelector(".task-view");
+  taskViewState = state;
   boundContext = { task, block, preview, stat };
   activeEditor = mountTaskEditor({
     view,
@@ -959,13 +973,30 @@ const renderActions = (kind, { task, block, preview, stat }) => {
     bar.innerHTML = `${task && task.solution ? secondary("show-solution", "Показать решение") : ""}${check}`;
     return;
   }
-  if (kind === "correct-block" && block && stat) {
+  if (kind === "correct" || (kind === "correct-block" && block && stat)) {
+    const next = nextTaskTarget(task, block);
+    if (kind === "correct") {
+      const nextButton = next
+        ? primary(
+            "next-task",
+            "Дальше →",
+            ` data-task="${next.taskId}"${next.lecture !== null ? ` data-lecture="${next.lecture}"` : ""}`
+          )
+        : taskViewState && taskViewState.returnLecture !== null && taskViewState.returnLecture !== undefined
+          ? primary("open-lecture", "К лекции →", ` data-lecture="${taskViewState.returnLecture}"`)
+          : primary("open-practice", "К практике →");
+      bar.innerHTML = `${nextButton}${secondary("check-task", "Проверить")}`;
+      return;
+    }
     const focus = stat.complete && stat.optionalRemaining > 0 ? ' data-focus="optional"' : "";
-    bar.innerHTML = `${secondary("check-task", "Проверить")}${primary(
-      "open-practice-block",
-      "К практике →",
-      ` data-block="${block.id}"${focus}`
-    )}`;
+    const nextButton = next
+      ? primary(
+          "next-task",
+          "Дальше →",
+          ` data-task="${next.taskId}" data-block="${next.blockId}"`
+        )
+      : primary("open-practice-block", "К практике →", ` data-block="${block.id}"${focus}`);
+    bar.innerHTML = `${secondary("check-task", "Проверить")}${nextButton}`;
     return;
   }
   bar.innerHTML = check;
@@ -1381,7 +1412,7 @@ export const runTaskCheck = async ({ app, state, announce }) => {
         plan.statusText === "Верно" ? '<span aria-hidden="true">✓</span> ' : "";
       renderCheckResult(
         {
-          kind: block ? "correct-block" : "default",
+          kind: block ? "correct-block" : "correct",
           html: `<div class="feedback feedback--ok">
             <p class="feedback__status">${statusMark}${escapeHtml(plan.statusText)}</p>
             <p class="flabel">вывод программы</p>
