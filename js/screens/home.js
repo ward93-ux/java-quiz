@@ -1,12 +1,12 @@
 /* Главный экран: «Сейчас» + маршрут 01–04 + практика и тренировка строками.
    Числа экрана считает одна чистая модель buildHomeModel. */
 
-import { TOPICS, ALL_QUESTIONS } from "../data.js?v=0.200";
-import { escapeHtml, plural } from "../util.js?v=0.200";
-import { loadProgress, loadDraft, dueEntries } from "../storage.js?v=0.200";
-import { lectureStates, PASS_PERCENT } from "../lecture-state.js?v=0.200";
-import { LECTURE_STATUS, lectureStatusKey } from "../lecture-model.js?v=0.200";
-import { blockStates } from "../practice-state.js?v=0.200";
+import { TOPICS, ALL_QUESTIONS } from "../data.js?v=0.201";
+import { escapeHtml, plural } from "../util.js?v=0.201";
+import { loadProgress, loadDraft, dueEntries } from "../storage.js?v=0.201";
+import { lectureStates, PASS_PERCENT } from "../lecture-state.js?v=0.201";
+import { LECTURE_STATUS, lectureStatusKey } from "../lecture-model.js?v=0.201";
+import { blockStates } from "../practice-state.js?v=0.201";
 
 const BLOCK_STATUS = {
   locked: "закрыта",

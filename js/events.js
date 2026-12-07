@@ -1,6 +1,6 @@
 /* События приложения: клики, клавиатура, input кода, история. */
 
-import { toast, closeModal, isModalOpen, showModal } from "./ui.js?v=0.200";
+import { toast, closeModal, isModalOpen, showModal } from "./ui.js?v=0.201";
 import {
   saveDraft,
   loadDraft,
@@ -9,9 +9,9 @@ import {
   markReset,
   markLectureRead,
   snapshot,
-} from "./storage.js?v=0.200";
-import { scheduleSave } from "./cloud.js?v=0.200";
-import { isTelegram } from "./telegram.js?v=0.200";
+} from "./storage.js?v=0.201";
+import { scheduleSave } from "./cloud.js?v=0.201";
+import { isTelegram } from "./telegram.js?v=0.201";
 import {
   getTaskEditor,
   destroyTaskEditor,
@@ -29,14 +29,14 @@ import {
   openTaskOutput,
   copyTaskOutput,
   closeTaskOutputView,
-} from "./screens/practice.js?v=0.200";
-import { resetTaskAssist } from "./practice-state.js?v=0.200";
-import { lectureState } from "./lecture-state.js?v=0.200";
+} from "./screens/practice.js?v=0.201";
+import { resetTaskAssist } from "./practice-state.js?v=0.201";
+import { lectureState } from "./lecture-state.js?v=0.201";
 import {
   normalizePracticeFilter,
   practiceHistoryContext,
   practiceHistoryEntry,
-} from "./navigation.js?v=0.200";
+} from "./navigation.js?v=0.201";
 
 /* Guard от повторного перехода: второй клик по тому же действию и тем же
    данным после перерисовки игнорируется — история не растёт дважды (AC-23). */
