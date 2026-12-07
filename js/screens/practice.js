@@ -926,15 +926,21 @@ export const renderTask = ({ app, state, announce }) => {
       </section>
 
       <div class="task-console" id="task-console" hidden>
-        <div class="task-console__body" id="task-console-body">
-          <div id="task-result" class="task-result" aria-live="polite" tabindex="-1"></div>
-        </div>
         <div class="task-console__row">
           <span class="task-console__icon" aria-hidden="true"></span>
           <span class="task-console__text"><b id="task-console-title"></b><span id="task-console-sub"></span></span>
           <span class="task-console__actions" id="task-console-actions"></span>
           <button class="task-console__chev" type="button" data-action="toggle-task-console"
             aria-expanded="true" aria-controls="task-console-body" aria-label="Свернуть результат">⌃</button>
+        </div>
+        <div class="task-console__body" id="task-console-body">
+          <div class="task-console__head" id="task-console-head">
+            <button class="task-console__exit" type="button" data-action="exit-task" id="task-console-exit">
+              <span aria-hidden="true">←</span> <span id="task-console-exit-label">К практике</span>
+            </button>
+            <span class="task-console__label" id="task-console-label">Вывод программы</span>
+          </div>
+          <div id="task-result" class="task-result" aria-live="polite" tabindex="-1"></div>
         </div>
       </div>
 
@@ -1044,9 +1050,9 @@ const renderActions = (kind, { task, block, preview, stat }, { console: inConsol
 const resultBox = () => document.getElementById("task-result");
 
 const scrollResultIntoView = () => {
-  const box = resultBox();
+  const box = document.getElementById("task-console") || resultBox();
   if (!box || typeof box.scrollIntoView !== "function") return;
-  /* После проверки пользователь должен увидеть результат сам, а не искать его. */
+  /* После проверки пользователь должен увидеть строку статуса и панель. */
   window.requestAnimationFrame(() => {
     box.scrollIntoView({ block: "start" });
   });
@@ -1211,7 +1217,21 @@ const containsAllHtml = (task, output, missingCode, outputOk) => `
     ${outputBlock(output)}
   </div>`;
 
-const syncTaskConsole = () => {
+const consoleExitLabel = (model) => {
+  const actions = model && model.actions;
+  if (actions && actions.block) return "К задачам";
+  if (taskViewState && taskViewState.returnLecture !== null && taskViewState.returnLecture !== undefined) {
+    return "К лекции";
+  }
+  return "К практике";
+};
+
+const consoleExitHidden = (model) => {
+  if (!model || (model.kind !== "correct" && model.kind !== "correct-block")) return false;
+  return !nextTaskTarget(model.actions && model.actions.task, model.actions && model.actions.block);
+};
+
+const syncTaskConsole = (model = lastCheck) => {
   const consoleEl = document.getElementById("task-console");
   const box = resultBox();
   if (!consoleEl || !box) return;
@@ -1221,41 +1241,22 @@ const syncTaskConsole = () => {
   const sub = consoleEl.querySelector("#task-console-sub");
   const icon = consoleEl.querySelector(".task-console__icon");
   const chev = consoleEl.querySelector(".task-console__chev");
-  const pending = box.querySelector(".pending");
-  const ok = box.querySelector(".feedback--ok");
-  const badStatus = box.querySelector(".feedback__status");
-  const errTitle = box.querySelector(".err__title");
-  const bad = box.querySelector(".feedback--bad, .diff, .err");
-  let label = "Результат";
-  let note = "Проверка";
-  let tone = "";
-  if (pending) {
-    label = "Проверяю…";
-    note = "Компилирую и запускаю";
-    tone = "is-pending";
-  } else if (ok) {
-    label = ok.querySelector(".feedback__status")?.textContent.trim() || "Верно";
-    note = "Задача решена";
-    tone = "is-ok";
-  } else if (badStatus) {
-    label = badStatus.textContent.trim();
-    note = "Проверь вывод";
-    tone = "is-bad";
-  } else if (errTitle) {
-    label = errTitle.textContent.trim();
-    note = "Проверь ошибку";
-    tone = "is-bad";
-  } else if (bad) {
-    label = "Не совпало";
-    note = "Проверь вывод";
-    tone = "is-bad";
-  }
-  if (title) title.textContent = label;
-  if (sub) sub.textContent = note;
+  const exit = document.getElementById("task-console-exit");
+  const exitLabel = document.getElementById("task-console-exit-label");
+  const label = document.getElementById("task-console-label");
+  const status = (model && model.status) || null;
+  const labelText = status ? status.label : "Результат";
+  const noteText = status ? status.note : "Проверка";
+  const tone = status ? status.tone : "";
+  if (title) title.textContent = labelText;
+  if (sub) sub.textContent = noteText;
   if (icon) {
     icon.className = `task-console__icon${tone ? ` ${tone}` : ""}`;
-    icon.textContent = tone === "is-ok" ? "✓" : tone === "is-bad" ? "✕" : "…";
+    icon.textContent = tone === "ok" ? "✓" : tone === "bad" ? "✕" : "…";
   }
+  if (exit) exit.hidden = consoleExitHidden(model);
+  if (exitLabel) exitLabel.textContent = consoleExitLabel(model);
+  if (label) label.textContent = (model && model.panelLabel) || "Результат";
   if (chev) {
     chev.setAttribute("aria-expanded", "true");
     chev.setAttribute("aria-label", "Свернуть результат");
@@ -1341,7 +1342,7 @@ const renderCheckResult = (model, { focus = true, scroll = true } = {}) => {
   }
   if (model.actions) renderActions(model.kind, model.actions, { console: true });
   lastCheck = model;
-  syncTaskConsole();
+  syncTaskConsole(model);
   if (scroll) scrollResultIntoView();
   if (focus) focusResult();
 };
@@ -1527,6 +1528,8 @@ export const runTaskCheck = async ({ app, state, announce }) => {
     renderCheckResult(
       {
         kind: "default",
+        status: { label: "Практика закрыта", note: "Сначала экзамен", tone: "bad" },
+        panelLabel: "Результат",
         html: errHtml(
           "Практика закрыта",
           "Сначала сдай экзамен лекции 4 на 75 % — тогда блок откроется.",
@@ -1566,6 +1569,8 @@ export const runTaskCheck = async ({ app, state, announce }) => {
   renderCheckResult(
     {
       kind: "pending",
+      status: { label: "Проверяю…", note: "Компилирую и запускаю", tone: "pending" },
+      panelLabel: "Проверка",
       html: `<div class="pending" role="status" aria-busy="true"><span class="spin" aria-hidden="true"></span>Компилирую и запускаю…</div>`,
       actions: { task, block, preview, stat: block ? blockState(block.id) : null },
     },
@@ -1591,6 +1596,12 @@ export const runTaskCheck = async ({ app, state, announce }) => {
       renderCheckResult(
         {
           kind: "default",
+          status: {
+            label: title,
+            note: result.kind === "compile" ? "Проверь строку" : "Проверь код",
+            tone: "bad",
+          },
+          panelLabel: "Ошибка",
           html: result.kind === "compile" ? compileErrHtml(result.message) : errHtml(title, result.message, true),
           actions: { task, block, preview, stat: block ? blockState(block.id) : null },
         },
@@ -1627,9 +1638,14 @@ export const runTaskCheck = async ({ app, state, announce }) => {
       renderCheckResult(
         {
           kind: block ? "correct-block" : "correct",
+          status: {
+            label: plan.statusText,
+            note: plan.statusText === "Верно" ? "Задача решена" : "Проверь статус",
+            tone: "ok",
+          },
+          panelLabel: "Вывод программы",
           html: `<div class="feedback feedback--ok">
             <p class="feedback__status">${statusMark}${escapeHtml(plan.statusText)}</p>
-            <p class="flabel">вывод программы</p>
             ${outputBlock(result.output)}
             ${plan.mainText ? `<p class="ftext">${escapeHtml(plan.mainText)}</p>` : ""}
           </div>`,
@@ -1645,6 +1661,12 @@ export const runTaskCheck = async ({ app, state, announce }) => {
       renderCheckResult(
         {
           kind: "wrong",
+          status: {
+            label: outputOk ? "Почти получилось" : "Вывод не совпал",
+            note: "Проверь вывод",
+            tone: "bad",
+          },
+          panelLabel: "Расхождение",
           html: containsAllHtml(task, result.output, missingCode, outputOk),
           actions: { task, block, preview, stat: block ? blockState(block.id) : null },
         },
@@ -1660,6 +1682,8 @@ export const runTaskCheck = async ({ app, state, announce }) => {
       renderCheckResult(
         {
           kind: "wrong",
+          status: { label: status, note: "Проверь вывод", tone: "bad" },
+          panelLabel: "Расхождение",
           html: feedbackBad(status, missingCode),
           actions: { task, block, preview, stat: block ? blockState(block.id) : null },
         },
@@ -1672,6 +1696,8 @@ export const runTaskCheck = async ({ app, state, announce }) => {
       kind: "wrong",
       diff,
       expanded: false,
+      status: { label: "Не совпало", note: "Проверь вывод", tone: "bad" },
+      panelLabel: "Расхождение",
       actions: { task, block, preview, stat: block ? blockState(block.id) : null },
     };
     model.html = diffHtml(diff, false);
@@ -1684,6 +1710,8 @@ export const runTaskCheck = async ({ app, state, announce }) => {
     renderCheckResult(
       {
         kind: "default",
+        status: { label: "Не удалось запустить", note: "Попробуй ещё", tone: "bad" },
+        panelLabel: "Ошибка",
         html: networkErrHtml(message),
         actions: { task, block, preview, stat: block ? blockState(block.id) : null },
       },

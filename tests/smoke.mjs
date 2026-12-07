@@ -626,7 +626,7 @@ try {
     await evaluate("document.getElementById('topbar-back').click()");
     await sleep(400);
     const practice = await evaluate("!!document.querySelector('.task-list')");
-    return { ok: label.includes("Практика") && practice, value: `${label.trim()} / ${practice}` };
+    return { ok: label.includes("Выйти") && practice, value: `${label.trim()} / ${practice}` };
   });
   await evaluate("document.getElementById('topbar-back').click()");
   await sleep(400);
@@ -684,7 +684,7 @@ try {
     await evaluate("document.getElementById('topbar-back').click()");
     await sleep(400);
     const block = await evaluate("!!document.querySelector('.block-screen')");
-    return { ok: label.includes("Задача · Первая практика") && block, value: `${label.trim()} / ${block}` };
+    return { ok: label.includes("Выйти") && block, value: `${label.trim()} / ${block}` };
   });
   await evaluate("document.getElementById('topbar-back').click()");
   await sleep(400);

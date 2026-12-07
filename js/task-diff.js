@@ -154,17 +154,23 @@ export const diffOutput = (expected, actual, options = {}) => {
 
 const escapeSummary = (value) => String(value);
 
-/* Сводка: числа в <b>, первая буква — заглавная.
-   «Не совпало в 1 строке», «Не совпало в 2 строках, не хватает 1»,
-   «Не совпало в 1 строке, лишняя 1», «Лишняя 1». */
+/* Сводка: числа в <b>, первая буква — заглавная. Слово «не совпало» живёт
+   в строке статуса, поэтому здесь только объём: «1 строка», «2 строки,
+   не хватает 1», «Лишняя 1». */
+const lineWord = (count) => {
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+  if (mod10 === 1 && mod100 !== 11) return "строка";
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return "строки";
+  return "строк";
+};
+
 export const summaryHtml = ({ changed = 0, missing = 0, extra = 0 } = {}) => {
   const parts = [];
   if (changed) {
-    parts.push(
-      `Не совпало в <b>${escapeSummary(changed)}</b> ${changed === 1 ? "строке" : "строках"}`
-    );
+    parts.push(`<b>${escapeSummary(changed)}</b> ${lineWord(changed)}`);
   }
-  if (missing) parts.push(`не хватает <b>${escapeSummary(missing)}</b>`);
+  if (missing) parts.push(`${changed ? "не хватает" : "Не хватает"} <b>${escapeSummary(missing)}</b>`);
   if (extra) {
     parts.push(`${extra === 1 ? "лишняя" : "лишних"} <b>${escapeSummary(extra)}</b>`);
   }

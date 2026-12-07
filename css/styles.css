@@ -3171,6 +3171,7 @@ body[data-screen="progress"] .footer__version::before { content: "Версия "
 /* A′1b: строка 64 и панель результата */
 .task-view .task-console {
   flex: none;
+  scroll-margin-top: 72px;
   margin: 12px 0 0;
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -3181,8 +3182,44 @@ body[data-screen="progress"] .footer__version::before { content: "Версия "
 .task-view .task-console__body {
   max-height: 55dvh;
   overflow: auto;
-  padding: 2px 14px 10px;
+  padding: 0 14px 12px;
 }
+.task-view .task-console__head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 -14px 4px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+.task-view .task-console__exit {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: 600 13px/1.2 var(--font-ui);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.task-view .task-console__exit[hidden] { display: none; }
+.task-view .task-console__label {
+  margin-left: auto;
+  color: var(--text-3);
+  font: 10px/1.2 var(--font-mono);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.task-view .task-console__head:has(.task-console__exit[hidden]) .task-console__label { margin-left: 0; }
 .task-view .task-console.is-collapsed .task-console__body { display: none; }
 .task-view .task-console__row {
   width: 100%;
@@ -3191,7 +3228,7 @@ body[data-screen="progress"] .footer__version::before { content: "Версия "
   align-items: center;
   gap: 7px;
   padding: 8px 8px 8px 14px;
-  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
   background: var(--surface);
   color: var(--text);
 }
@@ -3316,6 +3353,17 @@ body[data-screen="progress"] .footer__version::before { content: "Версия "
 
 .task-view .feedback--ok { border-left-color: var(--ok); }
 
+.task-view .task-result .feedback__status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
 .task-view .feedback__status {
   margin: 0 0 10px;
   color: var(--bad);

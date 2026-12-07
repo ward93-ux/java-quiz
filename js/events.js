@@ -234,6 +234,7 @@ document.addEventListener("click", (event) => {
   /* Уход с экрана задачи: сначала сохраняем черновик и снимаем режим кода
      (is-code-mode / --vvh), потом навигация — иначе прокрутка может залипнуть. */
   if (state.screen === "task" && LEAVE_TASK_ACTIONS.has(target.dataset.action)) {
+    flushTaskDraft();
     destroyTaskEditor();
   }
 

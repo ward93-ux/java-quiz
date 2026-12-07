@@ -462,6 +462,15 @@ test("§3.1: редактор/подсказка — bleed, внутренние
 
 /* ---------- Результат ---------- */
 
+test("0.204: выход в шапке панели и строка над панелью", () => {
+  eq("row border", decl(".task-view .task-console__row", "border-bottom"), "1px solid var(--line)");
+  eq("head", decl(".task-view .task-console__head", "min-height"), "44px");
+  eq("sticky", decl(".task-view .task-console__head", "position"), "sticky");
+  eq("exit", decl(".task-view .task-console__exit", "min-height"), "44px");
+  eq("exit color", decl(".task-view .task-console__exit", "color"), "var(--accent)");
+  eq("label", decl(".task-view .task-console__label", "font"), "10px/1.2 var(--font-mono)");
+});
+
 test("C/D: подсветка и fullscreen редактора", () => {
   eq("keyword", decl(".task-view .tok--keyword", "color"), "var(--code-keyword)");
   eq("string", decl(".task-view .tok--string", "color"), "var(--code-string)");

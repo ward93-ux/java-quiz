@@ -314,7 +314,7 @@ test("AC-32: пропуск, лишняя строка, CRLF, одиночный
   const pair = cr.lines.find((line) => line.type === "pair");
   eq(pair.exp, "a\rb", "(4) ожидаемое");
   eq(pair.got, "a", "(4) полученное");
-  eq(summaryText(cr), "Не совпало в 1 строке, лишняя 1", "(4) сводка");
+  eq(summaryText(cr), "1 строка, лишняя 1", "(4) сводка");
 
   eq([diffOutput(" 12 ", "12").changed, diffOutput(" 12 ", "12").missing], [0, 0], "(5) trim");
 });
@@ -336,16 +336,16 @@ test("AC-33: пустой вывод — (пусто), пустая строка
   eq(pair.type, "pair", "пара");
   eq(pair.empty, true, "флаг (пусто)");
   eq(pair.got, "", "значение");
-  eq(summaryText(empty), "Не совпало в 1 строке", "сводка");
+  eq(summaryText(empty), "1 строка", "сводка");
   const inside = diffOutput("a\n\nc", "a\n\nd");
   eq(inside.lines.filter((line) => line.type === "pair")[0].num, 3, "пустая строка — обычная");
 });
 
 test("AC-34: сводка и склонения с <b>", () => {
-  eq(summaryHtml({ changed: 1, missing: 0, extra: 0 }), "Не совпало в <b>1</b> строке", "(1,0,0)");
-  eq(summaryHtml({ changed: 2, missing: 1, extra: 0 }), "Не совпало в <b>2</b> строках, не хватает <b>1</b>", "(2,1,0)");
-  eq(summaryHtml({ changed: 1, missing: 0, extra: 1 }), "Не совпало в <b>1</b> строке, лишняя <b>1</b>", "(1,0,1)");
-  eq(summaryHtml({ changed: 1, missing: 0, extra: 2 }), "Не совпало в <b>1</b> строке, лишних <b>2</b>", "(1,0,2)");
+  eq(summaryHtml({ changed: 1, missing: 0, extra: 0 }), "<b>1</b> строка", "(1,0,0)");
+  eq(summaryHtml({ changed: 2, missing: 1, extra: 0 }), "<b>2</b> строки, не хватает <b>1</b>", "(2,1,0)");
+  eq(summaryHtml({ changed: 1, missing: 0, extra: 1 }), "<b>1</b> строка, лишняя <b>1</b>", "(1,0,1)");
+  eq(summaryHtml({ changed: 1, missing: 0, extra: 2 }), "<b>1</b> строка, лишних <b>2</b>", "(1,0,2)");
   eq(summaryHtml({ changed: 0, missing: 0, extra: 1 }), "Лишняя <b>1</b>", "(0,0,1)");
   eq(summaryHtml({ changed: 0, missing: 0, extra: 0 }), "", "пусто");
 });

@@ -84,6 +84,8 @@ import {
   renderPractice as renderPracticeScreen,
   renderTask as renderTaskScreen,
   restorePracticeReturn,
+  flushTaskDraft,
+  destroyTaskEditor,
   runTaskCheck as runTaskCheckScreen,
 } from "./screens/practice.js?v=0.203";
 
@@ -884,10 +886,16 @@ import {
     setClosingConfirmation(state.screen === "quiz");
   };
 
+  const leaveTask = (run) => {
+    flushTaskDraft();
+    destroyTaskEditor();
+    run();
+  };
+
   const topbarActions = {
     lecture: () => goHome(),
     summary: () => returnFromSummary(),
-    "task-lecture": () => {
+    "task-lecture": () => leaveTask(() => {
       if (history.state && history.state.screen === "task") history.back();
       else {
         state.screen = "lecture";
@@ -895,11 +903,11 @@ import {
         state.returnLecture = null;
         render();
       }
-    },
+    }),
     quiz: () => requestExit(),
     result: () => requestExit(),
     "practice-lecture": () => backFromPractice(),
-    "task-practice": () => {
+    "task-practice": () => leaveTask(() => {
       if (history.state && history.state.screen === "task") history.back();
       else {
         state.screen = "practice";
@@ -907,7 +915,7 @@ import {
         resetBlockState();
         render();
       }
-    },
+    }),
     block: () => goHome(),
     "explanation-section": () => backToExplanationHub(),
     "explanation-session": () => explanationFlow.backToSection(),
@@ -915,7 +923,7 @@ import {
     "explanation-phrase-session": () => explanationPhraseFlow.backToSection(),
     "explanation-mixed-session": () => explanationMixedFlow.backToHub(),
     "explanation-srs-session": () => explanationSrsFlow.backToHub(),
-    "task-block": () => {
+    "task-block": () => leaveTask(() => {
       if (history.state && history.state.screen === "task") history.back();
       else {
         state.screen = "block";
@@ -925,13 +933,22 @@ import {
         state.returnLecture = null;
         render();
       }
-    },
+    }),
   };
 
   const syncTopbar = () => {
     const context = navigationContext(state);
     if (!context) {
       topbarUi.clear();
+      return;
+    }
+    if (state.screen === "task") {
+      topbarUi.set({
+        text: "Выйти",
+        shortText: "Выйти",
+        aria: "Выйти из задачи",
+        action: topbarActions[context.kind],
+      });
       return;
     }
     topbarUi.set({
