@@ -674,10 +674,12 @@ import {
 
   /* blockId передаётся только из строк блока: у лекционных задач его нет,
      поэтому returnBlock не появляется и шапка/back остаются прежними. */
-  const openTask = (id, lectureId = null, blockId = null) => {
+  const openTask = (id, lectureId = null, blockId = null, options = {}) => {
     /* AC-30: двойной тап не создаёт вторую запись истории и второй
-       practice-last — второй вызов при открытой задаче игнорируется. */
-    if (!canOpenPracticeTask(state, id)) return;
+       practice-last — второй вызов при открытой задаче игнорируется.
+       Переход «Дальше» из результата — осознанный task → task. */
+    const fromTask = Boolean(options && options.fromTask);
+    if (!fromTask && !canOpenPracticeTask(state, id)) return;
     const block = blockId ? blockById(blockId) : null;
     if (block && state.previewBlock !== block.id && !blockState(block.id).unlocked) {
       openPracticeBlock(block.id);

@@ -484,7 +484,8 @@ document.addEventListener("click", (event) => {
       openTask(
         target.dataset.task,
         target.dataset.lecture === undefined ? null : target.dataset.lecture,
-        target.dataset.block === undefined ? null : target.dataset.block
+        target.dataset.block === undefined ? null : target.dataset.block,
+        { fromTask: target.dataset.action === "next-task" }
       );
       break;
     case "exit-practice":
