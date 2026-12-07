@@ -483,9 +483,7 @@ export const mountTaskEditor = (options) => {
   const result = view.querySelector("#task-result");
   const wrapButton = view.querySelector('[data-action="toggle-wrap"]');
   const resetButton = view.querySelector('[data-action="reset-task"]');
-  const condButton = view.querySelector('[data-action="toggle-cond"]');
-  const fullButton = view.querySelector('[data-action="toggle-fullscreen"]');
-  const ctx = view.querySelector(".ctx");
+  const condButton = document.getElementById("topbar-condition");
   const condBox = view.querySelector(".cond--code");
   const fade = view.querySelector(".ed-fade");
   const arrow = view.querySelector(".edge__arrow");
@@ -507,7 +505,6 @@ export const mountTaskEditor = (options) => {
   let composing = false;
   let codeMode = false;
   let conditionOpen = false;
-  let fullscreen = false;
   let destroyed = false;
   let savedScrollY = 0;
   let lastSaved = model;
@@ -612,7 +609,7 @@ export const mountTaskEditor = (options) => {
     const minimum = narrow ? MIN_HEIGHT_NARROW : MIN_HEIGHT_WIDE;
     if (codeMode) {
       root.style.height = "";
-      root.style.minHeight = `${conditionOpen ? 144 : MIN_HEIGHT_CODE_MODE}px`;
+      root.style.minHeight = `${MIN_HEIGHT_CODE_MODE}px`;
       return;
     }
     const maxHeight = Math.max(minimum, Math.floor((window.innerHeight || 844) * 0.4));
@@ -755,30 +752,11 @@ export const mountTaskEditor = (options) => {
     updateInsOverflow();
   };
 
-  const announceFullscreen = () => {
+  const announceMode = () => {
     document.dispatchEvent(
-      new CustomEvent("javaquiz:task-fullscreen", { detail: { fullscreen } })
+      new CustomEvent("javaquiz:task-mode", { detail: { codeMode } })
     );
   };
-
-  const setFullscreen = (on) => {
-    if (destroyed) return false;
-    const next = Boolean(on);
-    if (next && !codeMode) enterCodeMode();
-    fullscreen = next;
-    view.classList.toggle("is-editor-fullscreen", next);
-    document.body.classList.toggle("editor-fullscreen", next);
-    if (fullButton) {
-      fullButton.setAttribute("aria-pressed", String(next));
-      fullButton.setAttribute("aria-label", next ? "Свернуть полноэкранный редактор" : "Полный экран");
-      fullButton.textContent = next ? "⤡" : "⤢";
-    }
-    announceFullscreen();
-    relayout();
-    return fullscreen;
-  };
-
-  const toggleFullscreen = () => setFullscreen(!fullscreen);
 
   const enterCodeMode = () => {
     if (codeMode || destroyed) return;
@@ -787,43 +765,51 @@ export const mountTaskEditor = (options) => {
     document.body.classList.add("is-code-mode");
     view.classList.add("is-code-mode");
     if (actions) actions.classList.add("actionbar--kb");
-    if (ctx) ctx.hidden = false;
     setCondition(false);
     window.scrollTo(0, 0);
     writeVvh();
+    announceMode();
     relayout();
   };
 
   const exitCodeMode = ({ restoreScroll = true, keepFocus = false } = {}) => {
     if (!codeMode) return;
-    const wasFullscreen = fullscreen;
     codeMode = false;
     document.body.classList.remove("is-code-mode");
     view.classList.remove("is-code-mode");
     if (actions) actions.classList.remove("actionbar--kb");
-    if (ctx) ctx.hidden = true;
-    fullscreen = false;
-    view.classList.remove("is-editor-fullscreen");
-    document.body.classList.remove("editor-fullscreen");
-    if (fullButton) {
-      fullButton.setAttribute("aria-pressed", "false");
-      fullButton.setAttribute("aria-label", "Полный экран");
-      fullButton.textContent = "⤢";
-    }
-    if (wasFullscreen) announceFullscreen();
     setCondition(false);
     document.documentElement.style.removeProperty("--vvh");
+    announceMode();
     relayout();
     if (restoreScroll) window.scrollTo(0, savedScrollY || 0);
     if (!keepFocus && document.activeElement === root) root.blur();
+  };
+
+  const collapse = ({ focusTask = true } = {}) => {
+    if (!codeMode) return false;
+    if (document.activeElement === root) root.blur();
+    exitCodeMode({ restoreScroll: true, keepFocus: true });
+    if (focusTask) {
+      const title = view.querySelector(".task-title");
+      if (title) {
+        title.tabIndex = -1;
+        title.focus({ preventScroll: true });
+      }
+    }
+    return true;
   };
 
   const setCondition = (open) => {
     conditionOpen = Boolean(open) && codeMode;
     if (condBox) condBox.hidden = !conditionOpen;
     if (condButton) {
-      condButton.textContent = conditionOpen ? "Условие ▾" : "Условие ▸";
+      const label = condButton.querySelector(".topbar__condition-label");
+      const chev = condButton.querySelector(".topbar__condition-chev");
+      if (label) label.textContent = "Условие";
+      if (chev) chev.textContent = conditionOpen ? "⌃" : "⌄";
       condButton.setAttribute("aria-expanded", String(conditionOpen));
+      condButton.classList.toggle("is-open", conditionOpen);
     }
     view.classList.toggle("cond-open", conditionOpen);
   };
@@ -969,10 +955,11 @@ export const mountTaskEditor = (options) => {
 
   const handleKeydown = (event) => {
     if (composing || destroyed) return;
-    if (event.key === "Escape" && fullscreen) {
+    if (event.key === "Escape" && codeMode) {
       event.preventDefault();
       event.stopPropagation();
-      setFullscreen(false);
+      if (conditionOpen) setCondition(false);
+      else collapse();
       return;
     }
     const meta = event.metaKey || event.ctrlKey;
@@ -1054,7 +1041,7 @@ export const mountTaskEditor = (options) => {
     if (next && (root.contains(next) || (ins && ins.contains(next)))) return;
     focused = false;
     saveDraft(false);
-    exitCodeMode();
+    /* Режим живёт до явного «К задаче»/проверки/навигации. */
   };
 
   const handleSelectionChange = () => {
@@ -1135,7 +1122,7 @@ export const mountTaskEditor = (options) => {
   };
 
   const guardFocus = (event) => {
-    if (event.target.closest("[data-action='toggle-wrap'], [data-action='toggle-cond'], [data-action='toggle-fullscreen']")) {
+    if (event.target.closest("[data-action='toggle-wrap'], [data-action='toggle-cond']")) {
       event.preventDefault();
     }
   };
@@ -1206,7 +1193,6 @@ export const mountTaskEditor = (options) => {
   }
   if (wrapButton) wrapButton.addEventListener("pointerdown", guardFocus, { signal });
   if (condButton) condButton.addEventListener("pointerdown", guardFocus, { signal });
-  if (fullButton) fullButton.addEventListener("pointerdown", guardFocus, { signal });
   if (resetButton) {
     resetButton.addEventListener("click", handleResetClick, { signal });
   }
@@ -1295,6 +1281,11 @@ export const mountTaskEditor = (options) => {
     focus() {
       focusAt(lastCaret);
     },
+    focusLine(line) {
+      const starts = lineStartOffsets();
+      const index = Math.max(0, Math.min(starts.length - 1, Number(line) - 1));
+      focusAt(starts[index] || 0);
+    },
     flush() {
       return saveDraft(false);
     },
@@ -1305,7 +1296,7 @@ export const mountTaskEditor = (options) => {
     toggleCondition,
     enterCodeMode,
     exitCodeMode,
-    toggleFullscreen,
+    collapse,
     relayout,
     setErrorLine(line) {
       const number = Number(line);
@@ -1335,11 +1326,10 @@ export const mountTaskEditor = (options) => {
       if (screenObserver) screenObserver.disconnect();
       viewportWatcher.destroy();
       document.documentElement.style.removeProperty("--vvh");
-      document.body.classList.remove("is-code-mode", "editor-fullscreen");
+      document.body.classList.remove("is-code-mode");
       if (codeMode) window.scrollTo(0, savedScrollY || 0);
-      view.classList.remove("is-code-mode", "cond-open", "is-editor-fullscreen");
+      view.classList.remove("is-code-mode", "cond-open");
       if (actions) actions.classList.remove("actionbar--kb");
-      if (ctx) ctx.hidden = true;
       measure.remove();
       focused = false;
     },

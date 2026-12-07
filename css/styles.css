@@ -2110,6 +2110,37 @@ body[data-screen="progress"] .footer__version::before { content: "Версия "
   text-overflow: ellipsis; white-space: nowrap; }
 .topbar__back-text, .topbar__back-short { min-width: 0; overflow: hidden;
   text-overflow: ellipsis; white-space: nowrap; }
+.topbar__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-2);
+  font: 600 13px/1.2 var(--font-ui);
+}
+.topbar__title[hidden] { display: none; }
+.topbar__condition {
+  flex: none;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--accent);
+  font: 600 13px/1.2 var(--font-ui);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.topbar__condition[hidden] { display: none; }
+.topbar__condition.is-open { background: var(--accent-soft); }
+.topbar__condition-chev { color: var(--text-2); font: 11px/1 var(--font-mono); }
+.topbar.is-editor .theme-btn,
+.topbar.is-editor .cloud-badge { display: none; }
+
 .topbar__back-label .topbar__back-short { display: none; }
 
 @media (max-width: 359.98px) {
@@ -2931,19 +2962,7 @@ body[data-screen="progress"] .footer__version::before { content: "Версия "
 }
 
 .task-view .task-link:hover { color: var(--accent); }
-.task-view .edhead__full {
-  flex: none;
-  width: 44px;
-  height: 44px;
-  display: grid;
-  place-items: center;
-  border: 0;
-  background: none;
-  color: var(--text-2);
-  font: 16px/1 var(--font-mono);
-  cursor: pointer;
-}
-.task-view .edhead__full[aria-pressed="true"] { color: var(--accent); }
+
 .task-view .task-link[aria-disabled="true"] { color: var(--text-3); pointer-events: none; }
 
 .task-view .switch {
@@ -3758,7 +3777,7 @@ body.output-open { overflow: hidden; }
   position: fixed;
   left: 0;
   right: 0;
-  bottom: 0;
+  bottom: calc(100dvh - var(--vvh, 100dvh));
   z-index: 12;
   max-height: 55dvh;
   padding: 52px 16px 18px;
@@ -3769,44 +3788,6 @@ body.output-open { overflow: hidden; }
 
 /* режим кода */
 body.is-code-mode { overflow: hidden; }
-
-.task-view .ctx {
-  display: none;
-  align-items: center;
-  gap: 8px;
-  height: 44px;
-  margin: 0;
-  border-bottom: 1px solid var(--line);
-  background: var(--bg);
-}
-
-.task-view .ctx__t {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  color: var(--text);
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: -.01em;
-}
-
-.task-view .ctx__u {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 44px;
-  padding: 0 2px;
-  border: 0;
-  background: none;
-  color: var(--accent);
-  font: 11px/1.3 var(--font-mono);
-  letter-spacing: .04em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  cursor: pointer;
-}
 
 .task-view .cond--code {
   display: none;
@@ -3834,7 +3815,6 @@ body.is-code-mode { overflow: hidden; }
 .task-view.is-code-mode .hints,
 .task-view.is-code-mode #task-result { display: none; }
 
-.task-view.is-code-mode .ctx { display: flex; flex: none; }
 
 .task-view.is-code-mode .task-editor {
   flex: 1 1 auto;
@@ -3852,10 +3832,6 @@ body.is-code-mode { overflow: hidden; }
   min-height: 192px;
 }
 
-.task-view.is-editor-fullscreen .ctx,
-.task-view.is-editor-fullscreen .task-console { display: none; }
-.task-view.is-editor-fullscreen .task-editor { flex: 1 1 auto; min-height: 0; }
-.task-view.is-editor-fullscreen .code-editor { flex: 1 1 auto; min-height: 0; }
 
 .task-view.is-code-mode .task-dock {
   flex: none;
@@ -3882,6 +3858,7 @@ body.is-code-mode { overflow: hidden; }
 
   .task-view .task-title { font-size: 21px; }
   .task-view .switch { gap: 5px; font-size: 10px; }
+  .topbar__title { max-width: 112px; }
   .task-view .edhead { gap: 8px; padding: 0 10px; }
   .task-view .task-link { font-size: 11px; }
   .task-view .code-editor { padding: 0 10px 0 34px; }

@@ -84,7 +84,7 @@ import {
   renderPractice as renderPracticeScreen,
   renderTask as renderTaskScreen,
   restorePracticeReturn,
-  toggleTaskFullscreen,
+  collapseTaskEditor,
   flushTaskDraft,
   destroyTaskEditor,
   runTaskCheck as runTaskCheckScreen,
@@ -102,6 +102,8 @@ import {
   const topbar = document.querySelector(".topbar");
   const topbarBack = document.getElementById("topbar-back");
   const topbarBackLabel = document.querySelector(".topbar__back-label");
+  const topbarTitle = document.getElementById("topbar-title");
+  const topbarCondition = document.getElementById("topbar-condition");
   const topbarUi = createTopbar({ root: topbar, back: topbarBack, label: topbarBackLabel });
   const appNav = document.getElementById("app-nav");
   const cloudBadge = document.getElementById("cloud-badge");
@@ -943,12 +945,19 @@ import {
       topbarUi.clear();
       return;
     }
-    if (state.screen === "task" && document.body.classList.contains("editor-fullscreen")) {
+    const editing = state.screen === "task" && document.body.classList.contains("is-code-mode");
+    topbar.classList.toggle("is-editor", editing);
+    if (topbarTitle) {
+      topbarTitle.hidden = !editing;
+      topbarTitle.textContent = editing ? (taskById(state.practiceId)?.title || "") : "";
+    }
+    if (topbarCondition) topbarCondition.hidden = !editing;
+    if (editing) {
       topbarUi.set({
-        text: "Свернуть",
-        shortText: "Свернуть",
-        aria: "Выйти из полноэкранного режима",
-        action: () => toggleTaskFullscreen(),
+        text: "К задаче",
+        shortText: "К задаче",
+        aria: "Вернуться к задаче",
+        action: () => collapseTaskEditor(),
       });
       return;
     }
@@ -969,7 +978,7 @@ import {
     });
   };
 
-  document.addEventListener("javaquiz:task-fullscreen", syncTopbar);
+  document.addEventListener("javaquiz:task-mode", syncTopbar);
 
   let lastScreen = "home";
 

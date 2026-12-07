@@ -26,10 +26,10 @@ import {
   toggleTaskDiff,
   toggleTaskConsole,
   closeTaskConsole,
+  focusTaskCode,
   openTaskOutput,
   copyTaskOutput,
   closeTaskOutputView,
-  toggleTaskFullscreen,
 } from "./screens/practice.js?v=0.206";
 import { resetTaskAssist } from "./practice-state.js?v=0.206";
 import { lectureState } from "./lecture-state.js?v=0.206";
@@ -602,6 +602,9 @@ document.addEventListener("click", (event) => {
     case "close-task-console":
       closeTaskConsole();
       break;
+    case "focus-task-code":
+      focusTaskCode(target.dataset.line);
+      break;
     case "open-task-output":
       openTaskOutput();
       break;
@@ -610,9 +613,6 @@ document.addEventListener("click", (event) => {
       break;
     case "close-task-output":
       closeTaskOutputView();
-      break;
-    case "toggle-fullscreen":
-      toggleTaskFullscreen();
       break;
     case "show-hint": {
       if (taskById(state.practiceId) && !isTaskRunning()) {

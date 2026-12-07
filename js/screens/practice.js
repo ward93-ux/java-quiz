@@ -699,11 +699,9 @@ let boundContext = null;
 
 export const getTaskEditor = () => activeEditor;
 
-export const toggleTaskFullscreen = () => {
+export const collapseTaskEditor = () => {
   const editor = getTaskEditor();
-  return editor && typeof editor.toggleFullscreen === "function"
-    ? editor.toggleFullscreen()
-    : false;
+  return editor && typeof editor.collapse === "function" ? editor.collapse() : false;
 };
 
 export const destroyTaskEditor = () => {
@@ -891,10 +889,6 @@ export const renderTask = ({ app, state, announce }) => {
         ${preview ? '<p class="preview-note" role="note">Режим просмотра: решение и прогресс не сохраняются.</p>' : ""}
       </header>
 
-      <div class="ctx" hidden>
-        <span class="ctx__t">${escapeHtml(title)}</span>
-        <button class="ctx__u" type="button" data-action="toggle-cond" aria-expanded="false" aria-controls="task-cond-code">Условие ▸</button>
-      </div>
       <div class="cond cond--code" id="task-cond-code" hidden><button class="cond__close" type="button" data-action="toggle-cond" aria-label="Закрыть условие">×</button>${formatTaskText(description)}</div>
 
       ${hintsHtml}
@@ -908,7 +902,6 @@ export const renderTask = ({ app, state, announce }) => {
           <button class="switch" type="button" role="switch" aria-checked="true" data-action="toggle-wrap">
             <span class="sw" aria-hidden="true"><i></i></span>Перенос строк
           </button>
-          <button class="edhead__full" type="button" data-action="toggle-fullscreen" aria-label="Полный экран" aria-pressed="false">⤢</button>
         </div>
         <div class="code-editor"
              contenteditable="true"
@@ -999,7 +992,8 @@ const secondary = (action, label, data = "") =>
 const primary = (action, label, data = "") =>
   `<button class="btn btn--primary" type="button" data-action="${action}"${data}>${label}</button>`;
 
-const renderActions = (kind, { task, block, preview, stat }, { console: inConsole = false } = {}) => {
+const renderActions = (kind, { task, block, preview, stat, errorLine }, { console: inConsole = false } = {}) => {
+  const contextLine = errorLine;
   const bar = document.getElementById(inConsole ? "task-console-actions" : "task-actions");
   if (!bar) return;
   const check = primary("check-task", "Проверить");
@@ -1010,6 +1004,13 @@ const renderActions = (kind, { task, block, preview, stat }, { console: inConsol
   }
   if (kind === "wrong") {
     bar.innerHTML = `${primary("close-task-console", "К коду →")}${secondary("check-task", "Проверить")}`;
+    return;
+  }
+  if (kind === "error") {
+    const line = Number(contextLine);
+    const label = Number.isFinite(line) && line > 0 ? `К строке ${line} →` : "К коду →";
+    const data = Number.isFinite(line) && line > 0 ? ` data-line="${line}"` : "";
+    bar.innerHTML = `${primary("focus-task-code", label, data)}${secondary("check-task", "Проверить")}`;
     return;
   }
   if (kind === "stale") {
@@ -1349,6 +1350,20 @@ const renderCheckResult = (model, { focus = true, scroll = true } = {}) => {
 
 let resultStale = false;
 
+export const focusTaskCode = (line = null) => {
+  const consoleEl = document.getElementById("task-console");
+  const view = document.querySelector(".task-view");
+  if (consoleEl) consoleEl.hidden = true;
+  if (view) view.classList.remove("has-console", "has-wrong");
+  resultStale = false;
+  const editor = activeEditor;
+  if (!editor) return false;
+  const number = Number(line);
+  if (Number.isFinite(number) && number > 0) editor.focusLine(number);
+  else editor.focus();
+  return true;
+};
+
 export const closeTaskConsole = () => {
   const consoleEl = document.getElementById("task-console");
   const view = document.querySelector(".task-view");
@@ -1595,7 +1610,7 @@ export const runTaskCheck = async ({ app, state, announce }) => {
             : "Не удалось запустить";
       renderCheckResult(
         {
-          kind: "default",
+          kind: "error",
           status: {
             label: title,
             note: result.kind === "compile" ? "Проверь строку" : "Проверь код",
@@ -1603,7 +1618,13 @@ export const runTaskCheck = async ({ app, state, announce }) => {
           },
           panelLabel: "Ошибка",
           html: result.kind === "compile" ? compileErrHtml(result.message) : errHtml(title, result.message, true),
-          actions: { task, block, preview, stat: block ? blockState(block.id) : null },
+          actions: {
+            task,
+            block,
+            preview,
+            stat: block ? blockState(block.id) : null,
+            errorLine: result.kind === "compile" ? humanizeCompileError(result.message).line : null,
+          },
         },
         { focus: true }
       );
@@ -1709,11 +1730,11 @@ export const runTaskCheck = async ({ app, state, announce }) => {
       error instanceof RunnerError ? error.message : "Что-то пошло не так. Попробуй ещё раз.";
     renderCheckResult(
       {
-        kind: "default",
+        kind: "error",
         status: { label: "Не удалось запустить", note: "Попробуй ещё", tone: "bad" },
         panelLabel: "Ошибка",
         html: networkErrHtml(message),
-        actions: { task, block, preview, stat: block ? blockState(block.id) : null },
+        actions: { task, block, preview, stat: block ? blockState(block.id) : null, errorLine: null },
       },
       { focus: true }
     );

@@ -137,8 +137,6 @@ const TASK_CLASSES = new Set([
   "sw",
   "code-editor",
   "ctx",
-  "ctx__t",
-  "ctx__u",
   "cond--code",
   "ins",
   "ins__k",
@@ -471,13 +469,13 @@ test("0.204: выход в шапке панели и строка над пан
   eq("label", decl(".task-view .task-console__label", "font"), "10px/1.2 var(--font-mono)");
 });
 
-test("C/D: подсветка и fullscreen редактора", () => {
+test("C/D: подсветка и editor topbar", () => {
   eq("keyword", decl(".task-view .tok--keyword", "color"), "var(--code-keyword)");
   eq("string", decl(".task-view .tok--string", "color"), "var(--code-string)");
   eq("comment", decl(".task-view .tok--comment", "font-style"), "italic");
-  eq("full tap", decl(".task-view .edhead__full", "width"), "44px");
-  eq("full hide ctx", decl(".task-view.is-editor-fullscreen .ctx", "display"), "none");
-  eq("full editor", decl(".task-view.is-editor-fullscreen .code-editor", "flex"), "1 1 auto");
+  eq("condition", decl(".topbar__condition", "min-height"), "44px");
+  eq("title", decl(".topbar__title", "font"), "600 13px/1.2 var(--font-ui)");
+  eq("theme hidden", decl(".topbar.is-editor .theme-btn", "display"), "none");
 });
 
 test("B: номера строк — жёлоб, attr(data-line), active/error", () => {
@@ -625,11 +623,6 @@ test("AC-22: код-режим — колонка по --vvh, скрытие ш�
   eq("head", decl(".task-view.is-code-mode .task-head", "display"), "none");
   eq("hints", decl(".task-view.is-code-mode .hints", "display"), "none");
   eq("result", decl(".task-view.is-code-mode #task-result", "display"), "none");
-  eq("ctx", decl(".task-view.is-code-mode .ctx", "display"), "flex");
-  eq("ctx base", decl(".task-view .ctx", "height"), "44px");
-  eq("ctx title", decl(".task-view .ctx__t", "font-size"), "15px");
-  eq("ctx btn", decl(".task-view .ctx__u", "min-height"), "44px");
-  eq("ctx btn font", decl(".task-view .ctx__u", "font"), "11px/1.3 var(--font-mono)");
   eq("body", decl("body.is-code-mode", "overflow"), "hidden");
   eq("editor", decl(".task-view.is-code-mode .code-editor", "min-height"), "192px");
   eq("flex", decl(".task-view.is-code-mode .code-editor", "flex"), "1 1 auto");
@@ -645,7 +638,6 @@ test("AC-23: условие в коде — ≤ 30% --vvh, внутренний 
 test("D-9: панель вставки только в режиме кода", () => {
   eq("hidden", decl(".task-view:not(.is-code-mode) .ins", "display"), "none");
   eq("base", decl(".task-view .ins", "display"), "flex");
-  eq("code ctx", decl(".task-view.is-code-mode .ctx", "display"), "flex");
 });
 
 test("F14: ручка листа сброса 36×4 px", () => {

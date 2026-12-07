@@ -536,12 +536,18 @@ try {
       const view = document.querySelector('.task-view');
       return { ins: ins && getComputedStyle(ins).display, code: view?.classList.contains('is-code-mode') };
     })()`);
-    await evaluate("document.activeElement && document.activeElement.blur()");
-    await sleep(300);
-    const blurred = await evaluate("getComputedStyle(document.querySelector('.ins')).display");
+    const modeLabel = await evaluate("document.querySelector('.topbar__back-label').textContent");
+    await evaluate("document.getElementById('topbar-back').click()");
+    await sleep(350);
+    const collapsed = await evaluate(`(() => {
+      const ins = document.querySelector('.ins');
+      const view = document.querySelector('.task-view');
+      return { ins: getComputedStyle(ins).display, code: view?.classList.contains('is-code-mode') };
+    })()`);
     return {
-      ok: before.ins === "none" && !before.wrap && after.ins === "flex" && after.code && blurred === "none",
-      value: `ins ${before.ins} → ${after.ins}, blur ${blurred}, wrap=${before.wrap}`,
+      ok: before.ins === "none" && !before.wrap && after.ins === "flex" && after.code &&
+          modeLabel.includes("К задаче") && collapsed.ins === "none" && !collapsed.code,
+      value: `ins ${before.ins} → ${after.ins}, mode=${modeLabel.trim()}, collapsed=${collapsed.ins}/${collapsed.code}, wrap=${before.wrap}`,
     };
   });
   await check("практика: подсказки свёрнуты", () =>
