@@ -1,17 +1,17 @@
 /* Хранилище: прогресс, расписание SRS, черновики, фильтр лекций. */
-import { TOPICS, LESSONS } from "./data.js?v=0.221";
-import { EXPLANATION_SETS, EXPLANATION_TERMS } from "./explanation-content.js?v=0.221";
+import { TOPICS, LESSONS } from "./data.js?v=0.222";
+import { EXPLANATION_SETS, EXPLANATION_TERMS } from "./explanation-content.js?v=0.222";
 import {
   EXPLANATION_CODE_EXERCISES,
   EXPLANATION_CODE_SETS,
-} from "./explanation-code-content.js?v=0.221";
+} from "./explanation-code-content.js?v=0.222";
 import {
   EXPLANATION_PHRASES,
   EXPLANATION_PHRASE_SETS,
-} from "./explanation-phrase-content.js?v=0.221";
-import { PRACTICE_TASKS } from "./practice.js?v=0.221";
-import { BLOCK_TASKS } from "./practice-blocks.js?v=0.221";
-import { backfillSrs, isValidSrs, next as nextPracticeSrs } from "./practice-srs.js?v=0.221";
+} from "./explanation-phrase-content.js?v=0.222";
+import { PRACTICE_TASKS } from "./practice.js?v=0.222";
+import { BLOCK_TASKS } from "./practice-blocks.js?v=0.222";
+import { backfillSrs, isValidSrs, next as nextPracticeSrs } from "./practice-srs.js?v=0.222";
 
 const UPDATED_KEY = "java-quiz.updated.v1";
 const SCHEMA_KEY = "java-quiz.schema.v1";
