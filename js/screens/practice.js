@@ -917,7 +917,17 @@ export const renderTask = ({ app, state, announce }) => {
         <span class="edge__arrow" aria-hidden="true">→</span>
       </section>
 
-      <div id="task-result" class="task-result" aria-live="polite" tabindex="-1"></div>
+      <div class="task-console" id="task-console" hidden>
+        <div class="task-console__body" id="task-console-body">
+          <div id="task-result" class="task-result" aria-live="polite" tabindex="-1"></div>
+        </div>
+        <button class="task-console__row" type="button" data-action="toggle-task-console"
+          aria-expanded="true" aria-controls="task-console-body" aria-label="Свернуть результат">
+          <span class="task-console__icon" aria-hidden="true"></span>
+          <span class="task-console__text"><b id="task-console-title"></b><span id="task-console-sub"></span></span>
+          <span class="task-console__chev" aria-hidden="true">⌃</span>
+        </button>
+      </div>
 
       <div class="task-dock">
         <div class="ins" role="toolbar" aria-label="Вставка символов">
@@ -1174,6 +1184,57 @@ const containsAllHtml = (task, output, missingCode, outputOk) => `
     ${outputBlock(output)}
   </div>`;
 
+const syncTaskConsole = () => {
+  const consoleEl = document.getElementById("task-console");
+  const box = resultBox();
+  if (!consoleEl || !box) return;
+  consoleEl.hidden = false;
+  consoleEl.classList.remove("is-collapsed");
+  const title = consoleEl.querySelector("#task-console-title");
+  const sub = consoleEl.querySelector("#task-console-sub");
+  const icon = consoleEl.querySelector(".task-console__icon");
+  const row = consoleEl.querySelector(".task-console__row");
+  const pending = box.querySelector(".pending");
+  const ok = box.querySelector(".feedback--ok");
+  const badStatus = box.querySelector(".feedback__status");
+  const errTitle = box.querySelector(".err__title");
+  const bad = box.querySelector(".feedback--bad, .diff, .err");
+  let label = "Результат";
+  let note = "Проверка";
+  let tone = "";
+  if (pending) {
+    label = "Проверяю…";
+    note = "Компилирую и запускаю";
+    tone = "is-pending";
+  } else if (ok) {
+    label = ok.querySelector(".feedback__status")?.textContent.trim() || "Верно";
+    note = "Задача решена";
+    tone = "is-ok";
+  } else if (badStatus) {
+    label = badStatus.textContent.trim();
+    note = "Проверь вывод";
+    tone = "is-bad";
+  } else if (errTitle) {
+    label = errTitle.textContent.trim();
+    note = "Проверь ошибку";
+    tone = "is-bad";
+  } else if (bad) {
+    label = "Не совпало";
+    note = "Проверь вывод";
+    tone = "is-bad";
+  }
+  if (title) title.textContent = label;
+  if (sub) sub.textContent = note;
+  if (icon) {
+    icon.className = `task-console__icon${tone ? ` ${tone}` : ""}`;
+    icon.textContent = tone === "is-ok" ? "✓" : tone === "is-bad" ? "✕" : "…";
+  }
+  if (row) {
+    row.setAttribute("aria-expanded", "true");
+    row.setAttribute("aria-label", "Свернуть результат");
+  }
+};
+
 const renderCheckResult = (model, { focus = true, scroll = true } = {}) => {
   const box = resultBox();
   if (!box) return;
@@ -1185,6 +1246,7 @@ const renderCheckResult = (model, { focus = true, scroll = true } = {}) => {
   }
   if (model.actions) renderActions(model.kind, model.actions);
   lastCheck = model;
+  syncTaskConsole();
   if (scroll) scrollResultIntoView();
   if (focus) focusResult();
 };
@@ -1196,6 +1258,20 @@ export const clearTaskResult = () => {
   if (view) view.classList.remove("has-wrong", "has-result");
   lastCheck = null;
   if (boundContext) renderActions("default", boundContext);
+};
+
+export const toggleTaskConsole = () => {
+  const consoleEl = document.getElementById("task-console");
+  const row = consoleEl && consoleEl.querySelector(".task-console__row");
+  if (!consoleEl || !row || consoleEl.hidden) return false;
+  const collapsed = consoleEl.classList.toggle("is-collapsed");
+  row.setAttribute("aria-expanded", String(!collapsed));
+  row.setAttribute("aria-label", collapsed ? "Развернуть результат" : "Свернуть результат");
+  if (!collapsed) {
+    const body = document.getElementById("task-console-body");
+    if (body && body.scrollIntoView) body.scrollIntoView({ block: "nearest" });
+  }
+  return true;
 };
 
 export const toggleTaskDiff = () => {

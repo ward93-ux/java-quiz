@@ -490,6 +490,15 @@ test("AC-29: feedback ok, status/flabel/ftext, codeout", () => {
   eq("codeout scroll", decl(".task-view .codeout", "overflow-x"), "auto");
 });
 
+test("A′1b: строка 64 и панель результата, без переноса действий", () => {
+  eq("border", decl(".task-view .task-console", "border"), "1px solid var(--line)");
+  eq("row", decl(".task-view .task-console__row", "min-height"), "64px");
+  eq("icon", decl(".task-view .task-console__icon", "width"), "24px");
+  eq("body", decl(".task-view .task-console__body", "max-height"), "55dvh");
+  eq("hidden", decl(".task-view .task-console[hidden]", "display"), "none");
+  eq("code mode", decl(".task-view.is-code-mode .task-console", "display"), "none");
+});
+
 test("P0: результат сам подкручивается, вывод — превью с details", () => {
   eq("scroll top", decl(".task-view .task-result", "scroll-margin-top"), "72px");
   eq("scroll bottom", decl(".task-view .task-result", "scroll-margin-bottom"), "90px");

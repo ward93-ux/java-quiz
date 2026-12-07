@@ -3124,6 +3124,84 @@ body[data-screen="progress"] .footer__version::before { content: "Версия "
 
 /* результат: ожидание, статус, вывод */
 .task-view .task-result { margin: 0; outline: none; scroll-margin-top: 72px; scroll-margin-bottom: 90px; }
+
+/* A′1b: строка 64 и панель результата */
+.task-view .task-console {
+  flex: none;
+  margin: 12px 0 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.task-view .task-console[hidden] { display: none; }
+.task-view .task-console__body {
+  max-height: 55dvh;
+  overflow: auto;
+  padding: 2px 14px 10px;
+}
+.task-view .task-console.is-collapsed .task-console__body { display: none; }
+.task-view .task-console__row {
+  width: 100%;
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px 8px 14px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.task-view .task-console__row:active { background: var(--surface-2); }
+.task-view .task-console__icon {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--tint-soft);
+  color: var(--text-3);
+  font: 600 13px/1 var(--mono);
+}
+.task-view .task-console__icon.is-ok { background: var(--ok-soft); color: var(--ok); }
+.task-view .task-console__icon.is-bad { background: var(--bad-soft); color: var(--bad); }
+.task-view .task-console__icon.is-pending { color: var(--accent); }
+.task-view .task-console__text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.task-view .task-console__text b {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 600 13.5px/1.25 var(--font-ui);
+}
+.task-view .task-console__text span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-3);
+  font: 10.5px/1.3 var(--font-mono);
+}
+.task-view .task-console__chev {
+  margin-left: auto;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  color: var(--text-2);
+  font: 15px/1 var(--mono);
+  transition: transform .16s ease;
+}
+.task-view .task-console.is-collapsed .task-console__chev { transform: rotate(180deg); }
+.task-view.is-code-mode .task-console { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .task-view .task-console__chev { transition: none; }
+}
 .task-view .task-result:empty { display: none; }
 
 .task-view .pending {
