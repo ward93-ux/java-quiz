@@ -10,9 +10,9 @@ import { blockStates } from "../practice-state.js?v=0.227";
 
 const BLOCK_STATUS = {
   locked: "закрыта",
-  available: "открыта",
+  available: "доступна",
   "in-progress": "в процессе",
-  accepted: "засчитана",
+  accepted: "принята",
   done: "пройдена",
 };
 
@@ -91,6 +91,7 @@ const normalizeBlock = (block) => ({
   optionalSolved: Number(block.optionalSolved) || 0,
   optionalTotal: Number(block.optionalTotal) || 0,
   total: Number(block.total) || 0,
+  afterLectureId: Number.isInteger(Number(block.afterLectureId)) ? Number(block.afterLectureId) : null,
   reason: blockOptionalLine(block),
   focus: block.status === "accepted" ? "optional" : null,
 });
@@ -126,21 +127,6 @@ const heroFor = ({ lectures, blocks, blockDone, due, draft, questionsTotal }) =>
       cta: resuming ? "Продолжить" : "Повторить",
       action: resuming ? "resume" : "review",
       actionData: { topic: "review" },
-    };
-  }
-
-  if (B) {
-    return {
-      ...base,
-      mode: "block",
-      title: B.title,
-      meta: `обязательные ${B.requiredSolved} / ${B.requiredTotal} · по желанию ${B.optionalSolved} / ${B.optionalTotal}`,
-      meter: { value: percent(B.requiredSolved, B.requiredTotal) },
-      meterRow: meterRow(`обязательные ${B.requiredSolved} / ${B.requiredTotal}`),
-      cta: BLOCK_CTA[B.status] || "Начать",
-      action: "open-practice-block",
-      actionData: { block: B.id, state: B.status },
-      blockId: B.id,
     };
   }
 
@@ -197,6 +183,21 @@ const heroFor = ({ lectures, blocks, blockDone, due, draft, questionsTotal }) =>
       cta: "К практике",
       action: "open-lecture-practice",
       actionData: { lecture: String(L.id) },
+    };
+  }
+
+  if (B) {
+    return {
+      ...base,
+      mode: "block",
+      title: B.title,
+      meta: `обязательные ${B.requiredSolved} / ${B.requiredTotal} · по желанию ${B.optionalSolved} / ${B.optionalTotal}`,
+      meter: { value: percent(B.requiredSolved, B.requiredTotal) },
+      meterRow: meterRow(`обязательные ${B.requiredSolved} / ${B.requiredTotal}`),
+      cta: BLOCK_CTA[B.status] || "Начать",
+      action: "open-practice-block",
+      actionData: { block: B.id, state: B.status },
+      blockId: B.id,
     };
   }
 
@@ -314,17 +315,36 @@ const routeRow = (lecture, currentLectureId) => {
     </button>`;
 };
 
-const blockRow = (block) => `
-    <button class="block-row" data-action="open-practice-block" data-block="${block.id}" data-state="${block.status}"${
-      block.focus ? ` data-focus="${block.focus}"` : ""
-    } type="button">
-      <span class="block-row__body">
-        <span class="block-row__title">${escapeHtml(block.title)}</span>
-        <span class="block-row__meta">${block.total} ${pluralTask(block.total)} · ${block.requiredTotal} обязательных · ${block.optionalTotal} необязательных</span>
-        <span class="block-row__reason">${escapeHtml(block.reason)}</span>
+const practiceMilestone = (block) => {
+  const status = BLOCK_STATUS[block.status] || "";
+  const statusClass = block.status ? ` is-${block.status}` : "";
+  const focus = block.focus ? ` data-focus="${block.focus}"` : "";
+  const cta =
+    block.status === "available" || block.status === "in-progress" || block.status === "accepted"
+      ? `<span class="practice-milestone__cta">${BLOCK_CTA[block.status]} →</span>`
+      : "";
+  const required = Array.from({ length: block.requiredTotal }, (_, index) =>
+    `<i class="is-req${index < block.requiredSolved ? " is-filled" : ""}"></i>`
+  ).join("");
+  const optional = Array.from({ length: block.optionalTotal }, (_, index) =>
+    `<i class="is-opt${index < block.optionalSolved ? " is-filled" : ""}"></i>`
+  ).join("");
+  return `
+    <button class="practice-milestone${statusClass}" data-action="open-practice-block" data-block="${block.id}" data-state="${block.status}"${focus} type="button">
+      <span class="practice-milestone__mark" aria-hidden="true">П</span>
+      <span class="practice-milestone__body">
+        <span class="practice-milestone__kicker">практика · после лекции 4</span>
+        <span class="practice-milestone__title">${escapeHtml(block.title)}</span>
+        <span class="practice-milestone__meta">${block.requiredTotal} обязательных · ${block.optionalTotal} по желанию</span>
+        <span class="practice-milestone__reason">${escapeHtml(block.reason)}</span>
+        <span class="practice-milestone__progress" aria-hidden="true">${required}${optional}</span>
       </span>
-      <span class="block-row__status">${BLOCK_STATUS[block.status] || ""}</span>
+      <span class="practice-milestone__side">
+        <span class="practice-milestone__status">${status}</span>
+        ${cta}
+      </span>
     </button>`;
+};
 
 const reviewRow = (due, draft) => {
   const resuming = Boolean(draft && draft.topicId === "review");
@@ -406,10 +426,15 @@ export const renderHome = ({ app }) => {
     </div>
 
     <div class="sec-head"><h2>Обучение</h2><span class="sec-head__count">порог ${PASS_PERCENT}%</span></div>
-    <div class="rows">${model.lectures.map((lecture) => routeRow(lecture, model.currentLectureId)).join("")}</div>
-
-    <div class="sec-head"><h2>Практика</h2><span class="sec-head__count">после лекции 4</span></div>
-    ${model.blocks.map(blockRow).join("")}
+    <div class="rows">${model.lectures
+      .map((lecture) => {
+        const milestone = model.blocks
+          .filter((block) => block.afterLectureId === lecture.id)
+          .map(practiceMilestone)
+          .join("");
+        return routeRow(lecture, model.currentLectureId) + milestone;
+      })
+      .join("")}</div>
 
     <div class="sec-head"><h2>Тренировка</h2><span class="sec-head__count">${stats.questionsTotal} ${pluralQuestion(stats.questionsTotal)}</span></div>
     ${reviewRow(due, draft)}

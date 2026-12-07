@@ -304,34 +304,30 @@ test("AC-30: SEED-BLOCK-DONE — S5 практика лекции 4", () => {
 
 /* ---------- AC-31: S6 × 3 ---------- */
 
-test("AC-31: S6 available / in-progress / accepted", () => {
+test("AC-31: hero ведёт в 05, практика — milestone между 04 и 05", () => {
   const available = modelFor("SEED-GATE");
-  assert(available.hero.mode === "block", `available mode=${available.hero.mode}`);
-  assert(available.hero.title === "Первая практика", `title=${available.hero.title}`);
+  assert(available.hero.title === "Объекты", `title=${available.hero.title}`);
   assert(
-    available.hero.meta === "обязательные 0 / 6 · по желанию 0 / 4",
-    `available meta=${available.hero.meta}`
+    available.hero.action === "open-lecture-practice" || available.hero.action === "open-lecture",
+    `action=${available.hero.action}`
   );
-  assert(available.hero.cta === "Начать", `cta=${available.hero.cta}`);
-  assert(available.hero.action === "open-practice-block", `action=${available.hero.action}`);
-  assert(available.hero.actionData.block === "first-practice", `block=${available.hero.actionData.block}`);
 
-  const inProgress = modelFor("SEED-BLOCK-INPROGRESS");
-  assert(inProgress.hero.mode === "block", `in-progress mode=${inProgress.hero.mode}`);
-  assert(
-    inProgress.hero.meta === "обязательные 3 / 6 · по желанию 0 / 4",
-    `in-progress meta=${inProgress.hero.meta}`
-  );
-  assert(inProgress.hero.cta === "Продолжить", `cta=${inProgress.hero.cta}`);
+  const gate = renderFor("SEED-GATE");
+  assert(/class="practice-milestone[^"]*"[^>]*data-state="available"/.test(gate), "GATE: нет available milestone");
+  assert(gate.includes("Первая практика"), "GATE: нет названия практики");
+  assert(gate.includes("6 обязательных · 4 по желанию"), "GATE: нет меты практики");
+  const route = gate.slice(gate.indexOf('<div class="rows">'));
+  assert(route.indexOf('data-lecture="3"') < route.indexOf("practice-milestone"), "практика не после 04");
+  assert(route.indexOf("practice-milestone") < route.indexOf('data-lecture="4"'), "практика не перед 05");
 
-  const accepted = modelFor("SEED-BLOCK-ACCEPTED");
-  assert(accepted.hero.mode === "block", `accepted mode=${accepted.hero.mode}`);
-  assert(
-    accepted.hero.meta === "обязательные 6 / 6 · по желанию 0 / 4",
-    `accepted meta=${accepted.hero.meta}`
-  );
-  assert(accepted.hero.cta === "По желанию", `cta=${accepted.hero.cta}`);
-  assert(accepted.blocks[0].focus === "optional", "accepted: нет focus=optional");
+  const inProgress = renderFor("SEED-BLOCK-INPROGRESS");
+  assert(/class="practice-milestone[^"]*"[^>]*data-state="in-progress"/.test(inProgress), "in-progress milestone");
+  assert(inProgress.includes("в процессе"), "in-progress статус");
+
+  const accepted = renderFor("SEED-BLOCK-ACCEPTED");
+  assert(/class="practice-milestone[^"]*"[^>]*data-state="accepted"[^>]*data-focus="optional"/.test(accepted), "accepted milestone/focus");
+  assert(accepted.includes("принята"), "accepted статус");
+  assert(accepted.includes("Обязательные закрыты — осталось 4 необязательных"), "accepted reason");
 });
 
 /* ---------- AC-32: S7 ---------- */
@@ -476,7 +472,7 @@ test("AC-36: все action героя из контракта, тост не п�
   });
   const fallback = modelFor("SEED-MID", { lectures: [], blocks: [] });
   assert(fallback.hero.action === "start", `fallback action=${fallback.hero.action}`);
-  ["open-lecture", "open-summary", "lecture-exam", "open-lecture-practice", "open-practice-block", "nav-practice", "start"].forEach(
+  ["open-lecture", "open-summary", "lecture-exam", "open-lecture-practice", "nav-practice", "start"].forEach(
     (action) => assert(seen.has(action) || action === "start", `не встретился action ${action}`)
   );
 });
@@ -552,12 +548,12 @@ test("AC-41: число сегментов = steps.length, закрытые бе
 
 test("AC-42: блок — available и locked", () => {
   const gate = renderFor("SEED-GATE");
-  assert(/class="block-row"[^>]*data-action="open-practice-block"[^>]*data-block="first-practice"[^>]*data-state="available"/.test(gate), "GATE: нет available-строки");
-  assert(gate.includes("10 задач · 6 обязательных · 4 необязательных"), "GATE: мета блока не та");
+  assert(/class="practice-milestone[^"]*"[^>]*data-action="open-practice-block"[^>]*data-block="first-practice"[^>]*data-state="available"/.test(gate), "GATE: нет available milestone");
+  assert(gate.includes("6 обязательных · 4 по желанию"), "GATE: мета практики не та");
   assert(gate.includes("Блок закроют 6 обязательных задач"), "GATE: нет причины available");
 
   const mid = renderFor("SEED-MID");
-  assert(/class="block-row"[^>]*data-state="locked"/.test(mid), "MID: нет locked-строки");
+  assert(/class="practice-milestone[^"]*"[^>]*data-state="locked"/.test(mid), "MID: нет locked milestone");
   assert(mid.includes("Откроется после экзамена лекции 4 — порог 75%"), "MID: причина locked не та");
   assert(mid.includes("закрыта"), "MID: нет статуса «закрыта»");
 });
@@ -566,7 +562,7 @@ test("AC-43: accepted — focus=optional и строка про необязат
   const html = renderFor("SEED-BLOCK-ACCEPTED");
   assert(/data-state="accepted"[^>]*data-focus="optional"/.test(html), "нет data-focus=optional");
   assert(html.includes("Обязательные закрыты — осталось 4 необязательных"), "нет строки accepted");
-  assert(html.includes("засчитана"), "нет статуса «засчитана»");
+  assert(html.includes("принята"), "нет статуса «принята»");
 });
 
 /* ---------- AC-44: тренировка ---------- */

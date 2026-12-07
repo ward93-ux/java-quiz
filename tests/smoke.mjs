@@ -188,7 +188,7 @@ try {
   await check("карточки лекций", async () => {
     const cards = await evaluate("document.querySelectorAll('.route-row[data-lecture]').length");
     const expected = await evaluate("import('/js/data.js').then(m => m.LESSONS.length)");
-    const blocks = await evaluate("document.querySelectorAll('.block-row').length");
+    const blocks = await evaluate("document.querySelectorAll('.practice-milestone').length");
     return { ok: cards === expected && blocks === 1, value: `лекции ${cards} = ${expected}, блоков ${blocks}` };
   });
   await check("вторая лекция закрыта", () =>
@@ -203,18 +203,25 @@ try {
     return { ok: tabs === 3 && !nav && !card && !text, value: `tabs=${tabs}, nav=${nav}, card=${card}, text=${text}` };
   });
 
-  await check("практика: строка блока после маршрута", async () => {
+  await check("практика: milestone между 04 и 05", async () => {
     const rows = await evaluate("document.querySelectorAll('.route-row').length");
-    const exists = await evaluate("!!document.querySelector('.block-row')");
-    const state = await evaluate("document.querySelector('.block-row')?.dataset.state");
-    const text = await evaluate("document.querySelector('.block-row')?.textContent || ''");
-    return { ok: rows === 5 && exists && state === "locked" && text.includes("порог 75%"), value: `${rows}, ${exists}, ${state}` };
+    const exists = await evaluate("!!document.querySelector('.practice-milestone')");
+    const state = await evaluate("document.querySelector('.practice-milestone')?.dataset.state");
+    const text = await evaluate("document.querySelector('.practice-milestone')?.textContent || ''");
+    const order = await evaluate(`(() => {
+      const rows = document.querySelector('.rows');
+      const i4 = rows.innerHTML.indexOf('data-lecture="3"');
+      const ip = rows.innerHTML.indexOf('practice-milestone');
+      const i5 = rows.innerHTML.indexOf('data-lecture="4"');
+      return i4 < ip && ip < i5;
+    })()`);
+    return { ok: rows === 5 && exists && state === "locked" && order && text.includes("порог 75%"), value: `${rows}, ${exists}, ${state}, order=${order}` };
   });
   await check("практика: locked-карточка не приглушена", () =>
-    evaluate("getComputedStyle(document.querySelector('.block-row')).opacity === '1'")
+    evaluate("getComputedStyle(document.querySelector('.practice-milestone')).opacity === '1'")
   );
 
-  await evaluate("document.querySelector('.block-row').click()");
+  await evaluate("document.querySelector('.practice-milestone').click()");
   await sleep(500);
   await check("практика: locked-экран блока", async () => {
     const locked = await evaluate("!!document.querySelector('.block-screen .lecture-locked')");
@@ -759,12 +766,12 @@ try {
   })()`);
   await sleep(1500);
   await check("практика: открыта после экзамена 75", async () => {
-    const state = await evaluate("document.querySelector('.block-row')?.dataset.state");
-    const text = await evaluate("document.querySelector('.block-row')?.textContent || ''");
-    return { ok: state === "available" && text.includes("открыта") && text.includes("Блок закроют 6 обязательных задач"), value: `${state}` };
+    const state = await evaluate("document.querySelector('.practice-milestone')?.dataset.state");
+    const text = await evaluate("document.querySelector('.practice-milestone')?.textContent || ''");
+    return { ok: state === "available" && text.includes("доступна") && text.includes("Блок закроют 6 обязательных задач"), value: `${state}` };
   });
 
-  await evaluate("document.querySelector('.block-row').click()");
+  await evaluate("document.querySelector('.practice-milestone').click()");
   await sleep(500);
   await check("практика: экран блока", async () => {
     const kicker = await evaluate("document.querySelector('.block-screen .lecture-kicker')?.textContent || ''");
@@ -818,14 +825,14 @@ try {
   })()`);
   await sleep(1500);
   await check("практика: засчитана при 6/6 обязательных", async () => {
-    const state = await evaluate("document.querySelector('.block-row')?.dataset.state");
-    const line = await evaluate("document.querySelector('.block-row__reason')?.textContent || ''");
-    const visible = await evaluate("(() => { const el = document.querySelector('.block-row__reason'); return !!el && getComputedStyle(el).display !== 'none' && el.offsetParent !== null; })()");
-    const opacity = await evaluate("getComputedStyle(document.querySelector('.block-row')).opacity");
+    const state = await evaluate("document.querySelector('.practice-milestone')?.dataset.state");
+    const line = await evaluate("document.querySelector('.practice-milestone__reason')?.textContent || ''");
+    const visible = await evaluate("(() => { const el = document.querySelector('.practice-milestone__reason'); return !!el && getComputedStyle(el).display !== 'none' && el.offsetParent !== null; })()");
+    const opacity = await evaluate("getComputedStyle(document.querySelector('.practice-milestone')).opacity");
     return { ok: state === "accepted" && line.includes("осталось 4 необязательных") && visible && opacity === "1", value: `${state} / ${line.trim()}` };
   });
 
-  await evaluate("document.querySelector('.block-row').click()");
+  await evaluate("document.querySelector('.practice-milestone').click()");
   await sleep(500);
   await check("практика: блок засчитан, необязательные подсвечены", async () => {
     const note = await evaluate("document.querySelector('.block-note--accepted')?.textContent || ''");
