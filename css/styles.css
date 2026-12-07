@@ -3196,7 +3196,7 @@ body[data-screen="progress"] .footer__version::before { content: "Версия "
 .task-view .task-console__icon.is-ok { background: var(--ok-soft); color: var(--ok); }
 .task-view .task-console__icon.is-bad { background: var(--bad-soft); color: var(--bad); }
 .task-view .task-console__icon.is-pending { color: var(--accent); }
-.task-view .task-console__text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.task-view .task-console__text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .task-view .task-console__text b {
   display: block;
   overflow: hidden;
@@ -3227,6 +3227,10 @@ body[data-screen="progress"] .footer__version::before { content: "Версия "
 .task-view .task-console.is-collapsed .task-console__chev { transform: rotate(180deg); }
 .task-view.is-code-mode .task-console { display: none; }
 .task-view.is-code-mode .task-dock { display: block; }
+@media (max-width: 359.98px) {
+  .task-view .task-console__actions .btn--secondary { display: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .task-view .task-console__chev { transition: none; }
 }
