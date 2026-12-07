@@ -1,6 +1,6 @@
 # Фичи Java Time — реестр
 
-Обновлено 7 декабря 2026, версия приложения **0.215**. Один список: что умеет
+Обновлено 7 декабря 2026, версия приложения **0.216**. Один список: что умеет
 приложение, где это лежит, в каком состоянии и чем проверено.
 
 **Статусы:** `готово` — работает в проде и покрыто проверками; `в работе` — есть
@@ -16,7 +16,8 @@
 | Лекции | 5 лекций, 17 тем, конспект с блоками | `js/screens/lecture.js`, `js/lecture-model.js`, `js/data.js`, `js/lectures.js` | готово (0.213) | `lecture.test`, `lecture-model`, `lecture-css` |
 | Конспект / итоги | сводка лекции, маршрут дальше | `js/screens/summary.js` | готово | `summary.test` |
 | Экран лекции | 4 карточки, 4 шага, состояния, guard конспекта, 320 | `js/screens/lecture.js`, `js/lecture-model.js`, `css/styles.css` | готово (0.191) | `lecture-model`, `lecture-css`, `summary`, `smoke` |
-| Квиз | 156 вопросов, разбор ответа, серии | `js/screens/quiz.js`, `js/quiz-flow.js` | готово (0.213) | `quiz.test`, `quiz-flow`, `quiz-css` |
+| Квиз | 156 вопросов, разбор ответа, серии | `js/screens/quiz.js`, `js/quiz-flow.js` | готово (0.215) | `quiz.test`, `quiz-flow`, `quiz-css` |
+| Реестр экранов | единый render/nav/explanation, 864 теста | `js/screen-registry.js`, `js/app.js`, `js/events.js` | частично (0.216) | `screen-registry` |
 | Результат | итог, протокол, разбор ошибок | `renderResult` в `js/screens/quiz.js` | готово | `result.test` |
 | Экзамен | порог 75 %, разблокирует практику и «Разбор» | `js/screens/quiz.js` (`state.exam*`) | готово | `quiz.test`, `result.test` |
 | SRS вопросов | интервалы 1→3→7→21→60, карточка «пора повторить» | `js/storage.js`, `js/screens/quiz.js` | готово | `srs.test` |
