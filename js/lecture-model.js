@@ -3,8 +3,8 @@
    Единственный источник словесного статуса лекции (F09).
    v0.191: маршрут из 4 шагов, nowStep/variant, практика третьей. */
 
-import { PASS_PERCENT } from "./lecture-state.js?v=0.204";
-import { plural } from "./util.js?v=0.204";
+import { PASS_PERCENT } from "./lecture-state.js?v=0.205";
+import { plural } from "./util.js?v=0.205";
 
 export const LECTURE_STATUS = {
   locked: "закрыта",

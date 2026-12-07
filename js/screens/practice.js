@@ -1,7 +1,7 @@
 /* Практика кода: список задач, экран задачи и проверка решения. */
 
-import { PRACTICE_TASKS, PRACTICE_LEVELS } from "../practice.js?v=0.204";
-import { ALL_PRACTICE_TASKS, blockById, blockForTask } from "../practice-blocks.js?v=0.204";
+import { PRACTICE_TASKS, PRACTICE_LEVELS } from "../practice.js?v=0.205";
+import { ALL_PRACTICE_TASKS, blockById, blockForTask } from "../practice-blocks.js?v=0.205";
 import {
   blockState,
   practiceBlockInfo,
@@ -21,14 +21,14 @@ import {
   practiceReturnTarget,
   clampPracticeScroll,
   taskAssistFlags,
-} from "../practice-state.js?v=0.204";
+} from "../practice-state.js?v=0.205";
 import {
   dayStart,
   isValidSrs,
   next as nextPracticeSrs,
   PRACTICE_SRS_INTERVALS,
-} from "../practice-srs.js?v=0.204";
-import { escapeHtml, plural, pluralTaskAcc } from "../util.js?v=0.204";
+} from "../practice-srs.js?v=0.205";
+import { escapeHtml, plural, pluralTaskAcc } from "../util.js?v=0.205";
 import {
   loadPractice,
   loadPracticeLast,
@@ -36,20 +36,20 @@ import {
   markTaskSolved,
   markTaskRepeatFailed,
   recordActivity,
-} from "../storage.js?v=0.204";
-import { runJava, checkOutput, RunnerError } from "../runner.js?v=0.204";
-import { blockIcon, chevronIcon } from "../icons.js?v=0.204";
-import { hapticError, hapticSuccess } from "../telegram.js?v=0.204";
-import { toast } from "../ui.js?v=0.204";
-import { renderBlock } from "./block.js?v=0.204";
-import { mountTaskEditor } from "../task-editor.js?v=0.204";
+} from "../storage.js?v=0.205";
+import { runJava, checkOutput, RunnerError } from "../runner.js?v=0.205";
+import { blockIcon, chevronIcon } from "../icons.js?v=0.205";
+import { hapticError, hapticSuccess } from "../telegram.js?v=0.205";
+import { toast } from "../ui.js?v=0.205";
+import { renderBlock } from "./block.js?v=0.205";
+import { mountTaskEditor } from "../task-editor.js?v=0.205";
 import {
   diffOutput,
   summaryHtml,
   shouldShowAllButton,
   emptyMarker,
-} from "../task-diff.js?v=0.204";
-import { humanizeCompileError } from "../compile-hints.js?v=0.204";
+} from "../task-diff.js?v=0.205";
+import { humanizeCompileError } from "../compile-hints.js?v=0.205";
 
 export const taskById = (id) => ALL_PRACTICE_TASKS.find((task) => task.id === id);
 
