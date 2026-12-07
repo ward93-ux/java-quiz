@@ -1,6 +1,6 @@
 # Фичи Java Time — реестр
 
-Обновлено 7 декабря 2026, версия приложения **0.206**. Один список: что умеет
+Обновлено 7 декабря 2026, версия приложения **0.207**. Один список: что умеет
 приложение, где это лежит, в каком состоянии и чем проверено.
 
 **Статусы:** `готово` — работает в проде и покрыто проверками; `в работе` — есть
@@ -32,6 +32,7 @@
 | Строка результата | 64 px, статус, действия, панель, stale, 320 | `js/screens/practice.js`, `css/styles.css` | готово (0.200) | `practice-task-css`, `smoke` |
 | Выход из результата | topbar «Выйти», «К практике» в шапке панели, один статус, draft flush | `js/app.js`, `js/events.js`, `js/screens/practice.js`, `css/styles.css` | готово (0.205) | `practice-task-css`, `smoke` |
 | Fullscreen-выход | в fullscreen topbar «Свернуть», затем «Выйти» | `js/app.js`, `js/task-editor.js` | готово (0.206) | `smoke` |
+| Один редактор | «К задаче» + «Условие» в topbar, без ⤢, ошибки к коду/строке | `index.html`, `js/app.js`, `js/task-editor.js`, `js/screens/practice.js`, `css/styles.css` | готово (0.207) | `practice-task-css`, `smoke` |
 | Full-вывод и условие | full-экран вывода, копирование, панель условия | `js/screens/practice.js`, `css/styles.css` | готово (0.201) | `practice-task-css`, `smoke` |
 | Номера строк | жёлоб 30/26, active/error, компиляция, тап по номеру | `js/task-editor.js`, `js/screens/practice.js`, `css/styles.css` | готово (0.203) | `practice-task-css`, `smoke` |
 | Подсветка и fullscreen | Java-токены, fullscreen без условия/заголовка | `js/code-highlight.js`, `js/task-editor.js`, `css/styles.css` | готово (0.203) | `code-highlight`, `practice-task-css` |
