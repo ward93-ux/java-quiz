@@ -6,6 +6,7 @@ import { LECTURES } from "../lectures.js?v=0.209";
 import { escapeHtml } from "../util.js?v=0.209";
 import { lectureState, lectureStates } from "../lecture-state.js?v=0.209";
 import { blockForLecture } from "../practice-blocks.js?v=0.209";
+import { nextLectureId } from "../course-manifest.js?v=0.209";
 import { blockState } from "../practice-state.js?v=0.209";
 import { buildLectureModel, buildLockSheet } from "../lecture-model.js?v=0.209";
 import { showModal } from "../ui.js?v=0.209";
@@ -179,10 +180,9 @@ export const renderLecture = ({ app, state }) => {
     Number.isInteger(lecture.id) && lecture.id > 0
       ? lectures.find((item) => item.id === lecture.id - 1) || null
       : null;
+  const nextId = nextLectureId(lecture.id);
   const next =
-    Number.isInteger(lecture.id) && lecture.id < 3
-      ? lectures.find((item) => item.id === lecture.id + 1) || null
-      : null;
+    nextId === null ? null : lectures.find((item) => item.id === nextId) || null;
   const content = LECTURES.find((item) => item.id === lecture.id) || null;
   const block = blockForLecture(lecture.id);
   const blockStat = block ? blockState(block.id) : null;

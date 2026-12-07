@@ -3,7 +3,7 @@
    ключа storage: java-quiz.practice.v1 и java-quiz.exams.v1. Новых ключей,
    флагов прохождения и миграций нет: всё вычисляется из записей по id. */
 
-import { LESSONS } from "./data.js?v=0.209";
+import { LECTURES } from "./lectures.js?v=0.209";
 import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=0.209";
 import {
   PRACTICE_BLOCKS,
@@ -179,7 +179,7 @@ export const practiceLectureUi = (lecture) =>
 export const practiceLectureTitle = (lecture) => {
   const number = Number(lecture);
   const ui = practiceLectureUi(number);
-  const lesson = LESSONS.find((item) => item.id + 1 === ui);
+  const lesson = LECTURES.find((item) => item.id + 1 === ui);
   if (lesson) return lesson.title;
   if (number === LEVEL_TWO_LECTURE) {
     const level = PRACTICE_LEVELS.find((item) => item.id === 2);
@@ -189,12 +189,12 @@ export const practiceLectureTitle = (lecture) => {
 };
 
 /* Шапка секции: «Лекция 3» + название; уровня 2 — «Практика · Условия и циклы ·
-   для лекции 8», пока лекции 8 нет в LESSONS. */
+   для лекции 8», пока лекции 8 нет в LECTURES. */
 export const practiceSectionMeta = (lecture) => {
   const number = Number(lecture);
   const ui = practiceLectureUi(number);
   const title = practiceLectureTitle(number);
-  const lesson = LESSONS.find((item) => item.id + 1 === ui);
+  const lesson = LECTURES.find((item) => item.id + 1 === ui);
   if (number === LEVEL_TWO_LECTURE && !lesson) {
     const sub = `для лекции ${ui}`;
     return {
