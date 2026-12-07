@@ -79,7 +79,7 @@ const ALL_TOPIC_IDS = [
 
 /* ---------- сводка ---------- */
 
-test("пустой профиль: empty, «—», нули, 0 / 26", () => {
+test("пустой профиль: empty, «—», нули, 0 / 32", () => {
   const result = buildProgressModel({
     progress: { topics: {}, attempts: 0, correct: 0 },
     due: 0,
@@ -90,7 +90,7 @@ test("пустой профиль: empty, «—», нули, 0 / 26", () => {
   assert(result.summary.accuracyLine === "за неделю: нет ответов", result.summary.accuracyLine);
   assert(result.summary.attemptsLabel === "ответов", result.summary.attemptsLabel);
   assert(result.summary.tasks.solved === 0, "solved");
-  assert(result.summary.tasks.total === 26, `total: ${result.summary.tasks.total}`);
+  assert(result.summary.tasks.total === 32, `total: ${result.summary.tasks.total}`);
   assert(result.summary.due === 0, "due");
   assert(result.head.meta === "—", `head: ${result.head.meta}`);
 });
@@ -144,7 +144,7 @@ test("задачи считаются только по PRACTICE_TASKS и тол
     },
   });
   assert(result.summary.tasks.solved === 2, `solved: ${result.summary.tasks.solved}`);
-  assert(result.summary.tasks.total === 26, "total");
+  assert(result.summary.tasks.total === 32, "total");
 });
 
 test("due берётся из входа, а не считается из srs (F04)", () => {

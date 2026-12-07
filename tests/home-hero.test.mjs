@@ -70,6 +70,7 @@ const TOPIC_IDS = [
 ];
 const L0 = Array.from({ length: 12 }, (_, index) => `l0-t${index + 1}`);
 const CLS = Array.from({ length: 6 }, (_, index) => `cls-t${index + 1}`);
+const OBJ = Array.from({ length: 6 }, (_, index) => `obj-t${index + 1}`);
 const FP = Array.from({ length: 10 }, (_, index) => `fp-t${index + 1}`);
 
 const topicsAll = (best) => Object.fromEntries(TOPIC_IDS.map((id) => [id, { best }]));
@@ -105,7 +106,7 @@ const PROFILES = {
     attempts: 200,
     correct: 190,
     exams: allExams(90),
-    practice: [...L0, ...CLS, ...FP],
+    practice: [...L0, ...CLS, ...OBJ, ...FP],
   },
   "SEED-BLOCK-DONE": {
     read: readAll(),
@@ -508,7 +509,7 @@ test("AC-38: 5 строк 01–05, мета по plural, статусы, min-hei
   const metas = [...html.matchAll(/<span class="route-row__meta">([^<]+)<\/span>/g)].map((m) => m[1]);
   assert(
     metas.join("|") ===
-      "3 темы · 27 вопросов|6 тем · 51 вопрос|3 темы · 33 вопроса · 0 / 12 практики|2 темы · 21 вопрос · 0 / 6 практики|3 темы · 24 вопроса",
+      "3 темы · 27 вопросов|6 тем · 51 вопрос|3 темы · 33 вопроса · 0 / 12 практики|2 темы · 21 вопрос · 0 / 6 практики|3 темы · 24 вопроса · 0 / 6 практики",
     `мета: ${metas.join("|")}`
   );
   const css = readFileSync(join(ROOT, "css/styles.css"), "utf8");
@@ -536,7 +537,7 @@ test("AC-41: число сегментов = steps.length, закрытые бе
   const segs = [...gate.matchAll(/<span class="route-row__seg" aria-hidden="true">([\s\S]*?)<\/span>/g)].map(
     (m) => (m[1].match(/<i/g) || []).length
   );
-  assert(segs.join(",") === "3,3,4,4,3", `сегменты GATE: ${segs.join(",")}`);
+  assert(segs.join(",") === "3,3,4,4,4", `сегменты GATE: ${segs.join(",")}`);
 
   const lecture1 = renderFor("SEED-LECTURE1");
   const segs2 = [...lecture1.matchAll(/<span class="route-row__seg" aria-hidden="true">([\s\S]*?)<\/span>/g)].map(

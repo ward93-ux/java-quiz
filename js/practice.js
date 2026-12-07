@@ -730,4 +730,118 @@ class Main {
 }`,
     check: { type: "exact", value: "2" },
   },
+{
+  "id": "obj-t1",
+  "level": 1,
+  "lecture": 5,
+  "difficulty": 1,
+  "minutes": 8,
+  "title": "Car: год выпуска",
+  "description": "Лекция 5. У класса `Car` уже есть поля, конструктор, геттеры и метод `print`. В сеттере `setYear` допиши присваивание, чтобы год обновился.\n\nВ `main` уже создан `Toyota` 2020 года; после сеттера должен получиться 2021.",
+  "hints": [
+    "Сеттер получает новое значение в параметре `newYear`.",
+    "Присвой его полю: `this.year = newYear;`."
+  ],
+  "starter": "class Car {\n    String brand;\n    int year;\n\n    Car(String brand, int year) {\n        this.brand = brand;\n        this.year = year;\n    }\n\n    String getBrand() { return this.brand; }\n\n    int getYear() { return this.year; }\n\n    void setYear(int newYear) {\n        this.year = ...; // ← присвой newYear\n    }\n\n    void print() {\n        System.out.println(\"Марка: \" + this.brand + \", год: \" + this.year);\n    }\n}\n\nclass Main {\n    public static void main(String[] args) {\n        Car car = new Car(\"Toyota\", 2020);\n        car.setYear(2021);\n        car.print();\n    }\n}",
+  "solution": "class Car {\n    String brand;\n    int year;\n\n    Car(String brand, int year) {\n        this.brand = brand;\n        this.year = year;\n    }\n\n    String getBrand() { return this.brand; }\n\n    int getYear() { return this.year; }\n\n    void setYear(int newYear) {\n        this.year = newYear;\n    }\n\n    void print() {\n        System.out.println(\"Марка: \" + this.brand + \", год: \" + this.year);\n    }\n}\n\nclass Main {\n    public static void main(String[] args) {\n        Car car = new Car(\"Toyota\", 2020);\n        car.setYear(2021);\n        car.print();\n    }\n}",
+  "check": {
+    "type": "exact",
+    "value": "Марка: Toyota, год: 2021"
+  }
+},
+{
+  "id": "obj-t2",
+  "level": 1,
+  "lecture": 5,
+  "difficulty": 1,
+  "minutes": 8,
+  "title": "Rectangle: площадь",
+  "description": "Лекция 5. У класса `Rectangle` есть поля `width` и `height`, конструктор и геттеры. Допиши `calculateArea`, чтобы он возвращал площадь.\n\nВ `main` ширина меняется через сеттер, поэтому площадь должна пересчитаться.",
+  "hints": [
+    "Площадь прямоугольника — `width * height`.",
+    "Верни результат через `return`."
+  ],
+  "starter": "class Rectangle {\n    int width;\n    int height;\n\n    Rectangle(int width, int height) {\n        this.width = width;\n        this.height = height;\n    }\n\n    int getWidth() { return this.width; }\n\n    int getHeight() { return this.height; }\n\n    void setWidth(int newWidth) {\n        this.width = newWidth;\n    }\n\n    int calculateArea() {\n        return 0; // ← верни width * height\n    }\n}\n\nclass Main {\n    public static void main(String[] args) {\n        Rectangle r = new Rectangle(4, 5);\n        r.setWidth(6);\n        System.out.println(r.calculateArea());\n    }\n}",
+  "solution": "class Rectangle {\n    int width;\n    int height;\n\n    Rectangle(int width, int height) {\n        this.width = width;\n        this.height = height;\n    }\n\n    int getWidth() { return this.width; }\n\n    int getHeight() { return this.height; }\n\n    void setWidth(int newWidth) {\n        this.width = newWidth;\n    }\n\n    int calculateArea() {\n        return this.width * this.height;\n    }\n}\n\nclass Main {\n    public static void main(String[] args) {\n        Rectangle r = new Rectangle(4, 5);\n        r.setWidth(6);\n        System.out.println(r.calculateArea());\n    }\n}",
+  "check": {
+    "type": "exact",
+    "value": "30"
+  }
+},
+{
+  "id": "obj-t3",
+  "level": 1,
+  "lecture": 5,
+  "difficulty": 1,
+  "minutes": 8,
+  "title": "Book: смена автора",
+  "description": "Лекция 5. У класса `Book` есть название и автор. Допиши сеттер `setAuthor`, чтобы можно было поменять автора, не трогая название.\n\nПосле смены автора `printInfo` должен вывести новые данные.",
+  "hints": [
+    "Не меняй `title` — только `author`.",
+    "В сеттере: `this.author = newAuthor;`."
+  ],
+  "starter": "class Book {\n    String title;\n    String author;\n\n    Book(String title, String author) {\n        this.title = title;\n        this.author = author;\n    }\n\n    String getTitle() { return this.title; }\n\n    String getAuthor() { return this.author; }\n\n    void setAuthor(String newAuthor) {\n        this.author = ...; // ← присвой newAuthor\n    }\n\n    void printInfo() {\n        System.out.println(\"Книга: \" + this.title + \", автор: \" + this.author);\n    }\n}\n\nclass Main {\n    public static void main(String[] args) {\n        Book book = new Book(\"Java\", \"Ivanov\");\n        book.setAuthor(\"Petrov\");\n        book.printInfo();\n    }\n}",
+  "solution": "class Book {\n    String title;\n    String author;\n\n    Book(String title, String author) {\n        this.title = title;\n        this.author = author;\n    }\n\n    String getTitle() { return this.title; }\n\n    String getAuthor() { return this.author; }\n\n    void setAuthor(String newAuthor) {\n        this.author = newAuthor;\n    }\n\n    void printInfo() {\n        System.out.println(\"Книга: \" + this.title + \", автор: \" + this.author);\n    }\n}\n\nclass Main {\n    public static void main(String[] args) {\n        Book book = new Book(\"Java\", \"Ivanov\");\n        book.setAuthor(\"Petrov\");\n        book.printInfo();\n    }\n}",
+  "check": {
+    "type": "exact",
+    "value": "Книга: Java, автор: Petrov"
+  }
+},
+{
+  "id": "obj-t4",
+  "level": 1,
+  "lecture": 5,
+  "difficulty": 2,
+  "minutes": 10,
+  "title": "BankAccount: баланс",
+  "description": "Лекция 5. У класса `BankAccount` есть владелец и баланс. Допиши `deposit` и `withdraw`, чтобы они меняли баланс.\n\nВ `main` баланс начинается со 100, затем +500 и −200.",
+  "hints": [
+    "`deposit` увеличивает баланс: `balance += amount;`.",
+    "`withdraw` уменьшает: `balance -= amount;`."
+  ],
+  "starter": "class BankAccount {\n    String owner;\n    int balance;\n\n    BankAccount(String owner, int balance) {\n        this.owner = owner;\n        this.balance = balance;\n    }\n\n    String getOwner() { return this.owner; }\n\n    int getBalance() { return this.balance; }\n\n    void setOwner(String newOwner) {\n        this.owner = newOwner;\n    }\n\n    void deposit(int amount) {\n        // ← увеличь balance\n    }\n\n    void withdraw(int amount) {\n        // ← уменьши balance\n    }\n\n    void printBalance() {\n        System.out.println(\"Владелец: \" + this.owner + \", баланс: \" + this.balance);\n    }\n}\n\nclass Main {\n    public static void main(String[] args) {\n        BankAccount account = new BankAccount(\"Petya\", 100);\n        account.deposit(500);\n        account.withdraw(200);\n        account.printBalance();\n    }\n}",
+  "solution": "class BankAccount {\n    String owner;\n    int balance;\n\n    BankAccount(String owner, int balance) {\n        this.owner = owner;\n        this.balance = balance;\n    }\n\n    String getOwner() { return this.owner; }\n\n    int getBalance() { return this.balance; }\n\n    void setOwner(String newOwner) {\n        this.owner = newOwner;\n    }\n\n    void deposit(int amount) {\n        this.balance += amount;\n    }\n\n    void withdraw(int amount) {\n        this.balance -= amount;\n    }\n\n    void printBalance() {\n        System.out.println(\"Владелец: \" + this.owner + \", баланс: \" + this.balance);\n    }\n}\n\nclass Main {\n    public static void main(String[] args) {\n        BankAccount account = new BankAccount(\"Petya\", 100);\n        account.deposit(500);\n        account.withdraw(200);\n        account.printBalance();\n    }\n}",
+  "check": {
+    "type": "exact",
+    "value": "Владелец: Petya, баланс: 400"
+  }
+},
+{
+  "id": "obj-t5",
+  "level": 1,
+  "lecture": 5,
+  "difficulty": 1,
+  "minutes": 8,
+  "title": "Point: координата x",
+  "description": "Лекция 5. У класса `Point` есть координаты `x` и `y`. Допиши сеттер `setX`, чтобы можно было изменить только `x`.\n\nПосле изменения `print` должен показать новые координаты.",
+  "hints": [
+    "Не трогай `y` — меняется только `x`.",
+    "В сеттере: `this.x = newX;`."
+  ],
+  "starter": "class Point {\n    int x;\n    int y;\n\n    Point(int x, int y) {\n        this.x = x;\n        this.y = y;\n    }\n\n    int getX() { return this.x; }\n\n    int getY() { return this.y; }\n\n    void setX(int newX) {\n        this.x = ...; // ← присвой newX\n    }\n\n    void print() {\n        System.out.println(\"x=\" + this.x + \", y=\" + this.y);\n    }\n}\n\nclass Main {\n    public static void main(String[] args) {\n        Point p = new Point(1, 2);\n        p.setX(7);\n        p.print();\n    }\n}",
+  "solution": "class Point {\n    int x;\n    int y;\n\n    Point(int x, int y) {\n        this.x = x;\n        this.y = y;\n    }\n\n    int getX() { return this.x; }\n\n    int getY() { return this.y; }\n\n    void setX(int newX) {\n        this.x = newX;\n    }\n\n    void print() {\n        System.out.println(\"x=\" + this.x + \", y=\" + this.y);\n    }\n}\n\nclass Main {\n    public static void main(String[] args) {\n        Point p = new Point(1, 2);\n        p.setX(7);\n        p.print();\n    }\n}",
+  "check": {
+    "type": "exact",
+    "value": "x=7, y=2"
+  }
+},
+{
+  "id": "obj-t6",
+  "level": 1,
+  "lecture": 5,
+  "difficulty": 2,
+  "minutes": 12,
+  "title": "Circle: площадь и длина",
+  "description": "Лекция 5. У класса `Circle` есть радиус. Допиши `calculateArea` и `calculateCircumference`.\n\nВ `main` радиус меняется на 3, а результат округляется через `Math.round`.",
+  "hints": [
+    "Площадь круга: `Math.PI * radius * radius`.",
+    "Длина окружности: `2 * Math.PI * radius`."
+  ],
+  "starter": "class Circle {\n    double radius;\n\n    Circle(double radius) {\n        this.radius = radius;\n    }\n\n    double getRadius() { return this.radius; }\n\n    void setRadius(double newRadius) {\n        this.radius = newRadius;\n    }\n\n    double calculateArea() {\n        return 0; // ← площадь\n    }\n\n    double calculateCircumference() {\n        return 0; // ← длина окружности\n    }\n}\n\nclass Main {\n    public static void main(String[] args) {\n        Circle c = new Circle(5);\n        c.setRadius(3);\n        System.out.println(\"Площадь: \" + Math.round(c.calculateArea()));\n        System.out.println(\"Длина: \" + Math.round(c.calculateCircumference()));\n    }\n}",
+  "solution": "class Circle {\n    double radius;\n\n    Circle(double radius) {\n        this.radius = radius;\n    }\n\n    double getRadius() { return this.radius; }\n\n    void setRadius(double newRadius) {\n        this.radius = newRadius;\n    }\n\n    double calculateArea() {\n        return Math.PI * this.radius * this.radius;\n    }\n\n    double calculateCircumference() {\n        return 2 * Math.PI * this.radius;\n    }\n}\n\nclass Main {\n    public static void main(String[] args) {\n        Circle c = new Circle(5);\n        c.setRadius(3);\n        System.out.println(\"Площадь: \" + Math.round(c.calculateArea()));\n        System.out.println(\"Длина: \" + Math.round(c.calculateCircumference()));\n    }\n}",
+  "check": {
+    "type": "exact",
+    "value": "Площадь: 28\nДлина: 19"
+  }
+}
 ];

@@ -435,7 +435,7 @@ try {
       rows: document.querySelectorAll('.task-row').length
     }))()`);
     return {
-      ok: after.screen === 'practice' && after.rows === 26 &&
+      ok: after.screen === 'practice' && after.rows === 32 &&
           after.focus === 'l0-t5' && Math.abs(after.y - before.y) <= 2,
       value: `y=${before.y}->${after.y}, focus=${before.focus}->${after.focus}, rows=${after.rows}`
     };

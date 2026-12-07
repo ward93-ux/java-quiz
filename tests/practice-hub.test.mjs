@@ -133,8 +133,8 @@ const solvedAll = (ids = ALL_PRACTICE_TASKS.map((task) => task.id)) => {
 
 /* ---------- Реестры и порядок ---------- */
 
-test("AC-01: 26 лекционных + 10 задач блока = 36, блок вне PRACTICE_TASKS", () => {
-  equal(PRACTICE_TASKS.length, 26, "26 лекционных");
+test("AC-01: 32 лекционных + 10 задач блока = 42, блок вне PRACTICE_TASKS", () => {
+  equal(PRACTICE_TASKS.length, 32, "32 лекционных");
   equal(block.tasks.length, 10, "10 задач блока");
   assert(
     PRACTICE_TASKS.every((task) => !task.id.startsWith("fp-")),
@@ -197,24 +197,25 @@ test("AC-08/AC-20: practiceEmptyKind — пустые состояния по к
   );
 });
 
-test("AC-03/AC-70: порядок задач 3 → 4 → 8, внутри — исходный", () => {
+test("AC-03/AC-70: порядок задач 3 → 4 → 5 → 8, внутри — исходный", () => {
   const ordered = practiceOrderedTasks().map((task) => task.id);
   equal(ordered[0], "l0-t1", "первая");
   equal(ordered[11], "l0-t12", "12-я");
   equal(ordered[12], "cls-t1", "после лекции 3 — лекция 4");
-  equal(ordered[18], "l1-t1", "после лекции 4 — уровень 2");
-  equal(ordered[25], "l1-t8", "последняя");
+  equal(ordered[18], "obj-t1", "после лекции 4 — лекция 5");
+  equal(ordered[24], "l1-t1", "после лекции 5 — уровень 2");
+  equal(ordered[31], "l1-t8", "последняя");
 });
 
 /* ---------- Сводка ---------- */
 
-test("AC-02: сводка F1 — 7/36, 19 %, 19.4 %, due 3, soon 2, осталось 29", () => {
+test("AC-02: сводка F1 — 7/42, 17 %, 16.7 %, due 3, soon 2, осталось 35", () => {
   const summary = practiceSummary({ tasks: ALL_PRACTICE_TASKS, practice: F1, now: NOW });
   equal(summary.solved, 7, "solved");
-  equal(summary.total, 36, "total");
-  equal(summary.percent, 19, "percent");
-  equal(summary.barPercent, 19.4, "barPercent");
-  equal(summary.left, 29, "left");
+  equal(summary.total, 42, "total");
+  equal(summary.percent, 17, "percent");
+  equal(summary.barPercent, 16.7, "barPercent");
+  equal(summary.left, 35, "left");
   equal(summary.dueToday, 3, "dueToday");
   equal(summary.soonCount, 2, "soonCount");
   assert(summary.hasSrs, "hasSrs");
@@ -256,24 +257,24 @@ test("AC-02/канон макета: «Повтор сегодня · N зада
   }
 });
 
-test("AC-12: aria progressbar по контексту (36 и 12)", () => {
+test("AC-12: aria progressbar по контексту (42 и 12)", () => {
   const full = render({}, F1);
   includes(full, 'role="progressbar"', "role");
   includes(full, 'aria-valuemin="0"', "min");
-  includes(full, 'aria-valuemax="36"', "max 36");
+  includes(full, 'aria-valuemax="42"', "max 36");
   includes(full, 'aria-valuenow="7"', "now 7");
-  includes(full, 'aria-valuetext="Решено 7 из 36"', "valuetext 36");
+  includes(full, 'aria-valuetext="Решено 7 из 42"', "valuetext 36");
   const lecture = render({ practiceLecture: 2 }, F1);
   includes(lecture, 'aria-valuemax="12"', "max 12");
   includes(lecture, 'aria-valuenow="4"', "now 4");
   includes(lecture, 'aria-valuetext="Решено 4 из 12"', "valuetext 12");
 });
 
-test("AC-01: чистое хранилище — 0 из 36, 0 %, осталось 36, без srs", () => {
+test("AC-01: чистое хранилище — 0 из 42, 0 %, осталось 42, без srs", () => {
   const summary = practiceSummary({ tasks: ALL_PRACTICE_TASKS, practice: {}, now: NOW });
   equal(summary.solved, 0, "solved");
   equal(summary.percent, 0, "percent");
-  equal(summary.left, 36, "left");
+  equal(summary.left, 42, "left");
   equal(summary.dueToday, 0, "due");
   equal(summary.soonCount, 0, "soon");
   assert(!summary.hasSrs, "srs нет");
@@ -281,15 +282,17 @@ test("AC-01: чистое хранилище — 0 из 36, 0 %, осталос�
 
 /* ---------- Секции ---------- */
 
-test("AC-01/02: три секции по порядку, счётчики 4/12, 2/6, 1/8", () => {
+test("AC-01/02: четыре секции по порядку, счётчики 4/12, 2/6, 0/6, 1/8", () => {
   const sections = practiceSections({ practice: F1 });
-  equal(sections.length, 3, "секций");
+  equal(sections.length, 4, "секций");
   equal(sections[0].lecture, 3, "первая");
   equal(sections[1].lecture, 4, "вторая");
-  equal(sections[2].lecture, 9, "третья");
+  equal(sections[2].lecture, 5, "третья");
+  equal(sections[3].lecture, 9, "четвёртая");
   equal(`${sections[0].solved} / ${sections[0].total}`, "4 / 12", "лекция 3");
   equal(`${sections[1].solved} / ${sections[1].total}`, "2 / 6", "лекция 4");
-  equal(`${sections[2].solved} / ${sections[2].total}`, "1 / 8", "уровень 2");
+  equal(`${sections[2].solved} / ${sections[2].total}`, "0 / 6", "лекция 5");
+  equal(`${sections[3].solved} / ${sections[3].total}`, "1 / 8", "уровень 2");
   assert(sections[0].tasks.every((task) => practiceTaskLecture(task) === 3), "состав 3");
 });
 
@@ -304,12 +307,13 @@ test("AC-70: секция уровня 2 — «Практика · Услови�
   excludes(html, "Лекция 9", "номера 9 в UI нет");
 });
 
-test("AC-05: секции в разметке идут 3 → 4 → 8", () => {
+test("AC-05: секции в разметке идут 3 → 4 → 5 → 8", () => {
   const html = render();
   const i3 = html.indexOf('data-lecture="3"');
   const i4 = html.indexOf('data-lecture="4"');
+  const i5 = html.indexOf('data-lecture="5"');
   const i9 = html.indexOf('data-lecture="9"');
-  assert(i3 >= 0 && i4 > i3 && i9 > i4, `порядок: ${i3}/${i4}/${i9}`);
+  assert(i3 >= 0 && i4 > i3 && i5 > i4 && i9 > i5, `порядок: ${i3}/${i4}/${i5}/${i9}`);
   includes(html, "Лекция 3", "кикер 3");
   includes(html, "Лекция 4", "кикер 4");
 });
@@ -531,14 +535,14 @@ test("AC-15/§3.6.1: строка статуса в разметке появл�
 
 /* ---------- Фильтры и разметка ---------- */
 
-test("AC-01: чистое хранилище — сводка, «Продолжить», 26 строк, строка-блок", () => {
+test("AC-01: чистое хранилище — сводка, «Продолжить», 32 строк, строка-блок", () => {
   const html = render({}, {});
-  equal(rowCount(html), 26, "строк");
+  equal(rowCount(html), 32, "строк");
   equal(blockRowCount(html), 1, "строка-блок");
   equal(chipCount(html), 2, "чипа «Повторить» нет");
   includes(html, "<h1 data-screen-focus tabindex=\"-1\">Практика</h1>", "h1");
-  includes(html, "из 36 задач", "сводка");
-  includes(html, "Осталось 36", "осталось");
+  includes(html, "из 42 задач", "сводка");
+  includes(html, "Осталось 42", "осталось");
   excludes(html, "quiz-head", "старого заголовка нет");
   excludes(html, "Повтор сегодня", "бейджа повтора нет");
   excludes(html, "practice-status-line", "строки статуса нет");
@@ -546,18 +550,18 @@ test("AC-01: чистое хранилище — сводка, «Продолж�
   excludes(html, "data-task=\"fp-", "задач блока в списке нет");
 });
 
-test("AC-02/05: фильтр «Все» — 26 строк, бейджи, «Продолжить»", () => {
+test("AC-02/05: фильтр «Все» — 32 строк, бейджи, «Продолжить»", () => {
   const html = render();
-  equal(rowCount(html), 26, "строк");
+  equal(rowCount(html), 32, "строк");
   equal(chipCount(html), 3, "три чипа");
   includes(html, 'data-filter="review"', "чип review");
   includes(html, "Повторить <b>3</b>", "число в чипе");
   includes(html, "practice-continue", "продолжение");
 });
 
-test("AC-04: фильтр «Не решено» — 19 строк, 1 строка-блок, без «Продолжить»", () => {
+test("AC-04: фильтр «Не решено» — 25 строк, 1 строка-блок, без «Продолжить»", () => {
   const html = render({ practiceFilter: "unresolved" });
-  equal(rowCount(html), 19, "8 + 4 + 7");
+  equal(rowCount(html), 25, "8 + 4 + 6 + 7");
   equal(blockRowCount(html), 1, "строка-блок");
   excludes(html, "practice-continue", "продолжения нет");
   excludes(html, "practice-status-line", "строки статуса нет");
@@ -637,7 +641,7 @@ test("B22/AC-21: контекст без задач — общий хаб", () =
   equal(practiceContextLecture("oops"), null, "мусор");
   const html = render({ practiceLecture: 0 });
   includes(html, 'data-context="all"', "общий контекст");
-  equal(rowCount(html), 26, "все 26");
+  equal(rowCount(html), 32, "все 32");
 });
 
 test("AC-20: все 6 задач лекции 4 решены — карточка, без чипов и списка", () => {
@@ -673,14 +677,14 @@ test("AC-20: в фильтре «Повторить» карточка не по
 
 /* ---------- Пустые состояния ---------- */
 
-test("AC-08/09: «Не решено» при 36/36 — карточка «Все задачи решены»", () => {
+test("AC-08/09: «Не решено» при 42/42 — карточка «Все задачи решены»", () => {
   const practice = solvedAll(ALL_PRACTICE_TASKS.map((task) => task.id));
   practice["l0-t4"] = { solved: true, solvedAt: D(-3), srs: { step: 1, due: D(0) } };
   practice["cls-t1"] = { solved: true, solvedAt: D(-7), srs: { step: 2, due: D(0) } };
   const html = render({ practiceFilter: "unresolved" }, practice);
   equal(rowCount(html), 0, "строк нет");
   includes(html, "Все задачи решены", "заголовок");
-  includes(html, "В фильтре «Не решено» пусто: 36 из 36 задач закрыты.", "текст");
+  includes(html, "В фильтре «Не решено» пусто: 42 из 42 задач закрыты.", "текст");
   includes(html, "сегодня ждут 2 задачи", "динамика due");
   includes(html, "Повторить 2 задачи", "primary");
   includes(html, "Смотреть все задачи", "ghost");
@@ -703,7 +707,7 @@ test("AC-08: due = 0 — текст без «ждут», primary нет", () => 
 test("AC-02/B25: все решены в «Все» — секции и строка-блок, без «Продолжить»", () => {
   const practice = solvedAll(ALL_PRACTICE_TASKS.map((task) => task.id));
   const html = render({}, practice);
-  equal(rowCount(html), 26, "26 строк");
+  equal(rowCount(html), 32, "32 строк");
   excludes(html, "practice-continue", "продолжения нет");
   excludes(html, "data-filter=\"review\"", "чипа повтора нет");
   excludes(html, "practice-empty", "карточки быть не должно");
@@ -713,7 +717,7 @@ test("AC-02/B25: все решены в «Все» — секции и стро�
 test("AC-01: в «Все» пустой карточки нет даже у нового пользователя", () => {
   const html = render({}, {});
   excludes(html, "practice-empty", "карточки нет");
-  equal(rowCount(html), 26, "26 строк");
+  equal(rowCount(html), 32, "32 строк");
 });
 
 /* ---------- Строка-блок ---------- */
