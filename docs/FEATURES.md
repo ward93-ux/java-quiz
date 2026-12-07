@@ -1,6 +1,6 @@
 # Фичи Java Time — реестр
 
-Обновлено 6 декабря 2026, версия приложения **0.202**. Один список: что умеет
+Обновлено 6 декабря 2026, версия приложения **0.203**. Один список: что умеет
 приложение, где это лежит, в каком состоянии и чем проверено.
 
 **Статусы:** `готово` — работает в проде и покрыто проверками; `в работе` — есть
@@ -31,7 +31,8 @@
 | Следующая задача | «Дальше» — следующая нерешённая в контексте; task→task | `js/app.js`, `js/events.js`, `js/practice-state.js`, `js/screens/practice.js` | готово (0.197) | `practice-hub`, `smoke` |
 | Строка результата | 64 px, статус, действия, панель, stale, 320 | `js/screens/practice.js`, `css/styles.css` | готово (0.200) | `practice-task-css`, `smoke` |
 | Full-вывод и условие | full-экран вывода, копирование, панель условия | `js/screens/practice.js`, `css/styles.css` | готово (0.201) | `practice-task-css`, `smoke` |
-| Номера строк | жёлоб 30/26, active/error, компиляция | `js/task-editor.js`, `js/screens/practice.js`, `css/styles.css` | готово (0.202) | `practice-task-css`, `smoke` |
+| Номера строк | жёлоб 30/26, active/error, компиляция, тап по номеру | `js/task-editor.js`, `js/screens/practice.js`, `css/styles.css` | готово (0.203) | `practice-task-css`, `smoke` |
+| Подсветка и fullscreen | Java-токены, fullscreen без условия/заголовка | `js/code-highlight.js`, `js/task-editor.js`, `css/styles.css` | готово (0.203) | `code-highlight`, `practice-task-css` |
 | Первая практика | блок из 10 задач после лекции 4, 6 обязательных | `js/practice-blocks.js`, `js/screens/block.js` | готово | `practice-block.test` |
 | Запуск кода | Judge0 → прокси → Wandbox/Paiza, кириллица, ошибки javac | `js/runner.js`, `js/compile-hints.js`, воркер `/api/run` | готово | `runner.test`, `compile-hints`, `worker.test` |
 | Хаб практики | два контекста, сводка, чипы, «Продолжить», секции, строка-блок | `js/screens/practice.js`, `js/practice-state.js`, `css/styles.css` | готово (0.190) | `practice-hub.test`, `smoke` |
