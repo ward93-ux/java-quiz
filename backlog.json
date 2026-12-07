@@ -12,7 +12,28 @@
       "url": "https://github.com/ward93-ux/java-quiz/issues/110",
       "body": "Эпик: #102. Приоритет: **P2**, после стабилизации и router; при первом новом типе задания.\n\n## Проблема\n\n`screens/practice.js` — 1749 строк, 5 режимов, 3 выхода, глобалы `activeEditor`/`running`/`lastCheck`/`boundContext`. Число задач растёт данными, но число режимов уже дало второй центр связности.\n\n## Сделать\n\n- Выделить `task-view` (разметка/состояние), `task-check` (run/sequence), `task-session` (assist/solution/block/preview).\n- Убрать глобалы; один вход/выход через session.\n- Не менять DOM/поведение; только границы.\n- Сначала characterization-тесты текущего поведения.\n\n## Готово\n\nЭкран задачи можно расширять без правки 1700-строчного файла.",
       "preview": "Эпик: #102. Приоритет: **P2**, после стабилизации и router; при первом новом типе задания. ## Проблема `screens/practice.js` — 1749 строк, 5",
-      "comments": []
+      "comments": [
+        {
+          "author": "ward93-ux",
+          "body": "Первый шаг в **0.218**.\n\n- `js/screens/task-output.js`: `outputBlock`, оверлей полного вывода, Esc, копирование, фокус;\n- `practice.js` реэкспортирует прежние функции, импорты в `events.js` не менялись;\n- `practice.js`: **1759 → 1545 строк**;\n- тесты 864/0, smoke 119/119.\n\nНе закрываю: осталось вынести check/result, хаб и task-session (редактор, входы/выходы).",
+          "createdAt": "2026-12-07T18:50:30Z"
+        },
+        {
+          "author": "ward93-ux",
+          "body": "Второй шаг в **0.219**.\n\n- `js/screens/task-result.js`: `containsAllHtml`, `feedbackBad`, diff/missingCode/prow-хелперы;\n- `practice.js` импортирует их и реэкспортирует прежние функции;\n- при выносе в 0.218 потерялись result-хелперы — в 0.219 восстановлены и проверены;\n- тесты 864/0, smoke 119/119.\n\nОсталось: `runTaskCheck` + консоль/состояние, хаб, task-session.",
+          "createdAt": "2026-12-07T18:55:56Z"
+        },
+        {
+          "author": "ward93-ux",
+          "body": "Третий шаг в **0.220**.\n\n- `js/screens/task-check.js`: `runTaskCheck`, pending/error/success, repeat-failure, diff/containsAll;\n- `practice.js` передаёт API (`getEditor`, `isRunning`, `nextSequence`, `isCurrentCheck`, `resultBox`) и оставляет `running`/`checkSequence` у себя;\n- `compileErrHtml`/`errHtml`/`networkErrHtml` перенесены в `task-result.js`;\n- старые импорты `events.js` не менялись;\n- тесты 864/0, smoke 119/119.\n\nОсталось: хаб практики и task-session (редактор, входы/выходы).",
+          "createdAt": "2026-12-07T19:08:09Z"
+        },
+        {
+          "author": "ward93-ux",
+          "body": "Четвёртый шаг в **0.222**.\n\n- `js/screens/practice-hub.js`: хаб, списки, фильтры, пустые состояния, capture/restore позиции, фокус;\n- `practice.js` реэкспортирует `practiceHubHtml`, `capturePracticeReturn`, `restorePracticeReturn`; `app.js` и `events.js` не менялись;\n- `practice.js`: **1286 → 844 строки**;\n- попутно поймал `taskDifficulty` после переноса — вернул экспорт, задача снова открывается;\n- тесты 864/0, smoke 119/119.\n\nОстался task-session: редактор, входы/выходы, черновик.",
+          "createdAt": "2026-12-07T19:54:48Z"
+        }
+      ]
     },
     {
       "number": 102,
@@ -40,7 +61,18 @@
       "url": "https://github.com/ward93-ux/java-quiz/issues/109",
       "body": "Эпик: #102. Приоритет: **P2**, после P0/P1 и контентного контракта; можно параллельно.\n\n## Проблема\n\nНет единого роутера: экран выбирается в 6 местах (`NAV_SCREENS`, `render()`, `topbarActions`, `popstate`, restore, flows). Новый экран — 6 правок, SRS-popstate уже доказал. 0.207 усилил связь editor ↔ topbar ↔ practice.\n\n## Сделать\n\n- Реестр `{ render, context, restore, back }` в одном модуле.\n- `app.js` — композиция, не центр знаний.\n- Убрать дублирующие списки; P2-2/P2-3 закрываются.\n- Не менять URL/history-контракт без миграции.\n\n## Готово\n\nНовый экран добавляется одной записью; нет забытых popstate/back.",
       "preview": "Эпик: #102. Приоритет: **P2**, после P0/P1 и контентного контракта; можно параллельно. ## Проблема Нет единого роутера: экран выбирается в 6",
-      "comments": []
+      "comments": [
+        {
+          "author": "ward93-ux",
+          "body": "Первый слой в **0.216**.\n\nСделано:\n- `js/screen-registry.js`: единый список экранов, `NAV_SCREENS`, `EXPLANATION_SCREENS`, `isExplanationScreen`;\n- `app.js` больше не держит локальные списки, render идёт через `SCREEN_REGISTRY`/`screenRenderers`;\n- `events.js` popstate использует `EXPLANATION_SCREENS`;\n- тест `screen-registry` (4 проверки).\n\nНе закрываю: `topbarActions`, back/popstate для остальных экранов и restore-ветки ещё остаются отдельными. Следующий шаг — перенести их на `restore`/`back` из реестра, затем закрыть #109.\n\nПроверки: 864/0, smoke 119/119.",
+          "createdAt": "2026-12-07T18:30:22Z"
+        },
+        {
+          "author": "ward93-ux",
+          "body": "Закрыто в **0.217**.\n\n- `SCREEN_REGISTRY` — один список экранов;\n- `NAV_SCREENS` и `EXPLANATION_SCREENS` — производные;\n- рендер через `screenRenderers`;\n- `restoreScreen` в `app.js` — единая точка popstate/reload, ветки перенесены из `events.js`;\n- back-контексты остаются одним `topbarActions`-map (не списком экранов);\n- тест реестра + smoke на SRS/задачу/лекцию/хаб.\n\nПроверки: 864/0, smoke 119/119. Внешне поведение не менялось.",
+          "createdAt": "2026-12-07T18:44:43Z"
+        }
+      ]
     },
     {
       "number": 40,
