@@ -1,6 +1,6 @@
-import { TOPICS } from "./data.js?v=0.205";
-import { LECTURES } from "./lectures.js?v=0.205";
-import { escapeHtml, shuffle } from "./util.js?v=0.205";
+import { TOPICS } from "./data.js?v=0.206";
+import { LECTURES } from "./lectures.js?v=0.206";
+import { escapeHtml, shuffle } from "./util.js?v=0.206";
 import {
   loadProgress,
   saveProgress,
@@ -13,16 +13,16 @@ import {
   loadExplanation,
   migrateStorage,
   storageProbe,
-} from "./storage.js?v=0.205";
+} from "./storage.js?v=0.206";
 import {
   encodeProgress,
   decodeProgress,
   mergeProgress,
-} from "./share.js?v=0.205";
-import { PRACTICE_TASKS } from "./practice.js?v=0.205";
-import { ALL_PRACTICE_TASKS, BLOCK_TASKS, blockById } from "./practice-blocks.js?v=0.205";
-import { blockState, resetTaskAssist } from "./practice-state.js?v=0.205";
-import { lectureState } from "./lecture-state.js?v=0.205";
+} from "./share.js?v=0.206";
+import { PRACTICE_TASKS } from "./practice.js?v=0.206";
+import { ALL_PRACTICE_TASKS, BLOCK_TASKS, blockById } from "./practice-blocks.js?v=0.206";
+import { blockState, resetTaskAssist } from "./practice-state.js?v=0.206";
+import { lectureState } from "./lecture-state.js?v=0.206";
 import {
   showModal,
   toast,
@@ -30,24 +30,24 @@ import {
   clearHash,
   isModalOpen,
   closeModal,
-} from "./ui.js?v=0.205";
+} from "./ui.js?v=0.206";
 import {
   isTelegram,
   setBackButton,
   setClosingConfirmation,
-} from "./telegram.js?v=0.205";
-import { getReminders, setReminders } from "./cloud.js?v=0.205";
-import { renderProgress as renderProgressScreen, toggleLessonGroup, resetLessonGroups } from "./screens/progress.js?v=0.205";
-import { renderHome as renderHomeScreen } from "./screens/home.js?v=0.205";
-import { renderBlock as renderBlockScreen } from "./screens/block.js?v=0.205";
-import { renderLecture as renderLectureScreen, showLectureLockSheet } from "./screens/lecture.js?v=0.205";
-import { renderSummary as renderSummaryScreen } from "./screens/summary.js?v=0.205";
-import { renderQuiz as renderQuizScreen, renderResult as renderResultScreen } from "./screens/quiz.js?v=0.205";
-import { createQuizFlow } from "./screens/quiz-flow.js?v=0.205";
-import { setupShell } from "./app-shell.js?v=0.205";
-import { createCloudSetup } from "./cloud-setup.js?v=0.205";
-import { setupEvents } from "./events.js?v=0.205";
-import { createTopbar } from "./topbar.js?v=0.205";
+} from "./telegram.js?v=0.206";
+import { getReminders, setReminders } from "./cloud.js?v=0.206";
+import { renderProgress as renderProgressScreen, toggleLessonGroup, resetLessonGroups } from "./screens/progress.js?v=0.206";
+import { renderHome as renderHomeScreen } from "./screens/home.js?v=0.206";
+import { renderBlock as renderBlockScreen } from "./screens/block.js?v=0.206";
+import { renderLecture as renderLectureScreen, showLectureLockSheet } from "./screens/lecture.js?v=0.206";
+import { renderSummary as renderSummaryScreen } from "./screens/summary.js?v=0.206";
+import { renderQuiz as renderQuizScreen, renderResult as renderResultScreen } from "./screens/quiz.js?v=0.206";
+import { createQuizFlow } from "./screens/quiz-flow.js?v=0.206";
+import { setupShell } from "./app-shell.js?v=0.206";
+import { createCloudSetup } from "./cloud-setup.js?v=0.206";
+import { setupEvents } from "./events.js?v=0.206";
+import { createTopbar } from "./topbar.js?v=0.206";
 import {
   canOpenPracticeTask,
   navigationContext,
@@ -55,29 +55,29 @@ import {
   practiceHistoryContext,
   practiceHistoryEntry,
   practiceParentFor,
-} from "./navigation.js?v=0.205";
-import { explanationIcon } from "./icons.js?v=0.205";
+} from "./navigation.js?v=0.206";
+import { explanationIcon } from "./icons.js?v=0.206";
 import {
   explanationProgress,
   explanationUnlockedNow,
   setExplanationPreview,
-} from "./explanation-state.js?v=0.205";
-import { normalizeExplanationSection } from "./explanation-hub.js?v=0.205";
-import { normalizeExplanationPhraseMode } from "./explanation-phrase-state.js?v=0.205";
-import { createExplanationFlow } from "./explanation-flow.js?v=0.205";
-import { createExplanationCodeFlow } from "./explanation-code-flow.js?v=0.205";
-import { createExplanationPhraseFlow } from "./explanation-phrase-flow.js?v=0.205";
-import { createExplanationMixedFlow } from "./explanation-mixed-flow.js?v=0.205";
-import { createExplanationSrsFlow } from "./explanation-srs-flow.js?v=0.205";
+} from "./explanation-state.js?v=0.206";
+import { normalizeExplanationSection } from "./explanation-hub.js?v=0.206";
+import { normalizeExplanationPhraseMode } from "./explanation-phrase-state.js?v=0.206";
+import { createExplanationFlow } from "./explanation-flow.js?v=0.206";
+import { createExplanationCodeFlow } from "./explanation-code-flow.js?v=0.206";
+import { createExplanationPhraseFlow } from "./explanation-phrase-flow.js?v=0.206";
+import { createExplanationMixedFlow } from "./explanation-mixed-flow.js?v=0.206";
+import { createExplanationSrsFlow } from "./explanation-srs-flow.js?v=0.206";
 import {
   renderExplanationHub,
   renderExplanationSection,
   renderExplanationSession,
-} from "./screens/explanation.js?v=0.205";
-import { renderExplanationCodeSession } from "./screens/explanation-code.js?v=0.205";
-import { renderExplanationPhraseSession } from "./screens/explanation-phrase.js?v=0.205";
-import { renderExplanationMixedSession } from "./screens/explanation-mixed.js?v=0.205";
-import { renderExplanationSrsSession } from "./screens/explanation-srs.js?v=0.205";
+} from "./screens/explanation.js?v=0.206";
+import { renderExplanationCodeSession } from "./screens/explanation-code.js?v=0.206";
+import { renderExplanationPhraseSession } from "./screens/explanation-phrase.js?v=0.206";
+import { renderExplanationMixedSession } from "./screens/explanation-mixed.js?v=0.206";
+import { renderExplanationSrsSession } from "./screens/explanation-srs.js?v=0.206";
 import {
   taskById,
   capturePracticeReturn,
@@ -88,7 +88,7 @@ import {
   flushTaskDraft,
   destroyTaskEditor,
   runTaskCheck as runTaskCheckScreen,
-} from "./screens/practice.js?v=0.205";
+} from "./screens/practice.js?v=0.206";
 
 (() => {
   "use strict";
