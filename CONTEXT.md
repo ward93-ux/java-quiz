@@ -91,7 +91,7 @@ C (подсветка Java) и D (fullscreen). P0 — автоскролл и п
 
 ## Архитектура 0.207
 
-Независимый обзор: [design/specs/architecture-review-0.207.md](design/specs/architecture-review-0.207.md) (презентация — `.html`). Эпик **#102**: P0 reset, P1 cloud/check/0.207/content contract, P2 router/practice split, P3 TTI. К росту контента проект готов; к росту числа экранов/режимов — после стабилизации и router.
+Независимый обзор: [design/specs/architecture-review-0.207.md](design/specs/architecture-review-0.207.md) (презентация — `.html`). Эпик **#102**: resetEpoch — severity P0, планирование P1 (один телефон/Telegram, сброс редкий); сначала #106/#107, затем #105/#108/#104. P2 router/practice split, P3 TTI. К росту контента проект готов; к росту числа экранов/режимов — после стабилизации и router.
 
 ## Практика
 
