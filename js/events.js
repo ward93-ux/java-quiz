@@ -29,6 +29,7 @@ import {
   openTaskOutput,
   copyTaskOutput,
   closeTaskOutputView,
+  toggleTaskFullscreen,
 } from "./screens/practice.js?v=0.202";
 import { resetTaskAssist } from "./practice-state.js?v=0.202";
 import { lectureState } from "./lecture-state.js?v=0.202";
@@ -608,6 +609,9 @@ document.addEventListener("click", (event) => {
       break;
     case "close-task-output":
       closeTaskOutputView();
+      break;
+    case "toggle-fullscreen":
+      toggleTaskFullscreen();
       break;
     case "show-hint": {
       if (taskById(state.practiceId) && !isTaskRunning()) {

@@ -699,6 +699,13 @@ let boundContext = null;
 
 export const getTaskEditor = () => activeEditor;
 
+export const toggleTaskFullscreen = () => {
+  const editor = getTaskEditor();
+  return editor && typeof editor.toggleFullscreen === "function"
+    ? editor.toggleFullscreen()
+    : false;
+};
+
 export const destroyTaskEditor = () => {
   if (activeEditor) {
     activeEditor.destroy();
@@ -901,6 +908,7 @@ export const renderTask = ({ app, state, announce }) => {
           <button class="switch" type="button" role="switch" aria-checked="true" data-action="toggle-wrap">
             <span class="sw" aria-hidden="true"><i></i></span>Перенос строк
           </button>
+          <button class="edhead__full" type="button" data-action="toggle-fullscreen" aria-label="Полный экран" aria-pressed="false">⤢</button>
         </div>
         <div class="code-editor"
              contenteditable="true"

@@ -29,6 +29,11 @@
 
   --code-bg: #0a0c0f;
   --code-fg: #dfe6ed;
+  --code-keyword: #c792ea;
+  --code-type: #82aaff;
+  --code-string: #a5d6a7;
+  --code-comment: #63707d;
+  --code-number: #f2cc60;
   --tint: rgba(255, 255, 255, 0.045);
   --focus: #f89820;
 
@@ -114,6 +119,11 @@
 
   --code-bg: #e9e5dc;
   --code-fg: #1c2024;
+  --code-keyword: #7c3aed;
+  --code-type: #1d4ed8;
+  --code-string: #166534;
+  --code-comment: #6b7280;
+  --code-number: #b45309;
   --tint: rgba(25, 28, 32, 0.045);
   --focus: #a34f06;
   --dim-opacity: 0.62;
@@ -2921,6 +2931,19 @@ body[data-screen="progress"] .footer__version::before { content: "Версия "
 }
 
 .task-view .task-link:hover { color: var(--accent); }
+.task-view .edhead__full {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: var(--text-2);
+  font: 16px/1 var(--font-mono);
+  cursor: pointer;
+}
+.task-view .edhead__full[aria-pressed="true"] { color: var(--accent); }
 .task-view .task-link[aria-disabled="true"] { color: var(--text-3); pointer-events: none; }
 
 .task-view .switch {
@@ -3026,6 +3049,11 @@ body[data-screen="progress"] .footer__version::before { content: "Версия "
 }
 
 .task-view .ed-seg { white-space: pre; }
+.task-view .tok--keyword { color: var(--code-keyword); }
+.task-view .tok--type { color: var(--code-type); }
+.task-view .tok--string { color: var(--code-string); }
+.task-view .tok--comment { color: var(--code-comment); font-style: italic; }
+.task-view .tok--number { color: var(--code-number); }
 
 .task-view .ed-measure { pointer-events: none; }
 
@@ -3775,6 +3803,11 @@ body.is-code-mode { overflow: hidden; }
   flex: 1 1 auto;
   min-height: 192px;
 }
+
+.task-view.is-editor-fullscreen .ctx,
+.task-view.is-editor-fullscreen .task-console { display: none; }
+.task-view.is-editor-fullscreen .task-editor { flex: 1 1 auto; min-height: 0; }
+.task-view.is-editor-fullscreen .code-editor { flex: 1 1 auto; min-height: 0; }
 
 .task-view.is-code-mode .task-dock {
   flex: none;

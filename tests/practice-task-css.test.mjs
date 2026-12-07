@@ -462,6 +462,15 @@ test("§3.1: редактор/подсказка — bleed, внутренние
 
 /* ---------- Результат ---------- */
 
+test("C/D: подсветка и fullscreen редактора", () => {
+  eq("keyword", decl(".task-view .tok--keyword", "color"), "var(--code-keyword)");
+  eq("string", decl(".task-view .tok--string", "color"), "var(--code-string)");
+  eq("comment", decl(".task-view .tok--comment", "font-style"), "italic");
+  eq("full tap", decl(".task-view .edhead__full", "width"), "44px");
+  eq("full hide ctx", decl(".task-view.is-editor-fullscreen .ctx", "display"), "none");
+  eq("full editor", decl(".task-view.is-editor-fullscreen .code-editor", "flex"), "1 1 auto");
+});
+
 test("B: номера строк — жёлоб, attr(data-line), active/error", () => {
   eq("content", decl(".task-view .ed-line:not(.ed-line--cont)::before", "content"), "attr(data-line)");
   eq("width", decl(".task-view .ed-line:not(.ed-line--cont)::before", "width"), "22px");

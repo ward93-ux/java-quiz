@@ -8,6 +8,8 @@
    createUndoStack, readWrap/writeWrap, createViewportWatcher) не трогают DOM
    на уровне модуля и покрыты unit-тестами. */
 
+import { highlightJavaHtml } from "./code-highlight.js?v=0.202";
+
 export const WRAP_KEY = "java-quiz.ui.v1";
 export const LINE_HEIGHT = 24;
 export const CONT_INDENT_PX = 38;
@@ -482,6 +484,7 @@ export const mountTaskEditor = (options) => {
   const wrapButton = view.querySelector('[data-action="toggle-wrap"]');
   const resetButton = view.querySelector('[data-action="reset-task"]');
   const condButton = view.querySelector('[data-action="toggle-cond"]');
+  const fullButton = view.querySelector('[data-action="toggle-fullscreen"]');
   const ctx = view.querySelector(".ctx");
   const condBox = view.querySelector(".cond--code");
   const fade = view.querySelector(".ed-fade");
@@ -504,6 +507,7 @@ export const mountTaskEditor = (options) => {
   let composing = false;
   let codeMode = false;
   let conditionOpen = false;
+  let fullscreen = false;
   let destroyed = false;
   let savedScrollY = 0;
   let lastSaved = model;
@@ -647,7 +651,9 @@ export const mountTaskEditor = (options) => {
         const className = continuation ? "ed-line ed-line--cont" : "ed-line";
         const style = continuation ? ` style="padding-left:calc(${contIndent}ch + 2px)"` : "";
         const content =
-          segment.text === "" ? "<br>" : `<span class="ed-seg">${escapeHtml(segment.text)}</span>`;
+          segment.text === ""
+            ? "<br>"
+            : `<span class="ed-seg">${highlightJavaHtml(segment.text, escapeHtml)}</span>`;
         html += `<div class="${className}"${style} data-line="${line.line + 1}">${content}</div>`;
       });
     });
@@ -749,6 +755,23 @@ export const mountTaskEditor = (options) => {
     updateInsOverflow();
   };
 
+  const setFullscreen = (on) => {
+    if (destroyed) return false;
+    const next = Boolean(on);
+    if (next && !codeMode) enterCodeMode();
+    fullscreen = next;
+    view.classList.toggle("is-editor-fullscreen", next);
+    document.body.classList.toggle("editor-fullscreen", next);
+    if (fullButton) {
+      fullButton.setAttribute("aria-pressed", String(next));
+      fullButton.setAttribute("aria-label", next ? "Выйти из полного экрана" : "Полный экран");
+    }
+    relayout();
+    return fullscreen;
+  };
+
+  const toggleFullscreen = () => setFullscreen(!fullscreen);
+
   const enterCodeMode = () => {
     if (codeMode || destroyed) return;
     codeMode = true;
@@ -770,6 +793,13 @@ export const mountTaskEditor = (options) => {
     view.classList.remove("is-code-mode");
     if (actions) actions.classList.remove("actionbar--kb");
     if (ctx) ctx.hidden = true;
+    fullscreen = false;
+    view.classList.remove("is-editor-fullscreen");
+    document.body.classList.remove("editor-fullscreen");
+    if (fullButton) {
+      fullButton.setAttribute("aria-pressed", "false");
+      fullButton.setAttribute("aria-label", "Полный экран");
+    }
     setCondition(false);
     document.documentElement.style.removeProperty("--vvh");
     relayout();
@@ -928,6 +958,12 @@ export const mountTaskEditor = (options) => {
 
   const handleKeydown = (event) => {
     if (composing || destroyed) return;
+    if (event.key === "Escape" && fullscreen) {
+      event.preventDefault();
+      event.stopPropagation();
+      setFullscreen(false);
+      return;
+    }
     const meta = event.metaKey || event.ctrlKey;
 
     if (event.key === "Tab") {
@@ -1052,8 +1088,43 @@ export const mountTaskEditor = (options) => {
     if (event.target.closest("[data-ins]")) event.preventDefault();
   };
 
+  const lineStartOffsets = () => {
+    const starts = [0];
+    for (let index = 0; index < model.length; index += 1) {
+      if (model[index] === "\n") starts.push(index + 1);
+    }
+    return starts;
+  };
+
+  const handleGutterPointerDown = (event) => {
+    if (event.button !== 0 || destroyed) return;
+    const style = window.getComputedStyle(root);
+    const paddingLeft = Number.parseFloat(style.paddingLeft) || 0;
+    const rect = root.getBoundingClientRect();
+    const x = event.clientX - rect.left;
+    if (x < 0 || x > paddingLeft) return;
+    event.preventDefault();
+    const visualRow = Math.max(
+      0,
+      Math.floor((event.clientY - rect.top + root.scrollTop) / LINE_HEIGHT)
+    );
+    const layout = layoutCode(model, cols, wrap);
+    let row = 0;
+    let lineIndex = 0;
+    for (const line of layout) {
+      if (visualRow < row + line.visualRows) {
+        lineIndex = line.line;
+        break;
+      }
+      row += line.visualRows;
+      lineIndex = line.line;
+    }
+    const starts = lineStartOffsets();
+    focusAt(starts[lineIndex] ?? 0);
+  };
+
   const guardFocus = (event) => {
-    if (event.target.closest("[data-action='toggle-wrap'], [data-action='toggle-cond']")) {
+    if (event.target.closest("[data-action='toggle-wrap'], [data-action='toggle-cond'], [data-action='toggle-fullscreen']")) {
       event.preventDefault();
     }
   };
@@ -1107,6 +1178,7 @@ export const mountTaskEditor = (options) => {
   root.addEventListener("input", handleInput, { signal });
   root.addEventListener("beforeinput", handleBeforeInput, { signal });
   root.addEventListener("keydown", handleKeydown, { signal });
+  root.addEventListener("pointerdown", handleGutterPointerDown, { signal });
   root.addEventListener("paste", handlePaste, { signal });
   root.addEventListener("compositionstart", handleCompositionStart, { signal });
   root.addEventListener("compositionend", handleCompositionEnd, { signal });
@@ -1123,6 +1195,7 @@ export const mountTaskEditor = (options) => {
   }
   if (wrapButton) wrapButton.addEventListener("pointerdown", guardFocus, { signal });
   if (condButton) condButton.addEventListener("pointerdown", guardFocus, { signal });
+  if (fullButton) fullButton.addEventListener("pointerdown", guardFocus, { signal });
   if (resetButton) {
     resetButton.addEventListener("click", handleResetClick, { signal });
   }
@@ -1221,6 +1294,7 @@ export const mountTaskEditor = (options) => {
     toggleCondition,
     enterCodeMode,
     exitCodeMode,
+    toggleFullscreen,
     relayout,
     setErrorLine(line) {
       const number = Number(line);
