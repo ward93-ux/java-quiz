@@ -1640,7 +1640,7 @@ export const runTaskCheck = async ({ app, state, announce }) => {
           kind: block ? "correct-block" : "correct",
           status: {
             label: plan.statusText,
-            note: plan.statusText === "Верно" ? "Задача решена" : "Проверь статус",
+            note: plan.statusText === "Верно" ? "Решено" : "Проверь статус",
             tone: "ok",
           },
           panelLabel: "Вывод программы",
