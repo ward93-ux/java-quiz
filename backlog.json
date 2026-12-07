@@ -27,6 +27,16 @@
           "author": "ward93-ux",
           "body": "RUM добавлен в **0.224**.\n\n- `POST /api/perf` → D1 `perf_events`;\n- `GET /api/perf` → агрегат по версиям за 14 дней;\n- клиент: анонимный beacon после загрузки, без ответов/кода/профиля;\n- поля: app_ready, FCP, DCL, load, сеть, устройство, SW, requests, transfer, long tasks, errors;\n- Worker build `78f4f13`; endpoint уже принимает события.\n\nПервые реальные данные: **n=2, avg app_ready 4984 мс, FCP 3058 мс**. Синтетический baseline 2.77 с, но реальный Telegram/сеть может быть медленнее.\n\n#111 не закрываю: следующий шаг — manifest + per-lecture dynamic import и сравнение RUM до/после.",
           "createdAt": "2026-12-07T20:29:12Z"
+        },
+        {
+          "author": "ward93-ux",
+          "body": "RUM очищен в **0.225**.\n\n- `perf_events.is_test`: headless/automation помечается `is_test=1`;\n- старые автоматические строки при миграции получили `is_test=1`;\n- `GET /api/perf` считает только `is_test=0`;\n- live Worker build `690d836`, сводка пока пустая — это правильно, реальных замеров ещё нет.\n\nДальше нужны реальные открытия приложения на iPhone/Telegram (VPN off), 10–20 штук. Потом смотрим p50/p75 и решаем про lazy-load. #111 открыт.",
+          "createdAt": "2026-12-07T20:33:59Z"
+        },
+        {
+          "author": "ward93-ux",
+          "body": "Проверил RUM: в сводке было **27 событий с avg_ready 90 мс** — это не реальные замеры, а smoke/headless. Исправил в **0.226**:\n\n- localhost/127.0.0.1 и `?rum-test=1` помечаются `is_test=1`;\n- `perf-baseline` автоматически добавляет `rum-test=1`;\n- старые события 0.225 одноразово помечены тестовыми;\n- `GET /api/perf` сейчас пустой — реальных замеров ещё нет.\n\nWorker build `ccd50fe`, app 0.226, smoke 119/119.",
+          "createdAt": "2026-12-07T20:43:57Z"
         }
       ]
     },
