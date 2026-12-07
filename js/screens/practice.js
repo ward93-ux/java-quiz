@@ -705,6 +705,7 @@ export const collapseTaskEditor = () => {
 };
 
 export const destroyTaskEditor = () => {
+  closeTaskOutputView({ restoreFocus: false });
   if (activeEditor) {
     activeEditor.destroy();
     activeEditor = null;
@@ -1318,7 +1319,7 @@ export const copyTaskOutput = async () => {
   }
 };
 
-export const closeTaskOutputView = () => closeTaskOutput();
+export const closeTaskOutputView = (options = {}) => closeTaskOutput(options);
 
 const renderCheckResult = (model, { focus = true, scroll = true } = {}) => {
   const box = resultBox();
@@ -1646,13 +1647,18 @@ export const runTaskCheck = async ({ app, state, announce }) => {
         now,
       });
 
+      let saveFailed = false;
       if (plan.write) {
-        markTaskSolved(task.id, { now, counted: plan.counted });
-        recordActivity(1);
-        updateSolvedChip();
-        if (block) updateBlockPanel(block);
+        const saved = markTaskSolved(task.id, { now, counted: plan.counted });
+        if (saved) {
+          recordActivity(1);
+          updateSolvedChip();
+          if (block) updateBlockPanel(block);
+        } else {
+          saveFailed = true;
+        }
       }
-      showTaskToast(plan.toast, announce);
+      showTaskToast(saveFailed ? "Не сохранено — попробуй ещё" : plan.toast, announce);
       hapticSuccess();
       const statusMark =
         plan.statusText === "Верно" ? '<span aria-hidden="true">✓</span> ' : "";
@@ -1661,7 +1667,11 @@ export const runTaskCheck = async ({ app, state, announce }) => {
           kind: block ? "correct-block" : "correct",
           status: {
             label: plan.statusText,
-            note: plan.statusText === "Верно" ? "Решено" : "Проверь статус",
+            note: saveFailed
+              ? "Не сохранено — проверь хранилище"
+              : plan.statusText === "Верно"
+                ? "Решено"
+                : "Проверь статус",
             tone: "ok",
           },
           panelLabel: "Вывод программы",

@@ -941,10 +941,6 @@ import {
 
   const syncTopbar = () => {
     const context = navigationContext(state);
-    if (!context) {
-      topbarUi.clear();
-      return;
-    }
     const editing = state.screen === "task" && document.body.classList.contains("is-code-mode");
     topbar.classList.toggle("is-editor", editing);
     if (topbarTitle) {
@@ -952,6 +948,10 @@ import {
       topbarTitle.textContent = editing ? (taskById(state.practiceId)?.title || "") : "";
     }
     if (topbarCondition) topbarCondition.hidden = !editing;
+    if (!context) {
+      topbarUi.clear();
+      return;
+    }
     if (editing) {
       topbarUi.set({
         text: "К задаче",

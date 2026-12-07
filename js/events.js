@@ -287,7 +287,7 @@ document.addEventListener("click", (event) => {
       break;
     }
     case "exam":
-      startExam();
+      startExam(null);
       break;
     case "nav-home":
       navigateTo("home");
@@ -808,7 +808,8 @@ window.addEventListener("popstate", () => {
     target === "explanation-session" ||
     target === "explanation-code-session" ||
     target === "explanation-phrase-session" ||
-    target === "explanation-mixed-session"
+    target === "explanation-mixed-session" ||
+    target === "explanation-srs-session"
   ) {
     restoreExplanation(target, history.state || {});
     return;
@@ -885,8 +886,4 @@ window.addEventListener("popstate", () => {
   render();
 });
 
-document.querySelector('[data-action="home"]').addEventListener("click", (event) => {
-  event.preventDefault();
-  goHome();
-});
 };

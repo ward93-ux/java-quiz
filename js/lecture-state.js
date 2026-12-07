@@ -45,6 +45,7 @@ const hasProgress = (snapshot, lectureId, topics, practice, exam) =>
 
 const lectureFrom = (snapshot, lectureId, cache) => {
   const id = Number(lectureId);
+  if (!Number.isInteger(id) || id < 0) return null;
   if (cache.has(id)) return cache.get(id);
 
   const lesson = LESSONS.find((item) => item.id === id);

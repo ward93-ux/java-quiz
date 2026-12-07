@@ -634,9 +634,9 @@ const savePractice = (data) => {
   /* Пока practice.v1 нечитаем, обычная запись (решённая задача, черновик)
      не должна затирать исходный блоб: сначала осознанный сброс/восстановление. */
   if (practiceCorrupted) return false;
-  writeKey(PRACTICE_KEY, JSON.stringify(data));
-  notifyChange();
-  return true;
+  const saved = writeKey(PRACTICE_KEY, JSON.stringify(data));
+  if (saved) notifyChange();
+  return saved;
 };
 
 /* Сброс с другого устройства: practice.v1 вместе с локальным srs. */
@@ -721,8 +721,7 @@ const markTaskSolved = (id, { now = Date.now(), counted = true } = {}) => {
   if (counted === false) {
     if (previous.solved === true) return false;
     data[id] = { ...previous, solved: true };
-    savePractice(data);
-    return true;
+    return savePractice(data);
   }
 
   const record = { ...previous, solved: true, solvedAt: at };
@@ -730,8 +729,7 @@ const markTaskSolved = (id, { now = Date.now(), counted = true } = {}) => {
     record.srs = nextPracticeSrs(previous.srs, true, at);
   }
   data[id] = record;
-  savePractice(data);
-  return true;
+  return savePractice(data);
 };
 
 /* Провал повтора: только запись с валидным srs и наступившим due.
