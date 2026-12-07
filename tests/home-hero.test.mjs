@@ -64,15 +64,18 @@ const TOPIC_IDS = [
   "classes",
   "methods",
   "choosing",
+  "objects",
+  "constructors",
+  "accessors",
 ];
 const L0 = Array.from({ length: 12 }, (_, index) => `l0-t${index + 1}`);
 const CLS = Array.from({ length: 6 }, (_, index) => `cls-t${index + 1}`);
 const FP = Array.from({ length: 10 }, (_, index) => `fp-t${index + 1}`);
 
 const topicsAll = (best) => Object.fromEntries(TOPIC_IDS.map((id) => [id, { best }]));
-const readAll = () => ({ 0: { readAt: 1 }, 1: { readAt: 1 }, 2: { readAt: 1 }, 3: { readAt: 1 } });
+const readAll = () => ({ 0: { readAt: 1 }, 1: { readAt: 1 }, 2: { readAt: 1 }, 3: { readAt: 1 }, 4: { readAt: 1 } });
 const readFirst = () => ({ 0: { readAt: 1 } });
-const allExams = (best) => ({ 0: best, 1: best, 2: best, 3: best });
+const allExams = (best) => ({ 0: best, 1: best, 2: best, 3: best, 4: best });
 
 const PROFILES = {
   "SEED-MID": {
@@ -202,7 +205,7 @@ test("AC-25: форма модели и hero, ноль обращений к loc
     draft: null,
     progress: null,
     questionsByLecture: {},
-    questionsTotal: 132,
+    questionsTotal: 153,
   };
   const before = storageReads;
   const model = buildHomeModel(fixture);
@@ -351,7 +354,7 @@ test("AC-33: S8 fallback с блоками [] и с пустым курсом", 
   const noBlocks = modelFor("SEED-ALL", { blocks: [] });
   assert(noBlocks.hero.mode === "fallback", `mode=${noBlocks.hero.mode}`);
   assert(noBlocks.hero.title === "Все темы подряд", `title=${noBlocks.hero.title}`);
-  assert(noBlocks.hero.meta === "132 вопроса", `meta=${noBlocks.hero.meta}`);
+  assert(noBlocks.hero.meta === "153 вопроса", `meta=${noBlocks.hero.meta}`);
   assert(noBlocks.hero.cta === "Начать", `cta=${noBlocks.hero.cta}`);
   assert(noBlocks.hero.action === "start", `action=${noBlocks.hero.action}`);
 
@@ -370,11 +373,11 @@ test("AC-33: S8 fallback с блоками [] и с пустым курсом", 
 
 /* ---------- AC-34 ---------- */
 
-test("AC-34: вопросы 27/51/33/21, всего 132, accuracy из progress", () => {
+test("AC-34: вопросы 27/51/33/21/21, всего 153, accuracy из progress", () => {
   const mid = modelFor("SEED-MID");
-  assert(mid.stats.questionsTotal === 132, `questionsTotal=${mid.stats.questionsTotal}`);
+  assert(mid.stats.questionsTotal === 153, `questionsTotal=${mid.stats.questionsTotal}`);
   assert(
-    mid.lectures.map((lecture) => lecture.questions).join(",") === "27,51,33,21",
+    mid.lectures.map((lecture) => lecture.questions).join(",") === "27,51,33,21,21",
     `questions: ${mid.lectures.map((lecture) => lecture.questions).join(",")}`
   );
   const accuracy = (name) => modelFor(name).stats.accuracy;
@@ -386,7 +389,7 @@ test("AC-34: вопросы 27/51/33/21, всего 132, accuracy из progress"
 
   writeProfile(null);
   assert(
-    buildHomeModel({ lectures: [], blocks: [], questionsTotal: 132 }).stats.accuracy === null,
+    buildHomeModel({ lectures: [], blocks: [], questionsTotal: 153 }).stats.accuracy === null,
     "пустой профиль: accuracy не null"
   );
 });
@@ -486,26 +489,26 @@ test("AC-68: SCHEMA_VERSION 4, старый набор ключей читает
   assert(migrated.to === 4, `migrateStorage.to=${migrated.to}`);
   const model = modelFor("SEED-MID");
   assert(model.stats.lecturesDone === 0, `lecturesDone=${model.stats.lecturesDone}`);
-  assert(model.stats.questionsTotal === 132, `questionsTotal=${model.stats.questionsTotal}`);
+  assert(model.stats.questionsTotal === 153, `questionsTotal=${model.stats.questionsTotal}`);
   assert(model.stats.accuracy === 11, `accuracy=${model.stats.accuracy}`);
 });
 
 /* ---------- AC-38/39: маршрут ---------- */
 
-test("AC-38: 4 строки 01–04, мета по plural, статусы, min-height", () => {
+test("AC-38: 5 строк 01–05, мета по plural, статусы, min-height", () => {
   const html = renderFor("SEED-LECTURE1");
   const rows = [...html.matchAll(/class="route-row[^"]*" data-action="open-lecture" data-lecture="(\d)"/g)];
-  assert(rows.length === 4, `строк: ${rows.length}`);
+  assert(rows.length === 5, `строк: ${rows.length}`);
   const nums = [...html.matchAll(/<span class="route-row__num">(\d\d)<\/span>/g)].map((m) => m[1]);
-  assert(nums.join(",") === "01,02,03,04", `номера: ${nums.join(",")}`);
+  assert(nums.join(",") === "01,02,03,04,05", `номера: ${nums.join(",")}`);
   const statuses = [...html.matchAll(/<span class="route-row__status">([^<]+)<\/span>/g)].map((m) =>
     m[1].trim()
   );
-  assert(statuses.join(",") === "пройдена,начать,закрыта,закрыта", `статусы: ${statuses.join(",")}`);
+  assert(statuses.join(",") === "пройдена,начать,закрыта,закрыта,закрыта", `статусы: ${statuses.join(",")}`);
   const metas = [...html.matchAll(/<span class="route-row__meta">([^<]+)<\/span>/g)].map((m) => m[1]);
   assert(
     metas.join("|") ===
-      "3 темы · 27 вопросов|6 тем · 51 вопрос|3 темы · 33 вопроса · 0 / 12 практики|2 темы · 21 вопрос · 0 / 6 практики",
+      "3 темы · 27 вопросов|6 тем · 51 вопрос|3 темы · 33 вопроса · 0 / 12 практики|2 темы · 21 вопрос · 0 / 6 практики|3 темы · 21 вопрос",
     `мета: ${metas.join("|")}`
   );
   const css = readFileSync(join(ROOT, "css/styles.css"), "utf8");
@@ -518,7 +521,7 @@ test("AC-39: причины у закрытых строк, у открытых 
     m[1].trim()
   );
   assert(
-    reasons.join(",") === "нужен экзамен лекции 1,нужен экзамен лекции 2,нужен экзамен лекции 3",
+    reasons.join(",") === "нужен экзамен лекции 1,нужен экзамен лекции 2,нужен экзамен лекции 3,нужен экзамен лекции 4",
     `причины: ${reasons.join(",")}`
   );
   const model = modelFor("SEED-MID");
@@ -533,7 +536,7 @@ test("AC-41: число сегментов = steps.length, закрытые бе
   const segs = [...gate.matchAll(/<span class="route-row__seg" aria-hidden="true">([\s\S]*?)<\/span>/g)].map(
     (m) => (m[1].match(/<i/g) || []).length
   );
-  assert(segs.join(",") === "3,3,4,4", `сегменты GATE: ${segs.join(",")}`);
+  assert(segs.join(",") === "3,3,4,4,3", `сегменты GATE: ${segs.join(",")}`);
 
   const lecture1 = renderFor("SEED-LECTURE1");
   const segs2 = [...lecture1.matchAll(/<span class="route-row__seg" aria-hidden="true">([\s\S]*?)<\/span>/g)].map(
@@ -573,7 +576,7 @@ test("AC-44: «Повторение» и «Все темы подряд»", () =
   assert(html.includes("всё сделано"), "нет статуса «всё сделано»");
   assert(/class="train-row" data-action="review" data-topic="review"/.test(html), "нет review");
   assert(/class="train-row" data-action="start" data-topic="all"/.test(html), "нет start/all");
-  assert(html.includes("132 вопроса"), "нет «132 вопроса»");
+  assert(html.includes("153 вопроса"), "нет «132 вопроса»");
   assert(html.includes("Случайные вопросы из всех лекций — проверка перед зачётом."), "нет копии all");
 
   writeProfile(PROFILES["SEED-MID"]);
@@ -605,13 +608,13 @@ test("AC-47: на главной нет старых карточек и «Об�
   );
 });
 
-test("AC-53: пустой профиль — 0 / 4, 132, «—», «Начать», «всё сделано»", () => {
+test("AC-53: пустой профиль — 0 / 5, 153, «—», «Начать», «всё сделано»", () => {
   writeProfile(null);
   const app = { innerHTML: "" };
   renderHome({ app });
   const html = app.innerHTML;
-  assert(html.includes(">0 / 4<"), "нет 0 / 4");
-  assert(html.includes(">132<"), "нет 132");
+  assert(html.includes(">0 / 5<"), "нет 0 / 4");
+  assert(html.includes(">153<"), "нет 132");
   assert(html.includes(">—<"), "нет «—»");
   assert(html.includes(">Начать<"), "нет «Начать»");
   assert(html.includes("всё сделано"), "нет «всё сделано»");

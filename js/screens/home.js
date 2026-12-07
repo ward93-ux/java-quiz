@@ -129,6 +129,21 @@ const heroFor = ({ lectures, blocks, blockDone, due, draft, questionsTotal }) =>
     };
   }
 
+  if (B) {
+    return {
+      ...base,
+      mode: "block",
+      title: B.title,
+      meta: `обязательные ${B.requiredSolved} / ${B.requiredTotal} · по желанию ${B.optionalSolved} / ${B.optionalTotal}`,
+      meter: { value: percent(B.requiredSolved, B.requiredTotal) },
+      meterRow: meterRow(`обязательные ${B.requiredSolved} / ${B.requiredTotal}`),
+      cta: BLOCK_CTA[B.status] || "Начать",
+      action: "open-practice-block",
+      actionData: { block: B.id, state: B.status },
+      blockId: B.id,
+    };
+  }
+
   if (L && !L.allTopics) {
     return {
       ...base,
@@ -182,21 +197,6 @@ const heroFor = ({ lectures, blocks, blockDone, due, draft, questionsTotal }) =>
       cta: "К практике",
       action: "open-lecture-practice",
       actionData: { lecture: String(L.id) },
-    };
-  }
-
-  if (B) {
-    return {
-      ...base,
-      mode: "block",
-      title: B.title,
-      meta: `обязательные ${B.requiredSolved} / ${B.requiredTotal} · по желанию ${B.optionalSolved} / ${B.optionalTotal}`,
-      meter: { value: percent(B.requiredSolved, B.requiredTotal) },
-      meterRow: meterRow(`обязательные ${B.requiredSolved} / ${B.requiredTotal}`),
-      cta: BLOCK_CTA[B.status] || "Начать",
-      action: "open-practice-block",
-      actionData: { block: B.id, state: B.status },
-      blockId: B.id,
     };
   }
 

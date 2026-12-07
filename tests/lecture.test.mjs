@@ -58,10 +58,10 @@ test("порог темы 75", () => {
   assert(topicPassed({ topics: { computer: { best: 74 } } }, "computer") === false, "74 прошло");
 });
 
-test("конспекты: 4 лекции с блоками", () => {
-  assert(LECTURES.length === 4, `лекций: ${LECTURES.length}`);
+test("конспекты: 5 лекций с блоками", () => {
+  assert(LECTURES.length === 5, `лекций: ${LECTURES.length}`);
   for (const lecture of LECTURES) {
-    assert(lecture.id >= 0 && lecture.id <= 3, `id: ${lecture.id}`);
+    assert(lecture.id >= 0 && lecture.id <= 4, `id: ${lecture.id}`);
     assert(Array.isArray(lecture.summary) && lecture.summary.length >= 6, `блоков: ${lecture.summary.length}`);
     assert(lecture.description, "нет описания");
   }

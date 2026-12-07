@@ -73,12 +73,12 @@ test("реестр лекционной практики: 26 задач, лек�
   assert(PRACTICE_TASKS.every((task) => !("required" in task)), "в старые задачи добавлено поле required");
 });
 
-test("лекций по-прежнему 4 и лекции 5 нет в данных", () => {
-  assert(LESSONS.length === 4, `LESSONS: ${LESSONS.length}`);
-  assert(LECTURES.length === 4, `LECTURES: ${LECTURES.length}`);
-  assert(LESSONS.every((lesson) => lesson.id >= 0 && lesson.id <= 3), "появилась лекция с id 4");
-  assert(LECTURES.every((lecture) => lecture.id >= 0 && lecture.id <= 3), "появился конспект лекции 5");
-  assert(practiceForLecture(4).length === 0, "у несуществующей лекции 5 появились задачи");
+test("лекция 5 есть в данных, но без практики", () => {
+  assert(LESSONS.length === 5, `LESSONS: ${LESSONS.length}`);
+  assert(LECTURES.length === 5, `LECTURES: ${LECTURES.length}`);
+  assert(LESSONS.some((lesson) => lesson.id === 4), "нет лекции 5 в LESSONS");
+  assert(LECTURES.some((lecture) => lecture.id === 4), "нет конспекта лекции 5");
+  assert(practiceForLecture(4).length === 0, "у лекции 5 не должно быть задач");
 });
 
 test("задачи блока не попали в практику лекций", () => {

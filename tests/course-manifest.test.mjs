@@ -29,9 +29,10 @@ test("манифест лекций повторяет LECTURES", () => {
 test("следующая/предыдущая лекция без id < 3", () => {
   equal(nextLectureId(0), 1, "0→1");
   equal(nextLectureId(2), 3, "2→3");
-  equal(nextLectureId(3), null, "3→null");
+  equal(nextLectureId(3), 4, "3→4");
+  equal(nextLectureId(4), null, "4→null");
   equal(previousLectureId(0), null, "0←null");
-  equal(previousLectureId(3), 2, "3←2");
+  equal(previousLectureId(4), 3, "4←3");
   equal(nextLectureId(99), null, "неизвестная");
 });
 

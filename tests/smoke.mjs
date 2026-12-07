@@ -208,9 +208,7 @@ try {
     const exists = await evaluate("!!document.querySelector('.block-row')");
     const state = await evaluate("document.querySelector('.block-row')?.dataset.state");
     const text = await evaluate("document.querySelector('.block-row')?.textContent || ''");
-    const noLectureFive = !/Лекция\s*5/.test(text) && !/\b05\b/.test(text);
-    const bodyNoLectureFive = await evaluate("!/Лекция\\s*5/.test(document.body.textContent)");
-    return { ok: rows === 4 && exists && state === "locked" && noLectureFive && bodyNoLectureFive && text.includes("порог 75%"), value: `${rows}, ${exists}, ${state}, ${noLectureFive}` };
+    return { ok: rows === 5 && exists && state === "locked" && text.includes("порог 75%"), value: `${rows}, ${exists}, ${state}` };
   });
   await check("практика: locked-карточка не приглушена", () =>
     evaluate("getComputedStyle(document.querySelector('.block-row')).opacity === '1'")
