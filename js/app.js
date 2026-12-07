@@ -1,4 +1,5 @@
 import { TOPICS } from "./data.js?v=0.223";
+import { startPerf, markAppReady } from "./perf.js?v=0.223";
 import { LECTURES } from "./lectures.js?v=0.223";
 import { escapeHtml, shuffle } from "./util.js?v=0.223";
 import {
@@ -93,6 +94,8 @@ import {
 
 (() => {
   "use strict";
+
+  startPerf();
 
   const EXAM_SIZE = 20;
   const EXAM_MINUTES = 20;
@@ -1037,6 +1040,7 @@ import {
 
     syncTelegramChrome();
     syncTopbar();
+    markAppReady();
 
     if (state.screen !== lastScreen) {
       const restore = state.screen === "lecture" && Number.isFinite(state.lectureScrollY)

@@ -1719,6 +1719,124 @@ const handleBacklog = async (request, env, ctx) => {
   }
 };
 
+/* ---------- RUM для #111 ---------- */
+
+let perfTableReady = false;
+
+const ensurePerfTable = async (env) => {
+  if (perfTableReady) return;
+  await env.DB.prepare(
+    `CREATE TABLE IF NOT EXISTS perf_events (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      created_at TEXT NOT NULL,
+      version TEXT NOT NULL,
+      app_ready_ms INTEGER,
+      fcp_ms INTEGER,
+      dcl_ms INTEGER,
+      load_ms INTEGER,
+      dom_interactive_ms INTEGER,
+      nav_type TEXT,
+      effective_type TEXT,
+      rtt_ms INTEGER,
+      downlink_kbps INTEGER,
+      device_memory REAL,
+      hardware_concurrency INTEGER,
+      sw_controlled INTEGER,
+      screen TEXT,
+      requests INTEGER,
+      transfer_bytes INTEGER,
+      long_tasks INTEGER,
+      max_long_task_ms INTEGER,
+      error_count INTEGER
+    )`
+  ).run();
+  perfTableReady = true;
+};
+
+const perfNumber = (value, max = 1_000_000) => {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return null;
+  return Math.max(0, Math.min(max, Math.round(number)));
+};
+
+const perfText = (value, max = 40) => String(value == null ? "" : value).slice(0, max);
+
+const handlePerf = async (request, env) => {
+  try {
+    await ensurePerfTable(env);
+  } catch (error) {
+    return json({ error: "perf-schema" }, 500);
+  }
+
+  if (request.method === "GET") {
+    const rows = await env.DB.prepare(
+      `SELECT version, COUNT(*) AS n,
+              AVG(app_ready_ms) AS avg_ready,
+              MIN(app_ready_ms) AS min_ready,
+              MAX(app_ready_ms) AS max_ready,
+              AVG(fcp_ms) AS avg_fcp
+       FROM perf_events
+       WHERE created_at >= datetime('now', '-14 day')
+       GROUP BY version
+       ORDER BY n DESC
+       LIMIT 10`
+    ).all();
+    return json({ ok: true, results: rows.results || [] });
+  }
+
+  if (request.method !== "POST") {
+    return json({ error: "method-not-allowed" }, 405);
+  }
+
+  const raw = await request.text();
+  if (raw.length > 2048) return json({ error: "too-large" }, 413);
+
+  let body;
+  try {
+    body = JSON.parse(raw);
+  } catch (error) {
+    return json({ error: "bad-json" }, 400);
+  }
+  if (!body || typeof body !== "object") return json({ error: "bad-body" }, 400);
+
+  const now = new Date().toISOString();
+  const bound = [
+    now,
+    perfText(body.version, 24) || "unknown",
+    perfNumber(body.appReadyMs),
+    perfNumber(body.fcpMs),
+    perfNumber(body.dclMs),
+    perfNumber(body.loadMs),
+    perfNumber(body.domInteractiveMs),
+    perfText(body.navType, 20),
+    perfText(body.effectiveType, 12),
+    perfNumber(body.rttMs, 60_000),
+    perfNumber(body.downlinkKbps, 1_000_000),
+    perfNumber(body.deviceMemory, 1024),
+    perfNumber(body.hardwareConcurrency, 256),
+    body.swControlled ? 1 : 0,
+    perfText(body.screen, 32),
+    perfNumber(body.requests, 10_000),
+    perfNumber(body.transferBytes, 100_000_000),
+    perfNumber(body.longTasks, 10_000),
+    perfNumber(body.maxLongTaskMs),
+    perfNumber(body.errorCount, 1_000),
+  ];
+
+  await env.DB.prepare(
+    `INSERT INTO perf_events
+      (created_at, version, app_ready_ms, fcp_ms, dcl_ms, load_ms,
+       dom_interactive_ms, nav_type, effective_type, rtt_ms, downlink_kbps,
+       device_memory, hardware_concurrency, sw_controlled, screen, requests,
+       transfer_bytes, long_tasks, max_long_task_ms, error_count)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  )
+    .bind(...bound)
+    .run();
+
+  return json({ ok: true });
+};
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -1770,6 +1888,10 @@ export default {
 
     if (url.pathname === "/api/backlog") {
       return withCors(await handleBacklog(request, env, ctx));
+    }
+
+    if (url.pathname === "/api/perf") {
+      return withCors(await handlePerf(request, env));
     }
 
     if (url.pathname !== "/api/progress") {

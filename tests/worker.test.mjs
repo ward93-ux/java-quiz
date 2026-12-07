@@ -1855,6 +1855,27 @@ await test("scheduled: алерт молчит, если жив хотя бы о
   assert(calls.length === 0, `вызовов Bot API: ${calls.length}`);
 });
 
+await test("perf: принимает валидный замер", async () => {
+  const response = await call(env(), "/api/perf", {
+    body: JSON.stringify({
+      version: "0.224",
+      appReadyMs: 1800,
+      fcpMs: 700,
+      dclMs: 1700,
+      navType: "navigate",
+      effectiveType: "4g",
+      requests: 60,
+      transferBytes: 300000,
+      longTasks: 1,
+      maxLongTaskMs: 55,
+      errorCount: 0,
+    }),
+  });
+  assert(response.status === 200, `статус ${response.status}`);
+  const payload = await response.json();
+  assert(payload.ok === true, "нет ok");
+});
+
 console.log(`\n${passed} / ${passed + failed} проверок прошло`);
 if (failed > 0) {
   console.error(`\n${failed} проверок упало`);

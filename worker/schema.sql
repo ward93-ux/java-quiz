@@ -55,3 +55,28 @@ CREATE TABLE IF NOT EXISTS meta (
   key TEXT PRIMARY KEY,
   value TEXT
 );
+
+-- RUM для #111: одна строка на запуск, без ответов/кода/профиля.
+CREATE TABLE IF NOT EXISTS perf_events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  created_at TEXT NOT NULL,
+  version TEXT NOT NULL,
+  app_ready_ms INTEGER,
+  fcp_ms INTEGER,
+  dcl_ms INTEGER,
+  load_ms INTEGER,
+  dom_interactive_ms INTEGER,
+  nav_type TEXT,
+  effective_type TEXT,
+  rtt_ms INTEGER,
+  downlink_kbps INTEGER,
+  device_memory REAL,
+  hardware_concurrency INTEGER,
+  sw_controlled INTEGER,
+  screen TEXT,
+  requests INTEGER,
+  transfer_bytes INTEGER,
+  long_tasks INTEGER,
+  max_long_task_ms INTEGER,
+  error_count INTEGER
+);
