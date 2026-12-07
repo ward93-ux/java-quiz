@@ -56,6 +56,7 @@ import {
   copyTaskOutput,
   closeTaskOutputView,
 } from "./task-output.js?v=0.218";
+import { containsAllHtml, diffHtml, feedbackBad } from "./task-result.js?v=0.218";
 
 export const taskById = (id) => ALL_PRACTICE_TASKS.find((task) => task.id === id);
 
@@ -203,13 +204,6 @@ const formatTaskText = (text) =>
     .split("\n\n")
     .map((paragraph) => `<p>${paragraph.replace(/`([^`]+)`/g, "<code>$1</code>")}</p>`)
     .join("");
-
-const describeCheck = (check) => {
-  if (check.type === "exact") return check.value;
-  const parts = (check.value || []).map((part) => `«${part}»`).join(", ");
-  const forbidden = (check.notContains || []).map((part) => `«${part}»`).join(", ");
-  return `${parts}${forbidden ? `, но без ${forbidden}` : ""}`;
-};
 
 const taskDifficulty = (task) => Math.min(3, Math.max(1, Number(task.difficulty) || 1));
 
@@ -1104,6 +1098,52 @@ const networkErrHtml = (message) => `
     <p class="err__text">${escapeHtml(message)}</p>
     <p class="err__text">Можно запустить локально: скопируй код в <code>Main.java</code> и выполни <code>javac Main.java &amp;&amp; java Main</code>.</p>
   </div>`;
+
+const consoleExitLabel = (model) => {
+  const actions = model && model.actions;
+  if (actions && actions.block) return "К задачам";
+  if (taskViewState && taskViewState.returnLecture !== null && taskViewState.returnLecture !== undefined) {
+    return "К лекции";
+  }
+  return "К практике";
+};
+
+const consoleExitHidden = (model) => {
+  if (!model || (model.kind !== "correct" && model.kind !== "correct-block")) return false;
+  return !nextTaskTarget(model.actions && model.actions.task, model.actions && model.actions.block);
+};
+
+const syncTaskConsole = (model = lastCheck) => {
+  const consoleEl = document.getElementById("task-console");
+  const box = resultBox();
+  if (!consoleEl || !box) return;
+  consoleEl.hidden = false;
+  consoleEl.classList.remove("is-collapsed");
+  const title = consoleEl.querySelector("#task-console-title");
+  const sub = consoleEl.querySelector("#task-console-sub");
+  const icon = consoleEl.querySelector(".task-console__icon");
+  const chev = consoleEl.querySelector(".task-console__chev");
+  const exit = document.getElementById("task-console-exit");
+  const exitLabel = document.getElementById("task-console-exit-label");
+  const label = document.getElementById("task-console-label");
+  const status = (model && model.status) || null;
+  const labelText = status ? status.label : "Результат";
+  const noteText = status ? status.note : "Проверка";
+  const tone = status ? status.tone : "";
+  if (title) title.textContent = labelText;
+  if (sub) sub.textContent = noteText;
+  if (icon) {
+    icon.className = `task-console__icon${tone ? ` ${tone}` : ""}`;
+    icon.textContent = tone === "ok" ? "✓" : tone === "bad" ? "✕" : "…";
+  }
+  if (exit) exit.hidden = consoleExitHidden(model);
+  if (exitLabel) exitLabel.textContent = consoleExitLabel(model);
+  if (label) label.textContent = (model && model.panelLabel) || "Результат";
+  if (chev) {
+    chev.setAttribute("aria-expanded", "true");
+    chev.setAttribute("aria-label", "Свернуть результат");
+  }
+};
 
 const renderCheckResult = (model, { focus = true, scroll = true } = {}) => {
   const box = resultBox();
