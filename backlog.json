@@ -108,12 +108,12 @@
     {
       "number": 106,
       "title": "P1: стабилизация 0.207 — шапка, full-вывод, бренд, запись",
-      "state": "open",
+      "state": "closed",
       "labels": [
         "tech-debt",
         "p1"
       ],
-      "updatedAt": "2026-12-07T16:33:42Z",
+      "updatedAt": "2026-12-07T16:56:33Z",
       "url": "https://github.com/ward93-ux/java-quiz/issues/106",
       "body": "Эпик: #102. Приоритет: **P1**. Быстрая победа, меньше дня.\n\n## Проблемы\n\n- **P1-3:** при выходе из задачи/навигации `syncTopbar` может сделать `clear()` до сброса `is-editor`, title, condition. Точный путь в отчёте требует воспроизведения; локальный panel-exit не поймал. Проверить native/Telegram back.\n- **P1-4:** `markTaskSolved` игнорирует `savePractice = false`; UI говорит «Верно», после reload пусто.\n- **P2-1:** уход при открытом full-выводе оставляет `body.output-open` и Escape-слушатель.\n- **P2-2:** у бренда два обработчика; на квизе два `history.back()`.\n- **P2-3/P2-4/P2-5:** SRS popstate, `lectureFrom(NaN)`, `startExam()` без аргумента.\n\n## Сделать\n\n- Сбрасывать шапку до `context` guard; smoke на native/back.\n- `closeTaskOutput` в `destroyTaskEditor`.\n- Один обработчик бренда.\n- `markTaskSolved` → boolean + «не сохранено» с повтором.\n- Мелкие guard'ы SRS/lecture/exam.\n\n## Готово\n\nНет ложного успеха, шапка не залипает, полный вывод закрывается, бренд не делает двойной back.",
       "preview": "Эпик: #102. Приоритет: **P1**. Быстрая победа, меньше дня. ## Проблемы - **P1-3:** при выходе из задачи/навигации `syncTopbar` может сделать",
