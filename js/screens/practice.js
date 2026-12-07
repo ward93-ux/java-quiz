@@ -921,12 +921,13 @@ export const renderTask = ({ app, state, announce }) => {
         <div class="task-console__body" id="task-console-body">
           <div id="task-result" class="task-result" aria-live="polite" tabindex="-1"></div>
         </div>
-        <button class="task-console__row" type="button" data-action="toggle-task-console"
-          aria-expanded="true" aria-controls="task-console-body" aria-label="Свернуть результат">
+        <div class="task-console__row">
           <span class="task-console__icon" aria-hidden="true"></span>
           <span class="task-console__text"><b id="task-console-title"></b><span id="task-console-sub"></span></span>
-          <span class="task-console__chev" aria-hidden="true">⌃</span>
-        </button>
+          <span class="task-console__actions" id="task-console-actions"></span>
+          <button class="task-console__chev" type="button" data-action="toggle-task-console"
+            aria-expanded="true" aria-controls="task-console-body" aria-label="Свернуть результат">⌃</button>
+        </div>
       </div>
 
       <div class="task-dock">
@@ -955,6 +956,7 @@ export const renderTask = ({ app, state, announce }) => {
     initialValue: record.code || task.starter,
     starter: task.starter,
     save: preview ? null : (code) => saveTaskCode(task.id, code),
+    onValueChange: () => markTaskResultStale(),
   });
   /* Возврат в задачу с показанным решением (AC-75 сбрасывает флаг, но
      show-hint/облако перерисовывают экран без сброса): редактор сразу
@@ -970,17 +972,21 @@ const secondary = (action, label, data = "") =>
 const primary = (action, label, data = "") =>
   `<button class="btn btn--primary" type="button" data-action="${action}"${data}>${label}</button>`;
 
-const renderActions = (kind, { task, block, preview, stat }) => {
-  const bar = document.getElementById("task-actions");
+const renderActions = (kind, { task, block, preview, stat }, { console: inConsole = false } = {}) => {
+  const bar = document.getElementById(inConsole ? "task-console-actions" : "task-actions");
   if (!bar) return;
   const check = primary("check-task", "Проверить");
 
-  if (kind === "running") {
+  if (kind === "running" || kind === "pending") {
     bar.innerHTML = `<button class="btn btn--primary" type="button" disabled aria-busy="true"><span class="spin" aria-hidden="true"></span>Запускаю…</button>`;
     return;
   }
   if (kind === "wrong") {
-    bar.innerHTML = `${task && task.solution ? secondary("show-solution", "Показать решение") : ""}${check}`;
+    bar.innerHTML = `${primary("close-task-console", "К коду →")}${secondary("check-task", "Проверить")}`;
+    return;
+  }
+  if (kind === "stale") {
+    bar.innerHTML = check;
     return;
   }
   if (kind === "correct" || (kind === "correct-block" && block && stat)) {
@@ -1193,7 +1199,7 @@ const syncTaskConsole = () => {
   const title = consoleEl.querySelector("#task-console-title");
   const sub = consoleEl.querySelector("#task-console-sub");
   const icon = consoleEl.querySelector(".task-console__icon");
-  const row = consoleEl.querySelector(".task-console__row");
+  const chev = consoleEl.querySelector(".task-console__chev");
   const pending = box.querySelector(".pending");
   const ok = box.querySelector(".feedback--ok");
   const badStatus = box.querySelector(".feedback__status");
@@ -1229,9 +1235,9 @@ const syncTaskConsole = () => {
     icon.className = `task-console__icon${tone ? ` ${tone}` : ""}`;
     icon.textContent = tone === "is-ok" ? "✓" : tone === "is-bad" ? "✕" : "…";
   }
-  if (row) {
-    row.setAttribute("aria-expanded", "true");
-    row.setAttribute("aria-label", "Свернуть результат");
+  if (chev) {
+    chev.setAttribute("aria-expanded", "true");
+    chev.setAttribute("aria-label", "Свернуть результат");
   }
 };
 
@@ -1239,34 +1245,86 @@ const renderCheckResult = (model, { focus = true, scroll = true } = {}) => {
   const box = resultBox();
   if (!box) return;
   box.innerHTML = model.html;
+  resultStale = false;
   const view = document.querySelector(".task-view");
+  const consoleEl = document.getElementById("task-console");
+  if (consoleEl) consoleEl.classList.remove("is-stale");
   if (view) {
     view.classList.toggle("has-wrong", model.kind === "wrong");
     view.classList.toggle("has-result", model.kind !== "pending");
+    view.classList.add("has-console");
   }
-  if (model.actions) renderActions(model.kind, model.actions);
+  if (model.kind === "wrong" && model.actions && model.actions.task && model.actions.task.solution) {
+    const solution = document.createElement("button");
+    solution.type = "button";
+    solution.className = "outlink";
+    solution.dataset.action = "show-solution";
+    solution.textContent = "Показать решение";
+    box.appendChild(solution);
+  }
+  if (model.actions) renderActions(model.kind, model.actions, { console: true });
   lastCheck = model;
   syncTaskConsole();
   if (scroll) scrollResultIntoView();
   if (focus) focusResult();
 };
 
+let resultStale = false;
+
+export const closeTaskConsole = () => {
+  const consoleEl = document.getElementById("task-console");
+  const view = document.querySelector(".task-view");
+  if (!consoleEl || consoleEl.hidden) return false;
+  consoleEl.hidden = true;
+  consoleEl.classList.remove("is-stale", "is-collapsed");
+  if (view) view.classList.remove("has-console", "has-wrong");
+  resultStale = false;
+  const editor = document.querySelector(".code-editor");
+  if (editor && typeof editor.focus === "function") editor.focus();
+  return true;
+};
+
+export const markTaskResultStale = () => {
+  const consoleEl = document.getElementById("task-console");
+  const box = resultBox();
+  if (!consoleEl || consoleEl.hidden || !box || !box.innerHTML.trim() || resultStale) return false;
+  resultStale = true;
+  consoleEl.classList.add("is-stale", "is-collapsed");
+  const title = consoleEl.querySelector("#task-console-title");
+  const sub = consoleEl.querySelector("#task-console-sub");
+  const icon = consoleEl.querySelector(".task-console__icon");
+  const chev = consoleEl.querySelector(".task-console__chev");
+  if (title) title.textContent = "Код изменён";
+  if (sub) sub.textContent = "Проверь снова";
+  if (icon) {
+    icon.className = "task-console__icon is-pending";
+    icon.textContent = "…";
+  }
+  if (chev) {
+    chev.setAttribute("aria-expanded", "false");
+    chev.setAttribute("aria-label", "Развернуть результат");
+  }
+  renderActions("stale", boundContext, { console: true });
+  return true;
+};
+
 export const clearTaskResult = () => {
   const box = resultBox();
   if (box) box.innerHTML = "";
   const view = document.querySelector(".task-view");
-  if (view) view.classList.remove("has-wrong", "has-result");
+  if (view) view.classList.remove("has-wrong", "has-result", "has-console");
+  resultStale = false;
   lastCheck = null;
   if (boundContext) renderActions("default", boundContext);
 };
 
 export const toggleTaskConsole = () => {
   const consoleEl = document.getElementById("task-console");
-  const row = consoleEl && consoleEl.querySelector(".task-console__row");
-  if (!consoleEl || !row || consoleEl.hidden) return false;
+  const chev = consoleEl && consoleEl.querySelector(".task-console__chev");
+  if (!consoleEl || !chev || consoleEl.hidden) return false;
   const collapsed = consoleEl.classList.toggle("is-collapsed");
-  row.setAttribute("aria-expanded", String(!collapsed));
-  row.setAttribute("aria-label", collapsed ? "Развернуть результат" : "Свернуть результат");
+  chev.setAttribute("aria-expanded", String(!collapsed));
+  chev.setAttribute("aria-label", collapsed ? "Развернуть результат" : "Свернуть результат");
   if (!collapsed) {
     const body = document.getElementById("task-console-body");
     if (body && body.scrollIntoView) body.scrollIntoView({ block: "nearest" });
@@ -1435,8 +1493,6 @@ export const runTaskCheck = async ({ app, state, announce }) => {
     },
     { focus: false }
   );
-  renderActions("running", { task, block, preview, stat: block ? blockState(block.id) : null });
-
   try {
     const result = await runJava(code);
     if (!isCurrentCheck(sequence, task.id)) return;

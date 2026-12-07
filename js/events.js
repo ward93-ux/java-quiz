@@ -25,6 +25,7 @@ import {
   toggleTaskCondition,
   toggleTaskDiff,
   toggleTaskConsole,
+  closeTaskConsole,
 } from "./screens/practice.js?v=0.198";
 import { resetTaskAssist } from "./practice-state.js?v=0.198";
 import { lectureState } from "./lecture-state.js?v=0.198";
@@ -592,6 +593,9 @@ document.addEventListener("click", (event) => {
       break;
     case "toggle-task-console":
       toggleTaskConsole();
+      break;
+    case "close-task-console":
+      closeTaskConsole();
       break;
     case "show-hint": {
       if (taskById(state.practiceId) && !isTaskRunning()) {
