@@ -50,6 +50,12 @@ import {
   emptyMarker,
 } from "../task-diff.js?v=0.217";
 import { humanizeCompileError } from "../compile-hints.js?v=0.217";
+import {
+  outputBlock,
+  openTaskOutput,
+  copyTaskOutput,
+  closeTaskOutputView,
+} from "./task-output.js?v=0.217";
 
 export const taskById = (id) => ALL_PRACTICE_TASKS.find((task) => task.id === id);
 
@@ -1099,228 +1105,6 @@ const networkErrHtml = (message) => `
     <p class="err__text">Можно запустить локально: скопируй код в <code>Main.java</code> и выполни <code>javac Main.java &amp;&amp; java Main</code>.</p>
   </div>`;
 
-const codeout = (text) => `<pre class="codeout">${escapeHtml(text)}</pre>`;
-
-const OUTPUT_PREVIEW_LINES = 8;
-const OUTPUT_PREVIEW_CHARS = 900;
-const OUTPUT_FULL_CHARS = 4000;
-let taskOutputRaw = "";
-
-/* П0: вывод — доказательство, а не полотно. Превью + details на полный. */
-const outputBlock = (value) => {
-  const raw = String(value ?? "").replace(/\r\n/g, "\n");
-  const lines = raw.split("\n");
-  const totalLines = lines.length;
-  if (raw.length <= OUTPUT_PREVIEW_CHARS && totalLines <= OUTPUT_PREVIEW_LINES) {
-    return codeout(raw);
-  }
-  const preview = lines.slice(0, OUTPUT_PREVIEW_LINES).join("\n").slice(0, OUTPUT_PREVIEW_CHARS);
-  taskOutputRaw = raw.slice(0, 65536);
-  const lineNote =
-    totalLines > OUTPUT_PREVIEW_LINES
-      ? `Показаны первые ${OUTPUT_PREVIEW_LINES} из ${totalLines} строк.`
-      : "Строка длинная — показано начало.";
-  return `${codeout(preview)}
-    <p class="outnote">${lineNote}</p>
-    <button class="outmore" type="button" data-action="open-task-output">Показать всё${totalLines > OUTPUT_PREVIEW_LINES ? ` · ${totalLines} строк` : ""}</button>`;
-};
-
-const missingCodeHtml = (missingCode) =>
-  missingCode.length
-    ? `<p class="ftext">В коде не хватает: ${missingCode
-        .map((part) => `<code>${escapeHtml(part)}</code>`)
-        .join(", ")}</p>`
-    : "";
-
-const feedbackBad = (status, missingCode) => `
-  <div class="feedback feedback--bad">
-    <p class="feedback__status">${escapeHtml(status)}</p>
-    ${missingCodeHtml(missingCode)}
-  </div>`;
-
-const ptext = (value, empty = false) =>
-  `<span class="ptext${empty ? " ptext--empty" : ""}">${escapeHtml(empty ? emptyMarker : value)}</span>`;
-
-const prow = (kind, num, tag, mark, text, empty) => `
-  <div class="prow prow--${kind}">
-    <span class="pnum">${num}</span>
-    <span class="ptag">${tag}</span>
-    <span class="pmark" aria-hidden="true">${mark}</span>
-    ${ptext(text, empty)}
-  </div>`;
-
-const pairHtml = (line) =>
-  `<div class="pair">${prow("exp", line.num, "ожидалось", "✓", line.exp)}${prow(
-    "got",
-    line.num,
-    "получено",
-    "✕",
-    line.got,
-    Boolean(line.empty)
-  )}</div>`;
-
-const diffRows = (diff, expanded) => {
-  if (!expanded) {
-    return diff.lines
-      .map((line) => {
-        if (line.type === "pair") return pairHtml(line);
-        if (line.type === "miss") return prow("miss", line.num, "не хватает", "—", line.text);
-        if (line.type === "extra") return prow("extra", line.num, "лишняя", "—", line.text);
-        return "";
-      })
-      .join("");
-  }
-
-  const rows = diff.lines
-    .map((line) => {
-      if (line.type === "ok") {
-        return `<div class="sline sline--ok"><span class="snum">${line.num}</span><span class="stext">${escapeHtml(line.text)}</span></div>`;
-      }
-      if (line.type === "pair") {
-        return `<div class="sline sline--bad"><span class="snum">${line.num}</span><span class="stext">${escapeHtml(
-          line.exp
-        )}<span class="stag">ожидалось</span></span></div><div class="sline sline--bad"><span class="snum"></span><span class="stext">${escapeHtml(
-          line.empty ? emptyMarker : line.got
-        )}<span class="stag">получено</span></span></div>`;
-      }
-      if (line.type === "miss") {
-        return `<div class="sline sline--miss"><span class="snum">${line.num}</span><span class="stext">${escapeHtml(
-          line.text
-        )}<span class="stag">не хватает</span></span></div>`;
-      }
-      return `<div class="sline sline--extra"><span class="snum">${line.num}</span><span class="stext">${escapeHtml(
-        line.text
-      )}<span class="stag">лишняя</span></span></div>`;
-    })
-    .join("");
-  return `<div class="slist">${rows}</div>`;
-};
-
-const diffHtml = (diff, expanded) => {
-  const button = shouldShowAllButton(diff)
-    ? `<button class="dshow" type="button" data-action="toggle-diff" aria-expanded="${expanded ? "true" : "false"}">${
-        expanded ? "Свернуть" : `Показать все ${diff.total} строк`
-      }</button>`
-    : "";
-  return `<div class="ds">
-    <p class="ds__sum">${summaryHtml(diff)}</p>
-    ${diffRows(diff, expanded)}
-    ${button}
-  </div>`;
-};
-
-const containsAllHtml = (task, output, missingCode, outputOk) => `
-  <div class="feedback feedback--bad">
-    <p class="feedback__status">${outputOk ? "Почти получилось" : "Вывод не совпал"}</p>
-    ${missingCodeHtml(missingCode)}
-    <p class="flabel">Ожидалось</p>
-    <p class="ftext">${escapeHtml(describeCheck(task.check))}</p>
-    <p class="flabel">Получено</p>
-    ${outputBlock(output)}
-  </div>`;
-
-const consoleExitLabel = (model) => {
-  const actions = model && model.actions;
-  if (actions && actions.block) return "К задачам";
-  if (taskViewState && taskViewState.returnLecture !== null && taskViewState.returnLecture !== undefined) {
-    return "К лекции";
-  }
-  return "К практике";
-};
-
-const consoleExitHidden = (model) => {
-  if (!model || (model.kind !== "correct" && model.kind !== "correct-block")) return false;
-  return !nextTaskTarget(model.actions && model.actions.task, model.actions && model.actions.block);
-};
-
-const syncTaskConsole = (model = lastCheck) => {
-  const consoleEl = document.getElementById("task-console");
-  const box = resultBox();
-  if (!consoleEl || !box) return;
-  consoleEl.hidden = false;
-  consoleEl.classList.remove("is-collapsed");
-  const title = consoleEl.querySelector("#task-console-title");
-  const sub = consoleEl.querySelector("#task-console-sub");
-  const icon = consoleEl.querySelector(".task-console__icon");
-  const chev = consoleEl.querySelector(".task-console__chev");
-  const exit = document.getElementById("task-console-exit");
-  const exitLabel = document.getElementById("task-console-exit-label");
-  const label = document.getElementById("task-console-label");
-  const status = (model && model.status) || null;
-  const labelText = status ? status.label : "Результат";
-  const noteText = status ? status.note : "Проверка";
-  const tone = status ? status.tone : "";
-  if (title) title.textContent = labelText;
-  if (sub) sub.textContent = noteText;
-  if (icon) {
-    icon.className = `task-console__icon${tone ? ` ${tone}` : ""}`;
-    icon.textContent = tone === "ok" ? "✓" : tone === "bad" ? "✕" : "…";
-  }
-  if (exit) exit.hidden = consoleExitHidden(model);
-  if (exitLabel) exitLabel.textContent = consoleExitLabel(model);
-  if (label) label.textContent = (model && model.panelLabel) || "Результат";
-  if (chev) {
-    chev.setAttribute("aria-expanded", "true");
-    chev.setAttribute("aria-label", "Свернуть результат");
-  }
-};
-
-let outputTrigger = null;
-
-const closeTaskOutput = ({ restoreFocus = true } = {}) => {
-  const overlay = document.getElementById("task-output");
-  if (!overlay || overlay.hidden) return false;
-  overlay.hidden = true;
-  document.body.classList.remove("output-open");
-  document.removeEventListener("keydown", handleOutputKey);
-  if (restoreFocus && outputTrigger && typeof outputTrigger.focus === "function") {
-    outputTrigger.focus({ preventScroll: true });
-  }
-  return true;
-};
-
-const handleOutputKey = (event) => {
-  if (event.key === "Escape") {
-    event.preventDefault();
-    closeTaskOutput();
-  }
-};
-
-export const openTaskOutput = () => {
-  const overlay = document.getElementById("task-output");
-  const body = document.getElementById("task-output-body");
-  const meta = document.getElementById("task-output-meta");
-  if (!overlay || !body || !taskOutputRaw) return false;
-  const lines = taskOutputRaw.replace(/\r\n/g, "\n").split("\n");
-  const shown = lines.slice(0, 1000);
-  body.innerHTML = shown
-    .map((line, index) => `<div class="task-output__line"><span>${index + 1}</span><code>${escapeHtml(line)}</code></div>`)
-    .join("");
-  if (meta) {
-    meta.textContent = lines.length > 1000
-      ? `Показаны первые 1000 из ${lines.length} строк`
-      : `${lines.length} ${lines.length === 1 ? "строка" : "строк"}`;
-  }
-  outputTrigger = document.activeElement;
-  overlay.hidden = false;
-  document.body.classList.add("output-open");
-  document.addEventListener("keydown", handleOutputKey);
-  const close = overlay.querySelector(".task-output__close");
-  if (close) close.focus();
-  return true;
-};
-
-export const copyTaskOutput = async () => {
-  try {
-    await navigator.clipboard.writeText(taskOutputRaw);
-    toast("Вывод скопирован");
-  } catch (error) {
-    toast("Не удалось скопировать");
-  }
-};
-
-export const closeTaskOutputView = (options = {}) => closeTaskOutput(options);
-
 const renderCheckResult = (model, { focus = true, scroll = true } = {}) => {
   const box = resultBox();
   if (!box) return;
@@ -1757,3 +1541,5 @@ export const runTaskCheck = async ({ app, state, announce }) => {
 /* Экспорт для событий: изменён ли код относительно заготовки/идёт проверка. */
 export const isTaskCodeModified = () => markTaskCodeModified();
 export const isTaskRunning = () => running;
+
+export { openTaskOutput, copyTaskOutput, closeTaskOutputView };
