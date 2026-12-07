@@ -1,11 +1,11 @@
 /* Чистая модель экрана «Мой прогресс»: без DOM, без записи в storage.
    Вход — уже прочитанные объекты; `due` приходит числом из экрана (F04). */
 
-import { LESSONS, TOPICS } from "./data.js?v=0.214";
-import { PRACTICE_TASKS } from "./practice.js?v=0.214";
-import { GOAL_PERCENT } from "./lecture-state.js?v=0.214";
-import { dayKey } from "./storage.js?v=0.214";
-import { plural } from "./util.js?v=0.214";
+import { LESSONS, TOPICS } from "./data.js?v=0.215";
+import { PRACTICE_TASKS } from "./practice.js?v=0.215";
+import { GOAL_PERCENT } from "./lecture-state.js?v=0.215";
+import { dayKey } from "./storage.js?v=0.215";
+import { plural } from "./util.js?v=0.215";
 
 const WINDOW_DAYS = 14;
 const WEEK_DAYS = 7;
