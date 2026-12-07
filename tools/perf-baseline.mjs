@@ -150,7 +150,9 @@ const main = async () => {
   });
 
   const loaded = once("Page.loadEventFired");
-  await send("Page.navigate", { url: URL_TO_TEST });
+  const testUrl = new URL(URL_TO_TEST);
+  testUrl.searchParams.set("rum-test", "1");
+  await send("Page.navigate", { url: testUrl.href });
   await loaded;
 
   const started = Date.now();

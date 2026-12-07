@@ -1760,6 +1760,22 @@ const ensurePerfTable = async (env) => {
   } catch (error) {
     /* колонка уже есть — это нормальный путь после первого запуска */
   }
+  /* Один раз помечаем автоматические замеры 0.225 тестовыми. */
+  try {
+    const cleanup = await env.DB.prepare(
+      "SELECT value FROM meta WHERE key = 'perf_cleanup_0225'"
+    ).first();
+    if (!cleanup) {
+      await env.DB.prepare(
+        "UPDATE perf_events SET is_test = 1 WHERE is_test = 0 AND version = '0.225'"
+      ).run();
+      await env.DB.prepare(
+        "INSERT OR REPLACE INTO meta (key, value) VALUES ('perf_cleanup_0225', '1')"
+      ).run();
+    }
+  } catch (error) {
+    /* meta может отсутствовать в старом локальном окружении — не блокируем RUM */
+  }
   perfTableReady = true;
 };
 

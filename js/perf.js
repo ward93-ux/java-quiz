@@ -45,7 +45,10 @@ const collect = () => {
     longTasks: longTasks.length,
     maxLongTaskMs: longTasks.reduce((max, entry) => Math.max(max, entry.duration), 0),
     errorCount,
-    isTest: navigator.webdriver === true,
+    isTest:
+      navigator.webdriver === true ||
+      /^(localhost|127\.0\.0\.1)$/i.test(location.hostname) ||
+      new URLSearchParams(location.search).has("rum-test"),
   };
 };
 
