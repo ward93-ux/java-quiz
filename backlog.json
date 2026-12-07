@@ -1,28 +1,14 @@
 {
   "issues": [
     {
-      "number": 102,
-      "title": "[Эпик] Архитектурная устойчивость 0.208+",
-      "state": "closed",
-      "labels": [
-        "tech-debt",
-        "p1"
-      ],
-      "updatedAt": "2026-12-07T20:55:45Z",
-      "url": "https://github.com/ward93-ux/java-quiz/issues/102",
-      "body": "Эпик закрыт.\n\n- #103 — reset generation ✅\n- #104 — облачная очередь ✅\n- #105 — wontfix\n- #106 — стабилизация 0.207 ✅\n- #107 — runtime-тесты ✅\n- #108 — контентный контракт ✅\n- #109 — реестр экранов/router ✅\n- #110 — practice.js разделён ✅\n- #111 — TTI/RUM: 15 реальных запусков 0.226 дали app_ready 43–307 мс; lazy-load не оправдан ✅\n\nRUM `/api/perf` остаётся для регрессий. Отчёт: `design/specs/architecture-review-0.207.md`.",
-      "preview": "Эпик закрыт. - #103 — reset generation ✅ - #104 — облачная очередь ✅ - #105 — wontfix - #106 — стабилизация 0.207 ✅ - #107 — runtime-тесты ✅",
-      "comments": []
-    },
-    {
       "number": 111,
       "title": "P3: TTI-бюджет и lazy-load после manifest",
-      "state": "closed",
+      "state": "open",
       "labels": [
         "tech-debt",
-        "p3"
+        "p2"
       ],
-      "updatedAt": "2026-12-07T20:55:31Z",
+      "updatedAt": "2026-12-07T21:09:53Z",
       "url": "https://github.com/ward93-ux/java-quiz/issues/111",
       "body": "Эпик: #102. Приоритет: **P3**, только после манифеста и измерения.\n\n## Проблема\n\n56 модулей, ~1,04 МБ raw / ~227 КБ gzip; home тянет весь контент. При 8 лекциях +25–35%. Lazy-load через `import()` нельзя включать до manifest: bump не версионирует, SW не положит в precache — офлайн сломается.\n\n## Сделать\n\n- Замерить TTI/размер на 430/390.\n- Если TTI > 2 с — manifest SW/bump, затем lazy-load «Разбора»/контента.\n- Не ломать офлайн; не переводить на сборку.\n\n## Готово\n\nЕсть бюджет и цифры; lazy-load только с проверенным офлайном.",
       "preview": "Эпик: #102. Приоритет: **P3**, только после манифеста и измерения. ## Проблема 56 модулей, ~1,04 МБ raw / ~227 КБ gzip; home тянет весь конт",
@@ -53,6 +39,20 @@
           "createdAt": "2026-12-07T20:43:57Z"
         }
       ]
+    },
+    {
+      "number": 102,
+      "title": "[Эпик] Архитектурная устойчивость 0.208+",
+      "state": "closed",
+      "labels": [
+        "tech-debt",
+        "p1"
+      ],
+      "updatedAt": "2026-12-07T20:55:45Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/102",
+      "body": "Эпик закрыт.\n\n- #103 — reset generation ✅\n- #104 — облачная очередь ✅\n- #105 — wontfix\n- #106 — стабилизация 0.207 ✅\n- #107 — runtime-тесты ✅\n- #108 — контентный контракт ✅\n- #109 — реестр экранов/router ✅\n- #110 — practice.js разделён ✅\n- #111 — TTI/RUM: 15 реальных запусков 0.226 дали app_ready 43–307 мс; lazy-load не оправдан ✅\n\nRUM `/api/perf` остаётся для регрессий. Отчёт: `design/specs/architecture-review-0.207.md`.",
+      "preview": "Эпик закрыт. - #103 — reset generation ✅ - #104 — облачная очередь ✅ - #105 — wontfix - #106 — стабилизация 0.207 ✅ - #107 — runtime-тесты ✅",
+      "comments": []
     },
     {
       "number": 110,

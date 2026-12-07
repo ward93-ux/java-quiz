@@ -24,7 +24,7 @@
 | Хаб практики | списки/фильтры/фокус вынесены | `js/screens/practice-hub.js` | готово (0.222) | practice-hub, smoke |
 | Task-session | редактор, входы/выходы, действия, проверка | `js/screens/task-session.js`, `practice.js` | готово (0.223) | tests, smoke |
 | RUM | `/api/perf`, D1 `perf_events`, тестовые замеры отделены | `worker/src/index.js`, `js/perf.js` | готово (0.226) | worker, smoke |
-| TTI | baseline 2.77 с; реальный RUM 43–307 мс; lazy-load не нужен | `docs/performance-baseline.md` | закрыто (0.226) | manual |
+| TTI | baseline 2.77 с; warm RUM 43–307 мс; cold-наблюдение открыто | `docs/performance-baseline.md` | P2-наблюдение (0.226) | manual |
 | Результат | итог, протокол, разбор ошибок | `renderResult` в `js/screens/quiz.js` | готово | `result.test` |
 | Экзамен | порог 75 %, разблокирует практику и «Разбор» | `js/screens/quiz.js` (`state.exam*`) | готово | `quiz.test`, `result.test` |
 | SRS вопросов | интервалы 1→3→7→21→60, карточка «пора повторить» | `js/storage.js`, `js/screens/quiz.js` | готово | `srs.test` |

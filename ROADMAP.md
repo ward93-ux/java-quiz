@@ -1,7 +1,7 @@
 # ROADMAP / бэклог
 
 Обновлено 2026-12-07. Версия приложения **0.226**., админка **admin-2**.
-Контекст — `CONTEXT.md`, курс — `docs/COURSE-MAP.md`, дизайн — `DESIGN.md`. Открыто **26** задач.
+Контекст — `CONTEXT.md`, курс — `docs/COURSE-MAP.md`, дизайн — `DESIGN.md`. Открыто **27** задач.
 
 ## Сделано
 
@@ -99,7 +99,7 @@
 - [x] #103 resetAt — поколение сброса; офлайн-устройство не отменяет reset (0.212).
 - [x] #109 P2: реестр экранов и router (0.217).
 - [x] #110 P2: разделить `screens/practice.js` (0.223).
-- [x] #111 P3: TTI/lazy-load — baseline 2.77 с, реальный RUM 43–307 мс; lazy-load не нужен (`docs/performance-baseline.md`).
+- [ ] #111 P2-наблюдение: TTI/lazy-load — 15 warm/cached 43–307 мс; cold-триггер и RUM-hardening (`docs/performance-baseline.md`).
 - Отчёт: `design/specs/architecture-review-0.207.md`.
 
 ## Ближайшее: лекции 5–8
