@@ -205,7 +205,7 @@ test("AC-25: форма модели и hero, ноль обращений к loc
     draft: null,
     progress: null,
     questionsByLecture: {},
-    questionsTotal: 153,
+    questionsTotal: 156,
   };
   const before = storageReads;
   const model = buildHomeModel(fixture);
@@ -354,7 +354,7 @@ test("AC-33: S8 fallback с блоками [] и с пустым курсом", 
   const noBlocks = modelFor("SEED-ALL", { blocks: [] });
   assert(noBlocks.hero.mode === "fallback", `mode=${noBlocks.hero.mode}`);
   assert(noBlocks.hero.title === "Все темы подряд", `title=${noBlocks.hero.title}`);
-  assert(noBlocks.hero.meta === "153 вопроса", `meta=${noBlocks.hero.meta}`);
+  assert(noBlocks.hero.meta === "156 вопросов", `meta=${noBlocks.hero.meta}`);
   assert(noBlocks.hero.cta === "Начать", `cta=${noBlocks.hero.cta}`);
   assert(noBlocks.hero.action === "start", `action=${noBlocks.hero.action}`);
 
@@ -373,11 +373,11 @@ test("AC-33: S8 fallback с блоками [] и с пустым курсом", 
 
 /* ---------- AC-34 ---------- */
 
-test("AC-34: вопросы 27/51/33/21/21, всего 153, accuracy из progress", () => {
+test("AC-34: вопросы 27/51/33/21/24, всего 156, accuracy из progress", () => {
   const mid = modelFor("SEED-MID");
-  assert(mid.stats.questionsTotal === 153, `questionsTotal=${mid.stats.questionsTotal}`);
+  assert(mid.stats.questionsTotal === 156, `questionsTotal=${mid.stats.questionsTotal}`);
   assert(
-    mid.lectures.map((lecture) => lecture.questions).join(",") === "27,51,33,21,21",
+    mid.lectures.map((lecture) => lecture.questions).join(",") === "27,51,33,21,24",
     `questions: ${mid.lectures.map((lecture) => lecture.questions).join(",")}`
   );
   const accuracy = (name) => modelFor(name).stats.accuracy;
@@ -389,7 +389,7 @@ test("AC-34: вопросы 27/51/33/21/21, всего 153, accuracy из progre
 
   writeProfile(null);
   assert(
-    buildHomeModel({ lectures: [], blocks: [], questionsTotal: 153 }).stats.accuracy === null,
+    buildHomeModel({ lectures: [], blocks: [], questionsTotal: 156 }).stats.accuracy === null,
     "пустой профиль: accuracy не null"
   );
 });
@@ -489,7 +489,7 @@ test("AC-68: SCHEMA_VERSION 4, старый набор ключей читает
   assert(migrated.to === 4, `migrateStorage.to=${migrated.to}`);
   const model = modelFor("SEED-MID");
   assert(model.stats.lecturesDone === 0, `lecturesDone=${model.stats.lecturesDone}`);
-  assert(model.stats.questionsTotal === 153, `questionsTotal=${model.stats.questionsTotal}`);
+  assert(model.stats.questionsTotal === 156, `questionsTotal=${model.stats.questionsTotal}`);
   assert(model.stats.accuracy === 11, `accuracy=${model.stats.accuracy}`);
 });
 
@@ -508,7 +508,7 @@ test("AC-38: 5 строк 01–05, мета по plural, статусы, min-hei
   const metas = [...html.matchAll(/<span class="route-row__meta">([^<]+)<\/span>/g)].map((m) => m[1]);
   assert(
     metas.join("|") ===
-      "3 темы · 27 вопросов|6 тем · 51 вопрос|3 темы · 33 вопроса · 0 / 12 практики|2 темы · 21 вопрос · 0 / 6 практики|3 темы · 21 вопрос",
+      "3 темы · 27 вопросов|6 тем · 51 вопрос|3 темы · 33 вопроса · 0 / 12 практики|2 темы · 21 вопрос · 0 / 6 практики|3 темы · 24 вопроса",
     `мета: ${metas.join("|")}`
   );
   const css = readFileSync(join(ROOT, "css/styles.css"), "utf8");
@@ -576,7 +576,7 @@ test("AC-44: «Повторение» и «Все темы подряд»", () =
   assert(html.includes("всё сделано"), "нет статуса «всё сделано»");
   assert(/class="train-row" data-action="review" data-topic="review"/.test(html), "нет review");
   assert(/class="train-row" data-action="start" data-topic="all"/.test(html), "нет start/all");
-  assert(html.includes("153 вопроса"), "нет «132 вопроса»");
+  assert(html.includes("156 вопросов"), "нет «132 вопроса»");
   assert(html.includes("Случайные вопросы из всех лекций — проверка перед зачётом."), "нет копии all");
 
   writeProfile(PROFILES["SEED-MID"]);
@@ -608,13 +608,13 @@ test("AC-47: на главной нет старых карточек и «Об�
   );
 });
 
-test("AC-53: пустой профиль — 0 / 5, 153, «—», «Начать», «всё сделано»", () => {
+test("AC-53: пустой профиль — 0 / 5, 156, «—», «Начать», «всё сделано»", () => {
   writeProfile(null);
   const app = { innerHTML: "" };
   renderHome({ app });
   const html = app.innerHTML;
   assert(html.includes(">0 / 5<"), "нет 0 / 4");
-  assert(html.includes(">153<"), "нет 132");
+  assert(html.includes(">156<"), "нет 132");
   assert(html.includes(">—<"), "нет «—»");
   assert(html.includes(">Начать<"), "нет «Начать»");
   assert(html.includes("всё сделано"), "нет «всё сделано»");

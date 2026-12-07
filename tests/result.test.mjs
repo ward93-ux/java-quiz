@@ -77,8 +77,8 @@ test("requiredCorrect: 9 → 7, 20 → 15", () => {
   assert(requiredCorrect(20) === 15, `20: ${requiredCorrect(20)}`);
 });
 
-test("requiredCorrect: эквивалентен passed для всех total 1…153", () => {
-  for (let total = 1; total <= 153; total += 1) {
+test("requiredCorrect: эквивалентен passed для всех total 1…156", () => {
+  for (let total = 1; total <= 156; total += 1) {
     const required = requiredCorrect(total);
     const minimumPassed = Math.round((required / total) * 100) >= 75;
     const previousFails =
