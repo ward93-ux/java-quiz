@@ -455,12 +455,20 @@ test("§3.1: редактор/подсказка — bleed, внутренние
     decl(".task-view .task-editor", "margin"),
     "0 calc(-1 * var(--task-bleed-r)) 0 calc(-1 * var(--task-bleed-l))"
   );
-  eq("unpad", decl(".task-view .code-editor", "padding"), "0 12px");
+  eq("unpad", decl(".task-view .code-editor", "padding"), "0 12px 0 42px");
   eq("edhead", decl(".task-view .edhead", "min-height"), "44px");
   eq("edhead pad", decl(".task-view .edhead", "padding"), "0 12px");
 });
 
 /* ---------- Результат ---------- */
+
+test("B: номера строк — жёлоб, attr(data-line), active/error", () => {
+  eq("content", decl(".task-view .ed-line:not(.ed-line--cont)::before", "content"), "attr(data-line)");
+  eq("width", decl(".task-view .ed-line:not(.ed-line--cont)::before", "width"), "22px");
+  eq("active", decl(".task-view .ed-line.is-active::before", "color"), "var(--accent)");
+  eq("error", decl(".task-view .ed-line.is-error::before", "color"), "var(--bad)");
+  eq("320 pad", decl(".task-view .code-editor", "padding", media340), "0 10px 0 34px");
+});
 
 test("AC-28: pending 96 px, спиннер 14/0.8s, reduced motion", () => {
   eq("min", decl(".task-view .pending", "min-height"), "96px");

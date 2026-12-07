@@ -511,6 +511,8 @@ export const mountTaskEditor = (options) => {
   let scrollFrame = null;
   let compositionBase = null;
   let lastCaret = model.length;
+  let activeLine = 1;
+  let errorLine = null;
   const stack = createUndoStack();
   const measure = document.createElement("span");
 
@@ -615,6 +617,20 @@ export const mountTaskEditor = (options) => {
     root.style.minHeight = "";
   };
 
+  const lineAtCaret = (offset) => {
+    const safe = clamp(Number(offset) || 0, 0, model.length);
+    return (model.slice(0, safe).match(/\n/g) || []).length + 1;
+  };
+
+  const paintLineState = () => {
+    root.querySelectorAll(".ed-line").forEach((line) => {
+      if (line.classList.contains("ed-line--cont")) return;
+      const number = Number(line.dataset.line);
+      line.classList.toggle("is-active", number === activeLine);
+      line.classList.toggle("is-error", number === errorLine);
+    });
+  };
+
   const render = (caretOffset, layoutInput) => {
     const layout = layoutInput || layoutCode(model, cols, wrap);
     const previousScroll = root.scrollTop;
@@ -632,13 +648,15 @@ export const mountTaskEditor = (options) => {
         const style = continuation ? ` style="padding-left:calc(${contIndent}ch + 2px)"` : "";
         const content =
           segment.text === "" ? "<br>" : `<span class="ed-seg">${escapeHtml(segment.text)}</span>`;
-        html += `<div class="${className}"${style} data-line="${line.line}">${content}</div>`;
+        html += `<div class="${className}"${style} data-line="${line.line + 1}">${content}</div>`;
       });
     });
 
     root.innerHTML = html;
     root.scrollTop = previousScroll;
     lastCaret = caretOffset === null || caretOffset === undefined ? lastCaret : caretOffset;
+    activeLine = lineAtCaret(lastCaret);
+    paintLineState();
     if (focused && lastCaret !== null) setCaretOffset(root, lastCaret);
     updateHeight(layout);
     updateEditorOverflow();
@@ -711,6 +729,7 @@ export const mountTaskEditor = (options) => {
     const targetCaret = caret === null ? next.caret : caret;
     if (record) stack.record({ text: model, caret: currentCaret() });
     releaseSolutionPreview();
+    errorLine = null;
     model = next.text;
     render(targetCaret);
     scheduleSave();
@@ -996,6 +1015,8 @@ export const mountTaskEditor = (options) => {
     const offsets = selectionOffsets(root);
     if (!offsets) return;
     lastCaret = offsets.start;
+    activeLine = lineAtCaret(lastCaret);
+    paintLineState();
     if (scrollFrame !== null) return;
     scrollFrame = window.requestAnimationFrame(() => {
       scrollFrame = null;
@@ -1201,6 +1222,17 @@ export const mountTaskEditor = (options) => {
     enterCodeMode,
     exitCodeMode,
     relayout,
+    setErrorLine(line) {
+      const number = Number(line);
+      errorLine = Number.isFinite(number) && number > 0 ? number : null;
+      paintLineState();
+      if (errorLine) {
+        const target = root.querySelector(`.ed-line[data-line="${errorLine}"]`);
+        if (target && typeof target.scrollIntoView === "function") {
+          target.scrollIntoView({ block: "nearest" });
+        }
+      }
+    },
     setBusy(busy) {
       if (resetButton) {
         resetButton.setAttribute("aria-disabled", String(Boolean(busy)));

@@ -2973,7 +2973,8 @@ body[data-screen="progress"] .footer__version::before { content: "Версия "
   width: 100%;
   min-height: 0;
   margin: 0;
-  padding: 0 12px;
+  padding: 0 12px 0 42px;
+  position: relative;
   border: 0;
   border-radius: 0;
   background: var(--code-bg);
@@ -2998,10 +2999,24 @@ body[data-screen="progress"] .footer__version::before { content: "Версия "
 .task-view .code-editor:focus-visible { outline: none; }
 
 .task-view .ed-line {
+  position: relative;
   min-height: 24px;
   white-space: pre;
   tab-size: 4;
 }
+.task-view .ed-line:not(.ed-line--cont)::before {
+  content: attr(data-line);
+  position: absolute;
+  right: calc(100% + 8px);
+  width: 22px;
+  color: var(--text-3);
+  font: 11px/24px var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  pointer-events: none;
+}
+.task-view .ed-line.is-active::before { color: var(--accent); }
+.task-view .ed-line.is-error::before { color: var(--bad); }
 
 .task-view .ed-line--cont {
   padding-left: 4ch;
@@ -3788,7 +3803,7 @@ body.is-code-mode { overflow: hidden; }
   .task-view .switch { gap: 5px; font-size: 10px; }
   .task-view .edhead { gap: 8px; padding: 0 10px; }
   .task-view .task-link { font-size: 11px; }
-  .task-view .code-editor { padding: 0 10px; }
+  .task-view .code-editor { padding: 0 10px 0 34px; }
   .task-view .actionbar { flex-direction: column; gap: 8px; padding-left: 12px; padding-right: 12px; }
   .task-view .actionbar .btn { flex: none; width: 100%; }
   .task-view .prow { grid-template-columns: 22px 64px 16px minmax(0, 1fr); gap: 6px; padding: 7px 8px; }

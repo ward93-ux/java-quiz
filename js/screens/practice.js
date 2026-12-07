@@ -1535,6 +1535,7 @@ export const runTaskCheck = async ({ app, state, announce }) => {
   const sequence = (checkSequence += 1);
 
   editor.exitCodeMode();
+  editor.setErrorLine(null);
   editor.flush();
   const code = editor.getValue();
   /* Показанное решение не становится черновиком даже при «Проверить» (AC-46). */
@@ -1569,6 +1570,10 @@ export const runTaskCheck = async ({ app, state, announce }) => {
     if (!result.ok) {
       hapticError();
       registerRepeatFailure();
+      if (result.kind === "compile") {
+        const compileInfo = humanizeCompileError(result.message);
+        editor.setErrorLine(compileInfo.line);
+      }
       const title =
         result.kind === "compile"
           ? "Ошибка компиляции"
