@@ -2,14 +2,14 @@
    Ровно один primary у текущего шага (data-primary), закрытая лекция — статичные
    карточки и нижний лист с причиной (#69, v0.191). */
 
-import { LECTURES } from "../lectures.js?v=0.210";
-import { escapeHtml } from "../util.js?v=0.210";
-import { lectureState, lectureStates } from "../lecture-state.js?v=0.210";
-import { blockForLecture } from "../practice-blocks.js?v=0.210";
-import { nextLectureId } from "../course-manifest.js?v=0.210";
-import { blockState } from "../practice-state.js?v=0.210";
-import { buildLectureModel, buildLockSheet } from "../lecture-model.js?v=0.210";
-import { showModal } from "../ui.js?v=0.210";
+import { LECTURES } from "../lectures.js?v=0.211";
+import { escapeHtml } from "../util.js?v=0.211";
+import { lectureState, lectureStates } from "../lecture-state.js?v=0.211";
+import { blockForLecture } from "../practice-blocks.js?v=0.211";
+import { nextLectureId } from "../course-manifest.js?v=0.211";
+import { blockState } from "../practice-state.js?v=0.211";
+import { buildLectureModel, buildLockSheet } from "../lecture-model.js?v=0.211";
+import { showModal } from "../ui.js?v=0.211";
 
 const primaryAttr = (variant) => (variant === "primary" ? ' data-primary="true"' : "");
 
