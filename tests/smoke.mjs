@@ -227,6 +227,10 @@ try {
   await sleep(400);
   await check("практика: locked-экран возвращает на главную", () => evaluate("!!document.querySelector('.home-hero')"));
 
+  const routeStarted = Date.now();
+  while (!(await evaluate("!!document.querySelector(\".route-row[data-lecture='0']\")")) && Date.now() - routeStarted < 1500) {
+    await sleep(100);
+  }
   await evaluate("document.querySelector(\".route-row[data-lecture='0']\").click()");
   await sleep(400);
   await check("лекция открывается", () => evaluate("!!document.querySelector('.lecture-screen')"));
