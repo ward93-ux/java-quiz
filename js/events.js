@@ -26,6 +26,9 @@ import {
   toggleTaskDiff,
   toggleTaskConsole,
   closeTaskConsole,
+  openTaskOutput,
+  copyTaskOutput,
+  closeTaskOutputView,
 } from "./screens/practice.js?v=0.200";
 import { resetTaskAssist } from "./practice-state.js?v=0.200";
 import { lectureState } from "./lecture-state.js?v=0.200";
@@ -596,6 +599,15 @@ document.addEventListener("click", (event) => {
       break;
     case "close-task-console":
       closeTaskConsole();
+      break;
+    case "open-task-output":
+      openTaskOutput();
+      break;
+    case "copy-task-output":
+      copyTaskOutput();
+      break;
+    case "close-task-output":
+      closeTaskOutputView();
       break;
     case "show-hint": {
       if (taskById(state.practiceId) && !isTaskRunning()) {

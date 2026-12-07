@@ -490,6 +490,16 @@ test("AC-29: feedback ok, status/flabel/ftext, codeout", () => {
   eq("codeout scroll", decl(".task-view .codeout", "overflow-x"), "auto");
 });
 
+test("A′2b: full-вывод и панель условия", () => {
+  eq("output fixed", decl(".task-output", "position"), "fixed");
+  eq("output body", decl(".task-output__body", "overflow"), "auto");
+  eq("output line", decl(".task-output__line", "grid-template-columns"), "34px minmax(0, 1fr)");
+  eq("output foot", decl(".task-output__foot", "border-top"), "1px solid var(--line)");
+  eq("cond fixed", decl(".task-view.is-code-mode.cond-open .cond--code", "position"), "fixed");
+  eq("cond height", decl(".task-view.is-code-mode.cond-open .cond--code", "max-height"), "55dvh");
+  eq("cond close", decl(".task-view .cond__close", "width"), "44px");
+});
+
 test("A′1b: строка 64 и панель результата, без переноса действий", () => {
   eq("border", decl(".task-view .task-console", "border"), "1px solid var(--line)");
   eq("row", decl(".task-view .task-console__row", "min-height"), "64px");
@@ -503,8 +513,8 @@ test("P0: результат сам подкручивается, вывод —
   eq("scroll top", decl(".task-view .task-result", "scroll-margin-top"), "72px");
   eq("scroll bottom", decl(".task-view .task-result", "scroll-margin-bottom"), "90px");
   eq("outnote", decl(".task-view .outnote", "font"), "11px/1.5 var(--font-mono)");
-  eq("more tap", decl(".task-view .outmore summary", "min-height"), "44px");
-  eq("more color", decl(".task-view .outmore summary", "color"), "var(--accent)");
+  eq("more tap", decl(".task-view .outmore", "min-height"), "44px");
+  eq("more color", decl(".task-view .outmore", "color"), "var(--accent)");
 });
 
 test("AC-42: .task-assist-note — accent-soft, статус-кикер, кнопка 44 px", () => {

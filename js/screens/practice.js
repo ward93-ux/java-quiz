@@ -888,7 +888,7 @@ export const renderTask = ({ app, state, announce }) => {
         <span class="ctx__t">${escapeHtml(title)}</span>
         <button class="ctx__u" type="button" data-action="toggle-cond" aria-expanded="false" aria-controls="task-cond-code">Условие ▸</button>
       </div>
-      <div class="cond cond--code" id="task-cond-code" hidden>${formatTaskText(description)}</div>
+      <div class="cond cond--code" id="task-cond-code" hidden><button class="cond__close" type="button" data-action="toggle-cond" aria-label="Закрыть условие">×</button>${formatTaskText(description)}</div>
 
       ${hintsHtml}
 
@@ -943,6 +943,19 @@ export const renderTask = ({ app, state, announce }) => {
           <span class="ins__more" aria-hidden="true">→</span>
         </div>
         <div class="actionbar" id="task-actions"></div>
+      </div>
+
+      <div class="task-output" id="task-output" role="dialog" aria-modal="true" aria-labelledby="task-output-title" hidden>
+        <header class="task-output__head">
+          <b id="task-output-title">Вывод</b>
+          <span class="task-output__meta" id="task-output-meta"></span>
+          <button class="task-output__close" type="button" data-action="close-task-output" aria-label="Закрыть вывод">×</button>
+        </header>
+        <div class="task-output__body" id="task-output-body"></div>
+        <footer class="task-output__foot">
+          <button class="btn btn--secondary" type="button" data-action="copy-task-output">Копировать</button>
+          <button class="btn btn--primary" type="button" data-action="close-task-output">К коду</button>
+        </footer>
       </div>
     </section>`;
 
@@ -1075,6 +1088,7 @@ const codeout = (text) => `<pre class="codeout">${escapeHtml(text)}</pre>`;
 const OUTPUT_PREVIEW_LINES = 8;
 const OUTPUT_PREVIEW_CHARS = 900;
 const OUTPUT_FULL_CHARS = 4000;
+let taskOutputRaw = "";
 
 /* П0: вывод — доказательство, а не полотно. Превью + details на полный. */
 const outputBlock = (value) => {
@@ -1085,15 +1099,14 @@ const outputBlock = (value) => {
     return codeout(raw);
   }
   const preview = lines.slice(0, OUTPUT_PREVIEW_LINES).join("\n").slice(0, OUTPUT_PREVIEW_CHARS);
-  const full = raw.slice(0, OUTPUT_FULL_CHARS);
+  taskOutputRaw = raw.slice(0, 65536);
   const lineNote =
     totalLines > OUTPUT_PREVIEW_LINES
       ? `Показаны первые ${OUTPUT_PREVIEW_LINES} из ${totalLines} строк.`
       : "Строка длинная — показано начало.";
-  const fullNote = raw.length > OUTPUT_FULL_CHARS ? " Полный вывод ограничен 4000 символами." : "";
   return `${codeout(preview)}
-    <p class="outnote">${lineNote}${fullNote}</p>
-    <details class="outmore"><summary>Показать всё${totalLines > OUTPUT_PREVIEW_LINES ? ` · ${totalLines} строк` : ""}</summary>${codeout(full)}</details>`;
+    <p class="outnote">${lineNote}</p>
+    <button class="outmore" type="button" data-action="open-task-output">Показать всё${totalLines > OUTPUT_PREVIEW_LINES ? ` · ${totalLines} строк` : ""}</button>`;
 };
 
 const missingCodeHtml = (missingCode) =>
@@ -1240,6 +1253,62 @@ const syncTaskConsole = () => {
     chev.setAttribute("aria-label", "Свернуть результат");
   }
 };
+
+let outputTrigger = null;
+
+const closeTaskOutput = ({ restoreFocus = true } = {}) => {
+  const overlay = document.getElementById("task-output");
+  if (!overlay || overlay.hidden) return false;
+  overlay.hidden = true;
+  document.body.classList.remove("output-open");
+  document.removeEventListener("keydown", handleOutputKey);
+  if (restoreFocus && outputTrigger && typeof outputTrigger.focus === "function") {
+    outputTrigger.focus({ preventScroll: true });
+  }
+  return true;
+};
+
+const handleOutputKey = (event) => {
+  if (event.key === "Escape") {
+    event.preventDefault();
+    closeTaskOutput();
+  }
+};
+
+export const openTaskOutput = () => {
+  const overlay = document.getElementById("task-output");
+  const body = document.getElementById("task-output-body");
+  const meta = document.getElementById("task-output-meta");
+  if (!overlay || !body || !taskOutputRaw) return false;
+  const lines = taskOutputRaw.replace(/\r\n/g, "\n").split("\n");
+  const shown = lines.slice(0, 1000);
+  body.innerHTML = shown
+    .map((line, index) => `<div class="task-output__line"><span>${index + 1}</span><code>${escapeHtml(line)}</code></div>`)
+    .join("");
+  if (meta) {
+    meta.textContent = lines.length > 1000
+      ? `Показаны первые 1000 из ${lines.length} строк`
+      : `${lines.length} ${lines.length === 1 ? "строка" : "строк"}`;
+  }
+  outputTrigger = document.activeElement;
+  overlay.hidden = false;
+  document.body.classList.add("output-open");
+  document.addEventListener("keydown", handleOutputKey);
+  const close = overlay.querySelector(".task-output__close");
+  if (close) close.focus();
+  return true;
+};
+
+export const copyTaskOutput = async () => {
+  try {
+    await navigator.clipboard.writeText(taskOutputRaw);
+    toast("Вывод скопирован");
+  } catch (error) {
+    toast("Не удалось скопировать");
+  }
+};
+
+export const closeTaskOutputView = () => closeTaskOutput();
 
 const renderCheckResult = (model, { focus = true, scroll = true } = {}) => {
   const box = resultBox();
