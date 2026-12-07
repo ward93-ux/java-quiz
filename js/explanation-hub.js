@@ -3,24 +3,24 @@
    разделов (95/10, 15/3, 59/7) берутся из этой таблицы — единственного
    источника чисел для разметки. */
 
-import { EXPLANATION_SETS, EXPLANATION_TERMS } from "./explanation-content.js?v=0.197";
+import { EXPLANATION_SETS, EXPLANATION_TERMS } from "./explanation-content.js?v=0.198";
 import {
   EXPLANATION_CODE_EXERCISES,
   EXPLANATION_CODE_SETS,
-} from "./explanation-code-content.js?v=0.197";
+} from "./explanation-code-content.js?v=0.198";
 import {
   EXPLANATION_PHRASES,
   EXPLANATION_PHRASE_SETS,
-} from "./explanation-phrase-content.js?v=0.197";
-import { explanationProgress } from "./explanation-state.js?v=0.197";
-import { explanationCodeProgress } from "./explanation-code-state.js?v=0.197";
-import { explanationPhraseProgress } from "./explanation-phrase-state.js?v=0.197";
+} from "./explanation-phrase-content.js?v=0.198";
+import { explanationProgress } from "./explanation-state.js?v=0.198";
+import { explanationCodeProgress } from "./explanation-code-state.js?v=0.198";
+import { explanationPhraseProgress } from "./explanation-phrase-state.js?v=0.198";
 import {
   loadExplanation,
   loadExplanationCode,
   loadExplanationPhrase,
   explanationSrsDue,
-} from "./storage.js?v=0.197";
+} from "./storage.js?v=0.198";
 
 export const EXPLANATION_SECTION_IDS = ["terms", "code", "phrases"];
 
