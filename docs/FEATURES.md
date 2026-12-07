@@ -1,6 +1,6 @@
 # Фичи Java Time — реестр
 
-Обновлено 7 декабря 2026, версия приложения **0.225**. Один список: что умеет
+Обновлено 7 декабря 2026, версия приложения **0.226**. Один список: что умеет
 приложение, где это лежит, в каком состоянии и чем проверено.
 
 **Статусы:** `готово` — работает в проде и покрыто проверками; `в работе` — есть
@@ -23,7 +23,7 @@
 | Проверка задачи | runTaskCheck, pending/error/success вынесены | `js/screens/task-check.js` | готово (0.220) | tests, smoke |
 | Хаб практики | списки/фильтры/фокус вынесены | `js/screens/practice-hub.js` | готово (0.222) | practice-hub, smoke |
 | Task-session | редактор, входы/выходы, действия, проверка | `js/screens/task-session.js`, `practice.js` | готово (0.223) | tests, smoke |
-| RUM | `/api/perf`, D1 `perf_events`, тестовые замеры отделены | `worker/src/index.js`, `js/perf.js` | готово (0.225) | worker, smoke |
+| RUM | `/api/perf`, D1 `perf_events`, тестовые замеры отделены | `worker/src/index.js`, `js/perf.js` | готово (0.226) | worker, smoke |
 | Результат | итог, протокол, разбор ошибок | `renderResult` в `js/screens/quiz.js` | готово | `result.test` |
 | Экзамен | порог 75 %, разблокирует практику и «Разбор» | `js/screens/quiz.js` (`state.exam*`) | готово | `quiz.test`, `result.test` |
 | SRS вопросов | интервалы 1→3→7→21→60, карточка «пора повторить» | `js/storage.js`, `js/screens/quiz.js` | готово | `srs.test` |

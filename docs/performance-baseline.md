@@ -96,7 +96,7 @@
 - поля: app_ready, FCP, DCL, load, nav type, сеть, устройство, SW, requests, transfer, long tasks, errors;
 - без ответов, кода и профиля.
 
-Проверено: Worker build `78f4f13`. Первые автоматические замеры помечены `is_test=1` и не попадают в сводку: `GET /api/perf` возвращает пустой список, пока нет реальных запусков.
+Проверено: старые автоматические замеры 0.225 очищены; smoke/localhost и `perf-baseline` (`?rum-test=1`) больше не попадают в реальную сводку.
 
 Следующий шаг всё тот же: manifest + per-lecture dynamic import, затем сравнение RUM до/после.
 
