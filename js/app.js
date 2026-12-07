@@ -47,6 +47,7 @@ import { createQuizFlow } from "./screens/quiz-flow.js?v=0.215";
 import { setupShell } from "./app-shell.js?v=0.215";
 import { createCloudSetup } from "./cloud-setup.js?v=0.215";
 import { setupEvents } from "./events.js?v=0.215";
+import { NAV_SCREENS, isExplanationScreen as IS_EXPLANATION_SCREEN, SCREEN_REGISTRY } from "./screen-registry.js?v=0.215";
 import { createTopbar } from "./topbar.js?v=0.215";
 import {
   canOpenPracticeTask,
@@ -433,22 +434,6 @@ import {
   const renderExplanationSrsSessionScreen = () => renderExplanationSrsSession({ app, state, announce });
 
   const runTaskCheck = () => runTaskCheckScreen({ app, state, announce });
-
-  /* explanation — хаб с нижним доком; разделы и сессии — без дока. */
-  const NAV_SCREENS = ["home", "practice", "progress", "explanation"];
-
-  const EXPLANATION_SESSION_SCREENS = [
-    "explanation-session",
-    "explanation-code-session",
-    "explanation-phrase-session",
-    "explanation-mixed-session",
-    "explanation-srs-session",
-  ];
-
-  const IS_EXPLANATION_SCREEN = (screen) =>
-    screen === "explanation" ||
-    screen === "explanation-section" ||
-    EXPLANATION_SESSION_SCREENS.includes(screen);
 
   const resetExplanationCodeSession = () => {
     state.explanationCodeSet = null;
@@ -998,38 +983,27 @@ import {
     });
   };
 
-  const render = () => {
-    /* guard: все экраны «Разбора» закрываются вместе с гейтом (сброс, история). */
-    if (IS_EXPLANATION_SCREEN(state.screen) && !explanationUnlockedNow()) {
-      resetExplanationState();
-      state.screen = "home";
-      history.replaceState({ screen: "home" }, "");
-    }
-
-    document.body.dataset.screen = state.screen;
-    const restoringPractice = state.screen === "practice" && Boolean(state.practiceReturn);
-    renderNav();
-    if (state.screen === "home") renderHome();
-    else if (state.screen === "lecture") renderLecture();
-    else if (state.screen === "summary") renderSummary();
-    else if (state.screen === "quiz") renderQuiz();
-    else if (state.screen === "progress") renderProgress();
-    else if (state.screen === "practice") {
+  const screenRenderers = {
+    home: renderHome,
+    lecture: renderLecture,
+    summary: renderSummary,
+    quiz: renderQuiz,
+    result: renderResult,
+    progress: renderProgress,
+    practice: () => {
       renderPractice();
-      /* нормализация filter/lecture после модели; затем возврат с задачи */
       syncPracticeHistory();
       if (state.practiceReturn) restorePracticeReturn({ app, state });
-    }
-    else if (state.screen === "block") renderBlock();
-    else if (state.screen === "explanation") renderExplanation();
-    else if (state.screen === "explanation-section") renderExplanationSectionScreen();
-    else if (state.screen === "explanation-session") renderExplanationSessionScreen();
-    else if (state.screen === "explanation-code-session") renderExplanationCodeSessionScreen();
-    else if (state.screen === "explanation-phrase-session") renderExplanationPhraseSessionScreen();
-    else if (state.screen === "explanation-mixed-session") renderExplanationMixedSessionScreen();
-    else if (state.screen === "explanation-srs-session") renderExplanationSrsSessionScreen();
-    else if (state.screen === "task") {
-      /* guard: задача закрытого блока не открывается через историю/состояние */
+    },
+    block: renderBlock,
+    explanation: renderExplanation,
+    "explanation-section": renderExplanationSectionScreen,
+    "explanation-session": renderExplanationSessionScreen,
+    "explanation-code-session": renderExplanationCodeSessionScreen,
+    "explanation-phrase-session": renderExplanationPhraseSessionScreen,
+    "explanation-mixed-session": renderExplanationMixedSessionScreen,
+    "explanation-srs-session": renderExplanationSrsSessionScreen,
+    task: () => {
       const block = state.practiceBlock ? blockById(state.practiceBlock) : null;
       if (block && state.previewBlock !== block.id && !blockState(block.id).unlocked) {
         state.screen = "block";
@@ -1042,7 +1016,23 @@ import {
       } else {
         renderTask();
       }
+    },
+  };
+
+  const render = () => {
+    /* guard: все экраны «Разбора» закрываются вместе с гейтом (сброс, история). */
+    if (IS_EXPLANATION_SCREEN(state.screen) && !explanationUnlockedNow()) {
+      resetExplanationState();
+      state.screen = "home";
+      history.replaceState({ screen: "home" }, "");
     }
+
+    document.body.dataset.screen = state.screen;
+    const restoringPractice = state.screen === "practice" && Boolean(state.practiceReturn);
+    renderNav();
+    const screen = SCREEN_REGISTRY[state.screen];
+    const renderer = screen && screenRenderers[screen.id];
+    if (renderer) renderer();
     else renderResult();
 
     syncTelegramChrome();

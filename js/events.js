@@ -32,6 +32,7 @@ import {
   closeTaskOutputView,
 } from "./screens/practice.js?v=0.215";
 import { resetTaskAssist } from "./practice-state.js?v=0.215";
+import { EXPLANATION_SCREENS } from "./screen-registry.js?v=0.215";
 import { lectureState } from "./lecture-state.js?v=0.215";
 import {
   normalizePracticeFilter,
@@ -802,15 +803,7 @@ window.addEventListener("popstate", () => {
     state.practiceReturn = null;
   }
 
-  if (
-    target === "explanation" ||
-    target === "explanation-section" ||
-    target === "explanation-session" ||
-    target === "explanation-code-session" ||
-    target === "explanation-phrase-session" ||
-    target === "explanation-mixed-session" ||
-    target === "explanation-srs-session"
-  ) {
+  if (EXPLANATION_SCREENS.includes(target)) {
     restoreExplanation(target, history.state || {});
     return;
   }
