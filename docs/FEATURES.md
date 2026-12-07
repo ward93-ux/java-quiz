@@ -33,7 +33,7 @@
 
 | Фича | Что | Где | Статус | Проверки |
 |---|---|---|---|---|
-| Задачи практики | 26 задач, редактор, проверка по выводу | `js/screens/practice.js`, `js/practice.js`, `js/task-editor.js` | готово | `practice-task.test`, `practice-task-css`, `check.test` |
+| Задачи практики | 32 задачи, редактор, проверка по выводу | `js/screens/practice.js`, `js/practice.js`, `js/task-editor.js` | готово | `practice-task.test`, `practice-task-css`, `check.test` |
 | Панель вставки | символы только при фокусе в коде; подсказка переноса убрана | `js/task-editor.js`, `js/screens/practice.js`, `css/styles.css` | готово (0.193) | `practice-task-css`, `smoke` |
 | P0 результата | результат сам в видимой зоне; превью 8 строк + «Показать всё» | `js/screens/practice.js`, `css/styles.css` | готово (0.195) | `practice-task-css`, `smoke` |
 | Следующая задача | «Дальше» — следующая нерешённая в контексте; task→task | `js/app.js`, `js/events.js`, `js/practice-state.js`, `js/screens/practice.js` | готово (0.197) | `practice-hub`, `smoke` |
