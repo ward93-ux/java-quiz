@@ -1776,6 +1776,22 @@ const ensurePerfTable = async (env) => {
   } catch (error) {
     /* meta может отсутствовать в старом локальном окружении — не блокируем RUM */
   }
+  /* Если владелец подтвердил, что события 0.225 — его реальные запуски,
+     возвращаем их в сводку; автоматические события уже помечены is_test. */
+  try {
+    const restored = await env.DB.prepare(
+      "SELECT value FROM meta WHERE key = 'perf_restore_0225'"
+    ).first();
+    if (!restored) {
+      await env.DB.prepare(
+        "UPDATE perf_events SET is_test = 0 WHERE version = '0.225'"
+      ).run();
+      await env.DB.prepare(
+        "INSERT OR REPLACE INTO meta (key, value) VALUES ('perf_restore_0225', '1')"
+      ).run();
+    }
+  } catch (error) {}
+
   perfTableReady = true;
 };
 
