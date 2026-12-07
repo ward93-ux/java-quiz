@@ -1837,9 +1837,11 @@ export default {
 
         const storedReset = Number(stored && stored.resetAt) || 0;
         const incomingReset = Number(progress.resetAt) || 0;
-        const incomingUpdated = Number(progress.updatedAt) || 0;
 
-        if (storedReset > incomingReset && incomingUpdated < storedReset) {
+        /* resetAt — поколение сброса. Снимок без этого поколения (старое
+           офлайн-устройство) не может отменить уже случившийся сброс, даже
+           если его updatedAt новее. */
+        if (storedReset > incomingReset) {
           return withCors(json({ error: "stale-after-reset", resetAt: storedReset }, 409));
         }
       }

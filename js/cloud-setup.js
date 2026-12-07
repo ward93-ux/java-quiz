@@ -5,6 +5,7 @@ import {
   applySnapshot,
   hasReset,
   resetTimestamp,
+  clearAll,
   clearExplanation,
   clearExplanationCode,
   clearExplanationPhrase,
@@ -63,6 +64,9 @@ const setupCloud = () => {
   const handleRemote = (remote) => {
     /* сброс сделали на другом устройстве — оно важнее старых локальных данных */
     if (remote && shouldTakeRemoteReset(snapshot(), remote)) {
+      /* Сброс — это не merge: сначала чистим ВСЁ локальное, затем применяем
+         пустой/сброшенный снимок. Иначе лекции/экзамены могут воскреснуть. */
+      clearAll();
       /* практика и «Продолжить» удаляются до применения снимка (AC-74) */
       clearPractice();
       clearPracticeLast();

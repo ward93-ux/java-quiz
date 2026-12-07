@@ -220,10 +220,11 @@ test("applySnapshot принимает сброс с другого устрой
   assert(record.updatedAt === 5000, "время обновления не принято");
 });
 
-test("сброс с другого устройства важнее старых локальных данных", () => {
-  assert(shouldTakeRemoteReset({ updatedAt: 1000 }, { resetAt: 2000 }), "сброс проигнорирован");
-  assert(!shouldTakeRemoteReset({ updatedAt: 3000 }, { resetAt: 2000 }), "новые данные затёрты");
-  assert(!shouldTakeRemoteReset({ updatedAt: 1000 }, {}), "сброс без отметки сработал");
+test("resetAt — поколение: updatedAt офлайна не отменяет сброс", () => {
+  assert(shouldTakeRemoteReset({ resetAt: 0, updatedAt: 1000 }, { resetAt: 2000 }), "сброс проигнорирован");
+  assert(shouldTakeRemoteReset({ resetAt: 0, updatedAt: 3000 }, { resetAt: 2000 }), "офлайн updatedAt отменил сброс");
+  assert(!shouldTakeRemoteReset({ resetAt: 3000, updatedAt: 3000 }, { resetAt: 2000 }), "старый сброс затёр новый");
+  assert(!shouldTakeRemoteReset({ resetAt: 0, updatedAt: 1000 }, {}), "сброс без отметки сработал");
 });
 
 console.log(`\n${passed} / ${passed + failed} проверок прошло`);

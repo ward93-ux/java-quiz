@@ -1066,7 +1066,29 @@ await test("save: старый снимок после сброса — 409 и �
   assert(payload.progress.resetAt === 5000, "сброс перезаписан старым снимком");
 });
 
-await test("save: изменения после сброса принимаются", async () => {
+await test("save: офлайн-снимок после сброса отклоняется независимо от updatedAt", async () => {
+  const envValue = await adminEnv();
+  const initData = await signInitData();
+  const fresh = {
+    progress: { topics: {}, attempts: 0, correct: 0 },
+    srs: {},
+    practice: {},
+    resetAt: 5000,
+    updatedAt: 6000,
+  };
+  await post(envValue, { initData, mode: "save", progress: fresh });
+
+  const staleAfterReset = {
+    ...fresh,
+    progress: { topics: {}, attempts: 1, correct: 1 },
+    resetAt: 0,
+    updatedAt: 7000,
+  };
+  const response = await post(envValue, { initData, mode: "save", progress: staleAfterReset });
+  assert(response.status === 409, `статус ${response.status}`);
+});
+
+await test("save: изменения после сброса с тем же поколением принимаются", async () => {
   const envValue = await adminEnv();
   const initData = await signInitData();
   const fresh = {
@@ -1079,10 +1101,8 @@ await test("save: изменения после сброса принимают�
   await post(envValue, { initData, mode: "save", progress: fresh });
 
   const newer = {
+    ...fresh,
     progress: { topics: {}, attempts: 1, correct: 1 },
-    srs: {},
-    practice: {},
-    resetAt: 0,
     updatedAt: 7000,
   };
   const response = await post(envValue, { initData, mode: "save", progress: newer });

@@ -89,9 +89,11 @@ export const setReminders = async (enabled) => {
 
 /* Сброс на другом устройстве важнее старых локальных данных. */
 export const shouldTakeRemoteReset = (local, remote) => {
+  /* resetAt — это поколение сброса, а не дата правки. Сравниваем его с
+     локальным resetAt: updatedAt офлайн-устройства не должно отменять reset. */
   const remoteReset = Number(remote && remote.resetAt) || 0;
-  const localUpdated = Number(local && local.updatedAt) || 0;
-  return remoteReset > 0 && remoteReset > localUpdated;
+  const localReset = Number(local && local.resetAt) || 0;
+  return remoteReset > 0 && remoteReset > localReset;
 };
 
 /* ---------- Слияние ---------- */
@@ -305,6 +307,8 @@ export const mergeSnapshots = (local, remote) => {
     quizDaily,
     lectures,
     exams,
+    /* поколение сброса переживает обычный merge между устройствами */
+    resetAt: Math.max(Number(local.resetAt) || 0, Number(remote.resetAt) || 0),
   };
   const explanation = mergeExplanation(local.explanation, remote.explanation);
   const explanationCode = mergeExplanationCode(local.explanationCode, remote.explanationCode);

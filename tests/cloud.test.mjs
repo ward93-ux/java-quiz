@@ -12,6 +12,7 @@ import {
   hasPending,
   isSnapshotEmpty,
   cloudPushBlockedReason,
+  shouldTakeRemoteReset,
 } from "../js/cloud.js";
 import { createCloudSetup } from "../js/cloud-setup.js";
 
@@ -325,6 +326,26 @@ await test("AC-73: remote-only запись не создаёт srs ни при 
   const record = loadPractice()["l0-t9"];
   assert(record.solved === true, "remote-only не применилась");
   assert(!("srs" in record), "applySnapshot создал srs");
+});
+
+await test("reset generation: updatedAt не отменяет сброс", () => {
+  assert(
+    shouldTakeRemoteReset({ resetAt: 0, updatedAt: 9000 }, { resetAt: 5000 }),
+    "офлайн updatedAt перебил reset"
+  );
+  assert(
+    !shouldTakeRemoteReset({ resetAt: 5000, updatedAt: 1000 }, { resetAt: 5000 }),
+    "равное поколение не должно применяться"
+  );
+  assert(
+    !shouldTakeRemoteReset({ resetAt: 6000, updatedAt: 1000 }, { resetAt: 5000 }),
+    "старый reset перебил новый"
+  );
+});
+
+await test("merge сохраняет поколение сброса", () => {
+  const merged = mergeSnapshots({ ...snapshot(), resetAt: 7000 }, { ...snapshot(), resetAt: 5000 });
+  assert(merged.resetAt === 7000, `resetAt потерян: ${merged.resetAt}`);
 });
 
 await test("AC-74: сброс с другого устройства чистит practice и practice-last до снимка", async () => {
