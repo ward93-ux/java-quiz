@@ -4,6 +4,35 @@ import { escapeHtml } from "../util.js?v=0.219";
 import { emptyMarker, summaryHtml, shouldShowAllButton } from "../task-diff.js?v=0.219";
 import { outputBlock } from "./task-output.js?v=0.219";
 
+export const compileErrHtml = (message) => {
+  const { text, line, original } = humanizeCompileError(message);
+  const title = line ? `Ошибка компиляции · строка ${line}` : "Ошибка компиляции";
+  return `
+  <div class="err">
+    <p class="err__title">${escapeHtml(title)}</p>
+    <p class="err__text">${escapeHtml(text)}</p>
+    <details class="err__more">
+      <summary>Показать оригинал javac</summary>
+      <pre class="err__pre">${escapeHtml(original.slice(0, 1200))}</pre>
+    </details>
+    <p class="err__text">Проверь точку с запятой, парность скобок и имя класса <code>Main</code>.</p>
+  </div>`;
+};
+
+export const errHtml = (title, message, hint) => `
+  <div class="err">
+    <p class="err__title">${escapeHtml(title)}</p>
+    <pre class="err__pre">${escapeHtml(String(message || "").slice(0, 1200))}</pre>
+    ${hint ? `<p class="err__text">Проверь точку с запятой, парность скобок и имя класса <code>Main</code>.</p>` : ""}
+  </div>`;
+
+export const networkErrHtml = (message) => `
+  <div class="err">
+    <p class="err__title">Не удалось запустить</p>
+    <p class="err__text">${escapeHtml(message)}</p>
+    <p class="err__text">Можно запустить локально: скопируй код в <code>Main.java</code> и выполни <code>javac Main.java &amp;&amp; java Main</code>.</p>
+  </div>`;
+
 export const describeCheck = (check) => {
   if (check.type === "exact") return check.value;
   const parts = (check.value || []).map((part) => `«${part}»`).join(", ");
