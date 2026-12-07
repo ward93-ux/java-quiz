@@ -755,6 +755,12 @@ export const mountTaskEditor = (options) => {
     updateInsOverflow();
   };
 
+  const announceFullscreen = () => {
+    document.dispatchEvent(
+      new CustomEvent("javaquiz:task-fullscreen", { detail: { fullscreen } })
+    );
+  };
+
   const setFullscreen = (on) => {
     if (destroyed) return false;
     const next = Boolean(on);
@@ -764,8 +770,10 @@ export const mountTaskEditor = (options) => {
     document.body.classList.toggle("editor-fullscreen", next);
     if (fullButton) {
       fullButton.setAttribute("aria-pressed", String(next));
-      fullButton.setAttribute("aria-label", next ? "Выйти из полного экрана" : "Полный экран");
+      fullButton.setAttribute("aria-label", next ? "Свернуть полноэкранный редактор" : "Полный экран");
+      fullButton.textContent = next ? "⤡" : "⤢";
     }
+    announceFullscreen();
     relayout();
     return fullscreen;
   };
@@ -788,6 +796,7 @@ export const mountTaskEditor = (options) => {
 
   const exitCodeMode = ({ restoreScroll = true, keepFocus = false } = {}) => {
     if (!codeMode) return;
+    const wasFullscreen = fullscreen;
     codeMode = false;
     document.body.classList.remove("is-code-mode");
     view.classList.remove("is-code-mode");
@@ -799,7 +808,9 @@ export const mountTaskEditor = (options) => {
     if (fullButton) {
       fullButton.setAttribute("aria-pressed", "false");
       fullButton.setAttribute("aria-label", "Полный экран");
+      fullButton.textContent = "⤢";
     }
+    if (wasFullscreen) announceFullscreen();
     setCondition(false);
     document.documentElement.style.removeProperty("--vvh");
     relayout();
@@ -1324,9 +1335,9 @@ export const mountTaskEditor = (options) => {
       if (screenObserver) screenObserver.disconnect();
       viewportWatcher.destroy();
       document.documentElement.style.removeProperty("--vvh");
-      document.body.classList.remove("is-code-mode");
+      document.body.classList.remove("is-code-mode", "editor-fullscreen");
       if (codeMode) window.scrollTo(0, savedScrollY || 0);
-      view.classList.remove("is-code-mode", "cond-open");
+      view.classList.remove("is-code-mode", "cond-open", "is-editor-fullscreen");
       if (actions) actions.classList.remove("actionbar--kb");
       if (ctx) ctx.hidden = true;
       measure.remove();

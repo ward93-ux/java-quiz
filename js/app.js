@@ -84,6 +84,7 @@ import {
   renderPractice as renderPracticeScreen,
   renderTask as renderTaskScreen,
   restorePracticeReturn,
+  toggleTaskFullscreen,
   flushTaskDraft,
   destroyTaskEditor,
   runTaskCheck as runTaskCheckScreen,
@@ -942,6 +943,15 @@ import {
       topbarUi.clear();
       return;
     }
+    if (state.screen === "task" && document.body.classList.contains("editor-fullscreen")) {
+      topbarUi.set({
+        text: "Свернуть",
+        shortText: "Свернуть",
+        aria: "Выйти из полноэкранного режима",
+        action: () => toggleTaskFullscreen(),
+      });
+      return;
+    }
     if (state.screen === "task") {
       topbarUi.set({
         text: "Выйти",
@@ -958,6 +968,8 @@ import {
       action: topbarActions[context.kind],
     });
   };
+
+  document.addEventListener("javaquiz:task-fullscreen", syncTopbar);
 
   let lastScreen = "home";
 
