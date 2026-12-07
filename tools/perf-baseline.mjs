@@ -185,6 +185,7 @@ const main = async () => {
       })),
     };
   })()`);
+  await sleep(2500);
   const markdown = `## ${URL_TO_TEST}\n\nХолодный старт, Fast 3G, CPU 4×, viewport 390×844.\n\n| Метрика | Значение |\n|---|---:|\n| App ready (proxy TTI) | ${Math.round(result.ready)} мс |\n| FCP | ${result.fcp ? Math.round(result.fcp) : "—"} мс |\n| DOMContentLoaded | ${result.domContentLoaded ? Math.round(result.domContentLoaded) : "—"} мс |\n| DOM interactive | ${result.domInteractive ? Math.round(result.domInteractive) : "—"} мс |\n| Load | ${result.load ? Math.round(result.load) : "—"} мс |\n| Long tasks | ${result.longTasks} / ${Math.round(result.longTaskMs)} мс |\n| Max long task | ${Math.round(result.maxLongTaskMs)} мс |\n| Requests | ${result.requests} |\n| Transfer | ${Math.round(result.transferBytes / 1024)} КБ |\n| Encoded | ${Math.round(result.encodedBytes / 1024)} КБ |\n`;
   console.log(markdown);
   console.log(JSON.stringify(result, null, 2));

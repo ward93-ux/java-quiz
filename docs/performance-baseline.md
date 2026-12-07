@@ -86,3 +86,24 @@
 Отдельно пробовал лениво грузить `task-editor.js` при входе в задачу. Выигрыш ~12 КБ, но smoke поймал поломку возврата из задачи: редактор догружался асинхронно и ломал последовательность back/popstate. Изменение откатили — цена выше пользы.
 
 **Вывод:** нужен не микро-preload, а реальное разделение контента и экранов. Следующий шаг — manifest + per-lecture dynamic import.
+
+## RUM (0.224)
+
+С 0.224 клиент отправляет один анонимный замер после загрузки:
+
+- endpoint: `POST https://java-quiz-sync.u-vouba.workers.dev/api/perf`;
+- агрегат: `GET /api/perf` — count/avg/min/max по версиям за 14 дней;
+- поля: app_ready, FCP, DCL, load, nav type, сеть, устройство, SW, requests, transfer, long tasks, errors;
+- без ответов, кода и профиля.
+
+Проверено: Worker build `78f4f13`, первый замер сохранён (`n=1`, app_ready 4858 мс). Это подтверждает, что реальный Telegram/браузер может быть заметно медленнее синтетического baseline; TTI на одном прогоне 4.8–5.2 с.
+
+Следующий шаг всё тот же: manifest + per-lecture dynamic import, затем сравнение RUM до/после.
+
+### Как смотреть RUM
+
+```bash
+curl https://java-quiz-sync.u-vouba.workers.dev/api/perf
+```
+
+Возвращает агрегат по версиям за 14 дней: `n`, `avg_ready`, `min_ready`, `max_ready`, `avg_fcp`.

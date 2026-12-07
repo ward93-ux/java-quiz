@@ -1,6 +1,6 @@
 # Переезд в новый чат — handoff
 
-Обновлено 7 декабря 2026. Версия приложения **0.223** (в этой сессии).
+Обновлено 7 декабря 2026. Версия приложения **0.224** (в этой сессии).
 
 Этот файл — для нового агента: что уже сделано, где смотреть, что дальше и на
 какие грабли не наступать. Полное состояние — `CONTEXT.md`, реестр фич —
@@ -60,7 +60,7 @@
 ## Что дальше (приоритет)
 
 1. **Эпик #102 «Архитектурная устойчивость»** — #103/#104/#106/#107/#108/#109 закрыты; #105 — wontfix. #110 закрыт: practice.js — фасад, task-session вынесен. Дальше #111 TTI. Дальше #111 TTI. Отчёт: `design/specs/architecture-review-0.207.md`.
-2. **#111** — baseline: proxy TTI 4.7–5.7 с; нужен manifest + lazy-load (`docs/performance-baseline.md`).
+2. **#111** — baseline 2.77 с, RUM уже собирается (`/api/perf`); нужен manifest + lazy-load (`docs/performance-baseline.md`).
 3. **Практика лекции 5**, затем лекции 6–8 (#41–#43) — главный продуктовый долг.
 3. **#109–#110** — router и разделение `screens/practice.js`, параллельно с контентом.
 4. **#105** — wontfix. Сброс защищён поколением `resetAt`; #103 закрыт в 0.212.
@@ -113,7 +113,7 @@
 Самый простой путь — скрипт:
 
 ```bash
-node tools/notify.mjs "0.223 в проде: #110 закрыт"
+node tools/notify.mjs "0.224 в проде: RUM #111"
 node tools/notify.mjs --file /tmp/report.txt
 ```
 
@@ -176,7 +176,7 @@ python3 -m http.server 8123   # локальный сервер для пров�
 > `docs/FEATURES.md`, `ROADMAP.md`, `docs/HANDOFF.md`, `DESIGN.md`,
 > `docs/COURSE-MAP.md`.
 >
-> Текущая версия 0.223, админка admin-2, Worker — отдельный деплой.
+> Текущая версия 0.224, админка admin-2, Worker — отдельный деплой.
 > Не меняй `js/data.js`, `js/practice.js`, пороги разблокировок, ключи
 > `java-quiz.*` и секреты без отдельной задачи. Секреты не печатай.
 >
@@ -194,6 +194,6 @@ python3 -m http.server 8123   # локальный сервер для пров�
 
 > Ты агент проекта **Java Time**. Папка:
 > `/Users/vouba/Documents/deepseek-harness/default-workspace/java-quiz`.
-> Прочитай `docs/HANDOFF.md`, `CONTEXT.md`, `docs/FEATURES.md`. Версия 0.223.
+> Прочитай `docs/HANDOFF.md`, `CONTEXT.md`, `docs/FEATURES.md`. Версия 0.224.
 > Задачу пока не даю: изучи проект и коротко скажи, что понял и что считаешь
 > следующим шагом. Ничего не меняй, жди задачу.
