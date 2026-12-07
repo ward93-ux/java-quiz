@@ -45,6 +45,7 @@ const collect = () => {
     longTasks: longTasks.length,
     maxLongTaskMs: longTasks.reduce((max, entry) => Math.max(max, entry.duration), 0),
     errorCount,
+    isTest: navigator.webdriver === true,
   };
 };
 

@@ -1747,9 +1747,19 @@ const ensurePerfTable = async (env) => {
       transfer_bytes INTEGER,
       long_tasks INTEGER,
       max_long_task_ms INTEGER,
-      error_count INTEGER
+      error_count INTEGER,
+      is_test INTEGER NOT NULL DEFAULT 0
     )`
   ).run();
+  /* Старые строки до появления флага считаем тестовыми: реальных
+     пользователей на момент миграции ещё не было. */
+  try {
+    await env.DB.prepare(
+      "ALTER TABLE perf_events ADD COLUMN is_test INTEGER NOT NULL DEFAULT 1"
+    ).run();
+  } catch (error) {
+    /* колонка уже есть — это нормальный путь после первого запуска */
+  }
   perfTableReady = true;
 };
 
@@ -1776,7 +1786,7 @@ const handlePerf = async (request, env) => {
               MAX(app_ready_ms) AS max_ready,
               AVG(fcp_ms) AS avg_fcp
        FROM perf_events
-       WHERE created_at >= datetime('now', '-14 day')
+       WHERE is_test = 0 AND created_at >= datetime('now', '-14 day')
        GROUP BY version
        ORDER BY n DESC
        LIMIT 10`
@@ -1821,6 +1831,7 @@ const handlePerf = async (request, env) => {
     perfNumber(body.longTasks, 10_000),
     perfNumber(body.maxLongTaskMs),
     perfNumber(body.errorCount, 1_000),
+    body.isTest ? 1 : 0,
   ];
 
   await env.DB.prepare(
@@ -1828,8 +1839,8 @@ const handlePerf = async (request, env) => {
       (created_at, version, app_ready_ms, fcp_ms, dcl_ms, load_ms,
        dom_interactive_ms, nav_type, effective_type, rtt_ms, downlink_kbps,
        device_memory, hardware_concurrency, sw_controlled, screen, requests,
-       transfer_bytes, long_tasks, max_long_task_ms, error_count)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+       transfer_bytes, long_tasks, max_long_task_ms, error_count, is_test)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   )
     .bind(...bound)
     .run();
