@@ -1,8 +1,8 @@
 /* Конспект лекции: полоса прочтения, блоки 18/16/13 и липкая панель. */
 
-import { LECTURES } from "../lectures.js?v=0.213";
-import { escapeHtml, plural } from "../util.js?v=0.213";
-import { lectureState } from "../lecture-state.js?v=0.213";
+import { LECTURES } from "../lectures.js?v=0.214";
+import { escapeHtml, plural } from "../util.js?v=0.214";
+import { lectureState } from "../lecture-state.js?v=0.214";
 
 const pluralBlock = (n) => plural(n, "блок", "блока", "блоков");
 
