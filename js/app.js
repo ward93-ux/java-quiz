@@ -1303,6 +1303,84 @@ import {
     render();
   };
 
+  /* Восстановление экрана по history.state: единая точка для popstate/reload.
+     Реестр хранит ключ restore, а поведение остаётся здесь, рядом со state. */
+  const restoreScreen = (screen, historyState = {}) => {
+    const key = SCREEN_REGISTRY[screen]?.restore;
+    if (key === "explanation") {
+      restoreExplanation(screen, historyState);
+      return;
+    }
+    if (key === "lecture") {
+      state.screen = "lecture";
+      state.lectureId = Number(historyState.lecture);
+      render();
+      return;
+    }
+    if (key === "summary") {
+      state.screen = "summary";
+      state.lectureId = Number(historyState.lecture);
+      render();
+      return;
+    }
+    if (key === "progress") {
+      state.screen = "progress";
+      render();
+      return;
+    }
+    if (key === "practice") {
+      const context = practiceHistoryContext(historyState);
+      state.screen = "practice";
+      state.practiceId = null;
+      state.practiceLecture = context.lecture;
+      state.practiceFilter = context.filter;
+      state.practiceParent = context.parent;
+      state.practiceBlock = null;
+      state.returnBlock = null;
+      state.returnLecture = null;
+      if (context.changed) history.replaceState(practiceHistoryEntry(state), "");
+      render();
+      return;
+    }
+    if (key === "block") {
+      state.screen = "block";
+      state.practiceBlock = historyState.block ?? null;
+      state.practiceId = null;
+      state.returnLecture = null;
+      state.returnBlock = null;
+      state.blockFocus = historyState.focus ?? null;
+      render();
+      return;
+    }
+    if (key === "task") {
+      const taskId = historyState.task ?? state.practiceId;
+      if (!taskId) {
+        state.screen = "home";
+        render();
+        return;
+      }
+      state.screen = "task";
+      state.practiceId = taskId;
+      /* AC-75: браузерные «вперёд/назад» в задачу — это новый вход в неё;
+         показанное решение и подсказки прошлого экрана не переносятся. */
+      resetTaskAssist(state, taskId);
+      state.returnLecture = historyState.returnLecture ?? null;
+      state.returnBlock = historyState.returnBlock ?? null;
+      state.practiceBlock = state.returnBlock;
+      state.practiceLecture = historyState.practiceLecture ?? null;
+      state.blockFocus = null;
+      render();
+      return;
+    }
+
+    state.screen = "home";
+    state.mode = "practice";
+    state.topicId = null;
+    state.queue = [];
+    state.answers = [];
+    render();
+  };
+
   /* Telegram BackButton/Escape: при открытом листе закрывается только лист
      (F02), затем конспект → родитель, лекция → главная, потом «Разбор». */
   const handleShellBack = () => {
@@ -1371,6 +1449,7 @@ import {
     app,
     render,
     renderHome,
+    restoreScreen,
     navigateTo,
     openLecture,
     openSummary,

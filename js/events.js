@@ -118,6 +118,7 @@ export const setupEvents = (deps) => {
     app,
     render,
     renderHome,
+    restoreScreen,
     navigateTo,
     openLecture,
     openSummary,
@@ -803,80 +804,7 @@ window.addEventListener("popstate", () => {
     state.practiceReturn = null;
   }
 
-  if (EXPLANATION_SCREENS.includes(target)) {
-    restoreExplanation(target, history.state || {});
-    return;
-  }
-  if (target === "lecture") {
-    state.screen = "lecture";
-    state.lectureId = Number(history.state.lecture);
-    render();
-    return;
-  }
-  if (target === "summary") {
-    state.screen = "summary";
-    state.lectureId = Number(history.state.lecture);
-    render();
-    return;
-  }
-  if (target === "progress") {
-    state.screen = "progress";
-    render();
-    return;
-  }
-  if (target === "practice") {
-    /* §4.3: контекст/фильтр/родитель — из history.state, неизвестные
-       значения нормализуются; практика лекции без задач → общий хаб (B22). */
-    const context = practiceHistoryContext(history.state || {});
-    state.screen = "practice";
-    state.practiceId = null;
-    state.practiceLecture = context.lecture;
-    state.practiceFilter = context.filter;
-    state.practiceParent = context.parent;
-    state.practiceBlock = null;
-    state.returnBlock = null;
-    state.returnLecture = null;
-    if (context.changed) history.replaceState(practiceHistoryEntry(state), "");
-    render();
-    return;
-  }
-  if (target === "block") {
-    state.screen = "block";
-    state.practiceBlock = history.state.block ?? null;
-    state.practiceId = null;
-    state.returnLecture = null;
-    state.returnBlock = null;
-    state.blockFocus = history.state.focus ?? null;
-    render();
-    return;
-  }
-  if (target === "task") {
-    const taskId = history.state.task ?? state.practiceId;
-    if (!taskId) {
-      state.screen = "home";
-      render();
-      return;
-    }
-    state.screen = "task";
-    state.practiceId = taskId;
-    /* AC-75: браузерные «вперёд/назад» в задачу — это новый вход в неё;
-       показанное решение и подсказки прошлого экрана не переносятся. */
-    resetTaskAssist(state, taskId);
-    state.returnLecture = history.state.returnLecture ?? null;
-    state.returnBlock = history.state.returnBlock ?? null;
-    state.practiceBlock = state.returnBlock;
-    state.practiceLecture = history.state.practiceLecture ?? null;
-    state.blockFocus = null;
-    render();
-    return;
-  }
-
-  state.screen = "home";
-  state.mode = "practice";
-  state.topicId = null;
-  state.queue = [];
-  state.answers = [];
-  render();
+  restoreScreen(target, history.state || {});
 });
 
 };
