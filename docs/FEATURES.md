@@ -1,6 +1,6 @@
 # Фичи Java Time — реестр
 
-Обновлено 6 декабря 2026, версия приложения **0.195**. Один список: что умеет
+Обновлено 6 декабря 2026, версия приложения **0.197**. Один список: что умеет
 приложение, где это лежит, в каком состоянии и чем проверено.
 
 **Статусы:** `готово` — работает в проде и покрыто проверками; `в работе` — есть
@@ -28,6 +28,7 @@
 | Задачи практики | 26 задач, редактор, проверка по выводу | `js/screens/practice.js`, `js/practice.js`, `js/task-editor.js` | готово | `practice-task.test`, `practice-task-css`, `check.test` |
 | Панель вставки | символы только при фокусе в коде; подсказка переноса убрана | `js/task-editor.js`, `js/screens/practice.js`, `css/styles.css` | готово (0.193) | `practice-task-css`, `smoke` |
 | P0 результата | результат сам в видимой зоне; превью 8 строк + «Показать всё» | `js/screens/practice.js`, `css/styles.css` | готово (0.195) | `practice-task-css`, `smoke` |
+| Следующая задача | «Дальше» — следующая нерешённая в контексте; task→task | `js/app.js`, `js/events.js`, `js/practice-state.js`, `js/screens/practice.js` | готово (0.197) | `practice-hub`, `smoke` |
 | Первая практика | блок из 10 задач после лекции 4, 6 обязательных | `js/practice-blocks.js`, `js/screens/block.js` | готово | `practice-block.test` |
 | Запуск кода | Judge0 → прокси → Wandbox/Paiza, кириллица, ошибки javac | `js/runner.js`, `js/compile-hints.js`, воркер `/api/run` | готово | `runner.test`, `compile-hints`, `worker.test` |
 | Хаб практики | два контекста, сводка, чипы, «Продолжить», секции, строка-блок | `js/screens/practice.js`, `js/practice-state.js`, `css/styles.css` | готово (0.190) | `practice-hub.test`, `smoke` |
