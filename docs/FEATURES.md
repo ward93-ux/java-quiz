@@ -1,6 +1,6 @@
 # Фичи Java Time — реестр
 
-Обновлено 7 декабря 2026, версия приложения **0.219**. Один список: что умеет
+Обновлено 7 декабря 2026, версия приложения **0.220**. Один список: что умеет
 приложение, где это лежит, в каком состоянии и чем проверено.
 
 **Статусы:** `готово` — работает в проде и покрыто проверками; `в работе` — есть
@@ -20,6 +20,7 @@
 | Реестр экранов | единый render/nav/explanation/restore, 864 теста | `js/screen-registry.js`, `js/app.js`, `js/events.js` | готово (0.217) | `screen-registry`, smoke |
 | Вывод задачи | превью, оверлей, копирование вынесены из practice.js | `js/screens/task-output.js` | готово (0.218) | smoke |
 | Результат проверки | missingCode, diff, ошибки вынесены | `js/screens/task-result.js` | готово (0.219) | tests, smoke |
+| Проверка задачи | runTaskCheck, pending/error/success вынесены | `js/screens/task-check.js` | готово (0.220) | tests, smoke |
 | Результат | итог, протокол, разбор ошибок | `renderResult` в `js/screens/quiz.js` | готово | `result.test` |
 | Экзамен | порог 75 %, разблокирует практику и «Разбор» | `js/screens/quiz.js` (`state.exam*`) | готово | `quiz.test`, `result.test` |
 | SRS вопросов | интервалы 1→3→7→21→60, карточка «пора повторить» | `js/storage.js`, `js/screens/quiz.js` | готово | `srs.test` |
