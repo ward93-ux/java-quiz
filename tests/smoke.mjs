@@ -519,6 +519,68 @@ try {
   await check("практика: задача и редактор", () =>
     evaluate("!!document.querySelector('.code-editor') && document.querySelector('.code-editor').textContent.includes('class Main')")
   );
+  await check("0.207: редактор, К задаче + Условие, без fullscreen", async () => {
+    const before = await evaluate(`(() => ({
+      titleHidden: document.getElementById('topbar-title').hidden,
+      condHidden: document.getElementById('topbar-condition').hidden,
+      full: Boolean(document.querySelector('.edhead__full'))
+    }))()`);
+    const rect = await evaluate(`(() => {
+      const r = document.querySelector('.code-editor').getBoundingClientRect();
+      return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+    })()`);
+    await send("Input.dispatchMouseEvent", { type: "mousePressed", x: rect.x, y: rect.y, button: "left", clickCount: 1 });
+    await send("Input.dispatchMouseEvent", { type: "mouseReleased", x: rect.x, y: rect.y, button: "left", clickCount: 1 });
+    await sleep(350);
+    const mode = await evaluate(`(() => ({
+      label: document.querySelector('.topbar__back-label').textContent.trim(),
+      title: document.getElementById('topbar-title').textContent.trim(),
+      titleHidden: document.getElementById('topbar-title').hidden,
+      condHidden: document.getElementById('topbar-condition').hidden,
+      code: document.body.classList.contains('is-code-mode'),
+      full: Boolean(document.querySelector('.edhead__full'))
+    }))()`);
+    await evaluate("document.getElementById('topbar-condition').click()");
+    await sleep(350);
+    const cond = await evaluate(`(() => {
+      const panel = document.getElementById('task-cond-code');
+      return {
+        hidden: panel.hidden,
+        fixed: getComputedStyle(panel).position === 'fixed',
+        aria: document.getElementById('topbar-condition').getAttribute('aria-expanded'),
+        code: document.body.classList.contains('is-code-mode')
+      };
+    })()`);
+    const esc = await evaluate(`(() => {
+      const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+      document.querySelector('.code-editor').dispatchEvent(event);
+      return {
+        hidden: document.getElementById('task-cond-code').hidden,
+        prevented: event.defaultPrevented,
+        code: document.body.classList.contains('is-code-mode')
+      };
+    })()`);
+    await sleep(250);
+    await evaluate("document.getElementById('topbar-back').click()");
+    await sleep(350);
+    const collapsed = await evaluate(`(() => ({
+      code: document.body.classList.contains('is-code-mode'),
+      label: document.querySelector('.topbar__back-label').textContent.trim(),
+      titleHidden: document.getElementById('topbar-title').hidden,
+      condHidden: document.getElementById('topbar-condition').hidden
+    }))()`);
+    return {
+      ok: before.titleHidden && before.condHidden && !before.full &&
+          mode.label.includes('К задаче') && mode.title.includes('Hello, World!') &&
+          !mode.titleHidden && !mode.condHidden && mode.code && !mode.full &&
+          !cond.hidden && cond.fixed && cond.aria === 'true' && cond.code &&
+          esc.hidden && esc.prevented && esc.code &&
+          !collapsed.code && collapsed.label.includes('Выйти') &&
+          collapsed.titleHidden && collapsed.condHidden,
+      value: `mode=${mode.label}, cond=${cond.hidden}/${cond.fixed}/${cond.aria}, back=${collapsed.label}`
+    };
+  });
+
   await check("практика: панель символов только после тапа в код", async () => {
     const before = await evaluate(`(() => {
       const ins = document.querySelector('.ins');
@@ -553,8 +615,57 @@ try {
   await check("практика: подсказки свёрнуты", () =>
     evaluate("!!document.querySelector('.hints') && !document.querySelector('.hints').open")
   );
+  await check("0.207: полный вывод закрывается при выходе из задачи", async () => {
+    await evaluate(`(() => {
+      const overlay = document.getElementById('task-output');
+      overlay.hidden = false;
+      document.body.classList.add('output-open');
+    })()`);
+    await evaluate("document.getElementById('topbar-back').click()");
+    await sleep(400);
+    const result = await evaluate(`(() => ({
+      screen: document.body.dataset.screen,
+      outputOpen: document.body.classList.contains('output-open'),
+      overlayHidden: document.getElementById('task-output') ? document.getElementById('task-output').hidden : true,
+      hub: Boolean(document.querySelector('.practice-hub')),
+      titleHidden: document.getElementById('topbar-title').hidden,
+      condHidden: document.getElementById('topbar-condition').hidden
+    }))()`);
+    return {
+      ok: result.screen === 'practice' && result.hub && !result.outputOpen &&
+          result.overlayHidden && result.titleHidden && result.condHidden,
+      value: `screen=${result.screen}, output=${result.outputOpen}/${result.overlayHidden}`
+    };
+  });
   await evaluate("document.getElementById('topbar-back').click()");
   await sleep(400);
+  await check("0.207: history.back из редактора сбрасывает шапку", async () => {
+    await evaluate("document.querySelector('.task-row').click()");
+    await sleep(350);
+    const rect = await evaluate(`(() => {
+      const r = document.querySelector('.code-editor').getBoundingClientRect();
+      return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+    })()`);
+    await send("Input.dispatchMouseEvent", { type: "mousePressed", x: rect.x, y: rect.y, button: "left", clickCount: 1 });
+    await send("Input.dispatchMouseEvent", { type: "mouseReleased", x: rect.x, y: rect.y, button: "left", clickCount: 1 });
+    await sleep(300);
+    await evaluate("history.back()");
+    await sleep(450);
+    const after = await evaluate(`(() => ({
+      screen: document.body.dataset.screen,
+      hub: Boolean(document.querySelector('.practice-hub')),
+      code: document.body.classList.contains('is-code-mode'),
+      editor: document.querySelector('.topbar').classList.contains('is-editor'),
+      titleHidden: document.getElementById('topbar-title').hidden,
+      condHidden: document.getElementById('topbar-condition').hidden
+    }))()`);
+    return {
+      ok: after.screen === 'practice' && after.hub && !after.code && !after.editor &&
+          after.titleHidden && after.condHidden,
+      value: `screen=${after.screen}, editor=${after.editor}, title=${after.titleHidden}, cond=${after.condHidden}`
+    };
+  });
+
   await check("Escape на хабе не перехватывается (ТЗ §4.2)", () =>
     evaluate(`(() => {
       const before = document.body.dataset.screen;
