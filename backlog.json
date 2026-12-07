@@ -8,7 +8,7 @@
         "tech-debt",
         "p2"
       ],
-      "updatedAt": "2026-12-07T19:08:09Z",
+      "updatedAt": "2026-12-07T19:54:48Z",
       "url": "https://github.com/ward93-ux/java-quiz/issues/110",
       "body": "Эпик: #102. Приоритет: **P2**, после стабилизации и router; при первом новом типе задания.\n\n## Проблема\n\n`screens/practice.js` — 1749 строк, 5 режимов, 3 выхода, глобалы `activeEditor`/`running`/`lastCheck`/`boundContext`. Число задач растёт данными, но число режимов уже дало второй центр связности.\n\n## Сделать\n\n- Выделить `task-view` (разметка/состояние), `task-check` (run/sequence), `task-session` (assist/solution/block/preview).\n- Убрать глобалы; один вход/выход через session.\n- Не менять DOM/поведение; только границы.\n- Сначала characterization-тесты текущего поведения.\n\n## Готово\n\nЭкран задачи можно расширять без правки 1700-строчного файла.",
       "preview": "Эпик: #102. Приоритет: **P2**, после стабилизации и router; при первом новом типе задания. ## Проблема `screens/practice.js` — 1749 строк, 5",
