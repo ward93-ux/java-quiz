@@ -1,8 +1,8 @@
 /* Разметка результата проверки: missingCode, diff, ошибки и «ожидалось/получено». */
 
-import { escapeHtml } from "../util.js?v=0.218";
-import { emptyMarker, summaryHtml, shouldShowAllButton } from "../task-diff.js?v=0.218";
-import { outputBlock } from "./task-output.js?v=0.218";
+import { escapeHtml } from "../util.js?v=0.219";
+import { emptyMarker, summaryHtml, shouldShowAllButton } from "../task-diff.js?v=0.219";
+import { outputBlock } from "./task-output.js?v=0.219";
 
 export const describeCheck = (check) => {
   if (check.type === "exact") return check.value;
