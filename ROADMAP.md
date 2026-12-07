@@ -99,7 +99,7 @@
 - [x] #103 resetAt — поколение сброса; офлайн-устройство не отменяет reset (0.212).
 - [ ] #109 P2: реестр экранов и router.
 - [ ] #110 P2: разделить `screens/practice.js`.
-- [ ] #111 P3: TTI и lazy-load после manifest.
+- [ ] #111 P3: TTI и lazy-load — baseline 4.7–5.7 с, цель ≤ 2 с (`docs/performance-baseline.md`).
 - Отчёт: `design/specs/architecture-review-0.207.md`.
 
 ## Ближайшее: лекции 5–8

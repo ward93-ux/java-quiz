@@ -9,6 +9,7 @@
     "css:baseline": "node tools/css-baseline.mjs --save",
     "css:check": "node tools/css-baseline.mjs --check",
     "smoke": "node tests/smoke.mjs",
+    "perf:baseline": "node tools/perf-baseline.mjs",
     "release": "node tools/release.mjs"
   }
 }
