@@ -370,6 +370,9 @@ let saveTimer = null;
 let retryTimer = null;
 let retryIndex = 0;
 let saving = false;
+/* Один слот «что отправить после текущего запроса». Не список снимков:
+   снимок полный, поэтому при завершении берём самый свежий через getSnapshot. */
+let queued = null;
 
 const setPending = (value) => {
   try {
@@ -394,9 +397,18 @@ const clearTimers = () => {
   retryTimer = null;
 };
 
+const queueAttempt = (getSnapshot, onDone, timings) => {
+  queued = { getSnapshot, onDone, timings };
+  setPending(true);
+};
+
 const attemptSave = async (getSnapshot, onDone, timings) => {
-  if (saving) return;
+  if (saving) {
+    queueAttempt(getSnapshot, onDone, timings);
+    return;
+  }
   saving = true;
+  let queuedAfter = false;
 
   try {
     const payload = getSnapshot();
@@ -407,17 +419,26 @@ const attemptSave = async (getSnapshot, onDone, timings) => {
       /* Битое хранилище оставляем в очереди: после восстановления отправим.
          Пустой снимок отправлять нечего — снимаем пометку. */
       setPending(blocked !== "empty-snapshot");
+      if (blocked === "empty-snapshot") queued = null;
       if (onDone) onDone(error);
       return;
     }
 
     await saveCloud(payload);
-    setPending(false);
-    consumeAllowEmptyPush();
-    retryIndex = 0;
-    if (onDone) onDone(null);
+    if (queued) {
+      /* Новый снимок появился, пока шёл запрос. Не объявляем synced:
+         следующий attempt уйдёт из finally. */
+      queuedAfter = true;
+      setPending(true);
+    } else {
+      setPending(false);
+      consumeAllowEmptyPush();
+      retryIndex = 0;
+      if (onDone) onDone(null);
+    }
   } catch (error) {
     if (error && error.code === "too-large") {
+      queued = null;
       setPending(false);
       retryIndex = 0;
       if (onDone) onDone(error);
@@ -426,6 +447,7 @@ const attemptSave = async (getSnapshot, onDone, timings) => {
 
     if (error && error.status === 409) {
       /* облако сброшено с другого устройства — не перезаписываем и не повторяем */
+      queued = null;
       setPending(false);
       retryIndex = 0;
       if (onDone) onDone(error);
@@ -435,19 +457,29 @@ const attemptSave = async (getSnapshot, onDone, timings) => {
     setPending(true);
     if (onDone) onDone(error);
 
-    const delays = timings.retryDelays;
-    if (retryIndex < delays.length) {
-      clearTimeout(retryTimer);
-      retryTimer = setTimeout(() => {
-        attemptSave(getSnapshot, onDone, timings);
-      }, delays[retryIndex]);
-      retryIndex += 1;
+    /* Если появился новый снимок, finally отправит его сразу; отдельный
+       retry для устаревшего не нужен. Иначе повторяем текущий. */
+    if (queued) {
+      queuedAfter = true;
+    } else {
+      const delays = timings.retryDelays;
+      if (retryIndex < delays.length) {
+        clearTimeout(retryTimer);
+        retryTimer = setTimeout(() => {
+          attemptSave(getSnapshot, onDone, timings);
+        }, delays[retryIndex]);
+        retryIndex += 1;
+      }
     }
   } finally {
     saving = false;
+    if (queuedAfter && queued) {
+      const next = queued;
+      queued = null;
+      attemptSave(next.getSnapshot, next.onDone, next.timings);
+    }
   }
 };
-
 const schedule = (getSnapshot, onDone, timings) => {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
@@ -460,6 +492,10 @@ const defaultTimings = { saveDelay: SAVE_DELAY, retryDelays: RETRY_DELAYS };
 export const scheduleSave = (getSnapshot, onDone, timings = defaultTimings) => {
   if (!isTelegram()) return;
   setPending(true);
+  if (saving) {
+    queueAttempt(getSnapshot, onDone, timings);
+    return;
+  }
   schedule(getSnapshot, onDone, timings);
 };
 
@@ -468,5 +504,9 @@ export const flushCloud = (getSnapshot, onDone, timings = defaultTimings) => {
   if (!isTelegram() || !hasPending()) return;
   clearTimers();
   retryIndex = 0;
+  if (saving) {
+    queueAttempt(getSnapshot, onDone, timings);
+    return;
+  }
   attemptSave(getSnapshot, onDone, timings);
 };

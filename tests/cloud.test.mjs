@@ -516,6 +516,57 @@ await test("очередь: успешная отправка снимает п�
   assert(!hasPending(), "пометка осталась после успеха");
 });
 
+await test("очередь: новый снимок во время сохранения уходит после", async () => {
+  removeTelegram();
+  installTelegram();
+  calls.length = 0;
+  local.clear();
+
+  const originalFetch = globalThis.fetch;
+  let releaseFirst;
+  let saves = 0;
+  globalThis.fetch = async (url, options) => {
+    const body = JSON.parse(options.body);
+    calls.push({ url, body });
+    if (body.mode === "save") {
+      saves += 1;
+      if (saves === 1) await new Promise((resolve) => { releaseFirst = resolve; });
+      stored = body.progress;
+      return { ok: true, status: 200, json: async () => ({ ok: true, updatedAt: "now" }) };
+    }
+    return { ok: true, status: 200, json: async () => ({ progress: stored, updatedAt: "now" }) };
+  };
+
+  const results = [];
+  scheduleSave(
+    () => snapshot({ practice: { "l0-t1": { solved: true, code: "A" } } }),
+    (error) => results.push(error),
+    { saveDelay: 0, retryDelays: [] }
+  );
+  assert(await waitUntil(() => calls.length === 1, 500), "первый снимок не стартовал");
+
+  scheduleSave(
+    () => snapshot({ practice: { "l0-t1": { solved: true, code: "B" } } }),
+    (error) => results.push(error),
+    { saveDelay: 0, retryDelays: [] }
+  );
+  assert(calls.length === 1, "второй запрос стартовал во время первого");
+
+  releaseFirst();
+  assert(await waitUntil(() => calls.length === 2, 1000), "второй снимок не ушёл");
+  assert(await waitUntil(() => !hasPending(), 1000), "пометка не снялась после второго");
+
+  const savedCodes = calls
+    .filter((call) => call.body.mode === "save")
+    .map((call) => call.body.progress.practice["l0-t1"].code);
+  assert(saves === 2, `ожидалось 2 сохранения, получено ${saves}`);
+  assert(savedCodes.join(",") === "A,B", `порядок снимков: ${savedCodes.join(",")}`);
+  assert(results.length === 1 && results[0] === null, `onDone: ${results.map((value) => value && value.message)}`);
+
+  globalThis.fetch = originalFetch;
+  removeTelegram();
+});
+
 await test("flush: отправляет только при пометке", async () => {
   removeTelegram();
   installTelegram();
