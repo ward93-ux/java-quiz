@@ -89,6 +89,10 @@ C (подсветка Java) и D (fullscreen). P0 — автоскролл и п
 - 320 плотный: secondary в строке результата скрывается, fullscreen занимает
   почти весь экран.
 
+## Архитектура 0.207
+
+Независимый обзор: [design/specs/architecture-review-0.207.md](design/specs/architecture-review-0.207.md) (презентация — `.html`). Эпик **#102**: P0 reset, P1 cloud/check/0.207/content contract, P2 router/practice split, P3 TTI. К росту контента проект готов; к росту числа экранов/режимов — после стабилизации и router.
+
 ## Практика
 
 26 задач по лекциям (12 синтаксис, 6 классы, 8 условия и циклы) + блок
