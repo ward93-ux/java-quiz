@@ -1,13 +1,13 @@
 /* SRS «Разбора»: очередь просроченных терминов, кодов и ситуаций.
    Отдельно от SRS тем; вопрос собирается существующими билдерами. */
 
-import { EXPLANATION_TERMS } from "./explanation-content.js?v=0.209";
-import { EXPLANATION_CODE_EXERCISES } from "./explanation-code-content.js?v=0.209";
-import { EXPLANATION_PHRASES } from "./explanation-phrase-content.js?v=0.209";
-import { explanationQuestion } from "./explanation-state.js?v=0.209";
-import { explanationCodeQuestion } from "./explanation-code-state.js?v=0.209";
-import { explanationPhraseSituationQuestion } from "./explanation-phrase-state.js?v=0.209";
-import { explanationSrsDue } from "./storage.js?v=0.209";
+import { EXPLANATION_TERMS } from "./explanation-content.js?v=0.210";
+import { EXPLANATION_CODE_EXERCISES } from "./explanation-code-content.js?v=0.210";
+import { EXPLANATION_PHRASES } from "./explanation-phrase-content.js?v=0.210";
+import { explanationQuestion } from "./explanation-state.js?v=0.210";
+import { explanationCodeQuestion } from "./explanation-code-state.js?v=0.210";
+import { explanationPhraseSituationQuestion } from "./explanation-phrase-state.js?v=0.210";
+import { explanationSrsDue } from "./storage.js?v=0.210";
 
 export const EXPLANATION_SRS_SIZE = 12;
 
