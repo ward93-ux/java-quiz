@@ -1,6 +1,20 @@
 {
   "issues": [
     {
+      "number": 110,
+      "title": "P2: разделить screens/practice.js на view/check/session",
+      "state": "open",
+      "labels": [
+        "tech-debt",
+        "p2"
+      ],
+      "updatedAt": "2026-12-07T18:55:56Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/110",
+      "body": "Эпик: #102. Приоритет: **P2**, после стабилизации и router; при первом новом типе задания.\n\n## Проблема\n\n`screens/practice.js` — 1749 строк, 5 режимов, 3 выхода, глобалы `activeEditor`/`running`/`lastCheck`/`boundContext`. Число задач растёт данными, но число режимов уже дало второй центр связности.\n\n## Сделать\n\n- Выделить `task-view` (разметка/состояние), `task-check` (run/sequence), `task-session` (assist/solution/block/preview).\n- Убрать глобалы; один вход/выход через session.\n- Не менять DOM/поведение; только границы.\n- Сначала characterization-тесты текущего поведения.\n\n## Готово\n\nЭкран задачи можно расширять без правки 1700-строчного файла.",
+      "preview": "Эпик: #102. Приоритет: **P2**, после стабилизации и router; при первом новом типе задания. ## Проблема `screens/practice.js` — 1749 строк, 5",
+      "comments": []
+    },
+    {
       "number": 102,
       "title": "[Эпик] Архитектурная устойчивость 0.208+",
       "state": "open",
@@ -206,20 +220,6 @@
       "url": "https://github.com/ward93-ux/java-quiz/issues/111",
       "body": "Эпик: #102. Приоритет: **P3**, только после манифеста и измерения.\n\n## Проблема\n\n56 модулей, ~1,04 МБ raw / ~227 КБ gzip; home тянет весь контент. При 8 лекциях +25–35%. Lazy-load через `import()` нельзя включать до manifest: bump не версионирует, SW не положит в precache — офлайн сломается.\n\n## Сделать\n\n- Замерить TTI/размер на 430/390.\n- Если TTI > 2 с — manifest SW/bump, затем lazy-load «Разбора»/контента.\n- Не ломать офлайн; не переводить на сборку.\n\n## Готово\n\nЕсть бюджет и цифры; lazy-load только с проверенным офлайном.",
       "preview": "Эпик: #102. Приоритет: **P3**, только после манифеста и измерения. ## Проблема 56 модулей, ~1,04 МБ raw / ~227 КБ gzip; home тянет весь конт",
-      "comments": []
-    },
-    {
-      "number": 110,
-      "title": "P2: разделить screens/practice.js на view/check/session",
-      "state": "open",
-      "labels": [
-        "tech-debt",
-        "p2"
-      ],
-      "updatedAt": "2026-12-07T18:50:30Z",
-      "url": "https://github.com/ward93-ux/java-quiz/issues/110",
-      "body": "Эпик: #102. Приоритет: **P2**, после стабилизации и router; при первом новом типе задания.\n\n## Проблема\n\n`screens/practice.js` — 1749 строк, 5 режимов, 3 выхода, глобалы `activeEditor`/`running`/`lastCheck`/`boundContext`. Число задач растёт данными, но число режимов уже дало второй центр связности.\n\n## Сделать\n\n- Выделить `task-view` (разметка/состояние), `task-check` (run/sequence), `task-session` (assist/solution/block/preview).\n- Убрать глобалы; один вход/выход через session.\n- Не менять DOM/поведение; только границы.\n- Сначала characterization-тесты текущего поведения.\n\n## Готово\n\nЭкран задачи можно расширять без правки 1700-строчного файла.",
-      "preview": "Эпик: #102. Приоритет: **P2**, после стабилизации и router; при первом новом типе задания. ## Проблема `screens/practice.js` — 1749 строк, 5",
       "comments": []
     },
     {
