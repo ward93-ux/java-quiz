@@ -8,11 +8,27 @@
         "tech-debt",
         "p3"
       ],
-      "updatedAt": "2026-12-07T20:20:26Z",
+      "updatedAt": "2026-12-07T20:29:12Z",
       "url": "https://github.com/ward93-ux/java-quiz/issues/111",
       "body": "Эпик: #102. Приоритет: **P3**, только после манифеста и измерения.\n\n## Проблема\n\n56 модулей, ~1,04 МБ raw / ~227 КБ gzip; home тянет весь контент. При 8 лекциях +25–35%. Lazy-load через `import()` нельзя включать до manifest: bump не версионирует, SW не положит в precache — офлайн сломается.\n\n## Сделать\n\n- Замерить TTI/размер на 430/390.\n- Если TTI > 2 с — manifest SW/bump, затем lazy-load «Разбора»/контента.\n- Не ломать офлайн; не переводить на сборку.\n\n## Готово\n\nЕсть бюджет и цифры; lazy-load только с проверенным офлайном.",
       "preview": "Эпик: #102. Приоритет: **P3**, только после манифеста и измерения. ## Проблема 56 модулей, ~1,04 МБ raw / ~227 КБ gzip; home тянет весь конт",
-      "comments": []
+      "comments": [
+        {
+          "author": "ward93-ux",
+          "body": "Baseline #111 снят в **0.223**.\n\n- live URL, холодный кеш, Fast 3G, CPU 4×, 390×844;\n- proxy TTI: **4721–5722 мс**;\n- FCP: 2904–3512 мс;\n- 66 запросов, 314 КБ transfer, 63 JS-модуля;\n- long task: 52–59 мс.\n\nБюджет: **≤ 2000 мс**. Вывод: lazy-load нужен, но проблема в статическом графе модулей, а не в одном длинном таске.\n\nФайл: `docs/performance-baseline.md`, запуск: `npm run perf:baseline`.\n\nНе закрываю: следующий шаг — лёгкий manifest + per-lecture dynamic import, затем explanation/task-editor по требованию.",
+          "createdAt": "2026-12-07T20:09:30Z"
+        },
+        {
+          "author": "ward93-ux",
+          "body": "Перезамер без VPN (3 прогона, Fast 3G, CPU 4×):\n\n- proxy TTI: **2769 мс** (медиана; 2763–2873);\n- FCP: **940 мс**;\n- DCL: **2732 мс**;\n- 66 запросов, 314 КБ;\n- long tasks почти нет.\n\nС VPN было 4.7–5.7 с — он искажает абсолютные цифры в 1.5–2 раза, но не меняет вес/запросы. Бюджет 2 с всё ещё не пройден: нужен реальный lazy-load контента/экранов, а не preload.\n\nBaseline обновлён в `docs/performance-baseline.md`.",
+          "createdAt": "2026-12-07T20:20:26Z"
+        },
+        {
+          "author": "ward93-ux",
+          "body": "RUM добавлен в **0.224**.\n\n- `POST /api/perf` → D1 `perf_events`;\n- `GET /api/perf` → агрегат по версиям за 14 дней;\n- клиент: анонимный beacon после загрузки, без ответов/кода/профиля;\n- поля: app_ready, FCP, DCL, load, сеть, устройство, SW, requests, transfer, long tasks, errors;\n- Worker build `78f4f13`; endpoint уже принимает события.\n\nПервые реальные данные: **n=2, avg app_ready 4984 мс, FCP 3058 мс**. Синтетический baseline 2.77 с, но реальный Telegram/сеть может быть медленнее.\n\n#111 не закрываю: следующий шаг — manifest + per-lecture dynamic import и сравнение RUM до/после.",
+          "createdAt": "2026-12-07T20:29:12Z"
+        }
+      ]
     },
     {
       "number": 102,
@@ -60,6 +76,11 @@
           "author": "ward93-ux",
           "body": "Четвёртый шаг в **0.222**.\n\n- `js/screens/practice-hub.js`: хаб, списки, фильтры, пустые состояния, capture/restore позиции, фокус;\n- `practice.js` реэкспортирует `practiceHubHtml`, `capturePracticeReturn`, `restorePracticeReturn`; `app.js` и `events.js` не менялись;\n- `practice.js`: **1286 → 844 строки**;\n- попутно поймал `taskDifficulty` после переноса — вернул экспорт, задача снова открывается;\n- тесты 864/0, smoke 119/119.\n\nОстался task-session: редактор, входы/выходы, черновик.",
           "createdAt": "2026-12-07T19:54:48Z"
+        },
+        {
+          "author": "ward93-ux",
+          "body": "Закрыто в **0.223**.\n\n`practice.js` теперь **45 строк** — фасад и `renderPractice`:\n- `practice-hub.js` — хаб/списки/фокус;\n- `task-session.js` — `renderTask`, редактор, входы/выходы, действия;\n- `task-check.js` — проверка;\n- `task-result.js` — результат/diff/ошибки;\n- `task-output.js` — полный вывод.\n\nСтарые импорты `app.js`/`events.js` сохранены через `export *`; поведение не менялось. Тесты 864/0, smoke 119/119.",
+          "createdAt": "2026-12-07T20:04:14Z"
         }
       ]
     },
