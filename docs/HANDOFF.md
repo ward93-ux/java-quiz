@@ -222,3 +222,50 @@ python3 -m http.server 8123   # локальный сервер для пров�
 > Прочитай `docs/HANDOFF.md`, `CONTEXT.md`, `docs/FEATURES.md`. Версия 0.229.
 > Задачу пока не даю: изучи проект и коротко скажи, что понял и что считаешь
 > следующим шагом. Ничего не меняй, жди задачу.
+
+## Промт: подключение к Cloudflare и базе
+
+Если новый бот не может достучаться до D1 — вставить это отдельным сообщением.
+
+> Ты агент проекта **Java Time**. Папка:
+> `/Users/vouba/Documents/deepseek-harness/default-workspace/java-quiz`.
+>
+> **Cloudflare уже настроен**, отдельный ключ просить не нужно.
+>
+> 1. Токен лежит глобально в `~/.dsh/.env`, переменная `CLOUDFLARE_API_TOKEN`.
+>    Загрузи его: `set -a; . ~/.dsh/.env; set +a`. Токен не печатай и не
+>    пересылай в чат.
+> 2. Аккаунт: `39faf2e417975e0108ef481625918398`.
+>    База D1: `java-quiz`, id `fdc05ba6-9369-4bdb-84ee-175e8b7a0878`.
+> 3. Самый простой способ — REST, без wrangler:
+>
+>    ```bash
+>    curl -s -X POST "https://api.cloudflare.com/client/v4/accounts/39faf2e417975e0108ef481625918398/d1/database/fdc05ba6-9369-4bdb-84ee-175e8b7a0878/query" \
+>      -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+>      -H "Content-Type: application/json" \
+>      -d '{"sql":"SELECT COUNT(*) AS n FROM progress"}'
+>    ```
+>
+>    Успех: `"success": true` и `results: [{"n": 6}]` (число может расти).
+> 4. Если нужен wrangler (деплой воркера), в этой песочнице обязательны
+>    подмены, иначе он падает на правах:
+>
+>    ```bash
+>    export CLOUDFLARE_ACCOUNT_ID=39faf2e417975e0108ef481625918398
+>    export npm_config_cache="$PWD/.chrome-tmp/npm"
+>    export HOME="$PWD/.chrome-tmp/home"
+>    npx -y wrangler@4 d1 execute java-quiz --remote \
+>      --config worker/wrangler.toml --command "SELECT COUNT(*) AS n FROM progress"
+>    ```
+>
+> 5. Если `success: false`:
+>    - `401/403` — токен не загружен или без прав; попроси владельца проверить
+>      `~/.dsh/.env`, но сам секрет в чат не тащи;
+>    - сеть/таймаут — проверь `curl -s https://api.cloudflare.com/client/v4/user/tokens/verify`
+>      с тем же заголовком;
+>    - «no such table» — значит, смотришь не ту базу, сверь id.
+>
+> **Правила:** читать можно агрегаты (`COUNT`, состояние таблиц), содержимое
+> `progress`/`users` не выгружать; в прод не писать без отдельной задачи;
+> токен не печатать и не коммитить. Сначала прочитай `docs/HANDOFF.md`
+> и `CONTEXT.md`, потом подключайся.
