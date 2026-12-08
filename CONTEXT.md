@@ -113,6 +113,10 @@ C (подсветка Java) и D (fullscreen). P0 — автоскролл и п
 - 320 плотный: secondary в строке результата скрывается, fullscreen занимает
   почти весь экран.
 
+## Telegram fullscreen #73
+
+Research завершён: `design/specs/telegram-fullscreen-research.md` (SPEC_FINAL), решение и A/B/гибрид — `design/specs/telegram-fullscreen-decision.md`. Код не начинался: ждём выбор владельца A/B и лог устройства. Полный fullscreen даёт ≈10 px с нашей шапкой или ≈63 px chrome-less; 150 px вернуть нельзя из-за плавающей полосы Telegram 46 px. Тёмная тема — приоритет; в chrome-less тему/облако нужно переносить в меню, логотип убрать.
+
 ## Архитектура 0.207
 
 Независимый обзор: [design/specs/architecture-review-0.207.md](design/specs/architecture-review-0.207.md) (презентация — `.html`). Эпик **#102** закрыт: #103/#104/#106/#107/#108/#109/#110 сделаны, #105 — wontfix. **#111** переоткрыт как P2-наблюдение после аудита: 15 warm/cached запусков 0.226 (43–307 мс) не доказывают cold-start; synthetic 2.77 с без VPN / 4.7–5.7 с с VPN. Нужны p75, разрез `sw_controlled`/`nav_type`, ≥20 cold-замеров и триггер cold p75 > 2 с; публичный `/api/perf` укрепить. RUM остаётся. Дальше — практика лекции 5 и лекции 6–8.
