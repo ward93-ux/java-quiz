@@ -5,6 +5,7 @@ export const SPLASH_SLOW_MS = 600;
 export const SPLASH_T_CAP_MS = 2500;
 export const SPLASH_SAFETY_MS = 8000;
 export const SPLASH_HIDE_MS = 320;
+export const SPLASH_MIN_MS = 1000;
 
 export const shouldSkipSplash = ({
   search = "",
@@ -44,13 +45,13 @@ const clearTimer = (key) => {
 };
 
 const clearAllTimers = () => {
-  ["slowTimer", "capTimer", "safetyTimer", "hideTimer"].forEach(clearTimer);
+  ["slowTimer", "capTimer", "safetyTimer", "hideTimer", "minTimer"].forEach(clearTimer);
 };
 
 const finish = ({ immediate = false } = {}) => {
   if (!state || state.finished) return;
   const current = state;
-  state = { ...current, active: false, finished: true, exiting: false };
+  state = { ...current, active: false, finished: true, exiting: false, exitQueued: false };
   clearAllTimers();
   window.removeEventListener("error", onError);
   window.removeEventListener("unhandledrejection", onError);
@@ -94,11 +95,10 @@ const handoff = () => {
   mark.style.setProperty("--hs", String(targetRect.width / markSize));
 };
 
-const startExit = ({ manual = false } = {}) => {
+const beginExit = () => {
   if (!state || !state.el || state.finished || state.exiting) return;
-  if (!manual && state.hold) return;
-  if (!manual && (!state.ready || (!state.tStable && !reducedMotion()))) return;
   state.exiting = true;
+  state.exitQueued = false;
   clearAllTimers();
 
   if (reducedMotion()) {
@@ -114,14 +114,30 @@ const startExit = ({ manual = false } = {}) => {
   state.hideTimer = window.setTimeout(() => finish(), SPLASH_HIDE_MS);
 };
 
-const maybeExit = () => {
-  if (!state || state.finished || state.exiting || state.hold) return;
-  if (!state.ready) return;
-  if (reducedMotion()) {
-    finish({ immediate: true });
+const startExit = ({ manual = false } = {}) => {
+  if (!state || !state.el || state.finished || state.exiting || state.exitQueued) return;
+  if (!manual && state.hold) return;
+  if (!manual && (!state.ready || (!state.tStable && !reducedMotion()))) return;
+
+  const started = state.startedAt || performance.now();
+  const remaining = Math.max(0, SPLASH_MIN_MS - (performance.now() - started));
+  if (remaining > 0) {
+    state.exitQueued = true;
+    state.minTimer = window.setTimeout(() => {
+      if (!state || state.finished) return;
+      state.minTimer = 0;
+      state.exitQueued = false;
+      beginExit();
+    }, remaining);
     return;
   }
-  if (!state.tStable) return;
+  beginExit();
+};
+
+const maybeExit = () => {
+  if (!state || state.finished || state.exiting || state.exitQueued || state.hold) return;
+  if (!state.ready) return;
+  if (!state.tStable && !reducedMotion()) return;
   startExit();
 };
 
@@ -154,6 +170,12 @@ const splashApi = () => ({
     hold: Boolean(state && state.hold),
     mode: (state && state.mode) || splashTopMode(),
     hidden: Boolean(state && state.el && state.el.hidden),
+    startedAt: (state && state.startedAt) || 0,
+    exitQueued: Boolean(state && state.exitQueued),
+    minLeft:
+      state && state.active && !state.finished
+        ? Math.max(0, SPLASH_MIN_MS - (performance.now() - state.startedAt))
+        : 0,
   }),
 });
 
@@ -189,7 +211,7 @@ export const initSplash = () => {
   const mode = splashTopMode();
   document.documentElement.dataset.splashTop = mode;
 
-  const version = document.querySelector(".sp-ver");
+  const version = document.querySelector(".sp-endver");
   const footer = document.querySelector(".footer__version");
   if (version && footer) version.textContent = (footer.textContent || "").trim();
 
@@ -207,14 +229,17 @@ export const initSplash = () => {
     exiting: false,
     finished: false,
     slow: false,
+    startedAt: window.__splashStartedAt || performance.now(),
+    exitQueued: false,
     scrollY: window.scrollY || 0,
     slowTimer: 0,
     capTimer: 0,
     safetyTimer: 0,
     hideTimer: 0,
+    minTimer: 0,
   };
 
-  /* entrance — следующий кадр; exit может не дать ей доиграть (без минимума) */
+  /* entrance — следующий кадр; exit ждёт минимум 1000 мс от появления */
   window.requestAnimationFrame(() => {
     if (!state || state.finished) return;
     state.el.classList.add("is-in");

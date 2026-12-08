@@ -2,15 +2,15 @@
    Ровно один primary у текущего шага (data-primary), закрытая лекция — статичные
    карточки и нижний лист с причиной (#69, v0.191). */
 
-import { LECTURES } from "../lectures.js?v=0.230";
-import { escapeHtml } from "../util.js?v=0.230";
-import { lectureState, lectureStates } from "../lecture-state.js?v=0.230";
-import { blockForLecture } from "../practice-blocks.js?v=0.230";
-import { nextLectureId } from "../course-manifest.js?v=0.230";
-import { blockState } from "../practice-state.js?v=0.230";
-import { buildLectureModel, buildLockSheet } from "../lecture-model.js?v=0.230";
-import { showModal } from "../ui.js?v=0.230";
-import { brandlineHtml, pultHtml } from "../h2.js?v=0.230";
+import { LECTURES } from "../lectures.js?v=0.231";
+import { escapeHtml } from "../util.js?v=0.231";
+import { lectureState, lectureStates } from "../lecture-state.js?v=0.231";
+import { blockForLecture } from "../practice-blocks.js?v=0.231";
+import { nextLectureId } from "../course-manifest.js?v=0.231";
+import { blockState } from "../practice-state.js?v=0.231";
+import { buildLectureModel, buildLockSheet } from "../lecture-model.js?v=0.231";
+import { showModal } from "../ui.js?v=0.231";
+import { brandlineHtml, pultHtml } from "../h2.js?v=0.231";
 
 const primaryAttr = (variant) => (variant === "primary" ? ' data-primary="true"' : "");
 

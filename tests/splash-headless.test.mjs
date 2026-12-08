@@ -207,14 +207,34 @@ const main = async () => {
     await sleep(100);
   };
   const navigate = async (query, waitExpression = "!!window.__splash") => {
-    await send("Page.navigate", { url: `${BASE}/${query}` });
+    const url = `${BASE}/${query}`;
+    await send("Page.navigate", { url });
+    await waitFor(
+      `location.href === ${JSON.stringify(url)} && document.readyState === "complete"`,
+      8000
+    );
     await waitFor(waitExpression, 8000);
     await sleep(150);
   };
-  const reloadSplash = async (query = "?splash=start") => {
-    await navigate(query);
-    await send("Page.reload", { ignoreCache: true });
-    await waitFor("!!window.__splash && window.__splash.state().active && window.__splash.state().hold", 8000);
+  let freshSeq = 0;
+  const reloadSplash = async (query = "?splash=start", hold = true) => {
+    freshSeq += 1;
+    const sep = query.includes("?") ? "&" : "?";
+    const url = `${BASE}/${query}${sep}fresh=${Date.now()}-${freshSeq}`;
+    await send("Page.navigate", { url });
+    await waitFor(
+      `location.href === ${JSON.stringify(url)} && document.readyState === "complete"`,
+      8000
+    );
+    const wait = hold
+      ? "!!window.__splash && window.__splash.state().active && window.__splash.state().hold"
+      : "!!window.__splash";
+    let ready = await waitFor(wait, 8000);
+    if (!ready) {
+      await send("Page.reload", { ignoreCache: true });
+      ready = await waitFor(wait, 8000);
+    }
+    if (!ready) throw new Error(`splash не инициализирован: ${query}`);
     await sleep(120);
   };
   const splashRect = (selector) =>
@@ -243,21 +263,25 @@ const main = async () => {
   });
 
   const sizes = [
-    { width: 430, height: 932, pad: 24, mk: 96, title: 54, axisLeft: 41.28 },
-    { width: 390, height: 844, pad: 22, mk: 92, title: 50, axisLeft: 38.56 },
-    { width: 320, height: 568, pad: 20, mk: 80, title: 38, axisLeft: 34.4 },
+    { width: 430, height: 932, pad: 24, mk: 96, title: 54, name: 26, nameGap: 14, axisRight: 382 },
+    { width: 390, height: 844, pad: 22, mk: 92, title: 50, name: 24, nameGap: 12, axisRight: 346 },
+    { width: 320, height: 568, pad: 20, mk: 80, title: 38, name: 18, nameGap: 10, axisRight: 280 },
   ];
 
   for (const size of sizes) {
     await viewport(size.width, size.height);
     await navigate("?splash=start");
     await sleep(500);
-    await check(`${size.width}: top 105 design, x ${size.pad}, mark ${size.mk}, title ${size.title}`, async () => {
+    await check(`${size.width}: A2 line, N1 name ${size.name}, mark ${size.mk}, title ${size.title}`, async () => {
       const value = await evaluate(`(() => {
         const splash = document.getElementById('splash');
         const style = getComputedStyle(splash);
         const mark = document.querySelector('.sp-mark--hero').getBoundingClientRect();
         const axis = document.querySelector('.sp-axis').getBoundingClientRect();
+        const tick = document.querySelector('.sp-endtick').getBoundingClientRect();
+        const ver = document.querySelector('.sp-endver');
+        const name = document.querySelector('.sp-name').getBoundingClientRect();
+        const nameStyle = getComputedStyle(document.querySelector('.sp-name'));
         const title = getComputedStyle(document.querySelector('.sp-title')).fontSize;
         const app = getComputedStyle(document.querySelector('.app')).visibility;
         return {
@@ -269,7 +293,12 @@ const main = async () => {
           bottom: style.paddingBottom,
           mark: { x: mark.x, y: mark.y, w: mark.width, h: mark.height },
           axis: { x: axis.x, right: axis.right, h: axis.height },
+          tick: { x: tick.x, h: tick.height },
+          name: { x: name.x, w: name.width, font: nameStyle.fontSize, text: nameStyle.fontFamily },
+          nameText: document.querySelector('.sp-name').textContent,
+          ver: ver.textContent,
           title,
+          footer: document.querySelector('.footer__version').textContent,
           app,
           scroll: document.documentElement.scrollWidth,
           inner: window.innerWidth,
@@ -279,9 +308,13 @@ const main = async () => {
         ok: !value.hidden && value.display === "flex" && value.z === "90" &&
           value.top === "105px" && value.left === `${size.pad}px` && value.bottom === "34px" &&
           Math.abs(value.mark.x - size.pad) <= 0.5 && Math.abs(value.mark.w - size.mk) <= 0.5 &&
-          Math.abs(value.mark.h - size.mk) <= 0.5 && Math.abs(value.axis.x - size.axisLeft) <= 0.5 &&
-          Math.abs(value.axis.right - size.width) <= 0.5 && Math.abs(value.axis.h - 1.5) <= 0.5 &&
-          value.title === `${size.title}px` && value.app === "hidden" && value.scroll <= value.inner,
+          Math.abs(value.mark.h - size.mk) <= 0.5 && Math.abs(value.axis.x) <= 0.5 &&
+          Math.abs(value.axis.right - size.axisRight) <= 0.5 && Math.abs(value.axis.h - 1.5) <= 0.5 &&
+          Math.abs(value.tick.x - (size.width - size.pad - 1)) <= 0.5 && Math.abs(value.tick.h - 11) <= 0.5 &&
+          Math.abs(value.name.x - (size.pad + size.mk + size.nameGap)) <= 0.5 &&
+          value.name.font === `${size.name}px` && value.nameText === "Java Time" &&
+          value.ver === value.footer && value.title === `${size.title}px` &&
+          value.app === "hidden" && value.scroll <= value.inner,
         value: JSON.stringify(value),
       };
     });
@@ -323,7 +356,7 @@ const main = async () => {
   });
 
   await viewport(430, 932);
-  await navigate("?splash=slow");
+  await reloadSplash("?splash=slow");
   await sleep(750);
   await check("slow: >600 → «готовим интерфейс», без спиннера", async () => {
     const value = await evaluate(`(() => {
@@ -344,13 +377,14 @@ const main = async () => {
     };
   });
 
-  await navigate("?splash=start");
+  await reloadSplash("?splash=start");
   const handoffBefore = await evaluate(`(() => ({
     out: document.getElementById('splash').classList.contains('is-out'),
     appVisible: getComputedStyle(document.querySelector('.app')).visibility,
     isSplash: document.documentElement.classList.contains('is-splash'),
   }))()`);
   await evaluate("window.__splash.exit()");
+  await waitFor("document.getElementById('splash').classList.contains('is-out')", 2500);
   await sleep(80);
   await check("handoff: app visible, is-out, scale 24/96, target brandline", async () => {
     const value = await evaluate(`(() => {
@@ -397,17 +431,23 @@ const main = async () => {
     return { ok: value.screen === "lecture" && value.hidden && !value.isSplash, value: JSON.stringify(value) };
   });
 
-  await navigate("?splash=exit");
+  await evaluate("history.replaceState(null, '', '/')");
+  await reloadSplash("?splash=exit", false);
   await waitFor("document.getElementById('splash').hidden", 5000);
-  await check("auto exit: ready→T-stable, splash скрыт, app виден", async () => {
+  await check("auto exit: min 1000, ready→T-stable, splash скрыт, app виден", async () => {
     const value = await evaluate(`({
       hidden: document.getElementById('splash').hidden,
       isSplash: document.documentElement.classList.contains('is-splash'),
       lock: document.body.classList.contains('is-splash-lock'),
       app: getComputedStyle(document.querySelector('.app')).visibility,
       finished: window.__splash.state().finished,
+      elapsed: performance.now() - window.__splash.state().startedAt,
     })`);
-    return { ok: value.hidden && !value.isSplash && !value.lock && value.app === "visible" && value.finished, value: JSON.stringify(value) };
+    return {
+      ok: value.hidden && !value.isSplash && !value.lock && value.app === "visible" &&
+        value.finished && value.elapsed >= 995,
+      value: JSON.stringify(value),
+    };
   });
 
   // skip-флаги
@@ -419,8 +459,8 @@ const main = async () => {
     "?start=progress",
   ];
   for (const query of skips) {
-    await navigate(query, "!!document.getElementById('app')?.children.length");
-    await check(`skip ${query}: splash скрыт, app виден`, async () => {
+    await navigate(query, "!!window.__splash && !!document.getElementById('app')?.children.length");
+    await check(`skip ${query}: splash скрыт, app виден, API есть`, async () => {
       const value = await evaluate(`({
         hidden: document.getElementById('splash').hidden,
         isSplash: document.documentElement.classList.contains('is-splash'),
@@ -436,7 +476,8 @@ const main = async () => {
   await navigate("", "!!document.querySelector('.home-hero')");
   await evaluate("history.replaceState({ screen: 'practice' }, '', '/')");
   await send("Page.reload", { ignoreCache: true });
-  await waitFor("!!document.querySelector('.app')?.children.length", 8000);
+  await sleep(700);
+  await waitFor("!!window.__splash && !!document.querySelector('.app')?.children.length", 8000);
   await sleep(150);
   await check("skip non-home history.state.screen", async () => {
     const value = await evaluate(`({
@@ -450,21 +491,22 @@ const main = async () => {
   // reduced motion
   await evaluate("history.replaceState(null, '', '/')");
   await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
-  await reloadSplash("?splash=start");
-  const reducedBefore = await evaluate("window.__splash.state()");
-  await check("reduced: exit 0, без is-out, app visible", async () => {
+  await reloadSplash("?splash=exit", false);
+  await waitFor("document.getElementById('splash').hidden", 5000);
+  await check("reduced: min 1000, exit 0, без is-out, app visible", async () => {
     await evaluate("window.__splash.exit(); window.__splash.exit()");
-    await sleep(60);
     const value = await evaluate(`({
       hidden: document.getElementById('splash').hidden,
       out: document.getElementById('splash').classList.contains('is-out'),
       app: getComputedStyle(document.querySelector('.app')).visibility,
       transition: getComputedStyle(document.querySelector('.sp-mark--hero')).transitionDuration,
+      finished: window.__splash.state().finished,
+      elapsed: performance.now() - window.__splash.state().startedAt,
     })`);
     return {
-      ok: reducedBefore.active === true && reducedBefore.hold === true &&
-        value.hidden && !value.out && value.app === "visible" && value.transition === "0s",
-      value: JSON.stringify({ before: reducedBefore, after: value }),
+      ok: value.hidden && !value.out && value.app === "visible" && value.transition === "0s" &&
+        value.finished && value.elapsed >= 995,
+      value: JSON.stringify(value),
     };
   });
   await send("Emulation.setEmulatedMedia", { features: [] });
