@@ -38,7 +38,7 @@
       phone.dataset.theme = theme;
     }
     phone.style.colorScheme = phone.dataset.theme;
-    $$('[data-app="theme"]').forEach((b) => b.setAttribute('aria-label', themeLabels[theme]));
+    $$('[data-app="theme"]').forEach((b) => { b.setAttribute('aria-label', themeLabels[theme]); b.dataset.pref = theme; });
     $$('[data-demo="theme"]').forEach((b) => b.classList.toggle('is-on', b.dataset.value === theme));
     const label = $('[data-theme-label]');
     if (label) label.textContent = themeLabels[theme];
@@ -191,6 +191,11 @@
   $$('[data-demo="screen"]').forEach((b) => b.addEventListener('click', () => setScreen(b.dataset.value)));
   $$('[data-demo="theme"]').forEach((b) => b.addEventListener('click', () => setTheme(b.dataset.value)));
   $$('[data-demo="cloud"]').forEach((b) => b.addEventListener('click', () => setCloud(b.dataset.value)));
+  $$('[data-demo="buttons"]').forEach((b) => b.addEventListener('click', () => {
+    phone.dataset.buttons = b.dataset.value;
+    $$('[data-demo="buttons"]').forEach((x) => x.classList.toggle('is-on', x === b));
+    toast('Кнопки: ' + b.dataset.value.toUpperCase());
+  }));
   $$('[data-demo="mode"]').forEach((b) => b.addEventListener('click', () => {
     if (state.mode === 'fullscreen') exitFullscreen(); else enterFullscreen();
   }));

@@ -1,55 +1,58 @@
-# Fullscreen hybrid prototypes (#73)
+# H2 «Пульт в hero» — финальная доработка
 
-Три самостоятельные гибридные раскладки управления на home. Все — рабочие HTML с интерактивом и состояниями. Приложение не менялось: `js/`, `css/styles.css`, `index.html`, тесты и Worker не тронуты.
+H2 принят. Здесь только H2: кнопки, анимация темы, размеры. Splash — отдельная задача логотипного дизайнера (`splash-1/2/3.html` оставлены как референс, в презентацию H2 не входят). Приложение не менялось.
 
 ## Файлы
 
-- `hybrid-1.html` — «Маяк»: правая вертикальная рейка (тема/облако сверху, «Свернуть» внизу).
-- `hybrid-2.html` — «Пульт в hero»: тема/облако/«Свернуть» в 44 px-строке внутри hero.
-- `hybrid-3.html` — «Разнесённый статус»: тема/облако в скроллящейся строке, «Свернуть» внизу справа.
-- `index.html` — презентация: измерения, три варианта, 320-риски, рекомендация.
-- `prototype.css`, `prototype.js` — общие стили и интерактив.
-- PNG: `hybrid-{1,2,3}-dark-430.png`, `hybrid-{1,2,3}-dark-320.png`, `hybrid-{1,2,3}-light-390.png`; `splash-*`; `task-*`.
+- `hybrid-2.html` — H2, выбранный вариант B (36 px visual, 44 hit), тема/облако/«Свернуть» в hero.
+- `hybrid-2-buttons-a.html` — A: 44 px visual, 44 hit.
+- `hybrid-2-buttons-b.html` — B: 36 px visual, 44 hit (тот же H2).
+- `hybrid-2-buttons-c.html` — C: 32 px quiet, без круга, 44 hit.
+- `index.html` — презентация только H2.
+- `prototype.css`, `prototype.js` — общие.
+- PNG: `hybrid-2-*`, `hybrid-2-buttons-a/c-*`, `task-*`.
 
-## База
+## Кнопки
 
-- iPhone 14 Pro Max 430×932; safe top 59 / bottom 34; Telegram floating controls 46; fullscreen free zone 105.
-- Home / lecture / progress: нашей шапки нет, content 105.
-- Task / editor / quiz: компактная шапка 44 (back, title, «Условие»), content 149.
-- Знак C «Курсор» без плитки: `#f89820` dark, `#b45309` light.
-- Нижний док остаётся в home; в task/quiz скрыт.
-- Тема/облако/exit — только на home/lecture/progress; в task/quiz — back/title/«Условие».
-- Без «⋯». «Свернуть» = exitFullscreen → expanded, не закрытие Mini App; при `support=0` кнопка скрыта.
+| | A | B (выбран) | C |
+|---|---|---|---|
+| Visual | 44 | 36 | 32 |
+| Hit | 44 | 44 | 44 |
+| Подача | круг | круг | quiet, без круга |
+| 320 hero | тесно | ок | просторно |
+| Заметность | высокая | средняя | низкая |
+
+B — компромисс: меньше визуально, но сохраняет affordance и 44 tap. A — если кнопки должны быть заметнее; C — если нужен самый тихий вид.
+
+## Тема
+
+- Три иконки auto/light/dark лежат стопкой; смена — cross-fade **150 мс**.
+- Цвета интерфейса переходят 180 мс.
+- `prefers-reduced-motion: reduce` — без переходов, мгновенная смена.
+- `data-pref` на кнопке; `aria-label` «тема: …».
 
 ## Измерения
 
-| | Current | Hybrid | Gain |
+| | Current | H2 | Gain |
 |---|---|---|---|
-| Home / lecture / progress | 168 px | 105 px | **+63 px** |
-| Task / editor / quiz | 168 px | 149 px | **+19 px** (+9 vs safe-header 158) |
-| Compact task header | 53 px | 44 px | +9 px |
+| Home / lecture | 168 | 105 | **+63** |
+| Task / editor | 168 | 149 | **+19** (+9 vs safe-header 158) |
+| Compact header | 53 | 44 | +9 |
 
-105 = 59 safe + 46 TG. 168 = 59 + 56 TG expanded + 53 наша шапка. 149 = 105 + 44 compact. У всех трёх одинаковые 105/149; разница — композиция, ширина и доступность.
+## 320 / риски
+
+- Hero-панель: 3 кнопки 36 + hit 44 влезают; label «УПРАВЛЕНИЕ» + 3 кнопки в одной строке — плотно.
+- Тема/облако/exit при скролле уезжают с hero; выход не в thumb zone.
+- Task: compact 44, title truncate; editor и клавиатуру проверять на устройстве.
+- C 32 quiet визуально слабее; B — компромисс.
 
 ## Что проверено
 
-- Splash: logo C, `Java Time`, `время / практиковать`, `> java --time`; start/slow >600/disappear; reduced motion; один раз за launch/reload.
-- Тема auto/light/dark; 5 статусов облака (synced/saving/offline/error/initial); облако — точка.
-- Enter/exit fullscreen; «Свернуть» → expanded, приложение остаётся; «Развернуть» в expanded-шапке.
-- Home ↔ lecture/task; task back/«Условие» (bottom sheet); quiz options; progress.
-- 430×932, 320 floor, light 390 sanity; tap ≥44; без горизонтального скролла.
-- Task compact 44: title truncate на 320, «Условие» 44, editor без overflow.
-
-## Риски 320
-
-- **H1**: контент 252 px; длинные route-title переносятся; рейка конкурирует с правой колонкой статусов.
-- **H2**: полная ширина, но hero-строка с 3 кнопками плотная; controls уходят при скролле; exit не в thumb zone.
-- **H3**: нижний exit конфликтует с правым статусом практики, доком и тостом; клавиатура редактора.
+- 430×932 / 320 / light 390; tap 44; без горизонтального скролла.
+- Тема auto/light/dark; cloud synced/saving/offline/error/initial; «Свернуть» = exitFullscreen → expanded, не закрытие.
+- Task back/«Условие»; editor; quiz compact.
+- Splash не входит в H2: отдельная задача; файлы `splash-1/2/3.html` не трогались после передачи.
 
 ## Рекомендация
 
-**H2 «Пульт в hero»**: полные +63 px на home, +19 px на task, полная ширина на 430/320, нет постоянной рейки и нижнего перекрытия. Плата — controls скроллятся с hero; настройки нужны редко. H1 — если controls обязаны быть всегда; H3 — если exit важнее настроек и готовы к нижнему конфликту.
-
-## Запуск
-
-Открыть `hybrid-1.html`, `hybrid-2.html`, `hybrid-3.html` или `index.html`. Параметры для скриншотов: `?size=320`, `?theme=light&size=390`, `?screen=task`, `?splash=start|slow`, `?cloud=saving`, `?support=0`.
+**B · 36 px visual / 44 hit.** Тема — cross-fade 150 мс, reduced motion off. Splash — вне этой презентации.

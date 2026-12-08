@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Java Time · splash · три концепта</title>
+<style>
+:root{
+  color-scheme:dark;
+  --page:#07080b;--panel:#0e1114;--panel-2:#12161a;
+  --line:rgba(233,237,242,.10);--line-2:rgba(233,237,242,.18);
+  --text:#e9edf2;--muted:#98a3af;--dim:#6b7681;
+  --amber:#f89820;--amber-dim:rgba(248,152,32,.5);--amber-soft:rgba(248,152,32,.10);
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--page);color:var(--text);font-family:var(--font);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;font-variant-numeric:tabular-nums}
+::selection{background:var(--amber);color:#10171f}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:0 36px}
+@media(max-width:720px){
+  .wrap{padding:0 20px}
+  .topbar{flex-direction:column;align-items:flex-start;gap:10px;padding-bottom:12px}
+  .topbar nav{display:none}
+  .hero{padding:30px 0 26px}
+  .hero .lead{font-size:15px}
+  .meta div{padding:12px 0 10px;padding-left:12px}
+}
+
+/* ---------- header ---------- */
+.top{padding:44px 0 0}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:20px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.eyebrow{font:10px/1.4 var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--amber);margin:0}
+.topbar nav{display:flex;gap:18px;flex-wrap:wrap}
+.topbar nav a{font:10px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim);text-decoration:none;padding:6px 0;border-bottom:1px solid transparent}
+.topbar nav a:hover{color:var(--text);border-bottom-color:var(--amber)}
+.hero{padding:46px 0 34px;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,.65fr);gap:48px;align-items:end}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr);gap:26px}}
+.hero h1{margin:12px 0 0;font-size:clamp(36px,5vw,60px);line-height:.98;letter-spacing:-.045em;font-weight:640;text-wrap:balance}
+.hero h1 em{font-style:normal;color:var(--amber)}
+.hero .lead{margin:0;font-size:16px;line-height:1.62;color:var(--muted);max-width:46ch}
+.hero .lead b{color:var(--text);font-weight:550}
+
+/* meta strip */
+.meta{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.meta div{padding:14px 0 12px;border-left:1px solid var(--line);padding-left:16px}
+.meta div:first-child{border-left:0;padding-left:0}
+.meta b{display:block;font:600 15px/1.2 var(--font);letter-spacing:-.01em}
+.meta span{display:block;margin-top:4px;font:9px/1.3 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+@media(max-width:720px){.meta{grid-template-columns:1fr 1fr}.meta div:nth-child(3){border-left:0;padding-left:0}}
+
+/* ---------- sections ---------- */
+section{padding:52px 0 0;display:grid;grid-template-columns:150px minmax(0,1fr);gap:36px}
+section+section{margin-top:52px;border-top:1px solid var(--line);padding-top:40px}
+@media(max-width:860px){section{grid-template-columns:minmax(0,1fr);gap:18px}}
+.rail{font:9.5px/1.5 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--dim);padding-top:6px}
+.rail b{display:block;color:var(--amber);font-weight:500;letter-spacing:.14em;margin-bottom:6px}
+.body{min-width:0}
+.body h2{margin:0 0 14px;font-size:26px;line-height:1.15;letter-spacing:-.03em;font-weight:620}
+.body h3{margin:26px 0 10px;font-size:13px;line-height:1.3;letter-spacing:.02em;font-weight:600}
+.body p{margin:0 0 12px;font-size:15px;line-height:1.66;color:var(--muted);max-width:68ch}
+.body p b{color:var(--text);font-weight:550}
+.body p.small{font-size:13px;line-height:1.6;color:var(--dim)}
+
+/* ---------- sign panel ---------- */
+.signs{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:6px 0 18px}
+.sign{position:relative;border:1px solid var(--line);border-radius:2px;min-height:180px;display:grid;place-items:center}
+.sign--dark{background:#0d0f12}
+.sign--light{background:#f3f1ec;border-color:#ded9ce}
+.sign--amber{background:#f89820;border-color:#f89820}
+.sign .cap{position:absolute;left:12px;top:10px;font:8.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:#7f8a96}
+.sign--light .cap{color:#6f786f}
+.sign--amber .cap{color:#5a3a08}
+.sign svg{width:92px;height:92px;display:block}
+.sign--dark svg{color:#f89820}
+.sign--light svg{color:#b45309}
+.sign--amber svg{color:#10171f}
+.scale-row{display:flex;align-items:flex-end;gap:26px;padding:14px 0 4px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.scale-row figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:8px}
+.scale-row svg{color:var(--amber);display:block}
+.scale-row figcaption{font:8.5px/1 var(--mono);color:var(--dim);letter-spacing:.08em}
+
+/* ---------- screen map ---------- */
+.map{display:flex;gap:30px;align-items:flex-start;margin:8px 0 4px}
+.screen-map{position:relative;width:158px;height:340px;border:1px solid var(--line-2);border-radius:12px;background:#0d0f12;flex:0 0 auto;overflow:hidden}
+.screen-map i{position:absolute;left:0;right:0;font:7px/1 var(--mono);letter-spacing:.08em;font-style:normal;color:#5c656f}
+.screen-map .tg{top:0;height:17px;background:rgba(255,255,255,.05);border-bottom:1px solid rgba(255,255,255,.07);display:grid;place-items:center;color:#8b96a3}
+.screen-map .safe{top:17px;height:21px;background:repeating-linear-gradient(135deg,rgba(248,152,32,.10) 0 3px,transparent 3px 6px);border-bottom:1px dashed rgba(248,152,32,.4)}
+.screen-map .free{top:38px;bottom:12px;display:grid;place-items:center;color:#f89820}
+.screen-map .free b{font:8px/1 var(--mono);font-weight:400;color:#6b7681;align-self:flex-end;padding-right:6px}
+.screen-map .free span{font-size:15px;letter-spacing:0}
+.screen-map .bot{bottom:0;height:12px;background:rgba(255,255,255,.05)}
+.map ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px}
+.map li{font:10px/1.5 var(--mono);color:var(--muted);display:grid;grid-template-columns:74px 1fr;gap:10px}
+.map li b{color:var(--text);font-weight:400}
+.map li span{color:var(--dim)}
+
+/* ---------- concept ---------- */
+.concept{display:grid;grid-template-columns:348px minmax(0,1fr);gap:40px;align-items:start;padding:34px 0;border-top:1px solid var(--line)}
+.concept:first-of-type{border-top:0;padding-top:6px}
+@media(max-width:900px){.concept{grid-template-columns:minmax(0,1fr);gap:22px}}
+.shot{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#0d0f12;box-shadow:0 26px 60px rgba(0,0,0,.45)}
+.shot img{display:block;width:100%;height:auto}
+.c-top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.c-top h3{margin:0;font-size:22px;letter-spacing:-.025em;font-weight:620}
+.c-top span{font:9.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.c-idea{margin:8px 0 18px;font-size:15px;line-height:1.6;color:var(--muted);max-width:60ch}
+.c-idea b{color:var(--text);font-weight:550}
+dl.spec{display:grid;grid-template-columns:88px minmax(0,1fr);gap:9px 14px;margin:0 0 18px;font-size:12.5px;line-height:1.5}
+dl.spec dt{font:9px/1.6 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+dl.spec dd{margin:0;color:var(--muted)}
+dl.spec dd b{color:var(--text);font-weight:500}
+.links{display:flex;gap:16px;flex-wrap:wrap;align-items:center;padding-top:14px;border-top:1px solid var(--line)}
+.links a{font:10px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--amber);text-decoration:none;border-bottom:1px solid rgba(248,152,32,.32);padding-bottom:3px}
+.links a:hover{border-bottom-color:var(--amber)}
+.links .sep{color:#343b44}
+.links a.quiet{color:var(--muted);border-bottom-color:rgba(233,237,242,.16)}
+.links a.quiet:hover{color:var(--text);border-bottom-color:var(--line-2)}
+.variants{display:flex;gap:16px;margin-top:20px;align-items:flex-end}
+.variants figure{margin:0}
+.variants img{display:block;width:132px;height:auto;border:1px solid var(--line);border-radius:8px;background:#0d0f12}
+.variants figcaption{font:8.5px/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin-top:7px}
+
+/* ---------- table ---------- */
+.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+.tbl th,.tbl td{text-align:left;padding:11px 12px 11px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl thead th{font:9px/1.4 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);border-bottom-color:var(--line-2);padding-bottom:9px}
+.tbl tbody th{font:9px/1.5 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim);font-weight:400;width:120px}
+.tbl td{color:var(--muted);line-height:1.5}
+.tbl td b{color:var(--text);font-weight:550}
+.tbl tr.is-pick td{background:rgba(248,152,32,.05)}
+.tbl col{width:auto}
+.tbl-wrap{overflow-x:auto;margin:0 0 4px}
+.tbl{min-width:100%}
+@media(max-width:820px){.tbl{width:max-content;min-width:100%}}
+
+/* ---------- recommend ---------- */
+.rec{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:34px;align-items:start}
+@media(max-width:900px){.rec{grid-template-columns:minmax(0,1fr)}}
+.pick{border:1px solid rgba(248,152,32,.4);background:rgba(248,152,32,.05);padding:20px 22px;border-radius:2px;margin:0 0 18px}
+.pick .k{font:9px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--amber)}
+.pick h3{margin:8px 0 8px;font-size:20px;letter-spacing:-.02em;font-weight:620}
+.pick p{margin:0;font-size:13.5px;line-height:1.62;color:var(--muted);max-width:none}
+.handoff{display:flex;gap:12px;align-items:flex-start}
+.handoff figure{margin:0;flex:1}
+.handoff img{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:10px}
+.handoff figcaption{font:8.5px/1.4 var(--mono);color:var(--dim);letter-spacing:.06em;margin-top:7px;text-transform:uppercase}
+.handoff-note{font:9.5px/1.6 var(--mono);color:var(--dim);margin-top:12px}
+.handoff-note b{color:var(--muted);font-weight:400}
+
+/* ---------- timing ---------- */
+.tl{margin:10px 0 0;border-top:1px solid var(--line)}
+.tl-row{display:grid;grid-template-columns:120px minmax(0,1fr);gap:18px;align-items:center;padding:13px 0;border-bottom:1px solid var(--line)}
+.tl-name{font:9.5px/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.tl-track{position:relative;height:26px;background:linear-gradient(90deg,rgba(255,255,255,.035),transparent)}
+.tl-track i{position:absolute;top:6px;height:6px;border-radius:1px;background:var(--amber);opacity:var(--o,1)}
+.tl-track .slow{position:absolute;top:-4px;bottom:-4px;border-left:1px dashed rgba(248,152,32,.45)}
+.tl-track .slow b{position:absolute;top:-16px;left:4px;font:8px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--amber-dim);font-weight:400}
+.tl-axis{display:grid;grid-template-columns:120px minmax(0,1fr);gap:18px;margin-top:8px;font:8.5px/1 var(--mono);color:var(--dim);letter-spacing:.06em}
+.tl-axis div{display:flex;justify-content:space-between}
+
+/* ---------- states ---------- */
+.states{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:6px 0 0}
+@media(max-width:820px){.states{grid-template-columns:minmax(0,1fr)}}
+.state{border:1px solid var(--line);border-radius:2px;padding:16px 16px 14px;background:var(--panel)}
+.state b{display:block;font:9px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--amber);margin-bottom:8px;font-weight:500}
+.state p{margin:0;font-size:12.5px;line-height:1.6;color:var(--muted);max-width:none}
+.state code{font:10.5px/1.4 var(--mono);color:var(--text);background:rgba(255,255,255,.05);padding:1px 4px;border-radius:2px}
+
+/* ---------- check ---------- */
+.check{list-style:none;margin:0;padding:0;columns:2;column-gap:40px}
+@media(max-width:820px){.check{columns:1}}
+.check li{break-inside:avoid;display:grid;grid-template-columns:18px 1fr;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:12.5px;line-height:1.5;color:var(--muted)}
+.check li b{color:var(--text);font-weight:500}
+.check li i{font-style:normal;color:var(--amber);font:11px/1.5 var(--mono)}
+
+/* ---------- footer ---------- */
+footer{margin-top:64px;border-top:1px solid var(--line);padding:26px 0 54px;display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;font:9.5px/1.7 var(--mono);letter-spacing:.06em;color:var(--dim)}
+footer b{color:var(--muted);font-weight:400}
+footer a{color:var(--amber);text-decoration:none;border-bottom:1px solid rgba(248,152,32,.3)}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="topbar">
+      <p class="eyebrow">Java Time · splash · issue #73 · 2026-12-08</p>
+      <nav aria-label="Разделы">
+        <a href="#frame">Рамка</a>
+        <a href="#sign">Знак</a>
+        <a href="#concepts">Концепты</a>
+        <a href="#compare">Сравнение</a>
+        <a href="#rec">Рекомендация</a>
+        <a href="#timing">Тайминги</a>
+      </nav>
+    </div>
+
+    <div class="hero">
+      <div>
+        <p class="eyebrow" style="color:var(--dim)">Три направления · один знак</p>
+        <h1>Знак, ось и&nbsp;тишина<br>вместо <em>загрузки</em></h1>
+      </div>
+      <p class="lead">Splash — не экран ожидания, а первая фраза бренда. Здесь три способа её сказать: <b>редакционная ось</b>, <b>янтарное поле</b> и <b>терминальная сессия</b>. Ни один не изображает прогресс: экран живёт до готовности интерфейса и уходит тем же движением, которым пришёл.</p>
+    </div>
+
+    <div class="meta">
+      <div><b>430 × 932</b><span>iPhone 14 Pro Max</span></div>
+      <div><b>59 / 34</b><span>safe top / bottom</span></div>
+      <div><b>105</b><span>free zone · 46 + 59</span></div>
+      <div><b>390 · 320</b><span>light sanity · floor</span></div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- 01 -->
+  <section id="frame">
+    <div class="rail"><b>01</b>Рамка</div>
+    <div class="body">
+      <h2>Что зафиксировано до рисования</h2>
+      <p>Знак «Курсор» <b>&gt;_</b> уже утверждён: без плитки, dark <b>#f89820</b>, light <b>#b45309</b>. Splash не спорит с ним и не переизобретает — он выбирает, <b>как предъявить</b> подчёркивание, из которого растёт вся композиция.</p>
+      <div class="map">
+        <div class="screen-map" aria-hidden="true">
+          <i class="tg"></i>
+          <i class="safe"></i>
+          <i class="free"><span>&gt;_</span></i>
+          <i class="bot"></i>
+        </div>
+        <ul>
+          <li><b>46</b><span>флоатинг-панель Telegram, не наш слой</span></li>
+          <li><b>59</b><span>safe top: контент начинается с 105</span></li>
+          <li><b>105–898</b><span>единственная зона, где живёт композиция</span></li>
+          <li><b>34</b><span>safe bottom: home-индикатор</span></li>
+          <li><b>320</b><span>нижняя граница: типографика пересчитана, не масштабируется</span></li>
+        </ul>
+      </div>
+      <p class="small">Ограничения движения: только <b>transform</b> и <b>opacity</b>, переходы 150–300 мс, никаких спиннеров, полос прогресса и искусственных задержек. Splash показывается один раз за launch или reload; переходы внутри приложения его не перезапускают.</p>
+    </div>
+  </section>
+
+  <!-- 02 -->
+  <section id="sign">
+    <div class="rail"><b>02</b>Знак</div>
+    <div class="body">
+      <h2>Подчёркивание — не декор, а конструкция</h2>
+      <p>У знака две части: стрелка входа и подчёркивание. Именно подчёркивание задаёт поведение всех трёх концептов — в первом оно продолжается осью времени, во втором уступает место цветному полю, в третьем превращается в каретку терминала.</p>
+      <div class="signs">
+        <div class="sign sign--dark"><span class="cap">dark · f89820</span><svg viewBox="0 0 64 64" fill="none"><g fill="none" stroke="currentColor" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5 15L30.5 32L11.5 49"/><path d="M40.5 49H52.5"/></g></svg></div>
+        <div class="sign sign--light"><span class="cap">light · b45309</span><svg viewBox="0 0 64 64" fill="none"><g fill="none" stroke="currentColor" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5 15L30.5 32L11.5 49"/><path d="M40.5 49H52.5"/></g></svg></div>
+        <div class="sign sign--amber"><span class="cap">on field · 10171f</span><svg viewBox="0 0 64 64" fill="none"><g fill="none" stroke="currentColor" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5 15L30.5 32L11.5 49"/><path d="M40.5 49H52.5"/></g></svg></div>
+      </div>
+      <div class="scale-row">
+        <figure><svg width="96" height="96" viewBox="0 0 64 64" fill="none"><g fill="none" stroke="currentColor" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5 15L30.5 32L11.5 49"/><path d="M40.5 49H52.5"/></g></svg><figcaption>96 · hero</figcaption></figure>
+        <figure><svg width="64" height="64" viewBox="0 0 64 64" fill="none"><g fill="none" stroke="currentColor" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5 15L30.5 32L11.5 49"/><path d="M40.5 49H52.5"/></g></svg><figcaption>64 · prompt</figcaption></figure>
+        <figure><svg width="28" height="28" viewBox="0 0 64 64" fill="none"><g fill="none" stroke="currentColor" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5 15L30.5 32L11.5 49"/><path d="M40.5 49H52.5"/></g></svg><figcaption>28 · brandline</figcaption></figure>
+        <figure><svg width="16" height="16" viewBox="0 0 64 64" fill="none"><g fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 13L30 32L9 51"/><path d="M41 51H55"/></g></svg><figcaption>16 · favicon</figcaption></figure>
+      </div>
+      <p class="small">На 16 px штрих утолщается до 9 — оптическая поправка, иначе знак рассыпается. В splash знак не опускается ниже 40 px.</p>
+    </div>
+  </section>
+
+  <!-- 03 -->
+  <section id="concepts">
+    <div class="rail"><b>03</b>Концепты</div>
+    <div class="body">
+      <h2>Три входа, три характера</h2>
+      <p style="margin-bottom:0">Различаются не цветом, а тем, <b>что является несущей конструкцией</b>: линия, поле или строка команды. У каждого свой типографический голос и своё движение на выходе.</p>
+
+      <div class="concept">
+        <a class="shot" href="splash-1.html" aria-label="Открыть splash 1"><img width="860" height="1864" src="splash-1-dark-430.png" alt="Splash 1 «Ось», dark 430"></a>
+        <div>
+          <div class="c-top"><h3>Ось</h3><span>01 · редакционный · безопасный</span></div>
+          <p class="c-idea">Подчёркивание знака продолжается тонкой линией времени через весь экран, и знак стоит <b>на</b> этой линии. Тезис «время практиковать» набран крупно и низко, как на титуле. Движение — рост линии и подъём строк из-под маски.</p>
+          <dl class="spec">
+            <dt>композиция</dt><dd>ось на 49% высоты, знак 96 px на линии, текст в нижней трети, версия — в правом верхнем углу</dd>
+            <dt>типографика</dt><dd>display sans 54/0,94, tracking −0,048; моно — только для служебных строк</dd>
+            <dt>движение</dt><dd>scaleX линии → translateY знака → маска строк → фейд меты, 40–700 мс</dd>
+            <dt>выход</dt><dd>знак <b>уезжает в brandline H2</b> и садится ровно на его место, текст гаснет</dd>
+            <dt>риск</dt><dd>нужна дисциплина воздуха: при лишнем элементе композиция рассыпается</dd>
+          </dl>
+          <div class="links">
+            <a href="splash-1.html">Открыть</a><span class="sep">/</span>
+            <a class="quiet" href="splash-1-dark-430.png">dark 430</a>
+            <a class="quiet" href="splash-1-dark-320.png">dark 320</a>
+            <a class="quiet" href="splash-1-light-390.png">light 390</a>
+          </div>
+          <div class="variants">
+            <figure><img width="640" height="1864" src="splash-1-dark-320.png" alt="Splash 1, 320"><figcaption>320 · dark</figcaption></figure>
+            <figure><img width="780" height="1688" src="splash-1-light-390.png" alt="Splash 1, light 390"><figcaption>390 · light</figcaption></figure>
+          </div>
+        </div>
+      </div>
+
+      <div class="concept">
+        <a class="shot" href="splash-2.html" aria-label="Открыть splash 2"><img width="860" height="1864" src="splash-2-dark-430.png" alt="Splash 2 «Поле», dark 430"></a>
+        <div>
+          <div class="c-top"><h3>Поле</h3><span>02 · постерный · смелый</span></div>
+          <p class="c-idea">Знак остаётся на тёмном, а тезис уезжает на <b>янтарное поле</b> — второе состояние айдентики (бот-аватар), но не плитка: поле занимает 40% экрана и не является подложкой знака. Это единственный концепт, где цвет — не акцент, а плоскость.</p>
+          <dl class="spec">
+            <dt>композиция</dt><dd>знак 196 px в верхней трети, поле с 60% высоты (40% экрана), тезис — на поле</dd>
+            <dt>типографика</dt><dd>display sans 44/0,94 на янтаре, инверсия: тёмное на цвете</dd>
+            <dt>движение</dt><dd>поле поднимается на 15% → знак фокусируется → строки выезжают, 60–620 мс</dd>
+            <dt>выход</dt><dd>поле уходит вниз как занавес, тёмная часть гаснет</dd>
+            <dt>риск</dt><dd>много цвета в тёмном интерфейсе; на свету поле темнеет до #a34f06</dd>
+          </dl>
+          <div class="links">
+            <a href="splash-2.html">Открыть</a><span class="sep">/</span>
+            <a class="quiet" href="splash-2-dark-430.png">dark 430</a>
+            <a class="quiet" href="splash-2-dark-320.png">dark 320</a>
+            <a class="quiet" href="splash-2-light-390.png">light 390</a>
+          </div>
+          <div class="variants">
+            <figure><img width="640" height="1864" src="splash-2-dark-320.png" alt="Splash 2, 320"><figcaption>320 · dark</figcaption></figure>
+            <figure><img width="780" height="1688" src="splash-2-light-390.png" alt="Splash 2, light 390"><figcaption>390 · light</figcaption></figure>
+          </div>
+        </div>
+      </div>
+
+      <div class="concept">
+        <a class="shot" href="splash-3.html" aria-label="Открыть splash 3"><img width="860" height="1864" src="splash-3-dark-430.png" alt="Splash 3 «Терминал», dark 430"></a>
+        <div>
+          <div class="c-top"><h3>Терминал</h3><span>03 · кодовый · неожиданный</span></div>
+          <p class="c-idea">Экран — сессия: команда уже введена, ответ уже есть, каретка ждёт. Знак работает как приглашение командной строки, а тезис — как вывод. Моноширинный шрифт становится дисплейным, без единой декоративной линии.</p>
+          <dl class="spec">
+            <dt>композиция</dt><dd>четыре якоря по вертикали: шапка, команда, ответ, статус; много воздуха между ними</dd>
+            <dt>типографика</dt><dd>моно 25–30 px как дисплей, без второго шрифта</dd>
+            <dt>движение</dt><dd>шапка → команда → ответ → статус, 40–620 мс, шаг 80 мс</dd>
+            <dt>выход</dt><dd>сессия гаснет и уходит вверх на 6 px</dd>
+            <dt>риск</dt><dd>самый тихий: требует готовности к «пустому» экрану</dd>
+          </dl>
+          <div class="links">
+            <a href="splash-3.html">Открыть</a><span class="sep">/</span>
+            <a class="quiet" href="splash-3-dark-430.png">dark 430</a>
+            <a class="quiet" href="splash-3-dark-320.png">dark 320</a>
+            <a class="quiet" href="splash-3-light-390.png">light 390</a>
+          </div>
+          <div class="variants">
+            <figure><img width="640" height="1864" src="splash-3-dark-320.png" alt="Splash 3, 320"><figcaption>320 · dark</figcaption></figure>
+            <figure><img width="780" height="1688" src="splash-3-light-390.png" alt="Splash 3, light 390"><figcaption>390 · light</figcaption></figure>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 -->
+  <section id="compare">
+    <div class="rail"><b>04</b>Сравнение</div>
+    <div class="body">
+      <h2>Чем именно они разные</h2>
+      <div class="tbl-wrap">
+      <table class="tbl">
+        <thead><tr><th></th><th>01 Ось</th><th>02 Поле</th><th>03 Терминал</th></tr></thead>
+        <tbody>
+          <tr><th>Несущая идея</th><td><b>линия времени</b></td><td><b>цветная плоскость</b></td><td><b>строка команды</b></td></tr>
+          <tr><th>Центр тяжести</th><td>нижняя треть</td><td>верх + нижнее поле</td><td>распределён по 4 якорям</td></tr>
+          <tr><th>Голос</th><td>титул, sans</td><td>постер, sans на цвете</td><td>терминал, только моно</td></tr>
+          <tr><th>Движение</th><td>линия → маска строк</td><td>подъём поля → фокус</td><td>последовательные строки</td></tr>
+          <tr><th>Выход</th><td><b>знак в brandline</b></td><td>поле-занавес</td><td>затухание сессии</td></tr>
+          <tr><th>Стык с H2</th><td>пиксельный</td><td>кроссфейд</td><td>кроссфейд</td></tr>
+          <tr><th>320</th><td>пересчёт до 38 px</td><td>поле 43%, знак 150</td><td>моно до 20 px</td></tr>
+          <tr><th>Риск</th><td>дисциплина воздуха</td><td>много янтаря</td><td>«слишком пусто»</td></tr>
+        </tbody>
+      </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 -->
+  <section id="rec">
+    <div class="rail"><b>05</b>Рекомендация</div>
+    <div class="body">
+      <h2>Ось — по умолчанию, Поле — для кампании</h2>
+      <div class="rec">
+        <div>
+          <div class="pick">
+            <span class="k">Рекомендую</span>
+            <h3>01 · «Ось»</h3>
+            <p>Она делает то, что должен делать splash бренда: показывает знак в его собственном языке, отдаёт главный экран одной фразе и заканчивается ровно там, где начинается приложение. Плюс единственная из трёх имеет <b>пиксельный стык с H2</b>: знак уезжает на координаты brandline, и переход читается как одно движение, а не как смена экрана.</p>
+          </div>
+          <p><b>Почему не Поле.</b> Янтарная плоскость сильнее запоминается и отлично работает как кампанийный/праздничный вариант, но 40% цвета на каждом запуске — это цена, которую платит тёмный интерфейс. Её место — обложка, анонс, бот, а не ежедневный вход.</p>
+          <p><b>Почему не Терминал.</b> Самая честная метафора и лучшая типографика «под Java», но пустой центр на 1–2 секунды читается как незавершённый экран. Оставить как эксперимент или для режима, где splash живёт дольше.</p>
+        </div>
+        <div>
+          <div class="handoff">
+            <figure><img width="860" height="1864" src="splash-1-exit.png" alt="Выход: splash растворяется над H2, знак уже у brandline"><figcaption>exit · 40 мс — H2 уже под splash</figcaption></figure>
+            <figure><img width="860" height="1864" src="../fullscreen-prototypes/hybrid-2-dark-430.png" alt="H2 home, brandline"><figcaption>H2 · первый кадр</figcaption></figure>
+          </div>
+          <p class="handoff-note">Знак 96 → 24 px, координаты считаются из <b>offsetLeft/Top</b> в момент выхода, поэтому посадка совпадает при 430, 390 и 320.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 06 -->
+  <section id="timing">
+    <div class="rail"><b>06</b>Тайминги</div>
+    <div class="body">
+      <h2>Когда что происходит</h2>
+      <p>Шкала 0–800 мс. Каждый переход — 150–300 мс, шаг между элементами 60–80 мс. Медленнее 600 мс — честная строка статуса, без прогресса и спиннера.</p>
+      <div class="tl">
+        <div class="tl-row">
+          <span class="tl-name">01 · Ось</span>
+          <div class="tl-track">
+            <i style="left:5%;width:42.5%;--o:.4"></i>
+            <i style="left:15%;width:35%;--o:.7"></i>
+            <i style="left:30%;width:45%;--o:1"></i>
+            <i style="left:52.5%;width:25%;--o:.35"></i>
+            <span class="slow" style="left:75%"><b>slow</b></span>
+          </div>
+        </div>
+        <div class="tl-row">
+          <span class="tl-name">02 · Поле</span>
+          <div class="tl-track">
+            <i style="left:0;width:37.5%;--o:.55"></i>
+            <i style="left:20%;width:37.5%;--o:1"></i>
+            <i style="left:22.5%;width:40%;--o:.7"></i>
+            <i style="left:45%;width:32.5%;--o:.35"></i>
+            <span class="slow" style="left:75%"><b>slow</b></span>
+          </div>
+        </div>
+        <div class="tl-row">
+          <span class="tl-name">03 · Терминал</span>
+          <div class="tl-track">
+            <i style="left:5%;width:27.5%;--o:.35"></i>
+            <i style="left:15%;width:35%;--o:.7"></i>
+            <i style="left:40%;width:32.5%;--o:1"></i>
+            <i style="left:52.5%;width:25%;--o:.35"></i>
+            <span class="slow" style="left:75%"><b>slow</b></span>
+          </div>
+        </div>
+        <div class="tl-axis"><span></span><div><span>0</span><span>300</span><span>600</span><span>800 мс</span></div></div>
+      </div>
+
+      <h3>Состояния</h3>
+      <div class="states">
+        <div class="state"><b>start</b><p>Полное появление за 620–700 мс. Ни один элемент не ждёт загрузки — splash показывает бренд, а не прогресс.</p></div>
+        <div class="state"><b>slow &gt; 600 мс</b><p>Появляется строка <code>готовим интерфейс</code> — fade 200 мс, место под неё зарезервировано, сдвига нет.</p></div>
+        <div class="state"><b>exit</b><p>Гашение 160–200 мс, знак (в «Оси») — 300 мс до brandline. Splash снимается после последнего кадра.</p></div>
+        <div class="state"><b>reduced motion</b><p>Все переходы выключены, элементы сразу в конечном состоянии; статус-строка статична, каретка не мигает.</p></div>
+        <div class="state"><b>один раз</b><p>Показ привязан к запуску/перезагрузке. Возврат из bfcache splash не повторяет.</p></div>
+        <div class="state"><b>темы</b><p>Dark — основная. Light — спроектированная версия: тёплая бумага, знак #b45309, поле #a34f06.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 07 -->
+  <section id="check">
+    <div class="rail"><b>07</b>Чеклист</div>
+    <div class="body">
+      <h2>Что проверено</h2>
+      <ul class="check">
+        <li><i>✓</i><span><b>Только transform/opacity</b> — ни одного перехода по width, height, top, filter.</span></li>
+        <li><i>✓</i><span><b>150–300 мс</b> на каждый переход; общий вход ≤ 700 мс.</span></li>
+        <li><i>✓</i><span><b>Safe zones</b> 105–898 соблюдены во всех трёх; Telegram 46 не перекрывается.</span></li>
+        <li><i>✓</i><span><b>430 / 390 / 320</b> — типографика пересчитана, ничего не обрезается.</span></li>
+        <li><i>✓</i><span><b>Нет спиннера</b>, полосы прогресса и искусственной задержки.</span></li>
+        <li><i>✓</i><span><b>prefers-reduced-motion</b> — статичный финальный кадр.</span></li>
+        <li><i>✓</i><span><b>Контраст</b> знака ≥ 3:1 на фоне, янтарь на тёмном ≈ 9:1, тёмный на янтаре ≈ 9:1.</span></li>
+        <li><i>✓</i><span><b>Только <code>design/mockups/splash-logo/</code></b>: js, css, index, тесты, воркер и H2 не изменялись.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <footer>
+    <div><b>Java Time</b> · splash-logo · 2026-12-08<br>H2 не изменялся · js/css/index/tests/worker не тронуты</div>
+    <div><a href="README.md">README.md</a> · <a href="../fullscreen-prototypes/hybrid-2.html">H2 для сверки</a><br>430×932 · dark first</div>
+  </footer>
+</main>
+
+</body>
+</html>
