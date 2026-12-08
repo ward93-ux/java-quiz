@@ -1663,7 +1663,9 @@ html.is-h2 .h2-brandline { display: flex; }
   padding: 6px;
   border-radius: 0;
   background: none;
+  grid-template-columns: auto;
   column-gap: 0;
+  overflow: visible;
   transform: translate(-50%, -50%);
   transition: color .18s ease, background-color .18s ease;
 }
@@ -1676,7 +1678,25 @@ html.is-h2 .h2-brandline { display: flex; }
 @media (hover: hover) and (pointer: fine) {
   .h2-brandline .theme-btn:hover { background: none; color: var(--text); }
 }
-.h2-brandline .theme-btn__text { display: none; }
+/* 0.170 reveal в H2: подпись выезжает слева от иконки, layout не двигает */
+.h2-brandline .theme-btn__text {
+  position: absolute;
+  grid-area: auto;
+  right: calc(100% - 4px);
+  top: 50%;
+  max-width: none;
+  min-width: 0;
+  overflow: visible;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(4px, -50%);
+  transition: opacity .12s ease 60ms, transform .18s var(--ease) 60ms;
+}
+.h2-brandline .theme-btn.is-reveal .theme-btn__text {
+  opacity: 1;
+  transform: translate(0, -50%);
+}
 .h2-brandline .theme-btn [data-theme-icon] svg { width: 17px; height: 17px; }
 .h2-brandline .cloud-badge {
   position: absolute;
@@ -1828,16 +1848,6 @@ html[data-splash-top="pwa"] .splash { --splash-top: env(safe-area-inset-top, 0px
   height: var(--mk, 96px);
   color: var(--logo-mark);
 }
-.sp-name {
-  position: absolute;
-  left: calc(var(--mk) + 14px);
-  top: calc(var(--mk) * .766 - .99em);
-  color: var(--text);
-  font: 600 26px/1 var(--font-ui);
-  letter-spacing: -.026em;
-  white-space: nowrap;
-}
-.sp-name em { font-style: normal; color: var(--accent); }
 .sp-mark svg { display: block; width: 100%; height: 100%; }
 .sp-mark--hero {
   position: absolute;
@@ -1949,13 +1959,11 @@ html[data-splash-top="pwa"] .splash { --splash-top: env(safe-area-inset-top, 0px
 @media (max-width: 410px) {
   .splash { --sp-pad: 22px; }
   .sp-hero { --mk: 92px; }
-  .sp-name { left: calc(var(--mk) + 12px); font-size: 24px; }
   .sp-title { font-size: 50px; }
 }
 @media (max-width: 340px) {
   .splash { --sp-pad: 20px; }
   .sp-hero { --mk: 80px; }
-  .sp-name { left: calc(var(--mk) + 10px); font-size: 18px; }
   .sp-title { font-size: 38px; letter-spacing: -.038em; }
 }
 

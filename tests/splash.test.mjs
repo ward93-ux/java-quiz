@@ -125,8 +125,8 @@ test("skip: smoke/css-baseline/preview/off/admin/non-home/start", () => {
   assert(shouldSkipSplash({}) === false, "plain");
 });
 
-test("тайминги: min 1000, slow 600, T-cap 2500, safety 8000, hide 320", () => {
-  assert(SPLASH_MIN_MS === 1000, String(SPLASH_MIN_MS));
+test("тайминги: min 1300, slow 600, T-cap 2500, safety 8000, hide 320", () => {
+  assert(SPLASH_MIN_MS === 1300, String(SPLASH_MIN_MS));
   assert(SPLASH_SLOW_MS === 600, String(SPLASH_SLOW_MS));
   assert(SPLASH_T_CAP_MS === 2500, String(SPLASH_T_CAP_MS));
   assert(SPLASH_SAFETY_MS === 8000, String(SPLASH_SAFETY_MS));
@@ -141,7 +141,8 @@ test("разметка: aria-hidden, тексты, версия, foot, без ф
   ["время", "практиковать", "теория · практика · квизы", "java --time", "готовим интерфейс", "запуск"].forEach(
     (text) => assert(html.includes(text), text)
   );
-  assert(html.includes('<span class="sp-name rv"') && html.includes("Java <em>Time</em>"), "N1 name");
+  const splashHtml = html.slice(html.indexOf('<section class="splash"'), html.indexOf('</section>', html.indexOf('<section class="splash"')));
+  assert(!splashHtml.includes("sp-name") && !splashHtml.includes("Java"), "no Java Time in splash");
   assert(html.includes('class="sp-endtick rv"'), "end tick");
   assert(html.includes('class="sp-endver rv"'), "end version");
   assert(!html.includes('class="sp-ver"'), "old top version");
@@ -186,10 +187,7 @@ test("CSS: mark 96/92/80, axis, title 54/50/38, meta/foot", () => {
   assert(narrow(".sp-title", "410") && has(narrow(".sp-title", "410"), "font-size", /^50px$/), "50");
   assert(narrow(".sp-title", "340") && has(narrow(".sp-title", "340"), "font-size", /^38px$/), "38");
   assert(has(ruleFor(".sp-meta"), "font", /9\.5px\/1\.5 var\(--font-mono\)/), "meta");
-  const name = ruleFor(".sp-name");
-  assert(name && has(name, "font", /600 26px\/1 var\(--font-ui\)/), "name 26");
-  assert(narrow(".sp-name", "410") && has(narrow(".sp-name", "410"), "font-size", /^24px$/), "name 24");
-  assert(narrow(".sp-name", "340") && has(narrow(".sp-name", "340"), "font-size", /^18px$/), "name 18");
+  assert(!css.includes(".sp-name"), "no splash name CSS");
   const foot = rules.find((rule) => rule.selectors.includes(".sp-foot") && /display/.test(rule.body));
   assert(foot && has(foot, "display", /^flex$/), "foot");
 });
@@ -207,11 +205,11 @@ test("CSS: entrance/exit/reduced/handoff", () => {
   assert(/\.caret\s*\{[^}]*animation:\s*none/.test(css), "caret none");
 });
 
-test("версия 0.232: footer, sw cache, ?v=", () => {
-  assert(/class="footer__version"[^>]*>0\.232</.test(html), "footer 0.232");
-  assert(/java-quiz-v0\.232/.test(readFileSync(join(ROOT, "sw.js"), "utf8")), "sw cache 0.232");
-  assert(html.includes("css/styles.css?v=0.232"), "css v=0.232");
-  assert(html.includes("js/app.js?v=0.232"), "app v=0.232");
+test("версия 0.233: footer, sw cache, ?v=", () => {
+  assert(/class="footer__version"[^>]*>0\.233</.test(html), "footer 0.233");
+  assert(/java-quiz-v0\.233/.test(readFileSync(join(ROOT, "sw.js"), "utf8")), "sw cache 0.233");
+  assert(html.includes("css/styles.css?v=0.233"), "css v=0.233");
+  assert(html.includes("js/app.js?v=0.233"), "app v=0.233");
 });
 
 test("app: initSplash до render, appReady в render, T-stable на viewport", () => {
@@ -220,7 +218,7 @@ test("app: initSplash до render, appReady в render, T-stable на viewport", 
   assert(initAt >= 0 && renderAt > initAt, "initSplash до render");
   assert(app.includes("splashAppReady();"), "appReady");
   assert(app.includes("splashTStable();"), "T-stable");
-  assert(app.includes('from "./splash.js?v=0.232"'), "import");
+  assert(app.includes('from "./splash.js?v=0.233"'), "import");
 });
 
 console.log(`\n${passed} / ${passed + failed} проверок прошло`);

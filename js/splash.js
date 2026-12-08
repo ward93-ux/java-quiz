@@ -5,7 +5,7 @@ export const SPLASH_SLOW_MS = 600;
 export const SPLASH_T_CAP_MS = 2500;
 export const SPLASH_SAFETY_MS = 8000;
 export const SPLASH_HIDE_MS = 320;
-export const SPLASH_MIN_MS = 1000;
+export const SPLASH_MIN_MS = 1300;
 
 export const shouldSkipSplash = ({
   search = "",
@@ -239,7 +239,7 @@ export const initSplash = () => {
     minTimer: 0,
   };
 
-  /* entrance — следующий кадр; exit ждёт минимум 1000 мс от появления */
+  /* entrance — следующий кадр; exit ждёт минимум 1300 мс от появления */
   window.requestAnimationFrame(() => {
     if (!state || state.finished) return;
     state.el.classList.add("is-in");

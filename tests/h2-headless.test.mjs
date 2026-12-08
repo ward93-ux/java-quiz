@@ -368,32 +368,87 @@ const main = async () => {
     return { ok: entry === true && !exit, value: `entryHidden=${entry}, exit=${exit}` };
   });
 
-  await check("brandline theme: click, is-theme-changing, 150/180, остаётся справа", async () => {
-    const before = await evaluate("document.getElementById('theme-btn').dataset.pref");
+  const layoutSnapshot = () => evaluate(`(() => {
+    const box = (sel) => {
+      const r = document.querySelector(sel).getBoundingClientRect();
+      return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)];
+    };
+    return {
+      brand: box('.h2-brandline'), controls: box('.h2-brandline__controls'),
+      theme: box('.h2-slot--theme'), cloud: box('.h2-slot--cloud'),
+      word: box('.h2-brandline__word'), scroll: document.documentElement.scrollWidth,
+    };
+  })()`);
+
+  await check("brandline theme: label reveal влево, 1 с, layout не сдвигается", async () => {
+    const beforePref = await evaluate("document.getElementById('theme-btn').dataset.pref");
+    const beforeLayout = await layoutSnapshot();
     await evaluate("document.getElementById('theme-btn').click()");
-    await sleep(30);
+    await sleep(180);
     const after = await evaluate(`(() => {
       const btn = document.getElementById('theme-btn');
-      const code = getComputedStyle(document.querySelector('.h2-brandline .theme-btn'));
-      const icon = getComputedStyle(btn.querySelector('[data-theme-icon="auto"]'));
+      const label = btn.querySelector('.theme-btn__text');
+      const icon = btn.querySelector('[data-theme-icon="light"]');
+      const lr = label.getBoundingClientRect();
+      const ir = icon.getBoundingClientRect();
+      const code = getComputedStyle(btn);
+      const text = getComputedStyle(label);
       return {
         pref: btn.dataset.pref,
         aria: btn.getAttribute('aria-label'),
         slot: btn.parentElement.dataset.h2Slot,
         stored: localStorage.getItem('java-quiz.theme.v1'),
-        changing: document.documentElement.classList.contains('is-theme-changing'),
+        reveal: btn.classList.contains('is-reveal'),
+        text: label.textContent,
+        opacity: text.opacity,
+        label: { left: lr.left, right: lr.right, w: lr.width },
+        icon: { left: ir.left, opacity: getComputedStyle(icon).opacity },
         color: code.transitionDuration,
-        icon: icon.transitionDuration,
-        word: getComputedStyle(document.querySelector('.h2-brandline__word')).transitionDuration,
+        iconTransition: text.transitionDuration,
+        labelTransition: text.transitionDuration,
+        changing: document.documentElement.classList.contains('is-theme-changing'),
       };
     })()`);
-    await sleep(250);
-    const cleared = await evaluate("!document.documentElement.classList.contains('is-theme-changing')");
+    const afterLayout = await layoutSnapshot();
+    const same = JSON.stringify(beforeLayout) === JSON.stringify(afterLayout);
+    await sleep(1100);
+    const hidden = await evaluate(`(() => {
+      const btn = document.getElementById('theme-btn');
+      const label = btn.querySelector('.theme-btn__text');
+      return !btn.classList.contains('is-reveal') && parseFloat(getComputedStyle(label).opacity) < 0.1;
+    })()`);
     return {
-      ok: after.pref !== before && after.aria.includes("Тема:") && after.slot === "theme" &&
-        typeof after.stored === "string" && after.changing && cleared &&
-        after.color.includes("0.18s") && after.icon.includes("0.15s") && after.word.includes("0.18s"),
-      value: `${before} → ${after.pref}, changing=${after.changing}/${cleared}, color=${after.color}, icon=${after.icon}, word=${after.word}`,
+      ok: after.pref !== beforePref && after.pref === "light" && after.aria.includes("Тема:") &&
+        after.slot === "theme" && typeof after.stored === "string" && after.reveal &&
+        after.text === "свет" && parseFloat(after.opacity) > 0.9 && hidden &&
+        after.label.right <= after.icon.left - 4 && after.label.left < beforeLayout.theme[0] &&
+        same && after.changing && after.color.includes("0.18s") &&
+        after.labelTransition.includes("0.18s") && after.icon.opacity === "1",
+      value: JSON.stringify({ before: beforePref, after, same, hidden, beforeLayout, afterLayout }),
+    };
+  });
+
+  await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+  await check("brandline theme reduced: label instant, без анимации", async () => {
+    await evaluate("document.getElementById('theme-btn').click()");
+    await sleep(30);
+    const value = await evaluate(`(() => {
+      const btn = document.getElementById('theme-btn');
+      const label = btn.querySelector('.theme-btn__text');
+      return {
+        reveal: btn.classList.contains('is-reveal'),
+        text: label.textContent,
+        opacity: getComputedStyle(label).opacity,
+        transition: getComputedStyle(label).transitionDuration,
+        changing: document.documentElement.classList.contains('is-theme-changing'),
+      };
+    })()`);
+    await sleep(1000);
+    await send("Emulation.setEmulatedMedia", { features: [] });
+    return {
+      ok: value.reveal && value.text === "тьма" && value.opacity === "1" &&
+        value.transition === "0s" && !value.changing,
+      value: JSON.stringify(value),
     };
   });
 
