@@ -204,7 +204,7 @@ test("app: initSplash до render, appReady в render, T-stable на viewport", 
   assert(initAt >= 0 && renderAt > initAt, "initSplash до render");
   assert(app.includes("splashAppReady();"), "appReady");
   assert(app.includes("splashTStable();"), "T-stable");
-  assert(app.includes('from "./splash.js?v=0.229"'), "import");
+  assert(app.includes('from "./splash.js?v=0.230"'), "import");
 });
 
 console.log(`\n${passed} / ${passed + failed} проверок прошло`);
