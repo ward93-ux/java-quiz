@@ -29,6 +29,7 @@
 
 const DEFAULT_ORIGIN = "https://ward93-ux.github.io";
 const APP_URL = "https://ward93-ux.github.io/java-quiz/";
+const FULLSCREEN_URL = "https://t.me/java_ur_bot/javatime?mode=fullscreen";
 const MAX_BODY = 64 * 1024;
 const AUTH_TTL = 7 * 24 * 60 * 60;
 const REMIND_INTERVAL = 20 * 60 * 60 * 1000;
@@ -245,24 +246,39 @@ const WELCOME_TEXT = `Привет. Сколько времени?
 Открывай тренажёр кнопкой ниже.`;
 
 const welcomeKeyboard = {
-  inline_keyboard: [[{ text: "Открыть тренажёр", web_app: { url: APP_URL } }]],
+  inline_keyboard: [
+    [{ text: "Открыть тренажёр", url: FULLSCREEN_URL }],
+    [{ text: "Включить уведомления", callback_data: "remind:on" }],
+  ],
 };
 
 const handleTelegramUpdate = async (env, update) => {
   const callback = update && update.callback_query;
   if (callback) {
-    if (callback.data === "remind:off" && env.DB) {
+    const isOn = callback.data === "remind:on";
+    const isOff = callback.data === "remind:off";
+    if ((isOn || isOff) && env.DB) {
       try {
-        await env.DB.prepare("UPDATE users SET enabled = 0, updated_at = ? WHERE user_id = ?")
-          .bind(new Date().toISOString(), callback.from.id)
-          .run();
+        if (isOn) {
+          await env.DB.prepare(
+            `INSERT INTO users (user_id, enabled, last_reminded, updated_at)
+             VALUES (?, ?, 0, ?)
+             ON CONFLICT(user_id) DO UPDATE SET enabled = excluded.enabled, updated_at = excluded.updated_at`
+          )
+            .bind(callback.from.id, 1, new Date().toISOString())
+            .run();
+        } else {
+          await env.DB.prepare("UPDATE users SET enabled = 0, updated_at = ? WHERE user_id = ?")
+            .bind(new Date().toISOString(), callback.from.id)
+            .run();
+        }
       } catch (error) {
         /* ignore */
       }
     }
     await telegramApi(env, "answerCallbackQuery", {
       callback_query_id: callback.id,
-      text: "Напоминания выключены",
+      text: isOn ? "Уведомления включены" : "Напоминания выключены",
     }).catch(() => {});
     return;
   }
@@ -302,7 +318,7 @@ const handleTelegramUpdate = async (env, update) => {
     await telegramApi(env, "sendMessage", {
       chat_id: chatId,
       text: "Открывай тренажёр:",
-      reply_markup: { inline_keyboard: [[{ text: "Открыть", web_app: { url: APP_URL } }]] },
+      reply_markup: { inline_keyboard: [[{ text: "Открыть", url: FULLSCREEN_URL }]] },
     }).catch(() => {});
     return;
   }

@@ -1155,8 +1155,37 @@ await test("telegram: /start присылает приветствие с кно
   assert(photo.body.photo.includes("/docs/welcome.png"), `фото: ${photo.body.photo}`);
   assert(photo.body.disable_notification === true, "фото не тихое");
   const keyboard = photo.body.reply_markup.inline_keyboard;
-  assert(keyboard.length === 1 && keyboard[0].length === 1, "должна быть одна кнопка");
-  assert(keyboard[0][0].web_app.url.includes("/java-quiz/"), `url: ${keyboard[0][0].web_app.url}`);
+  assert(keyboard.length === 2, `строк клавиатуры: ${keyboard.length}`);
+  assert(keyboard[0].length === 1 && keyboard[0][0].url === "https://t.me/java_ur_bot/javatime?mode=fullscreen", `url: ${keyboard[0][0].url}`);
+  assert(keyboard[1].length === 1 && keyboard[1][0].callback_data === "remind:on", "нет кнопки включения уведомлений");
+});
+
+await test("telegram: remind:on включает уведомления", async () => {
+  const envValue = await adminEnv();
+  const calls = [];
+  const secret = await sha256Hex("telegram:test-session-secret");
+
+  await withTelegramFetch(calls, async () => {
+    const response = await worker.fetch(
+      new Request("https://java-quiz-sync.test/api/telegram/webhook", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Telegram-Bot-Api-Secret-Token": secret,
+        },
+        body: JSON.stringify({
+          callback_query: { id: "cb-1", data: "remind:on", from: { id: USER_ID } },
+        }),
+      }),
+      envValue
+    );
+    assert(response.status === 200, `статус ${response.status}`);
+  });
+
+  const answer = calls.find((call) => call.url.endsWith("/answerCallbackQuery"));
+  assert(answer, "нет answerCallbackQuery");
+  assert(answer.body.text === "Уведомления включены", `текст: ${answer.body.text}`);
+  assert(envValue.DB.users.get(USER_ID).enabled === 1, "enabled не включён");
 });
 
 await test("telegram: webhook без секрета — 401", async () => {
