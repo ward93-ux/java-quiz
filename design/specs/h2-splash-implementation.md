@@ -1,10 +1,10 @@
-# ТЗ v0.5 — H2 «Пульт в hero» + splash «Ось» (#73)
+# ТЗ v0.7 — H2 «Пульт в hero» + splash «Ось» (#73)
 
 **Роль:** аналитик (`dev-team-workflow`, режим одного специалиста).
 **Размер:** L — fullscreen-старт, единая компактная шапка на всех экранах, splash.
-**Дата:** 08.12.2026. **База:** 0.229, design `3800eda`, code `8850a7d`.
+**Дата:** 08.12.2026. **База:** HEAD `0eeeb49` + core fullscreen phase 1 (working tree), app 0.229, design `3800eda`; **npm test 886/0, smoke 119/119**.
 **Статус:** draft к скептику. Research fullscreen — **SPEC_FINAL**, не менять.
-**Что изменилось в v0.5:** финальный entry — BotFather → Main App → Launch Mode = Fullscreen; menu/direct link/Worker убраны; entry 32/44 только fallback; Q-entry закрыт. Остальное — v0.4 (BL2/H1–H4/M1–M9).
+**Что изменилось в v0.7:** core phase 1 — `isFullscreen` hint, confirming 500 мс/content>0, fallback insets, stale/reopen/reload, `is-telegram` только initData; Web/Desktop live.
 
 ---
 
@@ -15,11 +15,16 @@
 **Primary:** BotFather → Main App → **Launch Mode = Fullscreen**. Живой тест iPhone: Main App открылся без большой шапки Telegram, только плавающие «Закрыть/∨/⋯» — это fullscreen. **Сработало.**
 
 - `requestFullscreen()` автоматически **не вызываем** — ни на старте, ни по таймеру.
-- Источник истины — `Telegram.WebApp.isFullscreen`, не query/URL.
-- `isFullscreen=true` → H2 сразу, без запроса.
-- `isFullscreen=false` (клиент всё равно expanded / старый клиент) → entry fallback **32 visual / 44 hit**; клик — единственный request.
+- `Telegram.WebApp.isFullscreen` — **hint**, не истина. Истина:
+  - `contentSafeAreaInset.top > 0` → **fullscreen**;
+  - `fullscreenChanged true` → **fullscreen** (fallback, если content 0);
+  - hint true + content 0 → **confirming 500 мс**; за это время content не пришёл → **expanded**; content пришёл → fullscreen;
+  - hint false → expanded.
+- **Stale `isFullscreen` не доверяем**: после reload/reopen старый hint true + content0 даёт confirming→expanded, не H2.
+- **Entry виден только в состоянии `expanded`** (не в confirming/pending/fullscreen): **32 visual / 44 hit**; клик — единственный request.
 - Если API fullscreen нет — entry **скрыта**, поведение 0.229.
-- **Menu URL, direct link `?mode=fullscreen`, Worker — не используем.** Они остаются optional вне scope; меню-URL не меняем.
+- `is-telegram` — только при `initData`; вендор SDK без `initData` не Telegram: нет H2/entry/классов.
+- **Secondary entry уже работает:** welcome-кнопка бота — direct link `https://t.me/java_ur_bot/javatime?mode=fullscreen` + «Включить уведомления» (`remind:on`). **Не меняем.** Menu URL остаётся `APP_URL`. Primary — Launch Mode; secondary — welcome-кнопка; fallback — entry 32/44.
 - Текущая 0.229 в fullscreen показывает старую шапку — **ожидаемо**: H2 ещё нет; это не дефект entry.
 
 **Q-entry закрыт.** Entry-механизм: Launch Mode Fullscreen + fallback.
@@ -74,8 +79,9 @@
 
 ### 1.6. Platform scope (M7)
 
-- H2/compact работают на **всех Telegram-платформах с `isFullscreen`** (iOS, Android, Web K, Desktop).
-- Визуальные AC — только 430/390/320; Web/Desktop — smoke: H2/compact, no h-scroll, exit, 0 ошибок.
+- H2/compact **live на всех Telegram-платформах** (iOS, Android, Web K, Desktop), не mobile-only.
+- Web/Desktop: live H2/compact; `confirming` закрывает stale так же, как mobile; no h-scroll/exit/0 ошибок.
+- Визуальные пиксельные AC — 430/390/320; Web/Desktop — manual/live, не «smoke-only».
 - PWA/browser: H2 нет; splash — expanded с `env(safe-area-inset-*)`; entry нет.
 - `--topbar-h`/T на Web/Desktop — из `contentSafeAreaInset` (40–56), не 105.
 - Splash top — design 105 (fullscreen) / 0 (expanded) / env (PWA), см. §8.2.
@@ -103,7 +109,7 @@
 - Перерисовка expanded-экранов, кроме entry.
 - H2 в expanded (только fullscreen).
 - Новые иконки/цвета; только sprite/токены.
-- Серверные изменения; меню-URL/direct link/Worker не меняем.
+- Серверные изменения; menu URL/Worker не меняем; welcome direct link не трогаем.
 
 ### 2.3. Что меняется
 
@@ -189,7 +195,7 @@
 | home | brandline 32 | да | в пульте | в пульте | `T` |
 | lecture | brandline 32 | да, в first card | в пульте | в пульте | `T` |
 | progress | brandline 32 | да, после stats | в пульте | в пульте | `T` |
-| task | compact 44: back + title + «Условие» + exit | нет | нет | **в compact** | `T+44` |
+| task | compact 44: back + title + exit; «Условие» только в editor | нет | нет | **в compact** | `T+44` |
 | quiz | compact 44: back + title + exit | нет | нет | **в compact** | `T+44` |
 | summary/result/block/practice/explanation* | compact 44: back/title + exit | нет | нет | **в compact** | `T+44` |
 
@@ -197,14 +203,31 @@
 - На task/quiz/остальных — compact 44, без пульта/theme/cloud.
 - Pult-scroll на home принимаем: exit/theme/cloud уезжают с hero; нативные контролы TG остаются (принято владельцем).
 
+### 4.2.1. Fullscreen states
+
+| State | Условие | H2 | `--jq-top` | Entry |
+|---|---|---|---|---|
+| `unsupported` | нет API/<8.0/нет initData | нет | 0 | hidden |
+| `expanded` | hint false, или confirming истёк | нет | 0 | **visible** |
+| `confirming` | hint true + content.top=0 | нет (старая шапка) | **0** | hidden |
+| `pending-enter` | клик entry | нет | 0 | hidden |
+| `fullscreen` | content.top>0 или fullscreenChanged true | да | fallback/`safe+content` | hidden |
+| `pending-exit` | клик exit | да | T | hidden |
+
+- `confirming`: 500 мс; `contentSafeAreaChanged`/`activated` с content>0 → `fullscreen`, таймер снять; истёк/ hint false → `expanded`; **request не вызывается**.
+- `activated` **переоценивает confirming**: content>0 → fullscreen; `!isFullscreen` → expanded; иначе confirming продолжает ждать.
+- `fullscreenChanged true` + content0 → fullscreen с fallback T; content>0 позже уточняет T.
+- `isFullscreen` — hint; stale после reload/reopen не даёт H2.
+- Entry виден только `expanded`; в confirming/pending/fullscreen — hidden.
+
 ### 4.3. Entry fallback (только expanded)
 
 - 44 hit / 32 visual / icon 17 (существующий `chevron` спрайта, поворот 180° = вверх).
 - В `.topbar__right` **перед** theme-btn.
 - `aria-label="Развернуть на весь экран"`, title тот же.
 - Без круга/фона/рамки; цвет `var(--text-2)`, active `var(--text)`.
-- Виден только `isTelegram && supported && !isFullscreen`.
-- В fullscreen/H2 entry нет; при API нет — `hidden`.
+- Виден только `isTelegram && supported && getFullscreenState()==='expanded'`; **не** `!isFullscreen` (в confirming он false, но entry не показываем).
+- В fullscreen/confirming/pending entry нет; при API нет — `hidden`.
 - Клик → один `requestFullscreen()`; pending ≤1500; `ALREADY` → H2; `UNSUPPORTED` → скрыть до reload + один toast; 0 `console.error`.
 - **Editor:** в `.topbar.is-editor` theme и cloud скрыты (существующее правило); остаются entry 44 + «Условие» 76 + gap 10 = **130**, не 184. Entry не скрывать.
 
@@ -259,9 +282,10 @@
 
 ### 5.3. Task compact
 
-- back 44 (`К задаче`/`Выйти`), title 13/600, condition 44, exit 44.
-- At 320: 44 + 4 + title + 4 + 75 + 4 + 44 + 8 = 183 + title; title ≈137; fits.
-- Condition opens existing sheet; exit `exitFullscreen`; back does not close app.
+- **Normal task:** back 44 (`Выйти`), title 13/600, exit 44; **no condition**; content `T+44`.
+- **Editor (`is-code-mode`):** back 44 (`К задаче`), title, **condition 44**, exit 44; expanded topbar не меняем.
+- At 320 editor: 44 + 4 + title + 4 + 75 + 4 + 44 + 8 = 183 + title; title ≈137; fits. Normal: 104 + title.
+- Condition opens existing sheet (only editor); exit `exitFullscreen`; back does not close app.
 
 ### 5.4. Quiz compact
 
@@ -364,7 +388,7 @@ Hero начинается с `T+40` (brandline 32 + 8), сразу под brandl
 ### 8.1. Когда
 
 - На launch/reload только home; один раз; SPA-навигация не перезапускает; `pageshow.persisted` — скрыть.
-- Skip: `?smoke`, `?css-baseline`, `?preview`, `?splash=off`, `/admin`, non-home start.
+- Skip: `?smoke`, `?css-baseline`, `?preview`, `?splash=off`, `/admin`, non-home start, **`history.state.screen` не home** (restore practice/explanation).
 - Не ждёт облако; без фейкового прогресса/спиннера; не задерживает искусственно.
 
 ### 8.2. Геометрия
@@ -373,7 +397,7 @@ Hero начинается с `T+40` (brandline 32 + 8), сразу под brandl
 |---|---|---|---|
 | top | **105 design** fullscreen / **0 expanded** / `env(safe-top)` PWA | **105** / 0 / env | **105** / 0 / env |
 | left/right | 24 | 22 | 20 |
-| bottom | `max(env(safe-bottom), 0)` = 34 | 34 | **0** (SE) |
+| bottom | `max(env(safe-bottom), var(--jq-bottom,0), 34px)` = **34** | **34** | **34** |
 | content width | 382 | 346 | 280 |
 | mark `--mk` | **96** | **92** | **80** |
 | mark x | 24 | 22 | 20 |
@@ -389,7 +413,7 @@ Hero начинается с `T+40` (brandline 32 + 8), сразу под brandl
 
 Тексты: `время` (`--text`) + `практиковать` (`--accent`); meta `Telegram Mini App · PWA · офлайн`; top row `JAVA TIME` + версия из footer; foot `> java --time` + `запуск` → `готовим интерфейс`.
 
-**Стабильный top (BL2):** splash **не читает `--jq-top`** для своей раскладки. `--splash-top` задаётся классом/медиа: 105 fullscreen, 0 expanded, `env(safe-area-inset-top)` PWA. Поэтому первые 500 мс top не меняется, даже если `T` приходит асинхронно. App под splash — `visibility:hidden` до стабилизации/exit; layout считается, CLS не наблюдаем.
+**Стабильный top (BL2):** splash **не читает `--jq-top`** для своей раскладки. `--splash-top` задаётся классом/медиа: 105 fullscreen, 0 expanded, `env(safe-area-inset-top)` PWA. Поэтому первые 500 мс top не меняется, даже если `T` приходит асинхронно. App под splash — `visibility:hidden` до **T-события** (или cap **2.5 с**); layout считается, CLS не наблюдаем.
 
 Вертикаль: top row → gap A 1.1 → hero mark → body margin30 → gap B 1 → foot; низ прижат к bottom. Full-bleed фон 0..screen.
 
@@ -403,14 +427,14 @@ Hero начинается с `T+40` (brandline 32 + 8), сразу под brandl
 | meta | +380 | fade/up .24 |
 | foot | +420 | fade/up |
 | slow | t0+600 без ready | hint→status 200; no spinner |
-| T-stable | `contentSafeAreaChanged` / 500 мс | фиксируем target; top splash не меняется |
+| T-stable | `contentSafeAreaChanged` / cap **2.5 с** | фиксируем target; top splash не меняется |
 | exit | **ready && T-stable**, без минимума | is-out; app is-on |
 | bg | 180 | fade |
 | text | 160–200 | up/fade |
 | mark | 300 + 30 | в активный brand |
 | done | +320 | app visible; splash display:none |
 
-**Никакого минимума 700 мс.** Если ready раньше T-stable — splash держим до T-stable (не двигая top); если T нет за 500 мс — используем текущий и выходим. Entrance может не доиграть. Slow только если ready нет к 600.
+**Никакого минимума 700 мс.** Если ready раньше T-stable — splash держим до T-stable (не двигая top); если T нет за **2.5 с** — используем текущий и выходим. App hidden до этого момента. Entrance может не доиграть. Slow только если ready нет к 600.
 
 **Safety (M4):** если app-ready нет 8 с — splash скрывается без handoff, app показывается; без фейкового прогресса. `window.error`/`unhandledrejection` до ready — тот же выход. Один раз.
 
@@ -448,8 +472,9 @@ Hero начинается с `T+40` (brandline 32 + 8), сразу под brandl
 
 - Primary: BotFather → Main App → **Launch Mode = Fullscreen**. Это конфиг бота, не код и не Worker.
 - Приложение **не** вызывает `requestFullscreen()` на старте. `isFullscreen` — истина.
-- Если `isFullscreen=true` → H2 сразу, entry скрыт.
-- Если `isFullscreen=false` → expanded, entry fallback; если API нет — entry hidden.
+- Если state `fullscreen` (content>0/`fullscreenChanged true`) → H2, entry hidden.
+- Если state `expanded` → entry fallback; если API нет — entry hidden.
+- Если state `confirming`/`pending-*` → H2/entry hidden, старая шапка; confirming истекает в expanded.
 - Direct link/`?mode=fullscreen`/menu URL **не используем**; query не форсит H2.
 - 0.229 в fullscreen показывает старую шапку — ожидаемо; H2 появляется только в 0.230.
 
@@ -465,13 +490,25 @@ Hero начинается с `T+40` (brandline 32 + 8), сразу под brandl
 
 Если setup после render — app сдвигается под splash; splash top всё равно стабилен, но CLS под ним скрыт `visibility:hidden`.
 
+**Fallback инсетов (core phase 1):**
+- `T = safe.top + content.top`, только в **fullscreen**; `content.top === 0` → `safe.top + FULLSCREEN_CONTENT_FALLBACK[platform]`.
+- fallback: **ios 46, android 46, web 56, webk 56, weba 59, tdesktop 46**.
+- 430 iOS: 59+46 = **105**; Android 24+46 = **70**; web 0+56 = **56**; weba **59**; tdesktop **46**.
+- `confirming`/`expanded`: `--jq-top = 0` (fallback не применяется).
+- **Entry click, content 0**: `pending-enter` → `fullscreenChanged true` → `fullscreen` + fallback T (**105** на iOS 430), без ожидания content; content>0 позже уточняет T. H2 сразу.
+- `is-telegram` — только при `initData`; vendor SDK без initData → `unsupported`, top0, entry hidden, request no-op.
+
 ### 9.3. Worker / release
 
-- Worker **не меняем**: `setChatMenuButton` URL остаётся `APP_URL`; direct link/menu URL — optional вне scope.
-- `tests/worker.test.mjs`: регрессия — menu button URL **ровно `APP_URL`** (не `?mode=fullscreen`).
-- App test: `isFullscreen=true` → H2, no request; `false` → expanded + entry.
-- Release order: 0.230 live → проверить fullscreen через Main App → **без Worker deploy**. Если Launch Mode выставить до 0.230, 0.229 покажет старую шапку в fullscreen — ожидаемо, не блокер.
-- Rollback: только app; Worker не трогали.
+- Worker **не меняем**: `setChatMenuButton` URL = `APP_URL`; welcome-кнопка = `FULLSCREEN_URL` + `remind:on`; текущие тесты `tests/worker.test.mjs` (1159–1160) остаются.
+- **Secondary entry** (welcome direct link) уже работает; primary — Launch Mode; entry 32/44 — fallback.
+- App test: `fullscreen` → H2, no request; `expanded` → entry; `confirming` → no H2/entry.
+- **Release checklist M8:**
+  1. Если Main App Launch Mode уже **Fullscreen** — вернуть **Compact** до релиза.
+  2. Задеплоить 0.230; проверить expanded/entry fallback.
+  3. Только потом включить **Launch Mode = Fullscreen**; проверить H2.
+  4. Worker не деплоить. 0.229 в fullscreen со старой шапкой — ожидаемо.
+- Rollback: app; Worker не трогали.
 
 ### 9.4. Модули
 
@@ -492,23 +529,26 @@ Hero начинается с `T+40` (brandline 32 + 8), сразу под brandl
 | `worker/src/index.js`, `tests/worker.test.mjs` | **без изменений**; regression URL=`APP_URL` |
 | `tests/h2-splash.test.mjs` | разметка/классы/3 nav/no dot |
 | `tests/smoke.mjs` | splash off, H2/entry hidden, no dot, 3 nav |
+| `tools/css-baseline.mjs` | `?css-baseline=1`; splash skip; H2/compact hidden; 0 новых |
 | `DESIGN.md`, docs, bump 0.230 | |
 
 ### 9.5. `--topbar-h` contract (H1)
 
 В fullscreen `.topbar` скрыт, поэтому мерить его нельзя. Контракт:
 
-| Переменная | Pult-экраны | Compact-экраны |
+| Переменная | Pult-экраны (home/lecture/progress) | Compact-экраны (task/quiz/summary/result/practice/explanation) |
 |---|---|---|
 | `--h2-content-top` | `T` = 105/93/66 | `T+44` = 149/137/110 |
 | `--topbar-h` | **`T+32`** = 137/125/98 | **`T+44`** = 149/137/110 |
+| scroll-margin | **8** (brandline не sticky) | **`T+44+8`** = 157/145/118 |
 | источник | `.h2-brandline` offsetHeight 32 + `--jq-top` | `.h2-compact` offsetHeight 44 + `--jq-top` |
 
 - `syncChromeH()`: `top = parseFloat(--jq-top)||0`; `h = compact.offsetHeight (44)` или `brandline.offsetHeight (32)`; set `--topbar-h = top+h`.
 - ResizeObserver на `.h2-compact`/`.h2-brandline`; пересчёт на `contentSafeAreaChanged`, `fullscreenChanged`, resize.
 - **Не** использовать `.topbar.offsetHeight`; в H2 он 0.
-- Pult brandline не sticky; `T+32` — низ brandline, для `--topbar-h`/scroll-margin; readline sticky на pult использует `T+32` (оставляет 32 px — принято).
-- Потребители: `.task-view.is-code-mode` height (`--vvh - --topbar-h`), `.quiz-head` sticky `top`, `.summary-screen .sum-readline` top, `scroll-margin-top` (topics/block). Никаких хардкодов 52/53/72.
+- **Summary — compact, не pult.** `.summary-screen` входит в compact-группу; readline top = **149/137/110**, не 137/125/98.
+- Pult brandline не sticky: pult `scroll-margin = 8`, **не** `--topbar-h`; readline на pult нет.
+- Потребители: `.task-view.is-code-mode` height (`--vvh - --topbar-h` compact), `.quiz-head` sticky `top` (compact 149/137/110), `.summary-screen .sum-readline` top (compact 149/137/110), `scroll-margin-top`: compact `--topbar-h + 8`, pult `8`. Никаких хардкодов 52/53/72.
 
 ### 9.6. Keyboard / auto-exit (H4)
 
@@ -524,7 +564,7 @@ Hero начинается с `T+40` (brandline 32 + 8), сразу под brandl
 
 ### 9.7. CSS baseline / stuck splash / markAppReady
 
-- `?css-baseline=1` и `?smoke`: splash skip **до первого paint**; H2/compact скрыты в expanded; `.topbar` 53; `css:check` 0 новых; smoke 119+.
+- `tools/css-baseline.mjs` открывает `?css-baseline=1`: splash skip **до первого paint**; H2/compact скрыты в expanded; `.topbar` 53; `npm run css:check` 0 новых. `?smoke` — то же + smoke 119+.
 - Splash safety: 8 с без app-ready или `window.error`/`unhandledrejection` до ready → hide без handoff, app visible, один раз; без спиннера.
 - `markAppReady()` → `splash.appReady()`; idempotent; если ready уже был — exit на следующем кадре; не ждёт cloud/theme.
 
@@ -554,7 +594,7 @@ Hero начинается с `T+40` (brandline 32 + 8), сразу под brandl
 
 ### 10.3. Splash / entry
 
-- Splash: top T; x 24/22/20; mark 96/92/80; title 54/50/38; bottom 34/34/0.
+- Splash: top 105 design/T; x 24/22/20; mark 96/92/80; title 54/50/38; bottom `max(env, --jq-bottom, 34)` = 34.
 - Entry expanded: 32/44, icon 17, before theme; at 320 right cluster 128.
 
 ---
@@ -569,7 +609,7 @@ Hero начинается с `T+40` (brandline 32 + 8), сразу под brandl
 **Then** H2 на home; entry скрыт; **ни одного** `web_app_request_fullscreen`; `console.error` 0. `[T]` `[D]`
 
 ### AC-H2-02 (P1). Fullscreen не сработал
-**Given** `isFullscreen=false` (A expanded или B fallback), даже если в URL есть `mode=fullscreen`.
+**Given** state `expanded` (hint false или confirming истёк), даже если в URL есть `mode=fullscreen`.
 **When** старт.
 **Then** expanded: текущая `.topbar`, entry fallback 32/44 виден; H2 нет; автоматического запроса нет; клик entry → один request; `ALREADY` → H2; `UNSUPPORTED` → entry hidden + toast. `[T]` `[D]`
 
@@ -583,7 +623,7 @@ Hero начинается с `T+40` (brandline 32 + 8), сразу под brandl
 
 ### AC-H2-05 (P1). Home chrome-less
 **Given** fullscreen home.
-**Then** brandline 32: mark 24 at x16/16/12, y=T+4; `JAVA TIME` 9/9/8; no compact/back/theme/cloud/exit; pult ниже в hero; hero начинается `T+40` (145 на 430); content `T` =105. `[H]`
+**Then** brandline 32: только mark 24 (x16/16/12, y=T+4) + `JAVA TIME` 9/9/8; **в brandline нет** compact/back/theme/cloud/exit/topbar/точки; pult ниже в hero; hero `T+40` (145 на 430); content `T`=105. `[H]`
 
 ### AC-H2-06 (P1). Lecture/progress chrome-less
 **Given** fullscreen lecture/progress.
@@ -591,7 +631,7 @@ Hero начинается с `T+40` (brandline 32 + 8), сразу под brandl
 
 ### AC-H2-07 (P1). Task compact + exit
 **Given** fullscreen task.
-**Then** compact 44: back 44, title, condition 44, exit 44; content 149; exit → `exitFullscreen`, задача не закрывается; back/condition — те же действия, что expanded. `[H]` `[D]`
+**Then** normal task compact 44: back 44, title, exit 44, **no condition**, content 149. Editor compact: back 44, title, **condition 44**, exit 44. Exit → `exitFullscreen`, задача не закрывается; back/condition — те же действия, что expanded; expanded topbar не меняем. `[H]` `[D]`
 
 ### AC-H2-08 (P1). Quiz compact + exit
 **Given** fullscreen quiz.
@@ -643,15 +683,15 @@ Hero начинается с `T+40` (brandline 32 + 8), сразу под brandl
 **Then** entry отсутствует (display:none); exit в compact/pult; outside API entry hidden; no duplicate. `[T]` `[H]`
 
 ### AC-H2-21 (P1). Splash skip
-**Given** smoke/css-baseline/preview/off/non-home.
+**Given** smoke/css-baseline/preview/off/non-home/**history.state.screen**.
 **Then** splash display:none first frame; no timers; smoke 119+; css 0; no CLS. `[T]` `[S]`
 
 ### AC-H2-22 (P1). Splash geometry
 **Given** launch home fullscreen/expanded, 430/390/320.
-**Then** top **105 design** fullscreen / 0 expanded / `env(safe-top)` PWA; x 24/22/20; mark 96/92/80; axis; title; bottom 34/34/0; no h-scroll; top не читает `--jq-top`. `[H]`
+**Then** top **105 design** fullscreen / 0 expanded / `env(safe-top)` PWA; x 24/22/20; mark 96/92/80; axis; title; bottom `max(env, --jq-bottom, 34)` = **34** (Android jq-bottom24 → 34); no h-scroll; top не читает `--jq-top`. `[H]` `[D]`
 
 ### AC-H2-23 (P1). Splash timing
-**Then** is-in next rAF; delays 40/120/240/300/380/420; slow at 600; exit = **ready && T-stable** (T event или 500 мс), no minimum; top splash не меняется; no spinner. `[H]` `[D]`
+**Then** is-in next rAF; delays 40/120/240/300/380/420; slow at 600; exit = **ready && T-stable** (T event или cap 2.5 с), no minimum; top splash не меняется; no spinner. `[H]` `[D]`
 
 ### AC-H2-24 (P1). Splash slow
 **Given** no ready at 600.
@@ -673,27 +713,31 @@ Hero начинается с `T+40` (brandline 32 + 8), сразу под brandl
 ### AC-H2-29 (P1). Splash theme/CLS
 **Then** tokens; no white flash; version footer; app `visibility:hidden` под splash → CLS **≤0.01**; первые 500 мс top ±1 px. `[H]` `[D]`
 
-### AC-H2-30 (P1). Worker menu URL — без изменений
-**Given** `worker/src/index.js`.
-**Then** `setChatMenuButton` URL = **`APP_URL`** (без `?mode=fullscreen`); `tests/worker.test.mjs` assert exact; остальные web_app URL не изменены. `[T]`
+### AC-H2-30 (P1). Worker: текущее поведение
+**Given** `worker/src/index.js`, `tests/worker.test.mjs`.
+**Then** menu URL = **`APP_URL`**; welcome-кнопка = `https://t.me/java_ur_bot/javatime?mode=fullscreen` + `remind:on`; текущие тесты 1159–1160 зелёные; **ничего не меняем**. `[T]`
 
 ### AC-H2-31 (P1). Entry: Launch Mode + fallback
 **Given** Main App настроен Launch Mode = Fullscreen.
-**Then** `isFullscreen=true` → H2 сразу, без request; `isFullscreen=false` (expanded/старый клиент) → entry 32/44; menu/direct link/Worker не меняются; no auto request. `[T]` `[D]`
+**Then** state `fullscreen` → H2 без request; `expanded` → entry 32/44; `confirming`/`pending-*` → H2/entry hidden; menu/direct link/Worker не меняются; no auto request. `[T]` `[D]`
 
 ### AC-H2-32 (P1). Нет нового меню/вкладки
 **Then** нет ⋯/overflow; 3 вкладки (Курс/Практика/Прогресс); нет 4-й «Разбор». `[T]` `[H]`
 
 ### AC-H2-33 (P1). Автослой
-**Then** `npm test` ≥865+new/0; smoke 119+new/0; css 0 new; 0 console.error; old clients 0.229. `[T]` `[S]`
+**Then** `npm test` ≥886+new/0; smoke 119+new/0; css 0 new; 0 console.error; old clients 0.229. `[T]` `[S]`
 
 ### AC-H2-34 (P1). Device
 **Given** iPhone 430/390/320 + Android, Launch Mode Fullscreen или fallback entry.
 **Then** fullscreen; T 105/93/66; home/lecture/progress content 105/93/66 + pult; task/quiz/others content 149/137/110 + compact; exit/theme/cloud/splash; no h-scroll; 0 errors. `[D]`
 
-### AC-H2-35 (P1). `--topbar-h` / editor / quiz-head / readline
-**Given** fullscreen task compact и summary pult, 430/390/320.
-**Then** compact: `--topbar-h` = 149/137/110; pult: 137/125/98; task editor высота `vvh − topbar-h`; quiz-head `top` = 149/137/110; summary readline `top` = 137/125/98; scroll-margin = `topbar-h + 8`; `.topbar.offsetHeight` не используется (0). `[H]`
+### AC-H2-35 (P1). `--topbar-h`: compact
+**Given** fullscreen compact task/quiz/summary/result/practice/explanation, 430/390/320.
+**Then** `--topbar-h` = **149/137/110**; task editor height `vvh − topbar-h`; quiz-head `top` = 149/137/110; **summary readline `top` = 149/137/110**; scroll-margin = `topbar-h + 8` = **157/145/118**; `.topbar.offsetHeight` не используется (0). `[H]`
+
+### AC-H2-35B (P1). `--topbar-h`: pult
+**Given** fullscreen home/lecture/progress, 430/390/320.
+**Then** `--topbar-h` = **137/125/98** (T+32); pult `scroll-margin = 8` (brandline не sticky); readline на pult нет; `.topbar.offsetHeight` не используется. `[H]`
 
 ### AC-H2-36 (P1). Keyboard / auto-exit
 **Given** fullscreen, `.is-code-mode`, фокус в `.code-editor`, клавиатура.
@@ -701,7 +745,7 @@ Hero начинается с `T+40` (brandline 32 + 8), сразу под brandl
 
 ### AC-H2-37 (P1). Splash stable top / CLS / safety
 **Given** T приходит асинхронно; splash start.
-**Then** top splash = 105 design (fullscreen) / 0 expanded / env PWA и не меняется первые 500 мс (±1); app hidden под splash; CLS ≤0.01; exit ждёт ready+T-stable; 8 с без ready → hide без handoff, app visible; `markAppReady` idempotent. `[H]` `[D]`
+**Then** top splash = 105 design (fullscreen) / 0 expanded / env PWA и не меняется первые 500 мс (±1); app hidden до T-события/cap 2.5 с; CLS ≤0.01; exit ждёт ready+T-stable; 8 с без ready → hide без handoff, app visible; `markAppReady` idempotent. `[H]` `[D]`
 
 ### AC-H2-38 (P1). Compact position
 **Given** compact task/quiz, scroll.
@@ -709,16 +753,32 @@ Hero начинается с `T+40` (brandline 32 + 8), сразу под brandl
 
 ### AC-H2-39 (P1). Baseline / deltas
 **Given** `?css-baseline=1`, `?smoke`.
-**Then** splash skip до paint; H2/compact hidden; `.topbar` 53; css 0 новых; 3 вкладки; нет cloud-dot; quiz без условия; `.h-exit-bottom` отсутствует. `[T]` `[S]`
+**Then** `tools/css-baseline.mjs` + `?css-baseline=1`: splash skip до paint; H2/compact hidden; `.topbar` 53; `css:check` 0 новых; 3 вкладки; нет cloud-dot; quiz без условия; `.h-exit-bottom` отсутствует. `[T]` `[S]`
 
 ### AC-H2-40 (P1). Web/Desktop
 **Given** Telegram Web K/Desktop, `isFullscreen=true`.
-**Then** H2/compact работают; `T` из content 56/40–56; нет h-скролла; exit; 0 ошибок; визуальные пиксели — только mobile 430/390/320. `[D]`
+**Then** H2/compact **live**; `T` из content 56/40–56 (fallback 56/59/46 при content0); confirming закрывает stale; нет h-скролла; exit; 0 ошибок; manual Web K/Desktop: открыть/выйти, кнопки; визуальные пиксели — только mobile 430/390/320. `[D]`
 
-### AC-H2-41 (P1). Release без Worker
-**Given** 0.230 live, Main App Launch Mode Fullscreen.
-**When** открываем Main App.
-**Then** H2 сразу; no `requestFullscreen`; Worker не деплоился; 0.229 в fullscreen со старой шапкой — ожидаемо, не дефект. `[D]` (release checklist)
+### AC-H2-41 (P1). Release: 0.230 → Launch Mode
+**Given** 0.230 готов; если Launch Mode уже Fullscreen — вернули **Compact** до релиза.
+**When** 0.230 live → проверка expanded/entry → включаем Launch Mode Fullscreen.
+**Then** H2 сразу; no `requestFullscreen`; Worker не деплоился; 0.229 в fullscreen со старой шапкой — ожидаемо. `[D]` (release checklist)
+
+### AC-H2-42 (P1, устройство). App не прыгает после exit
+**Given** iPhone 430/390/320/Android, splash exit.
+**Then** до exit app `visibility:hidden`; после скрытия splash H2/old chrome на месте; `scrollY` и bbox brand/hero не меняются >1 px за 100 мс после exit; повторного splash нет. `[D]`
+
+### AC-H2-43 (P1). Stale hint / confirming / reload / reopen
+**Given** stale `isFullscreen=true`, content.top=0.
+**Then** state `confirming`, `--jq-top=0`, H2 нет, entry hidden, timer 500; content>0/`activated` → fullscreen (timer снят); истёк → expanded + entry; reload/reopen повторяет confirming→expanded, без auto request/H2. `[T]` `[H]` `[D]`
+
+### AC-H2-44 (P1). Fallback insets / entry click content0
+**Given** fullscreen, content.top=0.
+**Then** `T = safe + fallback`: ios/android 46, web/webk 56, weba 59, tdesktop 46; 430 iOS = **105**, Android = **70**, web=56, weba=59, tdesktop=46; entry click content0 → fullscreen fallback **105**; content>0 wins; confirming/expanded top=0. `[T]` `[H]`
+
+### AC-H2-45 (P1). Vendor SDK без initData
+**Given** `window.Telegram.WebApp` есть, `initData=""`.
+**Then** `isTelegram=false`, state `unsupported`, no `is-telegram`/`is-tg-fullscreen`, no H2/entry, `requestFullscreen()` no-op (0 calls), 0 ошибок. `[T]` `[D]`
 
 ---
 
@@ -752,7 +812,7 @@ Hero начинается с `T+40` (brandline 32 + 8), сразу под brandl
 | R10 | **medium** | Splash не skip → smoke/baseline red | AC-H2-21; test hooks |
 | R11 | **medium** | CSS H2 протекает в expanded | scope `html.is-h2`; AC-H2-18 |
 | R12 | **medium** | Два theme/cloud контрола рассинхрон | единый source; AC-H2-14/17 |
-| R13 | **medium** | Task condition всегда vs editor | Q5; AC-H2-07 |
+| R13 | **medium** | «Условие» не в editor / попало в normal task | Только editor; expanded не меняем; AC-H2-07 |
 | R14 | **medium** | Pult scroll → exit/theme/cloud уезжают | Принято владельцем; native TG controls; принято владельцем |
 | R15 | **medium** | Fullscreen enter/exit scroll jump | AC-H2-07/25; scrollY |
 | R16 | **low** | Старый `.cloud-dot` остался в CSS | удалить/не использовать; AC-H2-16 |
@@ -761,13 +821,16 @@ Hero начинается с `T+40` (brandline 32 + 8), сразу под brandl
 | R19 | **medium** | iOS/Android fullscreen отличается | AC-H2-34 |
 | R20 | **low** | Splash без ready навсегда | 8 с safety/error; AC-H2-37 |
 | R21 | **medium** | Entry fallback 320 в editor | AC-H2-19; plan B |
-| R22 | **low** | Pult progress slot | Q5 |
+| R22 | **low** | Pult progress slot | Q2 |
 | R23 | **high** | `--topbar-h` меряет скрытый `.topbar` → 0; ломает editor/quiz/readline | §9.5; AC-H2-35 |
 | R24 | **high** | Клавиатура: старые 386/189/377 неверны для compact 149/137/110 | §9.6: 407/198/386; 320×480 110<120; AC-H2-36 |
 | R25 | **high** | Splash читает async `--jq-top` → скачок/CLS | design-T 105; app hidden; T-stable; AC-H2-37 |
 | R26 | **medium** | PWA `env()` не учтён в splash | §8.6; AC-H2-37 |
 | R27 | **medium** | Web/Desktop не покрыт | §1.6; AC-H2-40 |
 | R28 | **medium** | markAppReady вызван до splash init | idempotent `splash.appReady()`; AC-H2-37 |
+| R29 | **high** | Stale `isFullscreen` доверяем → H2/entry в неверном состоянии | confirming 500/content; AC-H2-43 |
+| R30 | **high** | content.top=0 → T=0/неверный top | fallback map; AC-H2-44 |
+| R31 | **medium** | Vendor SDK без initData включает TG | `isTelegram`=initData; AC-H2-45 |
 
 ---
 
@@ -776,14 +839,12 @@ Hero начинается с `T+40` (brandline 32 + 8), сразу под brandl
 | # | Вопрос | Адресат | Блокер? |
 |---|---|---|---|
 | Q1 | Splash safety 8 с/ошибка — ок? | владелец | нет |
-| Q2 | Task «Условие» всегда или только editor? | владелец | нет |
-| Q3 | Progress pult: после stats? | дизайнер | нет |
-| Q4 | Entry icon chevron-up 17? | дизайнер | нет |
-| Q5 | Practice/explanation hub compact без back? | дизайнер | нет |
-| Q6 | Splash в expanded: handoff в старый brand 28? | владелец | нет |
-| Q7 | H2 на Web/Desktop — smoke-only? | владелец | нет |
+| Q2 | Progress pult: после stats? | дизайнер | нет |
+| Q3 | Entry icon chevron-up 17? | дизайнер | нет |
+| Q4 | Practice/explanation hub compact без back? | дизайнер | нет |
+| Q5 | Splash в expanded: handoff в старый brand 28? | владелец | нет |
 
-**Рекомендации:** Q1 — 8 с. Q2 — всегда. Q3 — после stats. Q4 — chevron-up. Q5 — title+exit. Q6 — да. Q7 — да, smoke-only.
+**Рекомендации:** Q1 — 8 с. Q2 — после stats. Q3 — chevron-up. Q4 — title+exit. Q5 — да.
 
 ---
 
@@ -805,20 +866,22 @@ Hero начинается с `T+40` (brandline 32 + 8), сразу под brandl
 
 ## 16. Самопроверка
 
-- [x] Вход: Launch Mode Fullscreen primary, `isFullscreen` истина, no auto, entry fallback.
+- [x] Вход: Launch Mode Fullscreen primary; `isFullscreen` hint; confirming 500/content; no auto; entry only expanded.
 - [x] Выход: compact exit (task/quiz/other), pult exit; не close.
 - [x] Scope B: no legacy 53; home/lecture/progress 105 + pult (+63); compact 149 (+19).
 - [x] Облако без точки; 5 состояний; функционал не меняется.
 - [x] Theme/cloud sync; no new menu; 3 tabs.
 - [x] Splash: stable design top, T-stable, CLS, safety, markAppReady, PWA env.
 - [x] Worker/menu/direct link **не меняются**; regression test.
-- [x] 41 AC с числами и слоями; 28 рисков; 7 вопросов (0 блокеров).
+- [x] 46 AC с числами и слоями; 31 риск; 5 вопросов (0 блокеров).
 - [x] Точные 430/390/320 actual/design.
 - [x] Выравнивание grid/центры без baseline.
 - [x] Код не менялся, коммитов нет.
 
 ### Версия
 
+- v0.7 / 08.12.2026 / аналитик / core phase1: isFullscreen hint, confirming 500/content, fallback insets, stale/reopen/reload, vendor no initData, Web/Desktop live.
+- v0.6 / 08.12.2026 / аналитик / summary compact, pult scroll-margin 8, HEAD/secondary welcome, splash bottom, T-cap, baseline tool, task condition only editor, release checklist, L1–L3.
 - v0.5 / 08.12.2026 / аналитик / финальный entry: Launch Mode Fullscreen, menu/direct/Worker убраны; Q-entry закрыт.
 - v0.4 / 08.12.2026 / аналитик / BL1 A/B entry, BL2 stable splash top, H1 topbar-h, H2 label 212/172/116, H3 deltas, H4 keyboard, M1–M9.
 - v0.3 / 08.12.2026 / Scope B fix: no legacy 53, 105 pult / 149 compact.
