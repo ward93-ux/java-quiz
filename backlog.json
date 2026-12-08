@@ -3,16 +3,16 @@
     {
       "number": 73,
       "title": "Telegram fullscreen не открывается: requestFullscreen не вызывается",
-      "state": "open",
+      "state": "closed",
       "labels": [
         "enhancement",
         "p1",
         "ux"
       ],
-      "updatedAt": "2026-12-08T11:41:19Z",
+      "updatedAt": "2026-12-08T14:40:27Z",
       "url": "https://github.com/ward93-ux/java-quiz/issues/73",
-      "body": "## Статус\n\n**Research готов, SPEC_FINAL; код не начинался.** Ждём решение владельца A/B/гибрид и лог устройства.\n\n- Research: `design/specs/telegram-fullscreen-research.md` (1358 строк, 24 AC, 22 риска).\n- Decision record: `design/specs/telegram-fullscreen-decision.md`.\n- Макеты: `design/mockups/fullscreen-ab/` (390), `design/mockups/fullscreen-ab-430/` (iPhone 14 Pro Max).\n- CSS baseline переснят на 0.229, `css:check` зелёный.\n\n## Что выяснено\n\n- Нужен Bot API 8.0+, `requestFullscreen()` + `isVersionAtLeast('8.0')`.\n- Вход — только явная кнопка, без auto-request.\n- `contentSafeAreaInset` складывается с `safeAreaInset`, а не заменяет.\n- 150 px вернуть нельзя: Telegram оставляет плавающую полосу 46 px.\n- A (шапка остаётся) даёт ≈10 px; B (chrome-less) — ≈63 px; гибрид — 63 px на home/lecture, контекстная шапка на задаче.\n\n## Нужно от владельца\n\n1. **A / B / гибрид.**\n2. Если B: тема/облако → меню «⋯», логотип убрать из fullscreen.\n3. Лог с iPhone/Android: `platform`, `version`, `isFullscreen`, `safeAreaInset`, `contentSafeAreaInset`, `viewportStableHeight` в expanded/fullscreen.\n\n## Готово, когда\n\nВыбран вариант, реализован, проверен на устройстве, старые клиенты не сломаны, консоль чистая.",
-      "preview": "## Статус **Research готов, SPEC_FINAL; код не начинался.** Ждём решение владельца A/B/гибрид и лог устройства. - Research: `design/specs/te",
+      "body": "## Готово в 0.230\n\nFullscreen H2 «Пульт в hero» + splash «Ось» выпущены.\n\n- вход: BotFather Main App → Launch Mode = Fullscreen; entry 32/44 — fallback для expanded;\n- home/lecture/progress: chrome-less, +63 px;\n- task/quiz/summary/result/practice/explanation: compact 44, +19 px;\n- тема: cross-fade 150 мс; облако: 5 состояний, без точки;\n- splash: «Ось», без искусственной задержки, reduced motion, safety 8 с;\n- exit: `exitFullscreen`, не закрывает Mini App;\n- `/start`: fullscreen direct link + «Включить уведомления».\n\nТЗ: `design/specs/h2-splash-implementation.md` v0.7, 46 AC.\nResearch: `design/specs/telegram-fullscreen-research.md` SPEC_FINAL.\nПроверки: `npm test` 919/0, smoke 119/119, `h2:headless` 37/37, `splash:headless` 25/25, `css:check` зелёный.\n\nLaunch Mode Fullscreen уже включён; 0.230 live.",
+      "preview": "## Готово в 0.230 Fullscreen H2 «Пульт в hero» + splash «Ось» выпущены. - вход: BotFather Main App → Launch Mode = Fullscreen; entry 32/44 —",
       "comments": [
         {
           "author": "ward93-ux",
