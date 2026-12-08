@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>«Ось» + Java Time · три способа назвать</title>
+<style>
+:root{
+  color-scheme:dark;
+  --page:#07080b;--panel:#0e1114;
+  --line:rgba(233,237,242,.10);--line-2:rgba(233,237,242,.18);
+  --text:#e9edf2;--muted:#98a3af;--dim:#6b7681;
+  --amber:#f89820;--amber-dim:rgba(248,152,32,.5);
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--text);font-family:var(--font);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;font-variant-numeric:tabular-nums}
+::selection{background:var(--amber);color:#10171f}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:0 36px}
+@media(max-width:720px){.wrap{padding:0 20px}}
+
+.top{padding:44px 0 0}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:20px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.eyebrow{font:10px/1.4 var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--amber);margin:0}
+.topbar nav{display:flex;gap:18px;flex-wrap:wrap}
+.topbar nav a{font:10px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim);text-decoration:none;padding:6px 0;border-bottom:1px solid transparent}
+.topbar nav a:hover{color:var(--text);border-bottom-color:var(--amber)}
+.hero{padding:46px 0 34px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr);gap:48px;align-items:end}
+.hero h1{margin:12px 0 0;font-size:clamp(38px,5.2vw,62px);line-height:.98;letter-spacing:-.045em;font-weight:640}
+.hero h1 em{font-style:normal;color:var(--amber)}
+.hero .lead{margin:0;font-size:16px;line-height:1.62;color:var(--muted);max-width:44ch}
+.hero .lead b{color:var(--text);font-weight:550}
+.nw{white-space:nowrap}
+.meta{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.meta div{padding:14px 0 12px;border-left:1px solid var(--line);padding-left:16px}
+.meta div:first-child{border-left:0;padding-left:0}
+.meta b{display:block;font:600 15px/1.2 var(--font);letter-spacing:-.01em}
+.meta span{display:block;margin-top:4px;font:9px/1.3 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+
+section{padding:52px 0 0;display:grid;grid-template-columns:150px minmax(0,1fr);gap:36px}
+section+section{margin-top:52px;border-top:1px solid var(--line);padding-top:40px}
+.rail{font:9.5px/1.5 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--dim);padding-top:6px}
+.rail b{display:block;color:var(--amber);font-weight:500;letter-spacing:.14em;margin-bottom:6px}
+.body{min-width:0}
+.body h2{margin:0 0 14px;font-size:26px;line-height:1.15;letter-spacing:-.03em;font-weight:620}
+.body h3{margin:26px 0 10px;font-size:13px;line-height:1.3;font-weight:600;letter-spacing:.02em}
+.body p{margin:0 0 12px;font-size:15px;line-height:1.66;color:var(--muted);max-width:68ch}
+.body p b{color:var(--text);font-weight:550}
+.body p.small{font-size:13px;line-height:1.6;color:var(--dim)}
+
+/* карта зон */
+.maprow{display:flex;gap:34px;align-items:flex-start;margin:8px 0 6px}
+.zone-map{position:relative;width:150px;height:300px;border:1px solid var(--line-2);border-radius:12px;background:#0d0f12;flex:0 0 auto;overflow:hidden}
+.zone-map i{position:absolute;left:0;right:0;font-style:normal;display:flex;align-items:center;justify-content:flex-end;padding-right:8px;font:8px/1 var(--mono);letter-spacing:.1em;color:#10171f;background:var(--amber);opacity:.82}
+.zone-map .z-c{top:11%;height:5%}
+.zone-map .z-b{top:31%;height:7%}
+.zone-map .z-a{top:47%;height:3%}
+.zone-map .axis{position:absolute;left:0;right:0;top:49.2%;height:1.5px;background:var(--amber-dim)}
+.zone-map .title{position:absolute;left:0;right:0;top:55%;height:13%;background:rgba(233,237,242,.06);border-top:1px solid rgba(233,237,242,.14);border-bottom:1px solid rgba(233,237,242,.14)}
+.zone-map .cap{position:absolute;left:0;right:0;bottom:2%;text-align:center;font:8px/1 var(--mono);letter-spacing:.12em;color:#4d565f}
+.legend{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:11px}
+.legend li{display:grid;grid-template-columns:20px 1fr;gap:10px;font:10.5px/1.5 var(--mono);color:var(--muted)}
+.legend li b{color:var(--amber);font-weight:400}
+.legend li span{color:var(--dim);display:block;font-size:10px}
+
+/* три колонки */
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-top:1px solid var(--line-2);margin-top:26px}
+.col{padding:22px 22px 0 0;border-left:1px solid var(--line)}
+.col:first-child{border-left:0;padding-left:0}
+.col:last-child{padding-right:0}
+.col .tag{display:flex;align-items:baseline;gap:8px;margin:0 0 12px}
+.col .tag b{font:10px/1 var(--mono);letter-spacing:.14em;color:var(--amber);font-weight:500}
+.col .tag h3{margin:0;font-size:17px;letter-spacing:-.02em;font-weight:600}
+.col figure{margin:0 0 16px}
+.col figure img{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:12px;background:#0d0f12}
+.col p{margin:0 0 14px;font-size:13px;line-height:1.6;color:var(--muted)}
+.col p b{color:var(--text);font-weight:550}
+.col dl{display:grid;grid-template-columns:64px minmax(0,1fr);gap:7px 10px;margin:0 0 14px;font-size:11.5px;line-height:1.45}
+.col dt{font:8.5px/1.6 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.col dd{margin:0;color:var(--muted)}
+.col dd b{color:var(--text);font-weight:500}
+.col .links{display:flex;gap:12px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--line)}
+.col .links a{font:9.5px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--amber);text-decoration:none;border-bottom:1px solid rgba(248,152,32,.32);padding-bottom:3px}
+.col .links a.quiet{color:var(--muted);border-bottom-color:rgba(233,237,242,.16)}
+.col .links a:hover{border-bottom-color:currentColor}
+@media(max-width:900px){
+  .cols{grid-template-columns:1fr}
+  .col{border-left:0;border-top:1px solid var(--line);padding:22px 0}
+  .col:first-child{border-top:0;padding-top:6px}
+}
+
+/* таблица */
+.tbl-wrap{overflow-x:auto;margin:0 0 4px}
+.tbl{width:100%;min-width:100%;border-collapse:collapse;font-size:12.5px}
+.tbl th,.tbl td{text-align:left;padding:11px 14px 11px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl thead th{font:9px/1.4 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);border-bottom-color:var(--line-2);padding-bottom:9px}
+.tbl tbody th{font:9px/1.5 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim);font-weight:400;width:112px}
+.tbl td{color:var(--muted);line-height:1.5}
+.tbl td b{color:var(--text);font-weight:550}
+.tbl .pickcol{background:rgba(248,152,32,.05)}
+@media(max-width:820px){.tbl{width:max-content}}
+
+/* рекомендация */
+.rec{display:block}
+.pick{border:1px solid rgba(248,152,32,.4);background:rgba(248,152,32,.05);padding:20px 22px;border-radius:2px;margin:0 0 18px}
+.pick .k{font:9px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--amber)}
+.pick h3{margin:8px 0 8px;font-size:20px;letter-spacing:-.02em;font-weight:620}
+.pick p{margin:0;font-size:13.5px;line-height:1.62;color:var(--muted);max-width:none}
+.handoff{display:flex;gap:16px;align-items:flex-start;margin-top:22px}
+.handoff figure{margin:0;width:258px;flex:0 0 auto}
+@media(max-width:720px){.handoff{flex-wrap:wrap}.handoff figure{width:calc(50% - 8px)}}
+.handoff img{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:10px}
+.handoff figcaption{font:8.5px/1.4 var(--mono);color:var(--dim);letter-spacing:.06em;margin-top:7px;text-transform:uppercase}
+.handoff-note{font:9.5px/1.6 var(--mono);color:var(--dim);margin-top:12px}
+.handoff-note b{color:var(--muted);font-weight:400}
+
+/* проверка ширин */
+.shots3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:6px}
+.shots3 figure{margin:0}
+.shots3 .pair{display:flex;gap:10px;align-items:flex-end}
+.shots3 img{display:block;height:auto;border:1px solid var(--line);border-radius:8px}
+.shots3 .w320{width:104px}
+.shots3 .w390{width:128px}
+.shots3 figcaption{font:8.5px/1.5 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin-top:8px}
+@media(max-width:720px){.shots3{grid-template-columns:1fr;gap:18px}.shots3 .pair{justify-content:flex-start}}
+
+/* чеклист */
+.check{list-style:none;margin:0;padding:0;columns:2;column-gap:40px}
+.check li{break-inside:avoid;display:grid;grid-template-columns:18px 1fr;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:12.5px;line-height:1.5;color:var(--muted)}
+.check li b{color:var(--text);font-weight:500}
+.check li i{font-style:normal;color:var(--amber);font:11px/1.5 var(--mono)}
+@media(max-width:820px){.check{columns:1}}
+
+footer{margin-top:64px;border-top:1px solid var(--line);padding:26px 0 54px;display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;font:9.5px/1.7 var(--mono);letter-spacing:.06em;color:var(--dim)}
+footer b{color:var(--muted);font-weight:400}
+footer a{color:var(--amber);text-decoration:none;border-bottom:1px solid rgba(248,152,32,.3)}
+
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr);gap:26px}}
+@media(max-width:860px){section{grid-template-columns:minmax(0,1fr);gap:18px}.rec{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:720px){
+  .wrap{padding:0 20px}
+  .topbar{flex-direction:column;align-items:flex-start;gap:10px;padding-bottom:12px}
+  .topbar nav{display:none}
+  .hero{padding:30px 0 26px}
+  .hero .lead{font-size:15px}
+  .meta{grid-template-columns:1fr 1fr}
+  .meta div{padding:12px 0 10px;padding-left:12px}
+  .meta div:nth-child(3){border-left:0;padding-left:0}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="topbar">
+      <p class="eyebrow">Java Time · «Ось» + имя · issue #73</p>
+      <nav aria-label="Разделы">
+        <a href="#invariants">Инварианты</a>
+        <a href="#variants">Варианты</a>
+        <a href="#compare">Сравнение</a>
+        <a href="#rec">Рекомендация</a>
+        <a href="#check">Проверка</a>
+      </nav>
+    </div>
+    <div class="hero">
+      <div>
+        <p class="eyebrow" style="color:var(--dim)">Владелец выбрал «Ось»</p>
+        <h1>Одно имя.<br>Три <em>места</em>.</h1>
+      </div>
+      <p class="lead">Знак, линия-ось, «время / практиковать» и <b class="nw">&gt; java --time</b> остаются на своих местах. Меняется только одно решение: <b>где живёт название</b> и каким голосом оно говорит. Три варианта — три разных ответа, без дублирования имени и без плитки.</p>
+    </div>
+    <div class="meta">
+      <div><b>3 варианта</b><span>одна композиция</span></div>
+      <div><b>430 × 932</b><span>основной экран</span></div>
+      <div><b>320 · 390</b><span>floor · light sanity</span></div>
+      <div><b>40 → 700</b><span>мс на вход</span></div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- 01 -->
+  <section id="invariants">
+    <div class="rail"><b>01</b>Инварианты</div>
+    <div class="body">
+      <h2>Что не двигается</h2>
+      <p>Все три варианта — это одна и та же «Ось»: знак <b>&gt;_</b> сидит на линии, линия уходит вправо и гаснет, тезис набран крупно под ней, внизу — команда и честный статус. Имя не получает второй копии ни в одном варианте: где бы оно ни стояло, больше его нигде нет.</p>
+      <div class="maprow">
+        <div class="zone-map" aria-hidden="true">
+          <i class="z-c">C</i>
+          <i class="z-b">B</i>
+          <i class="z-a">A</i>
+          <span class="axis"></span>
+          <span class="title"></span>
+          <span class="cap">ось · 49%</span>
+        </div>
+        <ul class="legend">
+          <li><b>A</b><div>имя на оси<span>47–49% высоты · рядом со знаком, на одной базовой линии</span></div></li>
+          <li><b>B</b><div>имя-титул над знаком<span>32–38% · отдельный блок с дескриптором</span></div></li>
+          <li><b>C</b><div>имя в верхней строке<span>11–15% · мастхед, далеко от оси</span></div></li>
+          <li style="grid-template-columns:20px 1fr"><b>—</b><div>ось и тезис<span>не меняются: 49% и 55–66%</span></div></li>
+        </ul>
+      </div>
+      <p class="small">Сохранено: знак C «Курсор» без плитки, <b>#f89820</b> / <b>#b45309</b>; линия-ось; «время / практиковать»; <code>&gt; java --time</code>; вход 40 → 700 мс, slow &gt; 600 мс, только transform/opacity; один раз за launch/reload; reduced motion; 430/390/320.</p>
+    </div>
+  </section>
+
+  <!-- 02 -->
+  <section id="variants">
+    <div class="rail"><b>02</b>Варианты</div>
+    <div class="body">
+      <h2>Три места для имени</h2>
+      <p>Разница не в цвете и не в размере шрифта: у каждого варианта своя роль имени в композиции — подпись оси, титул или колонтитул.</p>
+
+      <div class="cols">
+        <div class="col">
+          <div class="tag"><b>A</b><h3>На оси</h3></div>
+          <figure><a href="splash-a.html"><img src="splash-a-dark-430.png" width="860" height="1864" alt="Вариант A — имя на оси"></a></figure>
+          <p><b>Имя — часть лок-апа.</b> «Java Time» стоит на линии справа от знака, базовая линия совпадает с осью: линия превращается в подчёркивание названия и продолжается за ним.</p>
+          <dl>
+            <dt>ось</dt><dd>подчёркивает имя</dd>
+            <dt>голос</dt><dd>22 px, 600</dd>
+            <dt>320</dt><dd>17 px</dd>
+            <dt>риск</dt><dd>имя тише тезиса</dd>
+          </dl>
+          <div class="links"><a href="splash-a.html">Открыть</a><a class="quiet" href="splash-a-dark-430.png">PNG</a></div>
+        </div>
+
+        <div class="col">
+          <div class="tag"><b>B</b><h3>Титул над осью</h3></div>
+          <figure><a href="splash-b.html"><img src="splash-b-dark-430.png" width="860" height="1864" alt="Вариант B — имя-титул над осью"></a></figure>
+          <p><b>Имя — заголовок.</b> «Java Time» становится титульной строкой (34 px) с дескриптором; ось отрезает бренд от тезиса, как линия на титульном листе.</p>
+          <dl>
+            <dt>ось</dt><dd>режет бренд и тезис</dd>
+            <dt>голос</dt><dd>34 px, 650 + дескриптор</dd>
+            <dt>320</dt><dd>27 px</dd>
+            <dt>риск</dt><dd>второй крупный заголовок</dd>
+          </dl>
+          <div class="links"><a href="splash-b.html">Открыть</a><a class="quiet" href="splash-b-dark-430.png">PNG</a></div>
+        </div>
+
+        <div class="col">
+          <div class="tag"><b>C</b><h3>Верхняя строка</h3></div>
+          <figure><a href="splash-c.html"><img src="splash-c-dark-430.png" width="860" height="1864" alt="Вариант C — имя в верхней строке"></a></figure>
+          <p><b>Имя — колонтитул.</b> Мастхед «Java Time» с дескриптором слева, версия справа. Знак остаётся единственным героем на оси, имя работает как шапка приложения.</p>
+          <dl>
+            <dt>ось</dt><dd>не связана с именем</dd>
+            <dt>голос</dt><dd>17 px, 600 + дескриптор</dd>
+            <dt>320</dt><dd>15 px</dd>
+            <dt>риск</dt><dd>выглядит как шапка, а не бренд</dd>
+          </dl>
+          <div class="links"><a href="splash-c.html">Открыть</a><a class="quiet" href="splash-c-dark-430.png">PNG</a></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 -->
+  <section id="compare">
+    <div class="rail"><b>03</b>Сравнение</div>
+    <div class="body">
+      <h2>Чем они отличаются по сути</h2>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th></th><th class="pickcol">A · На оси</th><th>B · Титул</th><th>C · Верхняя строка</th></tr></thead>
+          <tbody>
+            <tr><th>Роль имени</th><td class="pickcol"><b>подпись оси</b></td><td>заголовок экрана</td><td>колонтитул</td></tr>
+            <tr><th>Связь со знаком</th><td class="pickcol"><b>один лок-ап</b></td><td>вертикальная пара</td><td>разнесены</td></tr>
+            <tr><th>Что делает ось</th><td class="pickcol"><b>подчёркивает имя</b></td><td>делит бренд и тезис</td><td>остаётся линией знака</td></tr>
+            <tr><th>Иерархия</th><td class="pickcol">тезис главный</td><td>два крупных уровня</td><td>тезис главный</td></tr>
+            <tr><th>Стык с H2</th><td class="pickcol"><b>знак в пустую точку brandline</b></td><td>имя гаснет в воздухе</td><td>имя меняет кегль на месте</td></tr>
+            <tr><th>320</th><td class="pickcol">17 px, влезает</td><td>27 px, влезает</td><td>15 px, влезает</td></tr>
+            <tr><th>Риск</th><td class="pickcol">имя тише тезиса</td><td>перегруз верхней трети</td><td>«ещё одно приложение»</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 -->
+  <section id="rec">
+    <div class="rail"><b>04</b>Рекомендация</div>
+    <div class="body">
+      <h2>A — «На оси»</h2>
+      <div class="rec">
+        <div>
+          <div class="pick">
+            <span class="k">Рекомендую</span>
+            <h3>Знак и имя — один лок-ап</h3>
+            <p>Единственный вариант, где название не «добавлено», а <b>встроено</b>: линия, которая начинается от подчёркивания знака, проходит под «Java Time» и уходит вправо. Ось перестаёт быть просто разделителем и становится подчёркиванием бренда — ровно то, что уже есть в знаке.</p>
+          </div>
+          <p><b>Почему не B.</b> Титул 34 px отлично смотрится как постер, но на входе появляется второй крупный заголовок, и глаз выбирает между «Java Time» и «время практиковать». Для ежедневного экрана это лишний уровень.</p>
+          <p><b>Почему не C.</b> Самый безопасный и самый «приложенческий»: имя в шапке, знак в воздухе. Он не ломает «Ось», но и не добавляет ей ничего — а запрос был именно на дизайнерское решение.</p>
+        </div>
+      </div>
+      <div class="handoff">
+        <figure><img src="splash-a-exit.png" width="860" height="1864" alt="Выход A: имя гаснет, знак уходит в brandline"><figcaption>exit · 40 мс — splash гаснет над H2</figcaption></figure>
+        <figure><img src="../fullscreen-prototypes/hybrid-2-dark-430.png" width="860" height="1864" alt="H2: brandline"><figcaption>H2 · brandline на месте</figcaption></figure>
+        <p class="handoff-note">В точке приземления знака (16,109) <b>ничего нет</b>: имя стоит на оси и уходит фейдом, а не превращается в монограмму на месте. Знак садится в пустую точку, рядом появляется <b>JAVA TIME</b> приложения.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 -->
+  <section id="check">
+    <div class="rail"><b>05</b>Проверка</div>
+    <div class="body">
+      <h2>Ширины и темы</h2>
+      <div class="shots3">
+        <figure>
+          <div class="pair"><img class="w320" src="splash-a-dark-320.png" width="640" height="1864" alt="A, 320"><img class="w390" src="splash-a-light-390.png" width="780" height="1688" alt="A, light 390"></div>
+          <figcaption>A · 320 dark / 390 light</figcaption>
+        </figure>
+        <figure>
+          <div class="pair"><img class="w320" src="splash-b-dark-320.png" width="640" height="1864" alt="B, 320"><img class="w390" src="splash-b-light-390.png" width="780" height="1688" alt="B, light 390"></div>
+          <figcaption>B · 320 dark / 390 light</figcaption>
+        </figure>
+        <figure>
+          <div class="pair"><img class="w320" src="splash-c-dark-320.png" width="640" height="1864" alt="C, 320"><img class="w390" src="splash-c-light-390.png" width="780" height="1688" alt="C, light 390"></div>
+          <figcaption>C · 320 dark / 390 light</figcaption>
+        </figure>
+      </div>
+
+      <h3 style="margin-top:34px">Что проверено</h3>
+      <ul class="check">
+        <li><i>✓</i><span><b>Имя не дублируется</b> ни в одном варианте.</span></li>
+        <li><i>✓</i><span><b>Знак, ось, тезис, команда</b> сохранены.</span></li>
+        <li><i>✓</i><span><b>Только transform/opacity</b>, переходы 150–300 мс.</span></li>
+        <li><i>✓</i><span><b>slow &gt; 600 мс</b> — строка статуса без сдвига.</span></li>
+        <li><i>✓</i><span><b>320</b> — имя 15–27 px, ничего не обрезается.</span></li>
+        <li><i>✓</i><span><b>Light</b> — знак #b45309, имя и ось читаются.</span></li>
+        <li><i>✓</i><span><b>reduced motion</b> — статичный финальный кадр.</span></li>
+        <li><i>✓</i><span><b>Один раз</b> за launch/reload, bfcache не повторяет.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <footer>
+    <div><b>Java Time</b> · splash «Ось» + имя · 2026-12-08<br>только design/mockups/splash-os-name/ · H2 не изменялся</div>
+    <div><a href="README.md">README.md</a> · <a href="../splash-logo/splash-1.html">базовая «Ось»</a><br>430×932 · dark first</div>
+  </footer>
+</main>
+
+</body>
+</html>
