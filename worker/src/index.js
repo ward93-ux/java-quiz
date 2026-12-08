@@ -1487,6 +1487,36 @@ const updateBacklogCache = async (env, repo, updater) => {
   }
 };
 
+/* Admin-only: посмотреть пользователя и наличие progress по Telegram id. */
+const handleAdminUser = async (request, env) => {
+  if (request.method !== "GET") return json({ error: "method-not-allowed" }, 405);
+  if (!(await verifyAdminSession(request, env))) return json({ error: "unauthorized" }, 401);
+
+  const id = Number(new URL(request.url).searchParams.get("id"));
+  if (!Number.isInteger(id) || id <= 0) return json({ error: "bad-id" }, 400);
+
+  const user = await env.DB.prepare(
+    "SELECT user_id, enabled, last_reminded, updated_at FROM users WHERE user_id = ?"
+  )
+    .bind(id)
+    .first();
+  const progress = await env.DB.prepare(
+    "SELECT updated_at, length(data) AS bytes FROM progress WHERE user_id = ?"
+  )
+    .bind(id)
+    .first();
+
+  if (!user && !progress) return json({ ok: false, error: "not-found", id }, 404);
+  return json({
+    ok: true,
+    id,
+    user: user || null,
+    progress: progress
+      ? { updatedAt: progress.updated_at, bytes: Number(progress.bytes) || 0 }
+      : null,
+  });
+};
+
 const handleBacklog = async (request, env, ctx) => {
   const { body, error } = await readBody(request);
   if (error) return error;
@@ -1931,6 +1961,10 @@ export default {
 
     if (url.pathname === "/api/backlog") {
       return withCors(await handleBacklog(request, env, ctx));
+    }
+
+    if (url.pathname === "/api/admin/user") {
+      return withCors(await handleAdminUser(request, env));
     }
 
     if (url.pathname === "/api/perf") {
