@@ -109,6 +109,19 @@ test("H2 entry: hidden, aria/title, chevron, перед theme", () => {
   assert(html.indexOf('id="topbar-entry"') < html.indexOf('id="theme-btn"'), "entry не перед theme");
 });
 
+test("compact 44: header до .app, back/title/condition/exit, hidden", () => {
+  const compactAt = html.indexOf('id="h2-compact"');
+  const appAt = html.indexOf('<div class="app">');
+  assert(compactAt > 0 && appAt > compactAt, "compact не перед .app");
+  assert(/<header class="h2-compact" id="h2-compact" hidden>/.test(html), "нет hidden-заголовка");
+  assert(html.includes('id="h2-compact-back"'), "нет back");
+  assert(html.includes('id="h2-compact-title"'), "нет title");
+  assert(html.includes('id="h2-compact-condition"'), "нет condition");
+  assert(html.includes('id="h2-compact-exit"'), "нет exit");
+  assert(html.includes('data-action="exit-fullscreen"'), "exit без действия");
+  assert(html.includes('aria-label="Свернуть — выйти из fullscreen"'), "exit aria");
+});
+
 test("AC-12: кнопка темы — 44 px, три иконки, data-pref, title/aria-label", () => {
   assert(html.includes('class="theme-btn" id="theme-btn"'), "нет кнопки темы");
   assert(html.includes('data-pref="auto"'), "нет data-pref=auto");

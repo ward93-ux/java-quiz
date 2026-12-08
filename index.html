@@ -75,6 +75,25 @@
     </div>
   </header>
 
+  <header class="h2-compact" id="h2-compact" hidden>
+    <button class="h2-compact__back" id="h2-compact-back" type="button" aria-label="Назад">
+      <span aria-hidden="true">←</span>
+    </button>
+    <span class="h2-compact__title" id="h2-compact-title"></span>
+    <button class="h2-compact__condition" id="h2-compact-condition" type="button" hidden
+      data-action="toggle-cond" data-editor-keep aria-expanded="false" aria-controls="task-cond-code">
+      <span class="h2-compact__condition-label">Условие</span>
+      <span class="h2-compact__condition-chev" aria-hidden="true">⌄</span>
+    </button>
+    <button class="h2-compact__exit" id="h2-compact-exit" type="button" data-action="exit-fullscreen"
+      aria-label="Свернуть — выйти из fullscreen" title="Свернуть — выйти из fullscreen">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        <use href="icons/sprite.svg#chevron"/>
+      </svg>
+    </button>
+  </header>
+
   <div class="app">
 
     <div class="offline-bar" id="offline-bar" role="status" hidden>

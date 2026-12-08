@@ -256,6 +256,20 @@ const main = async () => {
     })()`);
   const css = (selector, prop) =>
     evaluate(`getComputedStyle(document.querySelector(${JSON.stringify(selector)})).getPropertyValue(${JSON.stringify(prop)})`);
+  const clickAt = async (selector) => {
+    const point = await evaluate(`(() => {
+      const el = document.querySelector(${JSON.stringify(selector)});
+      if (!el) return null;
+      el.scrollIntoView({ block: "center" });
+      const r = el.getBoundingClientRect();
+      return { x: r.x + r.width / 2, y: Math.max(8, Math.min(r.y + r.height / 2, window.innerHeight - 90)) };
+    })()`);
+    if (!point) return false;
+    await send("Input.dispatchMouseEvent", { type: "mousePressed", x: point.x, y: point.y, button: "left", clickCount: 1 });
+    await send("Input.dispatchMouseEvent", { type: "mouseReleased", x: point.x, y: point.y, button: "left", clickCount: 1 });
+    await sleep(350);
+    return true;
+  };
 
   await send("Runtime.enable");
   await send("Log.enable");
@@ -565,6 +579,465 @@ const main = async () => {
       value: JSON.stringify(value),
     };
   });
+
+
+  // ---------- Compact 44: summary / quiz / result / practice ----------
+  await viewport(430, 932);
+  await evaluate("window.__h2.setInsets(59, 46); window.__h2.setFullscreen(true)");
+  await evaluate("document.querySelector(\"[data-action='nav-home']\").click()");
+  await waitFor("!!document.querySelector('.home-hero')", 5000);
+  await sleep(200);
+  await evaluate("document.querySelector(\".route-row[data-lecture='0']\").click()");
+  await waitFor("!!document.querySelector('.lecture-screen')", 5000);
+  await evaluate("document.querySelector('[data-action=open-summary]').click()");
+  await waitFor("!!document.querySelector('.summary-screen')", 5000);
+  await sleep(200);
+
+  await check("summary compact: 44 sticky, title/back/exit, readline 149, no theme/cloud", async () => {
+    const value = await evaluate(`(() => {
+      const bar = document.getElementById('h2-compact');
+      const r = bar.getBoundingClientRect();
+      const readline = document.querySelector('.sum-readline');
+      return {
+        h2: document.documentElement.classList.contains('is-h2'),
+        compact: document.documentElement.classList.contains('is-h2-compact'),
+        topbar: getComputedStyle(document.querySelector('.topbar')).display,
+        display: getComputedStyle(bar).display,
+        bar: { x: r.x, y: r.y, w: r.width, h: r.height },
+        title: document.getElementById('h2-compact-title').textContent,
+        back: document.getElementById('h2-compact-back').hidden,
+        exit: document.querySelector('.h2-compact__exit')?.getBoundingClientRect().width,
+        condition: document.getElementById('h2-compact-condition').hidden,
+        theme: !!bar.querySelector('#theme-btn'),
+        cloud: !!bar.querySelector('#cloud-badge'),
+        topbarH: getComputedStyle(document.documentElement).getPropertyValue('--topbar-h').trim(),
+        contentTop: getComputedStyle(document.documentElement).getPropertyValue('--h2-content-top').trim(),
+        readlineTop: readline ? getComputedStyle(readline).top : '',
+        scroll: document.documentElement.scrollWidth,
+        inner: window.innerWidth,
+      };
+    })()`);
+    return {
+      ok: value.h2 && value.compact && value.topbar === "none" && value.display === "flex" &&
+        value.bar.h === 44 && value.bar.y === 105 && value.bar.x === 0 && value.bar.w === 430 &&
+        value.title.includes("Конспект") && value.back === false && value.exit === 44 &&
+        value.condition === true && !value.theme && !value.cloud &&
+        value.topbarH === "149px" && value.contentTop === "149px" && value.readlineTop === "149px" &&
+        value.scroll <= value.inner,
+      value: JSON.stringify(value),
+    };
+  });
+
+  await evaluate("document.getElementById('h2-compact-back').click()");
+  await waitFor("!!document.querySelector('.lecture-screen')", 5000);
+  await check("compact back → pult lecture (compact скрыт, brandline виден)", async () => {
+    await sleep(150);
+    const value = await evaluate(`({
+      lecture: !!document.querySelector('.lecture-screen'),
+      compact: getComputedStyle(document.getElementById('h2-compact')).display,
+      brandline: getComputedStyle(document.querySelector('.h2-brandline')).display,
+      h2: document.documentElement.classList.contains('is-h2'),
+    })`);
+    return { ok: value.lecture && value.compact === "none" && value.brandline === "flex" && value.h2, value: JSON.stringify(value) };
+  });
+
+  // quiz: compact + result (тема, не «все 156»)
+  await evaluate("document.querySelector('.lec-topic-list [data-action=start]').click()");
+  await waitFor("!!document.querySelector('.quiz-screen')", 5000);
+  await sleep(200);
+  await check("quiz compact: 44, title/back/exit, no condition/theme/cloud, quiz-head top 149", async () => {
+    const value = await evaluate(`(() => {
+      const bar = document.getElementById('h2-compact');
+      const r = bar.getBoundingClientRect();
+      const head = document.querySelector('.quiz-head');
+      return {
+        compact: document.documentElement.classList.contains('is-h2-compact'),
+        topbar: getComputedStyle(document.querySelector('.topbar')).display,
+        barH: r.height, barY: r.y,
+        title: document.getElementById('h2-compact-title').textContent,
+        back: document.getElementById('h2-compact-back').hidden,
+        exit: !!document.querySelector('.h2-compact__exit'),
+        condition: document.getElementById('h2-compact-condition').hidden,
+        theme: !!bar.querySelector('#theme-btn'), cloud: !!bar.querySelector('#cloud-badge'),
+        headTop: getComputedStyle(head).top,
+        topbarH: getComputedStyle(document.documentElement).getPropertyValue('--topbar-h').trim(),
+        contentTop: getComputedStyle(document.documentElement).getPropertyValue('--h2-content-top').trim(),
+        scroll: document.documentElement.scrollWidth, inner: window.innerWidth,
+      };
+    })()`);
+    return {
+      ok: value.compact && value.topbar === "none" && value.barH === 44 && value.barY === 105 &&
+        value.title.length > 0 && value.back === false && value.exit && value.condition === true &&
+        !value.theme && !value.cloud && value.headTop === "149px" &&
+        value.topbarH === "149px" && value.contentTop === "149px" && value.scroll <= value.inner,
+      value: JSON.stringify(value),
+    };
+  });
+
+  await check("compact title truncate; sticky top T после scroll", async () => {
+    const before = await evaluate(`(() => {
+      const title = document.getElementById('h2-compact-title');
+      const style = getComputedStyle(title);
+      return {
+        overflow: style.overflow,
+        ellipsis: style.textOverflow,
+        nowrap: style.whiteSpace,
+        y: document.getElementById('h2-compact').getBoundingClientRect().y,
+      };
+    })()`);
+    await evaluate("window.scrollTo(0, 400)");
+    await sleep(120);
+    const after = await evaluate(`(() => {
+      const bar = document.getElementById('h2-compact').getBoundingClientRect();
+      const head = document.querySelector('.quiz-head').getBoundingClientRect();
+      return { y: bar.y, headTop: head.y, scrollY: window.scrollY };
+    })()`);
+    await evaluate("window.scrollTo(0, 0)");
+    return {
+      ok: before.overflow === "hidden" && before.ellipsis === "ellipsis" && before.nowrap === "nowrap" &&
+        Math.abs(before.y - 105) <= 1 && Math.abs(after.y - 105) <= 1,
+      value: `${JSON.stringify(before)} → ${JSON.stringify(after)}`,
+    };
+  });
+
+  for (const size of [
+    { width: 390, height: 844, safe: 47, T: 93 },
+    { width: 320, height: 568, safe: 20, T: 66 },
+  ]) {
+    await viewport(size.width, size.height);
+    await evaluate(`window.__h2.setInsets(${size.safe}, 46)`);
+    await sleep(200);
+    await check(`${size.width} compact: y=${size.T}, topbar-h=${size.T + 44}, no h-scroll`, async () => {
+      const value = await evaluate(`(() => {
+        const bar = document.getElementById('h2-compact').getBoundingClientRect();
+        return {
+          y: bar.y, h: bar.height, width: bar.width,
+          topbarH: getComputedStyle(document.documentElement).getPropertyValue('--topbar-h').trim(),
+          contentTop: getComputedStyle(document.documentElement).getPropertyValue('--h2-content-top').trim(),
+          scroll: document.documentElement.scrollWidth, inner: window.innerWidth,
+          topbar: getComputedStyle(document.querySelector('.topbar')).display,
+        };
+      })()`);
+      return {
+        ok: Math.abs(value.y - size.T) <= 1 && value.h === 44 && value.width === size.width &&
+          value.topbarH === `${size.T + 44}px` && value.contentTop === `${size.T + 44}px` &&
+          value.topbar === "none" && value.scroll <= value.inner,
+        value: JSON.stringify(value),
+      };
+    });
+  }
+  await viewport(430, 932);
+  await evaluate("window.__h2.setInsets(59, 46)");
+  await sleep(150);
+
+  for (let step = 0; step < 30; step += 1) {
+    if (await evaluate("!!document.querySelector('.result-screen')")) break;
+    await evaluate(`(() => {
+      const option = document.querySelector('.option:not([disabled])');
+      if (option) option.click();
+      return true;
+    })()`);
+    await sleep(60);
+    await evaluate(`(() => {
+      const button = document.querySelector('.quiz-bar .btn');
+      if (button && !button.disabled) button.click();
+      return true;
+    })()`);
+    await sleep(140);
+  }
+  await waitFor("!!document.querySelector('.result-screen')", 8000);
+  await sleep(200);
+  await check("result compact: 44, title/back/exit, no theme/cloud, content 149", async () => {
+    const value = await evaluate(`(() => {
+      const bar = document.getElementById('h2-compact');
+      const r = bar.getBoundingClientRect();
+      return {
+        result: !!document.querySelector('.result-screen'),
+        compact: document.documentElement.classList.contains('is-h2-compact'),
+        topbar: getComputedStyle(document.querySelector('.topbar')).display,
+        barH: r.height, barY: r.y,
+        title: document.getElementById('h2-compact-title').textContent,
+        back: document.getElementById('h2-compact-back').hidden,
+        exit: !!document.querySelector('.h2-compact__exit'),
+        theme: !!bar.querySelector('#theme-btn'), cloud: !!bar.querySelector('#cloud-badge'),
+        topbarH: getComputedStyle(document.documentElement).getPropertyValue('--topbar-h').trim(),
+        scroll: document.documentElement.scrollWidth, inner: window.innerWidth,
+      };
+    })()`);
+    return {
+      ok: value.result && value.compact && value.topbar === "none" && value.barH === 44 && value.barY === 105 &&
+        value.title.length > 0 && value.back === false && value.exit && !value.theme && !value.cloud &&
+        value.topbarH === "149px" && value.scroll <= value.inner,
+      value: JSON.stringify(value),
+    };
+  });
+
+  // exit из compact не закрывает экран; возврат в fullscreen
+  await evaluate("document.querySelector('.h2-compact__exit').click()");
+  await waitFor("!document.documentElement.classList.contains('is-h2')", 5000);
+  await sleep(150);
+  await check("compact exit → expanded, result остаётся, entry виден", async () => {
+    const value = await evaluate(`({
+      result: !!document.querySelector('.result-screen'),
+      h2: document.documentElement.classList.contains('is-h2'),
+      compact: getComputedStyle(document.getElementById('h2-compact')).display,
+      topbar: getComputedStyle(document.querySelector('.topbar')).display,
+      entry: document.getElementById('topbar-entry').hidden,
+    })`);
+    return { ok: value.result && !value.h2 && value.compact === "none" && value.topbar !== "none" && value.entry === false, value: JSON.stringify(value) };
+  });
+  await evaluate("document.getElementById('topbar-entry').click()");
+  await waitFor("document.documentElement.classList.contains('is-h2-compact')", 5000);
+  await sleep(150);
+
+  // practice hub: no back, title, exit
+  await evaluate("document.querySelector(\"[data-action='nav-practice']\").click()");
+  await waitFor("!!document.querySelector('.practice-hub')", 5000);
+  await sleep(200);
+  await check("practice hub compact: title «Практика», back hidden, exit, content 149", async () => {
+    const value = await evaluate(`({
+      hub: !!document.querySelector('.practice-hub'),
+      compact: document.documentElement.classList.contains('is-h2-compact'),
+      title: document.getElementById('h2-compact-title').textContent,
+      back: document.getElementById('h2-compact-back').hidden,
+      exit: !!document.querySelector('.h2-compact__exit'),
+      topbar: getComputedStyle(document.querySelector('.topbar')).display,
+      topbarH: getComputedStyle(document.documentElement).getPropertyValue('--topbar-h').trim(),
+      theme: !!document.getElementById('h2-compact').querySelector('#theme-btn'),
+      cloud: !!document.getElementById('h2-compact').querySelector('#cloud-badge'),
+    })`);
+    return {
+      ok: value.hub && value.compact && value.title === "Практика" && value.back === true && value.exit &&
+        value.topbar === "none" && value.topbarH === "149px" && !value.theme && !value.cloud,
+      value: JSON.stringify(value),
+    };
+  });
+
+
+  // explanation compact: seed exam lecture 4, reload, hub → section → session
+  await evaluate(`(() => {
+    localStorage.setItem('java-quiz.exams.v1', JSON.stringify({ 3: 75 }));
+    location.reload();
+    return true;
+  })()`);
+  await waitFor("!!document.querySelector('.home-hero')", 8000);
+  await sleep(300);
+  await waitFor("!!document.querySelector('[data-action=nav-explanation]')", 5000);
+  await evaluate("document.querySelector('[data-action=nav-explanation]').click()");
+  await waitFor("!!document.querySelector('.explanation-hub')", 5000);
+  await sleep(200);
+  await check("explanation hub compact: title «Разбор», back hidden, exit, content 149", async () => {
+    const value = await evaluate(`({
+      hub: !!document.querySelector('.explanation-hub'),
+      compact: document.documentElement.classList.contains('is-h2-compact'),
+      title: document.getElementById('h2-compact-title').textContent,
+      back: document.getElementById('h2-compact-back').hidden,
+      exit: !!document.querySelector('.h2-compact__exit'),
+      topbar: getComputedStyle(document.querySelector('.topbar')).display,
+      topbarH: getComputedStyle(document.documentElement).getPropertyValue('--topbar-h').trim(),
+      theme: !!document.getElementById('h2-compact').querySelector('#theme-btn'),
+      cloud: !!document.getElementById('h2-compact').querySelector('#cloud-badge'),
+    })`);
+    return {
+      ok: value.hub && value.compact && value.title === "Разбор" && value.back === true && value.exit &&
+        value.topbar === "none" && value.topbarH === "149px" && !value.theme && !value.cloud,
+      value: JSON.stringify(value),
+    };
+  });
+
+  await evaluate("document.querySelector('.section-card[data-section=terms]').click()");
+  await waitFor("!!document.querySelector('.explanation-terms-section')", 5000);
+  await sleep(200);
+  await check("explanation section compact: back виден, title раздела, 44", async () => {
+    const value = await evaluate(`(() => {
+      const bar = document.getElementById('h2-compact');
+      const r = bar.getBoundingClientRect();
+      return {
+        section: !!document.querySelector('.explanation-terms-section'),
+        title: document.getElementById('h2-compact-title').textContent,
+        back: document.getElementById('h2-compact-back').hidden,
+        barH: r.height, barY: r.y,
+        topbar: getComputedStyle(document.querySelector('.topbar')).display,
+        topbarH: getComputedStyle(document.documentElement).getPropertyValue('--topbar-h').trim(),
+      };
+    })()`);
+    return {
+      ok: value.section && value.title.includes("Термины") && value.back === false &&
+        value.barH === 44 && value.barY === 105 && value.topbar === "none" && value.topbarH === "149px",
+      value: JSON.stringify(value),
+    };
+  });
+
+  await evaluate("document.querySelector('[data-action=open-explanation-set]').click()");
+  await waitFor("!!document.querySelector('.explanation-session')", 5000);
+  await sleep(200);
+  await check("explanation session compact: back/exit, no theme/cloud, 44", async () => {
+    const value = await evaluate(`(() => {
+      const bar = document.getElementById('h2-compact');
+      return {
+        session: !!document.querySelector('.explanation-session'),
+        compact: document.documentElement.classList.contains('is-h2-compact'),
+        back: document.getElementById('h2-compact-back').hidden,
+        exit: !!document.querySelector('.h2-compact__exit'),
+        theme: !!bar.querySelector('#theme-btn'), cloud: !!bar.querySelector('#cloud-badge'),
+        topbar: getComputedStyle(document.querySelector('.topbar')).display,
+      };
+    })()`);
+    return {
+      ok: value.session && value.compact && value.back === false && value.exit && !value.theme && !value.cloud && value.topbar === "none",
+      value: JSON.stringify(value),
+    };
+  });
+
+  // block + task + editor keyboard
+  await send("Page.navigate", { url: `${BASE}/?preview=first-practice` });
+  await waitFor("!!document.querySelector('.block-screen')", 8000);
+  await sleep(300);
+  await check("block compact: 44, title/back/exit, no theme/cloud, content 149", async () => {
+    const value = await evaluate(`(() => {
+      const bar = document.getElementById('h2-compact');
+      const r = bar.getBoundingClientRect();
+      return {
+        block: !!document.querySelector('.block-screen'),
+        compact: document.documentElement.classList.contains('is-h2-compact'),
+        topbar: getComputedStyle(document.querySelector('.topbar')).display,
+        barH: r.height, barY: r.y,
+        title: document.getElementById('h2-compact-title').textContent,
+        back: document.getElementById('h2-compact-back').hidden,
+        exit: !!document.querySelector('.h2-compact__exit'),
+        theme: !!bar.querySelector('#theme-btn'), cloud: !!bar.querySelector('#cloud-badge'),
+        topbarH: getComputedStyle(document.documentElement).getPropertyValue('--topbar-h').trim(),
+      };
+    })()`);
+    return {
+      ok: value.block && value.compact && value.topbar === "none" && value.barH === 44 && value.barY === 105 &&
+        value.title.length > 0 && value.back === false && value.exit && !value.theme && !value.cloud &&
+        value.topbarH === "149px",
+      value: JSON.stringify(value),
+    };
+  });
+
+  await evaluate("document.querySelector('.task-row').click()");
+  await waitFor("!!document.querySelector('.code-editor')", 5000);
+  await sleep(250);
+  await check("task compact (normal): no condition, back/exit, content 149", async () => {
+    const value = await evaluate(`(() => {
+      const bar = document.getElementById('h2-compact');
+      return {
+        task: !!document.querySelector('.code-editor'),
+        compact: document.documentElement.classList.contains('is-h2-compact'),
+        condition: document.getElementById('h2-compact-condition').hidden,
+        back: document.getElementById('h2-compact-back').hidden,
+        title: document.getElementById('h2-compact-title').textContent,
+        topbar: getComputedStyle(document.querySelector('.topbar')).display,
+        topbarH: getComputedStyle(document.documentElement).getPropertyValue('--topbar-h').trim(),
+        theme: !!bar.querySelector('#theme-btn'), cloud: !!bar.querySelector('#cloud-badge'),
+      };
+    })()`);
+    return {
+      ok: value.task && value.compact && value.condition === true && value.back === false &&
+        value.title.length > 0 && value.topbar === "none" && value.topbarH === "149px" &&
+        !value.theme && !value.cloud,
+      value: JSON.stringify(value),
+    };
+  });
+
+  await clickAt(".code-editor");
+  await sleep(250);
+  await waitFor("!!document.querySelector('.task-view.is-code-mode')", 5000);
+  await sleep(250);
+  await check("task editor compact: condition 44 виден, back/exit, 44", async () => {
+    const value = await evaluate(`(() => {
+      const bar = document.getElementById('h2-compact');
+      const cond = document.getElementById('h2-compact-condition');
+      const r = cond.getBoundingClientRect();
+      return {
+        codeMode: document.querySelector('.task-view.is-code-mode') !== null,
+        compact: document.documentElement.classList.contains('is-h2-compact'),
+        condition: cond.hidden,
+        condH: r.height,
+        condW: r.width,
+        back: document.getElementById('h2-compact-back').hidden,
+        exit: !!document.querySelector('.h2-compact__exit'),
+        topbar: getComputedStyle(document.querySelector('.topbar')).display,
+        topbarH: getComputedStyle(document.documentElement).getPropertyValue('--topbar-h').trim(),
+      };
+    })()`);
+    return {
+      ok: value.codeMode && value.compact && value.condition === false && Math.abs(value.condH - 44) <= 1 &&
+        value.condW > 60 && value.back === false && value.exit && value.topbar === "none" && value.topbarH === "149px",
+      value: JSON.stringify(value),
+    };
+  });
+
+  await evaluate("document.getElementById('h2-compact-back').click()");
+  await sleep(300);
+  await check("compact back в editor: «К задаче», не выходит из задачи", async () => {
+    const value = await evaluate(`({
+      screen: document.body.dataset.screen,
+      code: document.body.classList.contains('is-code-mode'),
+      task: !!document.querySelector('.task-view'),
+      compact: document.documentElement.classList.contains('is-h2-compact'),
+    })`);
+    return { ok: value.screen === "task" && value.code === false && value.task && value.compact, value: JSON.stringify(value) };
+  });
+  await clickAt(".code-editor");
+  await waitFor("!!document.querySelector('.task-view.is-code-mode')", 5000);
+  await sleep(200);
+
+  await viewport(320, 568);
+  await evaluate("window.__h2.setInsets(20, 46)");
+  await sleep(200);
+  await check("320 editor compact: condition 44, title не сжимает, no h-scroll", async () => {
+    const value = await evaluate(`(() => {
+      const bar = document.getElementById('h2-compact');
+      const cond = document.getElementById('h2-compact-condition').getBoundingClientRect();
+      const title = document.getElementById('h2-compact-title').getBoundingClientRect();
+      return {
+        width: bar.getBoundingClientRect().width,
+        condH: cond.height, condW: cond.width,
+        titleW: title.width,
+        topbarH: getComputedStyle(document.documentElement).getPropertyValue('--topbar-h').trim(),
+        scroll: document.documentElement.scrollWidth, inner: window.innerWidth,
+        code: document.body.classList.contains('is-code-mode'),
+      };
+    })()`);
+    return {
+      ok: value.code && value.width === 320 && Math.abs(value.condH - 44) <= 1 && value.condW > 60 &&
+        value.titleW > 60 && value.topbarH === "110px" && value.scroll <= value.inner,
+      value: JSON.stringify(value),
+    };
+  });
+
+  const exitsBefore = await evaluate("window.__h2.fake.exits || 0");
+  await viewport(320, 220);
+  await evaluate("window.__h2.setInsets(20, 46)");
+  await evaluate("document.querySelector('.code-editor').focus()");
+  await waitFor("!document.documentElement.classList.contains('is-h2')", 5000);
+  await sleep(300);
+  await check("keyboard auto-exit: area 110 <120, один exit, editor/фокус сохранены", async () => {
+    const value = await evaluate(`(() => ({
+      h2: document.documentElement.classList.contains('is-h2'),
+      compact: getComputedStyle(document.getElementById('h2-compact')).display,
+      topbar: getComputedStyle(document.querySelector('.topbar')).display,
+      codeMode: document.body.classList.contains('is-code-mode'),
+      editor: !!document.querySelector('.code-editor'),
+      focused: document.activeElement === document.querySelector('.code-editor'),
+      toast: !!document.querySelector('.toast'),
+      exits: window.__h2.fake.exits || 0,
+      topbarH: getComputedStyle(document.documentElement).getPropertyValue('--topbar-h').trim(),
+    }))()`);
+    return {
+      ok: !value.h2 && value.compact === "none" && value.topbar !== "none" && value.codeMode &&
+        value.editor && value.focused && !value.toast && value.exits === exitsBefore + 1 &&
+        value.topbarH === "53px",
+      value: JSON.stringify(value),
+    };
+  });
+
+  await viewport(430, 932);
+  await evaluate("window.__h2.setInsets(59, 46); window.__h2.setFullscreen(true)");
+  await sleep(200);
 
   await check("reduced motion: theme/cloud transitions 0", async () => {
     await send("Emulation.setEmulatedMedia", {

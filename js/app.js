@@ -41,7 +41,13 @@ import {
   isFullscreenSupported,
   requestFullscreen,
 } from "./telegram.js?v=0.229";
-import { chromeMetrics, entryVisible, h2Active } from "./h2.js?v=0.229";
+import {
+  chromeMetrics,
+  entryVisible,
+  h2Active,
+  isCompactScreen,
+  isPultScreen,
+} from "./h2.js?v=0.229";
 import { getReminders, setReminders } from "./cloud.js?v=0.229";
 import { renderProgress as renderProgressScreen, toggleLessonGroup, resetLessonGroups } from "./screens/progress.js?v=0.229";
 import { renderHome as renderHomeScreen } from "./screens/home.js?v=0.229";
@@ -115,6 +121,10 @@ import {
   const topbarCondition = document.getElementById("topbar-condition");
   const topbarRight = document.querySelector(".topbar__right");
   const topbarEntry = document.getElementById("topbar-entry");
+  const h2Compact = document.getElementById("h2-compact");
+  const h2CompactBack = document.getElementById("h2-compact-back");
+  const h2CompactTitle = document.getElementById("h2-compact-title");
+  const h2CompactCondition = document.getElementById("h2-compact-condition");
   const topbarUi = createTopbar({ root: topbar, back: topbarBack, label: topbarBackLabel });
   const appNav = document.getElementById("app-nav");
   const cloudBadge = document.getElementById("cloud-badge");
@@ -901,6 +911,8 @@ import {
     if (cloud && cloud.parentElement !== topbarRight) topbarRight.appendChild(cloud);
   };
 
+  let compactBackAction = null;
+
   const mountPultNodes = (active) => {
     const theme = document.getElementById("theme-btn");
     const cloud = document.getElementById("cloud-badge");
@@ -939,20 +951,22 @@ import {
       fullscreen: isFullscreen(),
       screen: state.screen,
     });
+    const compact = active && isCompactScreen(state.screen);
+    const pult = active && isPultScreen(state.screen);
     root.classList.toggle("is-h2", active);
+    root.classList.toggle("is-h2-compact", compact);
+    if (h2Compact) h2Compact.hidden = !compact;
     const jqTop = parseFloat(getComputedStyle(root).getPropertyValue("--jq-top")) || 0;
-    const metrics = chromeMetrics({ top: jqTop });
+    const metrics = chromeMetrics({ top: jqTop, compact });
     root.style.setProperty("--h2-content-top", `${active ? metrics.contentTop : 0}px`);
     if (active) {
-      const brandline = app.querySelector(".h2-brandline");
-      const height = (brandline && brandline.offsetHeight) || 32;
-      root.style.setProperty("--topbar-h", `${metrics.contentTop + height}px`);
+      root.style.setProperty("--topbar-h", `${metrics.topbarH}px`);
     } else {
       const bar = document.querySelector(".topbar");
       const height = (bar && bar.offsetHeight) || 53;
       root.style.setProperty("--topbar-h", `${height}px`);
     }
-    mountPultNodes(active);
+    mountPultNodes(pult);
     syncEntry();
   };
 
@@ -969,6 +983,11 @@ import {
     topbarEntry.addEventListener("click", () => {
       if (!topbarEntry.disabled) requestFullscreen();
       syncH2Content();
+    });
+  }
+  if (h2CompactBack) {
+    h2CompactBack.addEventListener("click", () => {
+      if (compactBackAction) compactBackAction();
     });
   }
   window.addEventListener("resize", () => window.requestAnimationFrame(syncH2Content), { passive: true });
@@ -1032,6 +1051,34 @@ import {
       topbarTitle.textContent = editing ? (taskById(state.practiceId)?.title || "") : "";
     }
     if (topbarCondition) topbarCondition.hidden = !editing;
+    const compactTitle = editing
+      ? taskById(state.practiceId)?.title || ""
+      : context
+        ? context.text
+        : state.screen === "practice"
+          ? "Практика"
+          : state.screen === "explanation"
+            ? "Разбор"
+            : "";
+    if (h2CompactTitle) h2CompactTitle.textContent = compactTitle;
+    if (h2CompactCondition) {
+      h2CompactCondition.hidden = !editing;
+      h2CompactCondition.setAttribute(
+        "aria-expanded",
+        topbarCondition ? topbarCondition.getAttribute("aria-expanded") || "false" : "false"
+      );
+    }
+    if (h2CompactBack) {
+      const canBack = Boolean(editing || (context && topbarActions[context.kind]));
+      compactBackAction = editing
+        ? () => collapseTaskEditor()
+        : canBack
+          ? topbarActions[context.kind]
+          : null;
+      h2CompactBack.hidden = !canBack;
+      if (editing) h2CompactBack.setAttribute("aria-label", "Вернуться к задаче");
+      else if (context && context.aria) h2CompactBack.setAttribute("aria-label", context.aria);
+    }
     if (!context) {
       topbarUi.clear();
       return;

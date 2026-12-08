@@ -1,9 +1,29 @@
 /* H2 chrome: brandline и пульт home/lecture/progress.
    Разметка — чистая, состояние/перенос theme/cloud — в app.js. */
 
-export const H2_SCREENS = Object.freeze(["home", "lecture", "progress"]);
+export const H2_PULT_SCREENS = Object.freeze(["home", "lecture", "progress"]);
+
+export const H2_COMPACT_SCREENS = Object.freeze([
+  "task",
+  "quiz",
+  "summary",
+  "result",
+  "block",
+  "practice",
+  "explanation",
+  "explanation-section",
+  "explanation-session",
+  "explanation-code-session",
+  "explanation-phrase-session",
+  "explanation-mixed-session",
+  "explanation-srs-session",
+]);
+
+export const H2_SCREENS = Object.freeze([...H2_PULT_SCREENS, ...H2_COMPACT_SCREENS]);
 
 export const isH2Screen = (screen) => H2_SCREENS.includes(screen);
+export const isPultScreen = (screen) => H2_PULT_SCREENS.includes(screen);
+export const isCompactScreen = (screen) => H2_COMPACT_SCREENS.includes(screen);
 
 export const h2Active = ({
   telegram = false,
@@ -16,11 +36,20 @@ export const h2Active = ({
 export const entryVisible = ({ telegram = false, supported = false, state = "" } = {}) =>
   Boolean(telegram && supported && state === "expanded");
 
-/* --h2-content-top = T; --topbar-h = T + brandline 32. */
-export const chromeMetrics = ({ top = 0, brandlineHeight = 32 } = {}) => {
+/* Pult: content T, topbar-h T+32. Compact: content T+44, topbar-h T+44. */
+export const chromeMetrics = ({
+  top = 0,
+  compact = false,
+  brandlineHeight = 32,
+  compactHeight = 44,
+} = {}) => {
   const parsedTop = Math.max(0, Math.round(Number(top) || 0));
-  const parsedHeight = Math.max(0, Math.round(Number(brandlineHeight) || 0));
-  return { contentTop: parsedTop, topbarH: parsedTop + parsedHeight };
+  const parsedBrandline = Math.max(0, Math.round(Number(brandlineHeight) || 0));
+  const parsedCompact = Math.max(0, Math.round(Number(compactHeight) || 0));
+  return {
+    contentTop: parsedTop + (compact ? parsedCompact : 0),
+    topbarH: parsedTop + (compact ? parsedCompact : parsedBrandline),
+  };
 };
 
 const MARK = `<svg viewBox="0 0 64 64" fill="none" focusable="false" aria-hidden="true">

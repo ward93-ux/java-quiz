@@ -9,6 +9,7 @@
    на уровне модуля и покрыты unit-тестами. */
 
 import { highlightJavaHtml } from "./code-highlight.js?v=0.229";
+import { exitFullscreen, getFullscreenState } from "./telegram.js?v=0.229";
 
 export const WRAP_KEY = "java-quiz.ui.v1";
 export const LINE_HEIGHT = 24;
@@ -19,6 +20,8 @@ export const MIN_HEIGHT_NARROW = 144;
 export const MIN_HEIGHT_CODE_MODE = 176;
 export const NARROW_WIDTH = 340;
 export const SAVE_DEBOUNCE_MS = 300;
+export const AUTO_EXIT_MIN_AREA = 120;
+export const AUTO_EXIT_DEBOUNCE_MS = 150;
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const widthOfChar = (char) => (char === "\t" ? 4 : 1);
@@ -206,6 +209,22 @@ export const writeWrap = (storage, wrap) => {
   } catch (error) {
     return false;
   }
+};
+
+/* Auto-exit fullscreen из редактора при клавиатуре: area = vvh - --topbar-h. */
+export const shouldAutoExit = ({
+  height,
+  topbarH,
+  focused = false,
+  codeMode = false,
+  fullscreen = false,
+  done = false,
+} = {}) => {
+  if (height === null || height === undefined) return false;
+  if (topbarH === null || topbarH === undefined) return false;
+  const area = Number(height) - Number(topbarH);
+  if (!Number.isFinite(area)) return false;
+  return Boolean(fullscreen && codeMode && focused && !done && area < AUTO_EXIT_MIN_AREA);
 };
 
 /* Высота видимой области для --vvh: visualViewport.height, а при pinch-zoom
@@ -761,6 +780,7 @@ export const mountTaskEditor = (options) => {
   const enterCodeMode = () => {
     if (codeMode || destroyed) return;
     codeMode = true;
+    autoExitDone = false;
     savedScrollY = window.scrollY || 0;
     document.body.classList.add("is-code-mode");
     view.classList.add("is-code-mode");
@@ -775,6 +795,7 @@ export const mountTaskEditor = (options) => {
   const exitCodeMode = ({ restoreScroll = true, keepFocus = false } = {}) => {
     if (!codeMode) return;
     codeMode = false;
+    clearAutoExitTimer();
     document.body.classList.remove("is-code-mode");
     view.classList.remove("is-code-mode");
     if (actions) actions.classList.remove("actionbar--kb");
@@ -810,6 +831,15 @@ export const mountTaskEditor = (options) => {
       if (chev) chev.textContent = conditionOpen ? "⌃" : "⌄";
       condButton.setAttribute("aria-expanded", String(conditionOpen));
       condButton.classList.toggle("is-open", conditionOpen);
+    }
+    const compactCondition = document.getElementById("h2-compact-condition");
+    if (compactCondition) {
+      const label = compactCondition.querySelector(".h2-compact__condition-label");
+      const chev = compactCondition.querySelector(".h2-compact__condition-chev");
+      if (label) label.textContent = "Условие";
+      if (chev) chev.textContent = conditionOpen ? "⌃" : "⌄";
+      compactCondition.setAttribute("aria-expanded", String(conditionOpen));
+      compactCondition.classList.toggle("is-open", conditionOpen);
     }
     view.classList.toggle("cond-open", conditionOpen);
   };
@@ -1034,6 +1064,7 @@ export const mountTaskEditor = (options) => {
     enterCodeMode();
     lastCaret = caretOffsetOrLast();
     scrollCaretIntoView();
+    scheduleAutoExitCheck();
   };
 
   const handleFocusOut = (event) => {
@@ -1157,6 +1188,53 @@ export const mountTaskEditor = (options) => {
     screenObserver.observe(appRoot, { childList: true });
   }
 
+  let autoExitDone = false;
+  let autoExitTimer = 0;
+
+  const clearAutoExitTimer = () => {
+    if (autoExitTimer) window.clearTimeout(autoExitTimer);
+    autoExitTimer = 0;
+  };
+
+  const maybeAutoExit = () => {
+    if (destroyed || autoExitDone || !codeMode) return;
+    if (getFullscreenState() !== "fullscreen") return;
+    if (!document.body.classList.contains("is-code-mode")) return;
+    if (!(document.activeElement === root || root.contains(document.activeElement))) return;
+    const height = viewportHeight(window);
+    if (height === null) return;
+    const topbarH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--topbar-h")) || 0;
+    if (
+      !shouldAutoExit({
+        height,
+        topbarH,
+        focused: true,
+        codeMode,
+        fullscreen: true,
+        done: autoExitDone,
+      })
+    ) {
+      return;
+    }
+    autoExitDone = true;
+    saveDraft(false);
+    exitFullscreen();
+    window.requestAnimationFrame(() => {
+      if (!destroyed && codeMode) root.focus({ preventScroll: true });
+    });
+  };
+
+  const scheduleAutoExitCheck = () => {
+    if (destroyed || !codeMode) return;
+    clearAutoExitTimer();
+    autoExitTimer = window.setTimeout(() => {
+      autoExitTimer = 0;
+      window.requestAnimationFrame(() => {
+        if (!destroyed) maybeAutoExit();
+      });
+    }, AUTO_EXIT_DEBOUNCE_MS);
+  };
+
   const viewportWatcher = createViewportWatcher({
     win: window,
     onViewport: () => {
@@ -1167,6 +1245,7 @@ export const mountTaskEditor = (options) => {
       }
       writeVvh();
       relayout();
+      scheduleAutoExitCheck();
     },
   });
   viewportWatcher.bind();
@@ -1321,6 +1400,7 @@ export const mountTaskEditor = (options) => {
       clearSaveTimer();
       if (scrollFrame !== null) window.cancelAnimationFrame(scrollFrame);
       scrollFrame = null;
+      clearAutoExitTimer();
       destroyed = true;
       controller.abort();
       if (screenObserver) screenObserver.disconnect();

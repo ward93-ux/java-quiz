@@ -27,13 +27,18 @@ const assert = (condition, message) => {
 
 const {
   H2_SCREENS,
+  H2_PULT_SCREENS,
+  H2_COMPACT_SCREENS,
   isH2Screen,
+  isPultScreen,
+  isCompactScreen,
   h2Active,
   entryVisible,
   chromeMetrics,
   brandlineHtml,
   pultHtml,
 } = await import("../js/h2.js");
+const { shouldAutoExit } = await import("../js/task-editor.js");
 
 const css = readFileSync(join(ROOT, "css/styles.css"), "utf8");
 const home = readFileSync(join(ROOT, "js/screens/home.js"), "utf8");
@@ -41,6 +46,7 @@ const lecture = readFileSync(join(ROOT, "js/screens/lecture.js"), "utf8");
 const progress = readFileSync(join(ROOT, "js/screens/progress.js"), "utf8");
 const cloudSetup = readFileSync(join(ROOT, "js/cloud-setup.js"), "utf8");
 const appSource = readFileSync(join(ROOT, "js/app.js"), "utf8");
+const editorSource = readFileSync(join(ROOT, "js/task-editor.js"), "utf8");
 const html = readFileSync(join(ROOT, "index.html"), "utf8");
 
 const parseRules = (source) => {
@@ -119,26 +125,28 @@ const narrow = (selector) =>
 
 /* ---------- Чистые правила ---------- */
 
-test("H2 только home/lecture/progress", () => {
-  assert(H2_SCREENS.join("|") === "home|lecture|progress", H2_SCREENS.join("|"));
-  assert(isH2Screen("home") && isH2Screen("lecture") && isH2Screen("progress"), "свои экраны");
-  assert(!isH2Screen("task") && !isH2Screen("quiz") && !isH2Screen("summary"), "не Scope B");
+test("H2 Scope B: pult home/lecture/progress + compact остальные", () => {
+  assert(H2_PULT_SCREENS.join("|") === "home|lecture|progress", H2_PULT_SCREENS.join("|"));
+  ["task", "quiz", "summary", "result", "block", "practice", "explanation", "explanation-section", "explanation-session"].forEach(
+    (screen) => assert(isCompactScreen(screen), `compact ${screen}`)
+  );
+  assert(H2_COMPACT_SCREENS.includes("explanation-mixed-session"), "mixed compact");
+  assert(H2_SCREENS.length === 16, `всего: ${H2_SCREENS.length}`);
+  assert(isH2Screen("home") && isH2Screen("summary") && isH2Screen("quiz"), "Scope B");
+  assert(!isH2Screen("home2") && !isH2Screen(""), "не Scope B");
   assert(
-    h2Active({ telegram: true, supported: true, fullscreen: true, screen: "home" }) === true,
-    "home fullscreen"
+    h2Active({ telegram: true, supported: true, fullscreen: true, screen: "summary" }) === true,
+    "summary fullscreen"
   );
   assert(
-    h2Active({ telegram: false, supported: true, fullscreen: true, screen: "home" }) === false,
+    h2Active({ telegram: false, supported: true, fullscreen: true, screen: "task" }) === false,
     "не TG"
   );
   assert(
-    h2Active({ telegram: true, supported: true, fullscreen: false, screen: "home" }) === false,
+    h2Active({ telegram: true, supported: true, fullscreen: false, screen: "task" }) === false,
     "expanded"
   );
-  assert(
-    h2Active({ telegram: true, supported: true, fullscreen: true, screen: "task" }) === false,
-    "task"
-  );
+  assert(isPultScreen("home") && !isPultScreen("task"), "pult/compact");
 });
 
 test("entry виден только в expanded", () => {
@@ -153,12 +161,17 @@ test("entry виден только в expanded", () => {
   assert(entryVisible({ telegram: true, supported: false, state: "expanded" }) === false, "нет API");
 });
 
-test("chromeMetrics: T и T+32", () => {
-  assert(chromeMetrics({ top: 105 }).contentTop === 105, "content 105");
-  assert(chromeMetrics({ top: 105 }).topbarH === 137, "topbar 137");
-  assert(chromeMetrics({ top: 93 }).topbarH === 125, "topbar 125");
-  assert(chromeMetrics({ top: 66 }).topbarH === 98, "topbar 98");
-  assert(chromeMetrics({ top: 0 }).topbarH === 32, "topbar 32");
+test("chromeMetrics: pult T/T+32, compact T+44/T+44", () => {
+  assert(chromeMetrics({ top: 105 }).contentTop === 105, "pult content 105");
+  assert(chromeMetrics({ top: 105 }).topbarH === 137, "pult topbar 137");
+  assert(chromeMetrics({ top: 93 }).topbarH === 125, "pult 125");
+  assert(chromeMetrics({ top: 66 }).topbarH === 98, "pult 98");
+  assert(chromeMetrics({ top: 0 }).topbarH === 32, "pult 32");
+  assert(chromeMetrics({ top: 105, compact: true }).contentTop === 149, "compact content 149");
+  assert(chromeMetrics({ top: 105, compact: true }).topbarH === 149, "compact 149");
+  assert(chromeMetrics({ top: 93, compact: true }).topbarH === 137, "compact 137");
+  assert(chromeMetrics({ top: 66, compact: true }).topbarH === 110, "compact 110");
+  assert(chromeMetrics({ top: 0, compact: true }).contentTop === 44, "compact 44");
 });
 
 test("разметка pult: label, cluster, theme/cloud слоты, exit", () => {
@@ -315,12 +328,70 @@ test("cloud-setup: 5 слоёв, role=img, существующий #cloud-badge
   assert(cloudSetup.includes('setAttribute("role", "img")'), "role img");
   assert(cloudSetup.includes("onFullscreenChange"), "fullscreen callback");
   assert(cloudSetup.includes("onViewportChange"), "viewport callback");
+  assert(appSource.includes("is-h2-compact"), "app compact class");
+  assert(appSource.includes("h2-compact-condition"), "app compact condition");
   assert(appSource.includes("onFullscreenChange: () => syncH2Content()"), "app fullscreen sync");
   assert(appSource.includes("onViewportChange: () => syncH2Content()"), "app viewport sync");
   assert(
     appSource.includes('onFullscreenUnsupported: () => toast("Полноэкранный режим недоступен")'),
     "app unsupported toast"
   );
+});
+
+test("compact 44: sticky top T, height 44, bg, inset line, padding-right 8", () => {
+  const compact = ruleFor(".h2-compact");
+  assert(compact && has(compact, "position", /^sticky$/), "sticky");
+  assert(compact && has(compact, "top", /^var\(--jq-top, 0px\)$/), "top jq");
+  assert(compact && has(compact, "height", /^44px$/), "height 44");
+  assert(compact && has(compact, "z-index", /^6$/), "z 6");
+  assert(compact && has(compact, "background", /^var\(--bg\)$/), "bg");
+  assert(compact && has(compact, "box-shadow", /inset 0 -1px 0 var\(--line\)/), "inset line");
+  assert(compact && has(compact, "padding", /^0 8px 0 0$/), "padding-right 8");
+  assert(compact && has(compact, "display", /^none$/), "hidden expanded");
+  const shown = ruleFor("html.is-h2-compact .h2-compact");
+  assert(shown && has(shown, "display", /^flex$/), "flex in compact");
+  const app = ruleFor("html.is-h2-compact .app");
+  assert(app && has(app, "padding-top", /^0$/), "app padding 0");
+  assert(app && has(app, "min-height", /calc\(100dvh - var\(--h2-content-top, 0px\)\)/), "app min-height compact");
+});
+
+test("compact: back/title/condition/exit", () => {
+  const back = ruleFor(".h2-compact__back");
+  assert(back && has(back, "width", /^44px$/) && has(back, "height", /^44px$/), "back 44");
+  const title = ruleFor(".h2-compact__title");
+  assert(title && has(title, "font", /^600 13px\/1\.2 var\(--font-ui\)$/), "title 13/600");
+  assert(title && has(title, "text-overflow", /^ellipsis$/), "ellipsis");
+  assert(title && has(title, "white-space", /^nowrap$/), "nowrap");
+  const condition = ruleFor(".h2-compact__condition");
+  assert(condition && has(condition, "min-height", /^44px$/), "condition 44");
+  assert(condition && has(condition, "padding", /^0 10px$/), "condition padding");
+  assert(condition && has(condition, "border", /^1px solid var\(--line-2\)$/), "border");
+  assert(condition && has(condition, "border-radius", /^8px$/), "radius 8");
+  assert(condition && has(condition, "font", /^10px\/1 var\(--font-mono\)$/), "10 mono");
+  const exit = ruleFor(".h2-compact__exit");
+  assert(exit && has(exit, "width", /^44px$/) && has(exit, "padding", /^6px$/), "exit 44/6");
+  const icon = ruleFor(".h2-compact__exit svg");
+  assert(icon && has(icon, "width", /^17px$/), "exit icon 17");
+  const scroll = ruleFor("html.is-h2-compact #block-optional");
+  assert(scroll && has(scroll, "scroll-margin-top", /calc\(var\(--topbar-h, 110px\) \+ 8px\)/), "scroll margin compact");
+  const pultScroll = ruleFor("html.is-h2 .lecture-screen [data-topics]");
+  assert(pultScroll && has(pultScroll, "scroll-margin-top", /^8px$/), "pult scroll margin 8");
+});
+
+test("shouldAutoExit: <120 только fullscreen+editor+focus, один раз", () => {
+  assert(shouldAutoExit({ height: 544, topbarH: 137, focused: true, codeMode: true, fullscreen: true }) === false, "390");
+  assert(shouldAutoExit({ height: 308, topbarH: 110, focused: true, codeMode: true, fullscreen: true }) === false, "320×568");
+  assert(shouldAutoExit({ height: 500, topbarH: 114, focused: true, codeMode: true, fullscreen: true }) === false, "360");
+  assert(shouldAutoExit({ height: 220, topbarH: 110, focused: true, codeMode: true, fullscreen: true }) === true, "320×480");
+  assert(shouldAutoExit({ height: 220, topbarH: 110, focused: true, codeMode: true, fullscreen: true, done: true }) === false, "done");
+  assert(shouldAutoExit({ height: 220, topbarH: 110, focused: false, codeMode: true, fullscreen: true }) === false, "no focus");
+  assert(shouldAutoExit({ height: 220, topbarH: 110, focused: true, codeMode: false, fullscreen: true }) === false, "no code");
+  assert(shouldAutoExit({ height: 220, topbarH: 110, focused: true, codeMode: true, fullscreen: false }) === false, "expanded");
+  assert(shouldAutoExit({ height: null, topbarH: 110, focused: true, codeMode: true, fullscreen: true }) === false, "pinch null");
+  assert(/autoExitDone = true;[\s\S]*saveDraft\(false\);\s*\n\s*exitFullscreen\(\)/.test(editorSource), "draft до exit");
+  assert(/requestAnimationFrame\(\(\) => \{[\s\S]*root\.focus\(\{ preventScroll: true \}\)/.test(editorSource), "focus restore");
+  assert(editorSource.includes("getFullscreenState() !== \"fullscreen\""), "только fullscreen");
+  assert(editorSource.includes("AUTO_EXIT_DEBOUNCE_MS"), "debounce");
 });
 
 test("reduced motion: theme/cloud transitions none", () => {
