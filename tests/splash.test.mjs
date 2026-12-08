@@ -207,11 +207,11 @@ test("CSS: entrance/exit/reduced/handoff", () => {
   assert(/\.caret\s*\{[^}]*animation:\s*none/.test(css), "caret none");
 });
 
-test("версия 0.231: footer, sw cache, ?v=", () => {
-  assert(/class="footer__version"[^>]*>0\.231</.test(html), "footer 0.231");
-  assert(/java-quiz-v0\.231/.test(readFileSync(join(ROOT, "sw.js"), "utf8")), "sw cache 0.231");
-  assert(html.includes("css/styles.css?v=0.231"), "css v=0.231");
-  assert(html.includes("js/app.js?v=0.231"), "app v=0.231");
+test("версия 0.232: footer, sw cache, ?v=", () => {
+  assert(/class="footer__version"[^>]*>0\.232</.test(html), "footer 0.232");
+  assert(/java-quiz-v0\.232/.test(readFileSync(join(ROOT, "sw.js"), "utf8")), "sw cache 0.232");
+  assert(html.includes("css/styles.css?v=0.232"), "css v=0.232");
+  assert(html.includes("js/app.js?v=0.232"), "app v=0.232");
 });
 
 test("app: initSplash до render, appReady в render, T-stable на viewport", () => {
@@ -220,7 +220,7 @@ test("app: initSplash до render, appReady в render, T-stable на viewport", 
   assert(initAt >= 0 && renderAt > initAt, "initSplash до render");
   assert(app.includes("splashAppReady();"), "appReady");
   assert(app.includes("splashTStable();"), "T-stable");
-  assert(app.includes('from "./splash.js?v=0.231"'), "import");
+  assert(app.includes('from "./splash.js?v=0.232"'), "import");
 });
 
 console.log(`\n${passed} / ${passed + failed} проверок прошло`);

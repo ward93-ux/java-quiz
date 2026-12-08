@@ -1606,33 +1606,20 @@ html.is-h2-compact .h2-compact { display: flex; }
 .h2-compact__condition[hidden] { display: none; }
 .h2-compact__condition.is-open { background: var(--accent-soft); }
 .h2-compact__condition-chev { color: var(--text-3); font: 9px/1 var(--font-mono); }
-.h2-compact__exit {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  padding: 6px;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  color: var(--text-2);
-  cursor: pointer;
-}
-.h2-compact__exit svg { display: block; width: 17px; height: 17px; }
 .h2-compact__back:focus-visible,
-.h2-compact__condition:focus-visible,
-.h2-compact__exit:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.h2-compact__back:active,
-.h2-compact__exit:active { color: var(--text); }
+.h2-compact__condition:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.h2-compact__back:active { color: var(--text); }
 html.is-h2-compact #block-optional { scroll-margin-top: calc(var(--topbar-h, 110px) + 8px); }
 
 .h2-brandline {
+  position: relative;
+  z-index: 1;
   display: none;
   align-items: center;
   gap: 8px;
   height: 32px;
   margin: 0 0 8px;
+  overflow: visible;
 }
 html.is-h2 .h2-brandline { display: flex; }
 .h2-brandline__mark {
@@ -1651,59 +1638,25 @@ html.is-h2 .h2-brandline { display: flex; }
   white-space: nowrap;
 }
 
-.h2-pult {
-  display: none;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: 8px;
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px solid var(--line);
-}
-html.is-h2 .h2-pult { display: grid; }
-.h2-pult__label {
+.h2-brandline__controls {
   display: flex;
   align-items: center;
-  min-width: 0;
-  height: 44px;
-  overflow: hidden;
-  color: var(--text-3);
-  font: 8.5px/1 var(--font-mono);
-  letter-spacing: .06em;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-.h2-pult__cluster {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 44px;
-  column-gap: 8px;
-  width: 148px;
-  height: 44px;
+  gap: 12px;
+  height: 32px;
+  margin-left: auto;
 }
 .h2-slot {
+  position: relative;
+  flex: none;
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  min-width: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--text-2);
+  width: 32px;
+  height: 32px;
 }
-.h2-slot--exit {
-  padding: 6px;
-  color: var(--accent);
-  cursor: pointer;
-}
-.h2-slot--exit svg { display: block; width: 17px; height: 17px; }
-.h2-slot:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.h2-slot--exit:active { color: var(--text); }
-
-/* theme/cloud — те же узлы, переехавшие в пульт */
-.h2-pult .theme-btn {
+.h2-brandline .theme-btn {
+  position: absolute;
+  left: 50%;
+  top: 50%;
   width: 44px;
   height: 44px;
   min-width: 44px;
@@ -1711,23 +1664,33 @@ html.is-h2 .h2-pult { display: grid; }
   border-radius: 0;
   background: none;
   column-gap: 0;
+  transform: translate(-50%, -50%);
   transition: color .18s ease, background-color .18s ease;
 }
-.h2-pult .theme-btn.is-reveal { column-gap: 0; }
-.h2-pult .theme-btn:active { background: none; transform: none; color: var(--accent-on-soft); }
-@media (hover: hover) and (pointer: fine) {
-  .h2-pult .theme-btn:hover { background: none; color: var(--text); }
+.h2-brandline .theme-btn.is-reveal { column-gap: 0; }
+.h2-brandline .theme-btn:active {
+  background: none;
+  color: var(--accent-on-soft);
+  transform: translate(-50%, calc(-50% + 1px));
 }
-.h2-pult .theme-btn__text { display: none; }
-.h2-pult .theme-btn [data-theme-icon] svg { width: 17px; height: 17px; }
-.h2-pult .cloud-badge {
+@media (hover: hover) and (pointer: fine) {
+  .h2-brandline .theme-btn:hover { background: none; color: var(--text); }
+}
+.h2-brandline .theme-btn__text { display: none; }
+.h2-brandline .theme-btn [data-theme-icon] svg { width: 17px; height: 17px; }
+.h2-brandline .cloud-badge {
+  position: absolute;
+  left: 50%;
+  top: 50%;
   display: grid;
   place-items: center;
   width: 44px;
   height: 44px;
   padding: 6px;
+  transform: translate(-50%, -50%);
+  transition: color .18s ease;
 }
-.h2-pult .cloud-badge__icon { width: 17px; height: 17px; }
+.h2-brandline .cloud-badge__icon { width: 17px; height: 17px; }
 
 /* home: H2 hero и внутренний kicker */
 .h2-hero-kicker {
@@ -1756,22 +1719,12 @@ html.is-h2 .home-hero__title {
 }
 html.is-h2 .home-hero__meta { font: 10px/1.45 var(--font-mono); }
 html.is-h2 .meter { height: 4px; }
-html.is-h2 .home-hero .h2-pult { margin-top: 14px; }
-.progress-screen .h2-pult { margin: 12px 15px 0; }
 html.is-h2 .lecture-screen [data-topics] { scroll-margin-top: 8px; }
 
 @media (max-width: 359.98px) {
   .h2-brandline__word { font-size: 8px; letter-spacing: .1em; }
-  .h2-pult__label { font-size: 8px; }
   html.is-h2 .home-hero { padding: 11px; }
   html.is-h2 .home-hero__title { font-size: 21px; }
-  .progress-screen .h2-pult { margin-left: 12px; margin-right: 12px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .h2-pult .theme-btn,
-  .h2-pult .theme-btn [data-theme-icon],
-  .h2-pult .cloud-badge__layer { transition: none; }
 }
 
 /* ---------- Splash «Ось» ---------- */
@@ -2164,6 +2117,9 @@ html[data-splash-top="pwa"] .splash { --splash-top: env(safe-area-inset-top, 0px
 
 /* Экран прогресса целиком: все правила скоупятся .progress-screen,
    кроме листа сброса .modal--sheet .prg-sheet__*. */
+.progress-screen {
+  transition: background-color .18s ease, color .18s ease;
+}
 .progress-screen .prg-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 14px 0 0; }
 .progress-screen .prg-title { margin: 0; font-size: 20px; line-height: 1.12; font-weight: 700; letter-spacing: -0.022em; overflow-wrap: anywhere; }
 .progress-screen .prg-head__meta { font: 12px/1.45 var(--font-mono); color: var(--text-3); font-variant-numeric: tabular-nums; }
@@ -2172,7 +2128,8 @@ html[data-splash-top="pwa"] .splash { --splash-top: env(safe-area-inset-top, 0px
 .progress-screen .sec-head { margin: 18px 0 10px; }
 
 /* сводка: матрица 2×2, карточки базового .stat погашены */
-.progress-screen .progress-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border-top: 1px solid var(--line-2); border-left: 1px solid var(--line); margin: 16px 0 0; }
+.progress-screen .progress-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border-top: 1px solid var(--line-2); border-left: 1px solid var(--line); margin: 16px 0 0;
+  transition: border-color .18s ease, background-color .18s ease; }
 .progress-screen .progress-stats .stat { padding: 12px 14px; background: none; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); border-radius: 0; }
 .progress-screen .stat__value { display: block; font: 600 18px/1.05 var(--font-mono); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
 .progress-screen .stat__label { display: block; margin-top: 4px; font: 12px/1.35 var(--font-mono); color: var(--text-3); font-variant-numeric: tabular-nums; }
@@ -2551,7 +2508,8 @@ body[data-screen="progress"] .footer__version::before { content: "Версия "
 
 /* карточки final-cards: поверхность, статус в шапке, текстовые действия */
 .lecture-screen .lec-card { margin-top: 12px; padding: 14px; border: 1px solid var(--line);
-  border-radius: var(--r-10); background: var(--surface); }
+  border-radius: var(--r-10); background: var(--surface);
+  transition: background-color .18s ease, color .18s ease, border-color .18s ease; }
 .lecture-screen .lec-card__head { display: flex; align-items: baseline; justify-content: space-between;
   gap: 4px 12px; flex-wrap: wrap; }
 .lecture-screen .lec-card__kicker { margin: 0; font: 10.5px/1.4 var(--font-mono);
@@ -5325,8 +5283,8 @@ body.is-code-mode { overflow: hidden; }
   letter-spacing: 0.06em;
   cursor: pointer;
   transition:
-    background-color 0.16s ease,
-    color 0.16s ease,
+    background-color 0.18s ease,
+    color 0.18s ease,
     column-gap 0.18s var(--ease) 70ms;
 }
 .theme-btn.is-reveal { column-gap: 6px; }
@@ -5344,6 +5302,18 @@ body.is-code-mode { overflow: hidden; }
   transform: translateY(1px);
 }
 
+/* Смена темы: surface/text/border успевают за токенами (220 мс класс из theme.js) */
+html.is-theme-changing body,
+html.is-theme-changing .app,
+html.is-theme-changing .topbar,
+html.is-theme-changing .app-nav,
+html.is-theme-changing .footer,
+html.is-theme-changing .h2-brandline__word,
+html.is-theme-changing .home-hero,
+html.is-theme-changing .route-row,
+html.is-theme-changing .stat-strip {
+  transition: background-color .18s ease, color .18s ease, border-color .18s ease;
+}
 /* Три иконки лежат стопкой в одной ячейке: смена — крест-фейд, а не рывок */
 .theme-btn [data-theme-icon] {
   display: grid;

@@ -25,6 +25,21 @@ export const currentTheme = () => {
 
 export const themeColor = (theme = currentTheme()) => THEME_HEX[theme] || THEME_HEX.dark;
 
+let themeTimer = 0;
+
+const markThemeChange = () => {
+  if (typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    return;
+  }
+  const root = document.documentElement;
+  root.classList.add("is-theme-changing");
+  if (themeTimer) window.clearTimeout(themeTimer);
+  themeTimer = window.setTimeout(() => {
+    themeTimer = 0;
+    root.classList.remove("is-theme-changing");
+  }, 220);
+};
+
 const apply = () => {
   const theme = currentTheme();
   const hex = themeColor(theme);
@@ -52,7 +67,10 @@ export const initTheme = () => {
   const watcher = media();
   if (watcher.addEventListener) {
     watcher.addEventListener("change", () => {
-      if (themePref() === "auto") apply();
+      if (themePref() === "auto") {
+        markThemeChange();
+        apply();
+      }
     });
   }
 };
@@ -64,6 +82,7 @@ export const cycleTheme = () => {
   } catch (error) {
     /* приватный режим */
   }
+  markThemeChange();
   apply();
   return next;
 };

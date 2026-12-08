@@ -280,7 +280,7 @@ const main = async () => {
   await send("Page.navigate", { url: `${BASE}/?splash=off` });
   await evaluate("localStorage.clear()");
   await send("Page.reload", { ignoreCache: true });
-  const h2Ready = await waitFor("!!document.querySelector('.h2-pult') && document.documentElement.classList.contains('is-h2')", 8000);
+  const h2Ready = await waitFor("!!document.querySelector('[data-h2-brandline]') && document.documentElement.classList.contains('is-h2')", 8000);
   if (!h2Ready) throw new Error("H2 не включился (home)");
   await sleep(400);
   await evaluate("window.scrollTo(0, 0)");
@@ -317,57 +317,43 @@ const main = async () => {
     };
   });
 
-  await check("430: pult row 44, label 212, cluster 148, gaps 8, total 55", async () => {
-    const label = await rect(".h2-pult__label");
-    const cluster = await rect(".h2-pult__cluster");
-    const pult = await rect(".h2-pult");
-    const slots = await evaluate(`[...document.querySelectorAll('.h2-pult__cluster > *')].map((el) => {
-      const r = el.getBoundingClientRect();
-      return { x: r.x, y: r.y, w: r.width, h: r.height, right: r.right };
-    })`);
-    const centers = slots.map((slot) => slot.y + slot.h / 2);
-    const sameY = Math.max(...centers) - Math.min(...centers) <= 1;
-    const gapsOk = Math.abs(slots[1].x - slots[0].right - 8) <= 1 && Math.abs(slots[2].x - slots[1].right - 8) <= 1;
-    const hero = await rect(".home-hero");
-    return {
-      ok: pult && Math.abs(pult.h - 55) <= 1 && label && Math.abs(label.h - 44) <= 0.5 &&
-        Math.abs(label.w - 212) <= 1 && cluster && Math.abs(cluster.w - 148) <= 0.5 &&
-        Math.abs(cluster.right - (hero.right - 15)) <= 1 && sameY && gapsOk,
-      value: `pultH=${pult && pult.h}, label=${label && label.w}x${label && label.h}, cluster=${cluster && cluster.w} right=${cluster && cluster.right}, heroRight=${hero && hero.right}, gaps=${gapsOk}, centers=${sameY}`,
-    };
-  });
-
-  await check("430: theme 3 иконки 17, cloud 5 слоёв без точки, exit 17", async () => {
+  await check("430: brandline controls right, 32 visual/44 hit, no pult/exit", async () => {
+    const brand = await rect(".h2-brandline");
+    const controls = await rect(".h2-brandline__controls");
     const theme = await evaluate(`(() => {
       const btn = document.getElementById('theme-btn');
+      const r = btn.getBoundingClientRect();
+      const slot = btn.parentElement.getBoundingClientRect();
       return {
-        slot: btn?.parentElement?.dataset?.h2Slot,
-        size: btn?.getBoundingClientRect().width,
-        icons: [...btn.querySelectorAll('[data-theme-icon]')].map((el) => {
-          const r = el.getBoundingClientRect();
-          return { w: r.width, h: r.height, opacity: getComputedStyle(el).opacity };
-        }),
-        pref: btn?.dataset?.pref,
+        slot: btn.parentElement.dataset.h2Slot,
+        hit: { w: r.width, h: r.height },
+        visual: { w: slot.width, h: slot.height },
+        icons: [...btn.querySelectorAll('[data-theme-icon]')].length,
+        pref: btn.dataset.pref,
       };
     })()`);
     const cloud = await evaluate(`(() => {
       const badge = document.getElementById('cloud-badge');
+      const r = badge.getBoundingClientRect();
+      const slot = badge.parentElement.getBoundingClientRect();
       return {
-        slot: badge?.parentElement?.dataset?.h2Slot,
-        layers: badge?.querySelectorAll('.cloud-badge__layer').length,
+        slot: badge.parentElement.dataset.h2Slot,
+        layers: badge.querySelectorAll('.cloud-badge__layer').length,
+        size: r.width,
+        visual: slot.width,
         dots: document.querySelectorAll('.cloud-dot').length,
-        state: badge?.dataset?.state,
-        size: badge?.getBoundingClientRect().width,
       };
     })()`);
-    const exit = await rect(".h2-slot--exit svg");
+    const pult = await evaluate("!!document.querySelector('.h2-pult')");
+    const exit = await evaluate("!!document.querySelector('[data-action=exit-fullscreen], .h2-compact__exit')");
     return {
-      ok: theme.slot === "theme" && theme.size === 44 && theme.icons.length === 3 &&
-        theme.icons.every((icon) => icon.w === 17 && icon.h === 17) &&
-        theme.icons.some((icon) => icon.opacity === "1") && theme.pref === "auto" &&
-        cloud.slot === "cloud" && cloud.layers === 5 && cloud.dots === 0 && cloud.size === 44 &&
-        exit && exit.w === 17 && exit.h === 17,
-      value: `theme=${JSON.stringify(theme)}, cloud=${JSON.stringify(cloud)}, exit=${exit && exit.w}`,
+      ok: brand && brand.h === 32 && controls && controls.h === 32 &&
+        Math.abs(controls.right - brand.right) <= 1 &&
+        theme.slot === "theme" && theme.hit.w === 44 && theme.hit.h === 44 &&
+        theme.visual.w === 32 && theme.visual.h === 32 && theme.icons === 3 &&
+        cloud.slot === "cloud" && cloud.layers === 5 && cloud.size === 44 &&
+        cloud.visual === 32 && cloud.dots === 0 && !pult && !exit,
+      value: `brand=${JSON.stringify(brand)}, controls=${JSON.stringify(controls)}, theme=${JSON.stringify(theme)}, cloud=${JSON.stringify(cloud)}, pult=${pult}, exit=${exit}`,
     };
   });
 
@@ -376,34 +362,43 @@ const main = async () => {
     return { ok: value.scroll <= value.inner, value: `${value.scroll}/${value.inner}` };
   });
 
-  await check("430: entry скрыт в fullscreen, exit в пульте", async () => {
+  await check("430: entry скрыт в fullscreen, exit-кнопок нет", async () => {
     const entry = await evaluate("document.getElementById('topbar-entry').hidden");
-    const exit = await evaluate("!!document.querySelector('.h2-pult [data-action=exit-fullscreen]')");
-    return { ok: entry === true && exit, value: `entryHidden=${entry}, exit=${exit}` };
+    const exit = await evaluate("!!document.querySelector('[data-action=exit-fullscreen], .h2-compact__exit')");
+    return { ok: entry === true && !exit, value: `entryHidden=${entry}, exit=${exit}` };
   });
 
-  await check("pult theme: click меняет data-pref/aria, storage и остаётся в пульте", async () => {
+  await check("brandline theme: click, is-theme-changing, 150/180, остаётся справа", async () => {
     const before = await evaluate("document.getElementById('theme-btn').dataset.pref");
     await evaluate("document.getElementById('theme-btn').click()");
-    await sleep(60);
+    await sleep(30);
     const after = await evaluate(`(() => {
       const btn = document.getElementById('theme-btn');
+      const code = getComputedStyle(document.querySelector('.h2-brandline .theme-btn'));
+      const icon = getComputedStyle(btn.querySelector('[data-theme-icon="auto"]'));
       return {
         pref: btn.dataset.pref,
         aria: btn.getAttribute('aria-label'),
         slot: btn.parentElement.dataset.h2Slot,
         stored: localStorage.getItem('java-quiz.theme.v1'),
+        changing: document.documentElement.classList.contains('is-theme-changing'),
+        color: code.transitionDuration,
+        icon: icon.transitionDuration,
+        word: getComputedStyle(document.querySelector('.h2-brandline__word')).transitionDuration,
       };
     })()`);
+    await sleep(250);
+    const cleared = await evaluate("!document.documentElement.classList.contains('is-theme-changing')");
     return {
       ok: after.pref !== before && after.aria.includes("Тема:") && after.slot === "theme" &&
-        typeof after.stored === "string",
-      value: `${before} → ${after.pref}, ${after.aria}, slot=${after.slot}, stored=${after.stored}`,
+        typeof after.stored === "string" && after.changing && cleared &&
+        after.color.includes("0.18s") && after.icon.includes("0.15s") && after.word.includes("0.18s"),
+      value: `${before} → ${after.pref}, changing=${after.changing}/${cleared}, color=${after.color}, icon=${after.icon}, word=${after.word}`,
     };
   });
 
   // Выход в expanded: topbar/entry, theme/cloud назад
-  await evaluate("document.querySelector('.h2-pult [data-action=exit-fullscreen]').click()");
+  await evaluate("window.__h2.setFullscreen(false)");
   const expandedReady = await waitFor("!document.documentElement.classList.contains('is-h2')", 5000);
   await sleep(200);
   await check("exit → expanded: topbar, entry, theme/cloud в шапке", async () => {
@@ -494,14 +489,14 @@ const main = async () => {
       state: document.documentElement.dataset.tgFullscreen,
     })`);
     return {
-      ok: entered && value.h2 && value.entry === true && value.state === "fullscreen" && value.requests === 1 && value.exits === 1,
+      ok: entered && value.h2 && value.entry === true && value.state === "fullscreen" && value.requests === 1 && value.exits === 0,
       value: JSON.stringify(value),
     };
   });
 
   const sizes = [
-    { width: 390, height: 844, safe: 47, content: 46, x: 16, T: 93, label: 172, right: 359 },
-    { width: 320, height: 568, safe: 20, content: 46, x: 12, T: 66, label: 116, right: 296 },
+    { width: 390, height: 844, safe: 47, content: 46, x: 16, T: 93 },
+    { width: 320, height: 568, safe: 20, content: 46, x: 12, T: 66 },
   ];
   for (const size of sizes) {
     await viewport(size.width, size.height);
@@ -509,17 +504,20 @@ const main = async () => {
     await sleep(200);
     await evaluate("window.scrollTo(0, 0)");
     await sleep(60);
-    await check(`${size.width}: T=${size.T}, brandline x=${size.x}, label ${size.label}, cluster right ${size.right}`, async () => {
+    await check(`${size.width}: T=${size.T}, brandline x=${size.x}, controls right, no pult`, async () => {
       const brand = await rect(".h2-brandline");
-      const cluster = await rect(".h2-pult__cluster");
-      const label = await rect(".h2-pult__label");
+      const controls = await rect(".h2-brandline__controls");
+      const theme = await evaluate("document.getElementById('theme-btn').parentElement.dataset.h2Slot");
+      const cloud = await evaluate("document.getElementById('cloud-badge').parentElement.dataset.h2Slot");
+      const pult = await evaluate("!!document.querySelector('.h2-pult')");
       const topbarH = await evaluate("getComputedStyle(document.documentElement).getPropertyValue('--topbar-h').trim()");
       const scroll = await evaluate("({ scroll: document.documentElement.scrollWidth, inner: window.innerWidth })");
       return {
         ok: brand && Math.abs(brand.y - size.T) <= 1 && Math.abs(brand.x - size.x) <= 1 &&
-          Math.abs(cluster.right - size.right) <= 1 && Math.abs(label.w - size.label) <= 1 &&
+          controls && Math.abs(controls.right - brand.right) <= 1 &&
+          theme === "theme" && cloud === "cloud" && !pult &&
           topbarH === `${size.T + 32}px` && scroll.scroll <= scroll.inner,
-        value: `brand=${JSON.stringify(brand)}, clusterRight=${cluster && cluster.right}, label=${label && label.w}, topbarH=${topbarH}, scroll=${scroll.scroll}/${scroll.inner}`,
+        value: `brand=${JSON.stringify(brand)}, controlsRight=${controls && controls.right}, theme=${theme}, cloud=${cloud}, pult=${pult}, topbarH=${topbarH}, scroll=${scroll.scroll}/${scroll.inner}`,
       };
     });
   }
@@ -532,22 +530,22 @@ const main = async () => {
   await evaluate("document.querySelector(\".route-row[data-lecture='0']\").click()");
   await waitFor("!!document.querySelector('.lecture-screen')", 5000);
   await sleep(200);
-  await check("lecture H2: brandline, pult последний в .lec-card--summary, topbar none", async () => {
+  await check("lecture H2: brandline first, controls right, no pult, topbar none", async () => {
     const value = await evaluate(`(() => {
-      const pult = document.querySelector('.lecture-screen .h2-pult');
-      const card = pult && pult.closest('.lec-card--summary');
+      const screen = document.querySelector('.lecture-screen');
+      const brand = screen.querySelector('.h2-brandline');
       return {
         h2: document.documentElement.classList.contains('is-h2'),
         topbar: getComputedStyle(document.querySelector('.topbar')).display,
-        inCard: Boolean(card),
-        last: Boolean(card && card.lastElementChild === pult),
+        first: Boolean(brand && screen.firstElementChild === brand),
+        pult: Boolean(document.querySelector('.h2-pult')),
         theme: document.getElementById('theme-btn').parentElement.dataset.h2Slot,
         cloud: document.getElementById('cloud-badge').parentElement.dataset.h2Slot,
         contentTop: getComputedStyle(document.documentElement).getPropertyValue('--h2-content-top').trim(),
       };
     })()`);
     return {
-      ok: value.h2 && value.topbar === "none" && value.inCard && value.last &&
+      ok: value.h2 && value.topbar === "none" && value.first && !value.pult &&
         value.theme === "theme" && value.cloud === "cloud" && value.contentTop === "105px",
       value: JSON.stringify(value),
     };
@@ -556,17 +554,14 @@ const main = async () => {
   await evaluate("document.querySelector(\"[data-action='nav-progress']\").click()");
   await waitFor("!!document.querySelector('.progress-screen')", 5000);
   await sleep(200);
-  await check("progress H2: pult сразу после .progress-stats, label 212, right 399", async () => {
+  await check("progress H2: brandline first, controls right, no pult", async () => {
     const value = await evaluate(`(() => {
-      const pult = document.querySelector('.progress-screen .h2-pult');
-      const prev = pult && pult.previousElementSibling;
-      const label = pult && pult.querySelector('.h2-pult__label').getBoundingClientRect();
-      const cluster = pult && pult.querySelector('.h2-pult__cluster').getBoundingClientRect();
+      const screen = document.querySelector('.progress-screen');
+      const brand = screen.querySelector('.h2-brandline');
       return {
         h2: document.documentElement.classList.contains('is-h2'),
-        afterStats: Boolean(prev && prev.classList.contains('progress-stats')),
-        label: label && Math.round(label.width),
-        right: cluster && Math.round(cluster.right),
+        first: Boolean(brand && screen.firstElementChild === brand),
+        pult: Boolean(document.querySelector('.h2-pult')),
         theme: document.getElementById('theme-btn').parentElement.dataset.h2Slot,
         cloud: document.getElementById('cloud-badge').parentElement.dataset.h2Slot,
         scroll: document.documentElement.scrollWidth,
@@ -574,7 +569,7 @@ const main = async () => {
       };
     })()`);
     return {
-      ok: value.h2 && value.afterStats && value.label === 212 && value.right === 399 &&
+      ok: value.h2 && value.first && !value.pult &&
         value.theme === "theme" && value.cloud === "cloud" && value.scroll <= value.inner,
       value: JSON.stringify(value),
     };
@@ -593,7 +588,7 @@ const main = async () => {
   await waitFor("!!document.querySelector('.summary-screen')", 5000);
   await sleep(200);
 
-  await check("summary compact: 44 sticky, title/back/exit, readline 149, no theme/cloud", async () => {
+  await check("summary compact: 44 sticky, title/back/no exit, readline 149, no theme/cloud", async () => {
     const value = await evaluate(`(() => {
       const bar = document.getElementById('h2-compact');
       const r = bar.getBoundingClientRect();
@@ -606,7 +601,7 @@ const main = async () => {
         bar: { x: r.x, y: r.y, w: r.width, h: r.height },
         title: document.getElementById('h2-compact-title').textContent,
         back: document.getElementById('h2-compact-back').hidden,
-        exit: document.querySelector('.h2-compact__exit')?.getBoundingClientRect().width,
+        exit: !!document.querySelector('.h2-compact__exit'),
         condition: document.getElementById('h2-compact-condition').hidden,
         theme: !!bar.querySelector('#theme-btn'),
         cloud: !!bar.querySelector('#cloud-badge'),
@@ -620,7 +615,7 @@ const main = async () => {
     return {
       ok: value.h2 && value.compact && value.topbar === "none" && value.display === "flex" &&
         value.bar.h === 44 && value.bar.y === 105 && value.bar.x === 0 && value.bar.w === 430 &&
-        value.title.includes("Конспект") && value.back === false && value.exit === 44 &&
+        value.title.includes("Конспект") && value.back === false && !value.exit &&
         value.condition === true && !value.theme && !value.cloud &&
         value.topbarH === "149px" && value.contentTop === "149px" && value.readlineTop === "149px" &&
         value.scroll <= value.inner,
@@ -645,7 +640,7 @@ const main = async () => {
   await evaluate("document.querySelector('.lec-topic-list [data-action=start]').click()");
   await waitFor("!!document.querySelector('.quiz-screen')", 5000);
   await sleep(200);
-  await check("quiz compact: 44, title/back/exit, no condition/theme/cloud, quiz-head top 149", async () => {
+  await check("quiz compact: 44, title/back/no exit, no condition/theme/cloud, quiz-head top 149", async () => {
     const value = await evaluate(`(() => {
       const bar = document.getElementById('h2-compact');
       const r = bar.getBoundingClientRect();
@@ -667,7 +662,7 @@ const main = async () => {
     })()`);
     return {
       ok: value.compact && value.topbar === "none" && value.barH === 44 && value.barY === 105 &&
-        value.title.length > 0 && value.back === false && value.exit && value.condition === true &&
+        value.title.length > 0 && value.back === false && !value.exit && value.condition === true &&
         !value.theme && !value.cloud && value.headTop === "149px" &&
         value.topbarH === "149px" && value.contentTop === "149px" && value.scroll <= value.inner,
       value: JSON.stringify(value),
@@ -747,7 +742,7 @@ const main = async () => {
   }
   await waitFor("!!document.querySelector('.result-screen')", 8000);
   await sleep(200);
-  await check("result compact: 44, title/back/exit, no theme/cloud, content 149", async () => {
+  await check("result compact: 44, title/back/no exit, no theme/cloud, content 149", async () => {
     const value = await evaluate(`(() => {
       const bar = document.getElementById('h2-compact');
       const r = bar.getBoundingClientRect();
@@ -766,17 +761,17 @@ const main = async () => {
     })()`);
     return {
       ok: value.result && value.compact && value.topbar === "none" && value.barH === 44 && value.barY === 105 &&
-        value.title.length > 0 && value.back === false && value.exit && !value.theme && !value.cloud &&
+        value.title.length > 0 && value.back === false && !value.exit && !value.theme && !value.cloud &&
         value.topbarH === "149px" && value.scroll <= value.inner,
       value: JSON.stringify(value),
     };
   });
 
-  // exit из compact не закрывает экран; возврат в fullscreen
-  await evaluate("document.querySelector('.h2-compact__exit').click()");
+  // нативный выход из fullscreen не закрывает экран; возврат в fullscreen
+  await evaluate("window.__h2.setFullscreen(false)");
   await waitFor("!document.documentElement.classList.contains('is-h2')", 5000);
   await sleep(150);
-  await check("compact exit → expanded, result остаётся, entry виден", async () => {
+  await check("native exit → expanded, result остаётся, entry виден", async () => {
     const value = await evaluate(`({
       result: !!document.querySelector('.result-screen'),
       h2: document.documentElement.classList.contains('is-h2'),
@@ -794,7 +789,7 @@ const main = async () => {
   await evaluate("document.querySelector(\"[data-action='nav-practice']\").click()");
   await waitFor("!!document.querySelector('.practice-hub')", 5000);
   await sleep(200);
-  await check("practice hub compact: title «Практика», back hidden, exit, content 149", async () => {
+  await check("practice hub compact: title «Практика», back hidden, no exit, content 149", async () => {
     const value = await evaluate(`({
       hub: !!document.querySelector('.practice-hub'),
       compact: document.documentElement.classList.contains('is-h2-compact'),
@@ -807,7 +802,7 @@ const main = async () => {
       cloud: !!document.getElementById('h2-compact').querySelector('#cloud-badge'),
     })`);
     return {
-      ok: value.hub && value.compact && value.title === "Практика" && value.back === true && value.exit &&
+      ok: value.hub && value.compact && value.title === "Практика" && value.back === true && !value.exit &&
         value.topbar === "none" && value.topbarH === "149px" && !value.theme && !value.cloud,
       value: JSON.stringify(value),
     };
@@ -826,7 +821,7 @@ const main = async () => {
   await evaluate("document.querySelector('[data-action=nav-explanation]').click()");
   await waitFor("!!document.querySelector('.explanation-hub')", 5000);
   await sleep(200);
-  await check("explanation hub compact: title «Разбор», back hidden, exit, content 149", async () => {
+  await check("explanation hub compact: title «Разбор», back hidden, no exit, content 149", async () => {
     const value = await evaluate(`({
       hub: !!document.querySelector('.explanation-hub'),
       compact: document.documentElement.classList.contains('is-h2-compact'),
@@ -839,7 +834,7 @@ const main = async () => {
       cloud: !!document.getElementById('h2-compact').querySelector('#cloud-badge'),
     })`);
     return {
-      ok: value.hub && value.compact && value.title === "Разбор" && value.back === true && value.exit &&
+      ok: value.hub && value.compact && value.title === "Разбор" && value.back === true && !value.exit &&
         value.topbar === "none" && value.topbarH === "149px" && !value.theme && !value.cloud,
       value: JSON.stringify(value),
     };
@@ -871,7 +866,7 @@ const main = async () => {
   await evaluate("document.querySelector('[data-action=open-explanation-set]').click()");
   await waitFor("!!document.querySelector('.explanation-session')", 5000);
   await sleep(200);
-  await check("explanation session compact: back/exit, no theme/cloud, 44", async () => {
+  await check("explanation session compact: back/no exit, no theme/cloud, 44", async () => {
     const value = await evaluate(`(() => {
       const bar = document.getElementById('h2-compact');
       return {
@@ -884,7 +879,7 @@ const main = async () => {
       };
     })()`);
     return {
-      ok: value.session && value.compact && value.back === false && value.exit && !value.theme && !value.cloud && value.topbar === "none",
+      ok: value.session && value.compact && value.back === false && !value.exit && !value.theme && !value.cloud && value.topbar === "none",
       value: JSON.stringify(value),
     };
   });
@@ -893,7 +888,7 @@ const main = async () => {
   await send("Page.navigate", { url: `${BASE}/?preview=first-practice&splash=off` });
   await waitFor("!!document.querySelector('.block-screen')", 8000);
   await sleep(300);
-  await check("block compact: 44, title/back/exit, no theme/cloud, content 149", async () => {
+  await check("block compact: 44, title/back/no exit, no theme/cloud, content 149", async () => {
     const value = await evaluate(`(() => {
       const bar = document.getElementById('h2-compact');
       const r = bar.getBoundingClientRect();
@@ -911,7 +906,7 @@ const main = async () => {
     })()`);
     return {
       ok: value.block && value.compact && value.topbar === "none" && value.barH === 44 && value.barY === 105 &&
-        value.title.length > 0 && value.back === false && value.exit && !value.theme && !value.cloud &&
+        value.title.length > 0 && value.back === false && !value.exit && !value.theme && !value.cloud &&
         value.topbarH === "149px",
       value: JSON.stringify(value),
     };
@@ -920,7 +915,7 @@ const main = async () => {
   await evaluate("document.querySelector('.task-row').click()");
   await waitFor("!!document.querySelector('.code-editor')", 5000);
   await sleep(250);
-  await check("task compact (normal): no condition, back/exit, content 149", async () => {
+  await check("task compact (normal): no condition, back/no exit, content 149", async () => {
     const value = await evaluate(`(() => {
       const bar = document.getElementById('h2-compact');
       return {
@@ -946,7 +941,7 @@ const main = async () => {
   await sleep(250);
   await waitFor("!!document.querySelector('.task-view.is-code-mode')", 5000);
   await sleep(250);
-  await check("task editor compact: condition 44 виден, back/exit, 44", async () => {
+  await check("task editor compact: condition 44 виден, back/no exit, 44", async () => {
     const value = await evaluate(`(() => {
       const bar = document.getElementById('h2-compact');
       const cond = document.getElementById('h2-compact-condition');
@@ -965,7 +960,7 @@ const main = async () => {
     })()`);
     return {
       ok: value.codeMode && value.compact && value.condition === false && Math.abs(value.condH - 44) <= 1 &&
-        value.condW > 60 && value.back === false && value.exit && value.topbar === "none" && value.topbarH === "149px",
+        value.condW > 60 && value.back === false && !value.exit && value.topbar === "none" && value.topbarH === "149px",
       value: JSON.stringify(value),
     };
   });

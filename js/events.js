@@ -1,6 +1,6 @@
 /* События приложения: клики, клавиатура, input кода, история. */
 
-import { toast, closeModal, isModalOpen, showModal } from "./ui.js?v=0.231";
+import { toast, closeModal, isModalOpen, showModal } from "./ui.js?v=0.232";
 import {
   saveDraft,
   loadDraft,
@@ -9,9 +9,9 @@ import {
   markReset,
   markLectureRead,
   snapshot,
-} from "./storage.js?v=0.231";
-import { scheduleSave } from "./cloud.js?v=0.231";
-import { exitFullscreen, isTelegram } from "./telegram.js?v=0.231";
+} from "./storage.js?v=0.232";
+import { scheduleSave } from "./cloud.js?v=0.232";
+import { isTelegram } from "./telegram.js?v=0.232";
 import {
   getTaskEditor,
   destroyTaskEditor,
@@ -30,15 +30,15 @@ import {
   openTaskOutput,
   copyTaskOutput,
   closeTaskOutputView,
-} from "./screens/practice.js?v=0.231";
-import { resetTaskAssist } from "./practice-state.js?v=0.231";
-import { EXPLANATION_SCREENS } from "./screen-registry.js?v=0.231";
-import { lectureState } from "./lecture-state.js?v=0.231";
+} from "./screens/practice.js?v=0.232";
+import { resetTaskAssist } from "./practice-state.js?v=0.232";
+import { EXPLANATION_SCREENS } from "./screen-registry.js?v=0.232";
+import { lectureState } from "./lecture-state.js?v=0.232";
 import {
   normalizePracticeFilter,
   practiceHistoryContext,
   practiceHistoryEntry,
-} from "./navigation.js?v=0.231";
+} from "./navigation.js?v=0.232";
 
 /* Guard от повторного перехода: второй клик по тому же действию и тем же
    данным после перерисовки игнорируется — история не растёт дважды (AC-23). */
@@ -280,9 +280,6 @@ document.addEventListener("click", (event) => {
     }
     case "lecture-exam":
       startExam(Number(target.dataset.lecture));
-      break;
-    case "exit-fullscreen":
-      exitFullscreen();
       break;
     case "lecture": {
       const value = target.dataset.lecture === "all" ? "all" : Number(target.dataset.lecture);

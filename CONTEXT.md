@@ -1,6 +1,6 @@
 # Контекст проекта
 
-Обновлено 2026-12-08. Версия приложения **0.231**, админка **admin-2**, Worker — отдельный деплой. Контекст — единственный источник актуального состояния; подробности — в коде, README и git. Реестр фич — [docs/FEATURES.md](docs/FEATURES.md).
+Обновлено 2026-12-08. Версия приложения **0.232**, админка **admin-2**, Worker — отдельный деплой. Контекст — единственный источник актуального состояния; подробности — в коде, README и git. Реестр фич — [docs/FEATURES.md](docs/FEATURES.md).
 
 ## Что это
 
@@ -41,7 +41,8 @@
 - 0.227: практика лекции 5 — 6 задач (Car, Rectangle, Book, BankAccount, Point, Circle).
 - 0.228: практика-веха между лекциями 4 и 5, hero ведёт в 05.
 - 0.229: fix — проверка задачи снова открывает консоль результата.
-- **0.230–0.231: #73 fullscreen** — H2 «Пульт в hero», compact 44, splash A2/N1, минимум 1000 мс.
+- 0.230–0.231: #73 fullscreen — H2, compact 44, splash A2/N1, минимум 1000 мс.
+- **0.232: H2 без пульта и своих exit-кнопок** — brandline 32 + theme/cloud справа; выход нативной «∨» Telegram; анимация темы 150/180 мс.
 - Тёмная тема — эталон; светлая — производная. Контракт компонентов — `DESIGN.md` §14–§15.
 
 ## Telegram fullscreen #73 — выпущен
@@ -53,9 +54,10 @@
 - Home/lecture/progress: chrome-less, content **105 px** (430), выигрыш **+63**.
 - Task/quiz/summary/result/practice/explanation: compact, content **149 px**, **+19**.
 - Splash: A2 «Размерная линия» + N1 «Двухцветное» имя, meta `теория · практика · квизы`, минимум **1000 мс**, reduced motion — статично 1 с.
-- «Свернуть» = `exitFullscreen`; приложение/задачу не закрывает.
+- H2 0.232: brandline 32 с mark/`JAVA TIME` слева и theme/cloud справа; пульт и свои exit-кнопки убраны.
+- Выход из fullscreen — **нативная «∨» Telegram**; своих кнопок «Свернуть» нет; приложение/задачу не закрывает.
 - Бот: `/start` ведёт в fullscreen и даёт «Включить уведомления»; callback пишет `users.enabled=1` для нажавшего.
-- Launch Mode уже включён; 0.231 live.
+- Launch Mode уже включён; 0.232 live.
 
 ## #111 — P2-наблюдение
 
@@ -99,7 +101,7 @@ Worker: HMAC `initData`, `/api/progress`, `/api/remind`, `/api/backlog`; `list` 
 
 ## Шапка, бренд, бот
 
-Шапка — C «Курсор» (`>_`), без плитки. Fullscreen: brandline 32 + пульт 32/44 на home/lecture/progress; compact 44 на остальных. Тема: auto/light/dark, cross-fade 150 мс, подпись 1 с. Облако: `synced/saving/offline/error/initial`, без точки. Бот: welcome 1200×630, аватар 512×512, `/api/telegram/send-file`; аватар — через BotFather.
+Шапка — C «Курсор» (`>_`), без плитки. Fullscreen: brandline 32 с theme/cloud справа на home/lecture/progress; compact 44 на остальных, без exit-кнопки. Тема: auto/light/dark, cross-fade 150 мс, цвета 180 мс, `is-theme-changing` 220 мс. Облако: `synced/saving/offline/error/initial`, без точки. Бот: welcome 1200×630, аватар 512×512, `/api/telegram/send-file`; аватар — через BotFather.
 
 ## Тесты и релиз
 

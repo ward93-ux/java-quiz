@@ -2,10 +2,10 @@
    Волна 2: чистые модели buildQuizModel/requiredCorrect/buildResultModel —
    без DOM и localStorage (ТЗ §3.1–3.6, 6.4, 8.1). */
 
-import { escapeHtml, plural, formatTime } from "../util.js?v=0.231";
-import { PASS_PERCENT } from "../lecture-state.js?v=0.231";
-import { blockForLecture } from "../practice-blocks.js?v=0.231";
-import { blockState } from "../practice-state.js?v=0.231";
+import { escapeHtml, plural, formatTime } from "../util.js?v=0.232";
+import { PASS_PERCENT } from "../lecture-state.js?v=0.232";
+import { blockForLecture } from "../practice-blocks.js?v=0.232";
+import { blockState } from "../practice-state.js?v=0.232";
 
 const LETTERS = ["A", "B", "C", "D", "E"];
 

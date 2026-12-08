@@ -1,4 +1,4 @@
-/* H2 home/lecture/progress: чистые расчёты, разметка, CSS и entry.
+/* H2 home/lecture/progress: чистые расчёты, brandline controls, CSS и entry.
    Без браузера; bbox/headless — tests/h2-headless.test.mjs. */
 
 import { readFileSync } from "node:fs";
@@ -27,16 +27,15 @@ const assert = (condition, message) => {
 
 const {
   H2_SCREENS,
-  H2_PULT_SCREENS,
+  H2_BRANDLINE_SCREENS,
   H2_COMPACT_SCREENS,
   isH2Screen,
-  isPultScreen,
+  isBrandlineScreen,
   isCompactScreen,
   h2Active,
   entryVisible,
   chromeMetrics,
   brandlineHtml,
-  pultHtml,
 } = await import("../js/h2.js");
 const { shouldAutoExit } = await import("../js/task-editor.js");
 
@@ -47,6 +46,7 @@ const progress = readFileSync(join(ROOT, "js/screens/progress.js"), "utf8");
 const cloudSetup = readFileSync(join(ROOT, "js/cloud-setup.js"), "utf8");
 const appSource = readFileSync(join(ROOT, "js/app.js"), "utf8");
 const editorSource = readFileSync(join(ROOT, "js/task-editor.js"), "utf8");
+const themeSource = readFileSync(join(ROOT, "js/theme.js"), "utf8");
 const html = readFileSync(join(ROOT, "index.html"), "utf8");
 
 const parseRules = (source) => {
@@ -105,8 +105,7 @@ const parseRules = (source) => {
 };
 
 const rules = parseRules(css);
-const rulesFor = (selector) => rules.filter((rule) => rule.selectors.includes(selector));
-const ruleFor = (selector) => rulesFor(selector)[0];
+const ruleFor = (selector) => rules.find((rule) => rule.selectors.includes(selector));
 const has = (rule, name, pattern) =>
   rule &&
   rule.body
@@ -125,8 +124,8 @@ const narrow = (selector) =>
 
 /* ---------- Чистые правила ---------- */
 
-test("H2 Scope B: pult home/lecture/progress + compact остальные", () => {
-  assert(H2_PULT_SCREENS.join("|") === "home|lecture|progress", H2_PULT_SCREENS.join("|"));
+test("H2 Scope B: brandline home/lecture/progress + compact остальные", () => {
+  assert(H2_BRANDLINE_SCREENS.join("|") === "home|lecture|progress", H2_BRANDLINE_SCREENS.join("|"));
   ["task", "quiz", "summary", "result", "block", "practice", "explanation", "explanation-section", "explanation-session"].forEach(
     (screen) => assert(isCompactScreen(screen), `compact ${screen}`)
   );
@@ -146,7 +145,7 @@ test("H2 Scope B: pult home/lecture/progress + compact остальные", () =
     h2Active({ telegram: true, supported: true, fullscreen: false, screen: "task" }) === false,
     "expanded"
   );
-  assert(isPultScreen("home") && !isPultScreen("task"), "pult/compact");
+  assert(isBrandlineScreen("home") && !isBrandlineScreen("task"), "brandline/compact");
 });
 
 test("entry виден только в expanded", () => {
@@ -161,12 +160,12 @@ test("entry виден только в expanded", () => {
   assert(entryVisible({ telegram: true, supported: false, state: "expanded" }) === false, "нет API");
 });
 
-test("chromeMetrics: pult T/T+32, compact T+44/T+44", () => {
-  assert(chromeMetrics({ top: 105 }).contentTop === 105, "pult content 105");
-  assert(chromeMetrics({ top: 105 }).topbarH === 137, "pult topbar 137");
-  assert(chromeMetrics({ top: 93 }).topbarH === 125, "pult 125");
-  assert(chromeMetrics({ top: 66 }).topbarH === 98, "pult 98");
-  assert(chromeMetrics({ top: 0 }).topbarH === 32, "pult 32");
+test("chromeMetrics: brandline T/T+32, compact T+44/T+44", () => {
+  assert(chromeMetrics({ top: 105 }).contentTop === 105, "brandline content 105");
+  assert(chromeMetrics({ top: 105 }).topbarH === 137, "brandline topbar 137");
+  assert(chromeMetrics({ top: 93 }).topbarH === 125, "brandline 125");
+  assert(chromeMetrics({ top: 66 }).topbarH === 98, "brandline 98");
+  assert(chromeMetrics({ top: 0 }).topbarH === 32, "brandline 32");
   assert(chromeMetrics({ top: 105, compact: true }).contentTop === 149, "compact content 149");
   assert(chromeMetrics({ top: 105, compact: true }).topbarH === 149, "compact 149");
   assert(chromeMetrics({ top: 93, compact: true }).topbarH === 137, "compact 137");
@@ -174,27 +173,29 @@ test("chromeMetrics: pult T/T+32, compact T+44/T+44", () => {
   assert(chromeMetrics({ top: 0, compact: true }).contentTop === 44, "compact 44");
 });
 
-test("разметка pult: label, cluster, theme/cloud слоты, exit", () => {
-  const markup = pultHtml();
-  assert(markup.includes(">УПРАВЛЕНИЕ<"), "label");
-  assert(markup.includes('data-h2-slot="theme"'), "theme slot");
-  assert(markup.includes('data-h2-slot="cloud"'), "cloud slot");
-  assert(markup.includes('data-action="exit-fullscreen"'), "exit");
-  assert(markup.includes("icons/sprite.svg#chevron"), "chevron");
-  assert(!markup.includes("cloud-dot"), "точка облака");
+test("разметка brandline: mark, wordmark, theme/cloud справа, без exit", () => {
   const brand = brandlineHtml();
   assert(brand.includes("h2-brandline__mark"), "mark");
   assert(brand.includes("JAVA TIME"), "wordmark");
+  assert(brand.includes("h2-brandline__controls"), "controls");
+  assert(brand.includes('data-h2-slot="theme"'), "theme slot");
+  assert(brand.includes('data-h2-slot="cloud"'), "cloud slot");
+  assert(!brand.includes("exit-fullscreen"), "no exit");
+  assert(!brand.includes("УПРАВЛЕНИЕ"), "no pult label");
+  assert(!brand.includes("cloud-dot"), "точка облака");
+  assert(brand.indexOf("h2-brandline__word") < brand.indexOf("h2-brandline__controls"), "theme/cloud right");
 });
 
-test("экраны вставляют brandline/pult в нужные места", () => {
+test("экраны: brandline без пульта", () => {
   [home, lecture, progress].forEach((source, index) => {
     assert(source.includes("brandlineHtml()"), `brandline ${index}`);
-    assert(source.includes("pultHtml()"), `pult ${index}`);
+    assert(!source.includes("pultHtml()"), `no pult ${index}`);
   });
   assert(home.includes('class="h2-hero-kicker"'), "home kicker");
   assert(lecture.includes("summaryCard"), "lecture summary");
-  assert(progress.indexOf("pultHtml()") > progress.indexOf("statsHtml(model.summary)"), "progress after stats");
+  assert(!html.includes("УПРАВЛЕНИЕ"), "no pult label in shell");
+  assert(!html.includes("h2-pult"), "no pult in shell");
+  assert(!html.includes("exit-fullscreen"), "no exit in shell");
 });
 
 /* ---------- CSS ---------- */
@@ -222,53 +223,28 @@ test("brandline: 32, mark 24, wordmark 9/.16em; 320 — 8/.1em", () => {
   assert(small && has(small, "font-size", /^8px$/) && has(small, "letter-spacing", /^\.1em$/), "320 word");
 });
 
-test("pult: grid 1fr auto, 55 total, label 8.5, cluster 148", () => {
-  const pult = ruleFor(".h2-pult");
-  assert(pult && has(pult, "grid-template-columns", /^1fr auto$/), "grid");
-  assert(pult && has(pult, "gap", /^8px$/), "gap");
-  assert(pult && has(pult, "padding-top", /^10px$/), "padding-top 10");
-  assert(pult && has(pult, "border-top", /^1px solid var\(--line\)$/), "border");
-  assert(pult && has(pult, "display", /^none$/), "hidden expanded");
-  const shown = ruleFor("html.is-h2 .h2-pult");
-  assert(shown && has(shown, "display", /^grid$/), "grid in H2");
-  const label = ruleFor(".h2-pult__label");
-  assert(label && has(label, "height", /^44px$/), "label 44");
-  assert(label && has(label, "font", /^8\.5px\/1 var\(--font-mono\)$/), "label 8.5/1");
-  assert(label && has(label, "text-transform", /^uppercase$/), "uppercase");
-  assert(label && has(label, "letter-spacing", /^\.06em$/), "letter-spacing");
-  const small = narrow(".h2-pult__label");
-  assert(small && has(small, "font-size", /^8px$/), "320 label 8");
-  const cluster = ruleFor(".h2-pult__cluster");
-  assert(cluster && has(cluster, "grid-auto-flow", /^column$/), "cluster column");
-  assert(cluster && has(cluster, "grid-auto-columns", /^44px$/), "columns 44");
-  assert(cluster && has(cluster, "column-gap", /^8px$/), "gap 8");
-  assert(cluster && has(cluster, "width", /^148px$/), "width 148");
-  assert(cluster && has(cluster, "height", /^44px$/), "height 44");
-});
-
-test("slots: 44 hit, no circle, exit 17 accent", () => {
+test("brandline controls: 32 visual, 44 hit, theme/cloud right", () => {
+  const controls = ruleFor(".h2-brandline__controls");
+  assert(controls && has(controls, "height", /^32px$/), "controls 32");
+  assert(controls && has(controls, "gap", /^12px$/), "gap 12");
+  assert(controls && has(controls, "margin-left", /^auto$/), "right");
   const slot = ruleFor(".h2-slot");
-  assert(slot && has(slot, "width", /^44px$/) && has(slot, "height", /^44px$/), "slot 44");
-  assert(slot && has(slot, "background", /^transparent$/), "transparent");
-  assert(slot && has(slot, "border", /^0$/), "no border");
-  assert(slot && has(slot, "border-radius", /^0$/), "no radius");
-  const exit = ruleFor(".h2-slot--exit");
-  assert(exit && has(exit, "padding", /^6px$/), "visual 32");
-  assert(exit && has(exit, "color", /^var\(--accent\)$/), "accent");
-  const icon = ruleFor(".h2-slot--exit svg");
-  assert(icon && has(icon, "width", /^17px$/) && has(icon, "height", /^17px$/), "icon 17");
+  assert(slot && has(slot, "width", /^32px$/) && has(slot, "height", /^32px$/), "slot 32");
+  assert(slot && has(slot, "position", /^relative$/), "slot relative");
+  const theme = ruleFor(".h2-brandline .theme-btn");
+  assert(theme && has(theme, "width", /^44px$/) && has(theme, "height", /^44px$/), "hit 44");
+  assert(theme && has(theme, "padding", /^6px$/), "visual 32");
+  assert(theme && has(theme, "position", /^absolute$/), "overhang");
+  assert(theme && has(theme, "transition", /color \.18s/), "colors 180");
+  const icon = ruleFor(".h2-brandline .theme-btn [data-theme-icon] svg");
+  assert(icon && has(icon, "width", /^17px$/), "theme icon 17");
+  const cloud = ruleFor(".h2-brandline .cloud-badge");
+  assert(cloud && has(cloud, "width", /^44px$/) && has(cloud, "padding", /^6px$/), "cloud 44/6");
+  const cloudIcon = ruleFor(".h2-brandline .cloud-badge__icon");
+  assert(cloudIcon && has(cloudIcon, "width", /^17px$/), "cloud icon 17");
 });
 
-test("theme/cloud в пульте: 44, icon 17, cross-fade 150/colors 180", () => {
-  const theme = ruleFor(".h2-pult .theme-btn");
-  assert(theme && has(theme, "width", /^44px$/) && has(theme, "padding", /^6px$/), "theme 44/6");
-  assert(theme && has(theme, "transition", /color \.18s/), "colors 180");
-  const themeIcon = ruleFor(".h2-pult .theme-btn [data-theme-icon] svg");
-  assert(themeIcon && has(themeIcon, "width", /^17px$/), "theme icon 17");
-  const cloud = ruleFor(".h2-pult .cloud-badge");
-  assert(cloud && has(cloud, "width", /^44px$/) && has(cloud, "padding", /^6px$/), "cloud 44/6");
-  const cloudIcon = ruleFor(".h2-pult .cloud-badge__icon");
-  assert(cloudIcon && has(cloudIcon, "width", /^17px$/), "cloud icon 17");
+test("theme/cloud в brandline: 5 состояний, cross-fade 150, без точки", () => {
   const layer = ruleFor(".cloud-badge__layer");
   assert(layer && has(layer, "transition", /opacity 150ms/), "layer 150");
   ["synced", "saving", "offline", "error", "initial"].forEach((state) => {
@@ -330,6 +306,8 @@ test("cloud-setup: 5 слоёв, role=img, существующий #cloud-badge
   assert(cloudSetup.includes("onViewportChange"), "viewport callback");
   assert(appSource.includes("is-h2-compact"), "app compact class");
   assert(appSource.includes("h2-compact-condition"), "app compact condition");
+  assert(appSource.includes("mountBrandlineNodes"), "app brandline mount");
+  assert(!appSource.includes("h2-pult") && !appSource.includes("mountPult"), "app no pult");
   assert(appSource.includes("onFullscreenChange: () => syncH2Content()"), "app fullscreen sync");
   assert(appSource.includes("onViewportChange: () => {"), "app viewport callback");
   assert(/onViewportChange:[\s\S]{0,120}syncH2Content\(\);[\s\S]{0,80}splashTStable\(\);/.test(appSource), "viewport sync");
@@ -339,7 +317,7 @@ test("cloud-setup: 5 слоёв, role=img, существующий #cloud-badge
   );
 });
 
-test("compact 44: sticky top T, height 44, bg, inset line, padding-right 8", () => {
+test("compact 44: sticky top T, height 44, bg, inset line, без exit", () => {
   const compact = ruleFor(".h2-compact");
   assert(compact && has(compact, "position", /^sticky$/), "sticky");
   assert(compact && has(compact, "top", /^var\(--jq-top, 0px\)$/), "top jq");
@@ -356,7 +334,7 @@ test("compact 44: sticky top T, height 44, bg, inset line, padding-right 8", () 
   assert(app && has(app, "min-height", /calc\(100dvh - var\(--h2-content-top, 0px\)\)/), "app min-height compact");
 });
 
-test("compact: back/title/condition/exit", () => {
+test("compact: back/title/condition, без exit", () => {
   const back = ruleFor(".h2-compact__back");
   assert(back && has(back, "width", /^44px$/) && has(back, "height", /^44px$/), "back 44");
   const title = ruleFor(".h2-compact__title");
@@ -369,14 +347,33 @@ test("compact: back/title/condition/exit", () => {
   assert(condition && has(condition, "border", /^1px solid var\(--line-2\)$/), "border");
   assert(condition && has(condition, "border-radius", /^8px$/), "radius 8");
   assert(condition && has(condition, "font", /^10px\/1 var\(--font-mono\)$/), "10 mono");
-  const exit = ruleFor(".h2-compact__exit");
-  assert(exit && has(exit, "width", /^44px$/) && has(exit, "padding", /^6px$/), "exit 44/6");
-  const icon = ruleFor(".h2-compact__exit svg");
-  assert(icon && has(icon, "width", /^17px$/), "exit icon 17");
+  assert(!css.includes(".h2-compact__exit"), "no compact exit CSS");
+  assert(!html.includes("h2-compact-exit"), "no compact exit markup");
   const scroll = ruleFor("html.is-h2-compact #block-optional");
   assert(scroll && has(scroll, "scroll-margin-top", /calc\(var\(--topbar-h, 110px\) \+ 8px\)/), "scroll margin compact");
-  const pultScroll = ruleFor("html.is-h2 .lecture-screen [data-topics]");
-  assert(pultScroll && has(pultScroll, "scroll-margin-top", /^8px$/), "pult scroll margin 8");
+  const topics = ruleFor("html.is-h2 .lecture-screen [data-topics]");
+  assert(topics && has(topics, "scroll-margin-top", /^8px$/), "topics scroll margin 8");
+});
+
+test("theme transition: 150 icons, 180 colors, is-theme-changing 220", () => {
+  const icon = ruleFor(".theme-btn [data-theme-icon]");
+  assert(icon && has(icon, "transition", /opacity 0\.15s/), "icons 150");
+  const base = ruleFor(".theme-btn");
+  assert(base && has(base, "transition", /color 0\.18s/), "colors 180");
+  const changing = ruleFor("html.is-theme-changing .h2-brandline__word");
+  assert(changing && has(changing, "transition", /background-color \.18s/), "theme-changing surfaces");
+  assert(ruleFor("html.is-theme-changing .home-hero"), "home surface");
+  assert(themeSource.includes("is-theme-changing"), "class");
+  assert(themeSource.includes("220"), "220 ms");
+  assert(!/\.h2-brandline[^}]*transition:\s*none/.test(css), "no H2 transition:none");
+});
+
+test("no pult/no exit: CSS и разметка чисты", () => {
+  assert(!css.includes(".h2-pult"), "no pult CSS");
+  assert(!html.includes("h2-pult"), "no pult markup");
+  assert(!css.includes(".h2-compact__exit"), "no exit CSS");
+  assert(!html.includes("exit-fullscreen"), "no exit markup");
+  assert(!readFileSync(join(ROOT, "js/events.js"), "utf8").includes("exit-fullscreen"), "no exit action");
 });
 
 test("shouldAutoExit: <120 только fullscreen+editor+focus, один раз", () => {
@@ -395,26 +392,11 @@ test("shouldAutoExit: <120 только fullscreen+editor+focus, один раз
   assert(editorSource.includes("AUTO_EXIT_DEBOUNCE_MS"), "debounce");
 });
 
-test("reduced motion: theme/cloud transitions none", () => {
-  const reduced = rules.filter((rule) =>
-    rule.media.some((media) => media.includes("prefers-reduced-motion"))
-  );
-  assert(
-    reduced.some(
-      (rule) =>
-        rule.selectors.includes(".h2-pult .theme-btn") &&
-        rule.selectors.includes(".h2-pult .cloud-badge__layer") &&
-        /transition:\s*none/.test(rule.body)
-    ),
-    "reduced"
-  );
-});
-
 test("H2 CSS без !important и старых маркеров", () => {
   const h2Rules = rules.filter((rule) =>
     rule.selectors.some((selector) => selector.startsWith(".h2-") || selector.startsWith("html.is-h2"))
   );
-  assert(h2Rules.length > 20, `H2 правил: ${h2Rules.length}`);
+  assert(h2Rules.length > 15, `H2 правил: ${h2Rules.length}`);
   h2Rules.forEach((rule) => {
     assert(!/!\s*important/i.test(rule.body), `!important: ${rule.selector}`);
     assert(!/\bPILOT\b|\bWAVE\b/.test(rule.selector), `маркер: ${rule.selector}`);

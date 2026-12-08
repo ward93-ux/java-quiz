@@ -109,7 +109,7 @@ test("H2 entry: hidden, aria/title, chevron, перед theme", () => {
   assert(html.indexOf('id="topbar-entry"') < html.indexOf('id="theme-btn"'), "entry не перед theme");
 });
 
-test("compact 44: header до .app, back/title/condition/exit, hidden", () => {
+test("compact 44: header до .app, back/title/condition без exit", () => {
   const compactAt = html.indexOf('id="h2-compact"');
   const appAt = html.indexOf('<div class="app">');
   assert(compactAt > 0 && appAt > compactAt, "compact не перед .app");
@@ -117,9 +117,9 @@ test("compact 44: header до .app, back/title/condition/exit, hidden", () => {
   assert(html.includes('id="h2-compact-back"'), "нет back");
   assert(html.includes('id="h2-compact-title"'), "нет title");
   assert(html.includes('id="h2-compact-condition"'), "нет condition");
-  assert(html.includes('id="h2-compact-exit"'), "нет exit");
-  assert(html.includes('data-action="exit-fullscreen"'), "exit без действия");
-  assert(html.includes('aria-label="Свернуть — выйти из fullscreen"'), "exit aria");
+  assert(!html.includes('id="h2-compact-exit"'), "exit не нужен");
+  assert(!html.includes('data-action="exit-fullscreen"'), "exit action не нужен");
+  assert(!html.includes("Свернуть — выйти из fullscreen"), "exit aria не нужна");
 });
 
 test("AC-12: кнопка темы — 44 px, три иконки, data-pref, title/aria-label", () => {

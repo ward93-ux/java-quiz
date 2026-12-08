@@ -1,12 +1,12 @@
-import { TOPICS } from "./data.js?v=0.231";
-import { startPerf, markAppReady } from "./perf.js?v=0.231";
+import { TOPICS } from "./data.js?v=0.232";
+import { startPerf, markAppReady } from "./perf.js?v=0.232";
 import {
   initSplash,
   appReady as splashAppReady,
   tStable as splashTStable,
-} from "./splash.js?v=0.231";
-import { LECTURES } from "./lectures.js?v=0.231";
-import { escapeHtml, shuffle } from "./util.js?v=0.231";
+} from "./splash.js?v=0.232";
+import { LECTURES } from "./lectures.js?v=0.232";
+import { escapeHtml, shuffle } from "./util.js?v=0.232";
 import {
   loadProgress,
   saveProgress,
@@ -19,16 +19,16 @@ import {
   loadExplanation,
   migrateStorage,
   storageProbe,
-} from "./storage.js?v=0.231";
+} from "./storage.js?v=0.232";
 import {
   encodeProgress,
   decodeProgress,
   mergeProgress,
-} from "./share.js?v=0.231";
-import { PRACTICE_TASKS } from "./practice.js?v=0.231";
-import { ALL_PRACTICE_TASKS, BLOCK_TASKS, blockById } from "./practice-blocks.js?v=0.231";
-import { blockState, resetTaskAssist } from "./practice-state.js?v=0.231";
-import { lectureState } from "./lecture-state.js?v=0.231";
+} from "./share.js?v=0.232";
+import { PRACTICE_TASKS } from "./practice.js?v=0.232";
+import { ALL_PRACTICE_TASKS, BLOCK_TASKS, blockById } from "./practice-blocks.js?v=0.232";
+import { blockState, resetTaskAssist } from "./practice-state.js?v=0.232";
+import { lectureState } from "./lecture-state.js?v=0.232";
 import {
   showModal,
   toast,
@@ -36,7 +36,7 @@ import {
   clearHash,
   isModalOpen,
   closeModal,
-} from "./ui.js?v=0.231";
+} from "./ui.js?v=0.232";
 import {
   isTelegram,
   setBackButton,
@@ -45,27 +45,27 @@ import {
   isFullscreen,
   isFullscreenSupported,
   requestFullscreen,
-} from "./telegram.js?v=0.231";
+} from "./telegram.js?v=0.232";
 import {
   chromeMetrics,
   entryVisible,
   h2Active,
   isCompactScreen,
-  isPultScreen,
-} from "./h2.js?v=0.231";
-import { getReminders, setReminders } from "./cloud.js?v=0.231";
-import { renderProgress as renderProgressScreen, toggleLessonGroup, resetLessonGroups } from "./screens/progress.js?v=0.231";
-import { renderHome as renderHomeScreen } from "./screens/home.js?v=0.231";
-import { renderBlock as renderBlockScreen } from "./screens/block.js?v=0.231";
-import { renderLecture as renderLectureScreen, showLectureLockSheet } from "./screens/lecture.js?v=0.231";
-import { renderSummary as renderSummaryScreen } from "./screens/summary.js?v=0.231";
-import { renderQuiz as renderQuizScreen, renderResult as renderResultScreen } from "./screens/quiz.js?v=0.231";
-import { createQuizFlow } from "./screens/quiz-flow.js?v=0.231";
-import { setupShell } from "./app-shell.js?v=0.231";
-import { createCloudSetup } from "./cloud-setup.js?v=0.231";
-import { setupEvents } from "./events.js?v=0.231";
-import { NAV_SCREENS, isExplanationScreen as IS_EXPLANATION_SCREEN, SCREEN_REGISTRY } from "./screen-registry.js?v=0.231";
-import { createTopbar } from "./topbar.js?v=0.231";
+  isBrandlineScreen,
+} from "./h2.js?v=0.232";
+import { getReminders, setReminders } from "./cloud.js?v=0.232";
+import { renderProgress as renderProgressScreen, toggleLessonGroup, resetLessonGroups } from "./screens/progress.js?v=0.232";
+import { renderHome as renderHomeScreen } from "./screens/home.js?v=0.232";
+import { renderBlock as renderBlockScreen } from "./screens/block.js?v=0.232";
+import { renderLecture as renderLectureScreen, showLectureLockSheet } from "./screens/lecture.js?v=0.232";
+import { renderSummary as renderSummaryScreen } from "./screens/summary.js?v=0.232";
+import { renderQuiz as renderQuizScreen, renderResult as renderResultScreen } from "./screens/quiz.js?v=0.232";
+import { createQuizFlow } from "./screens/quiz-flow.js?v=0.232";
+import { setupShell } from "./app-shell.js?v=0.232";
+import { createCloudSetup } from "./cloud-setup.js?v=0.232";
+import { setupEvents } from "./events.js?v=0.232";
+import { NAV_SCREENS, isExplanationScreen as IS_EXPLANATION_SCREEN, SCREEN_REGISTRY } from "./screen-registry.js?v=0.232";
+import { createTopbar } from "./topbar.js?v=0.232";
 import {
   canOpenPracticeTask,
   navigationContext,
@@ -73,29 +73,29 @@ import {
   practiceHistoryContext,
   practiceHistoryEntry,
   practiceParentFor,
-} from "./navigation.js?v=0.231";
-import { explanationIcon } from "./icons.js?v=0.231";
+} from "./navigation.js?v=0.232";
+import { explanationIcon } from "./icons.js?v=0.232";
 import {
   explanationProgress,
   explanationUnlockedNow,
   setExplanationPreview,
-} from "./explanation-state.js?v=0.231";
-import { normalizeExplanationSection } from "./explanation-hub.js?v=0.231";
-import { normalizeExplanationPhraseMode } from "./explanation-phrase-state.js?v=0.231";
-import { createExplanationFlow } from "./explanation-flow.js?v=0.231";
-import { createExplanationCodeFlow } from "./explanation-code-flow.js?v=0.231";
-import { createExplanationPhraseFlow } from "./explanation-phrase-flow.js?v=0.231";
-import { createExplanationMixedFlow } from "./explanation-mixed-flow.js?v=0.231";
-import { createExplanationSrsFlow } from "./explanation-srs-flow.js?v=0.231";
+} from "./explanation-state.js?v=0.232";
+import { normalizeExplanationSection } from "./explanation-hub.js?v=0.232";
+import { normalizeExplanationPhraseMode } from "./explanation-phrase-state.js?v=0.232";
+import { createExplanationFlow } from "./explanation-flow.js?v=0.232";
+import { createExplanationCodeFlow } from "./explanation-code-flow.js?v=0.232";
+import { createExplanationPhraseFlow } from "./explanation-phrase-flow.js?v=0.232";
+import { createExplanationMixedFlow } from "./explanation-mixed-flow.js?v=0.232";
+import { createExplanationSrsFlow } from "./explanation-srs-flow.js?v=0.232";
 import {
   renderExplanationHub,
   renderExplanationSection,
   renderExplanationSession,
-} from "./screens/explanation.js?v=0.231";
-import { renderExplanationCodeSession } from "./screens/explanation-code.js?v=0.231";
-import { renderExplanationPhraseSession } from "./screens/explanation-phrase.js?v=0.231";
-import { renderExplanationMixedSession } from "./screens/explanation-mixed.js?v=0.231";
-import { renderExplanationSrsSession } from "./screens/explanation-srs.js?v=0.231";
+} from "./screens/explanation.js?v=0.232";
+import { renderExplanationCodeSession } from "./screens/explanation-code.js?v=0.232";
+import { renderExplanationPhraseSession } from "./screens/explanation-phrase.js?v=0.232";
+import { renderExplanationMixedSession } from "./screens/explanation-mixed.js?v=0.232";
+import { renderExplanationSrsSession } from "./screens/explanation-srs.js?v=0.232";
 import {
   taskById,
   capturePracticeReturn,
@@ -106,7 +106,7 @@ import {
   flushTaskDraft,
   destroyTaskEditor,
   runTaskCheck as runTaskCheckScreen,
-} from "./screens/practice.js?v=0.231";
+} from "./screens/practice.js?v=0.232";
 
 (() => {
   "use strict";
@@ -906,7 +906,7 @@ import {
     setClosingConfirmation(state.screen === "quiz");
   };
 
-  /* ---------- H2: brandline + pult, entry, content top ---------- */
+  /* ---------- H2: brandline, entry, content top ---------- */
 
   const restoreChromeNodes = () => {
     if (!topbarRight) return;
@@ -918,14 +918,14 @@ import {
 
   let compactBackAction = null;
 
-  const mountPultNodes = (active) => {
+  const mountBrandlineNodes = (active) => {
     const theme = document.getElementById("theme-btn");
     const cloud = document.getElementById("cloud-badge");
     if (!theme || !cloud) return;
     if (active) {
-      const pult = app.querySelector("[data-h2-pult]");
-      const themeSlot = pult && pult.querySelector('[data-h2-slot="theme"]');
-      const cloudSlot = pult && pult.querySelector('[data-h2-slot="cloud"]');
+      const brandline = app.querySelector("[data-h2-brandline]");
+      const themeSlot = brandline && brandline.querySelector('[data-h2-slot="theme"]');
+      const cloudSlot = brandline && brandline.querySelector('[data-h2-slot="cloud"]');
       if (!themeSlot || !cloudSlot) return;
       if (theme.parentElement !== themeSlot) themeSlot.appendChild(theme);
       if (cloud.parentElement !== cloudSlot) cloudSlot.appendChild(cloud);
@@ -957,7 +957,7 @@ import {
       screen: state.screen,
     });
     const compact = active && isCompactScreen(state.screen);
-    const pult = active && isPultScreen(state.screen);
+    const brandline = active && isBrandlineScreen(state.screen);
     root.classList.toggle("is-h2", active);
     root.classList.toggle("is-h2-compact", compact);
     if (h2Compact) h2Compact.hidden = !compact;
@@ -971,7 +971,7 @@ import {
       const height = (bar && bar.offsetHeight) || 53;
       root.style.setProperty("--topbar-h", `${height}px`);
     }
-    mountPultNodes(pult);
+    mountBrandlineNodes(brandline);
     syncEntry();
   };
 
