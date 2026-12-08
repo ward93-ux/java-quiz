@@ -1,105 +1,62 @@
-<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Java Time · H2 final · кнопки и тема</title><link rel="stylesheet" href="prototype.css"><style>
-.pres{max-width:1320px;margin:0 auto;padding:34px 20px 70px;background:var(--bg);color:var(--text);font-family:var(--font-ui)}
+<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Java Time · H2 C · выравнивание</title><link rel="stylesheet" href="prototype.css"><style>
+.pres{max-width:1280px;margin:0 auto;padding:34px 20px 70px;background:var(--bg);color:var(--text);font-family:var(--font-ui)}
 .pres h1{margin:0 0 9px;font-size:30px;line-height:1.12;letter-spacing:-.035em;max-width:960px}
 .pres .sub{max-width:920px;margin:0;color:var(--text-2);font-size:13px;line-height:1.55}
-.pres .meta{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:14px;color:var(--text-3);font:10px/1.5 var(--font-mono)}
-.pres .meta b{color:var(--text-2);font-weight:500}
-.pres__sec{margin:32px 0 0;padding:0 0 24px;border-bottom:1px solid var(--line)}
-.pres__sec h2{margin:0 0 4px;font-size:21px;letter-spacing:-.025em}
-.pres__sec .lead2{margin:0 0 13px;color:var(--text-2);font-size:12.5px;line-height:1.5}
-.pres__grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}
-.pres__card{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden;min-width:0}
-.pres__card img{display:block;width:100%;height:auto;border-bottom:1px solid var(--line)}
-.pres__cap{padding:10px;color:var(--text-3);font:9px/1.45 var(--font-mono)}
-.pres__cap b{display:block;color:var(--text);font:13px/1.35 var(--font-ui);margin-bottom:2px}
-.pres__row{display:flex;gap:8px;margin-top:8px}
-.pres__row img{width:calc(50% - 4px);border:1px solid var(--line);border-radius:7px;background:var(--surface)}
+.pres .meta{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:14px;color:var(--text-3);font:10px/1.5 var(--font-mono)}.pres .meta b{color:var(--text-2);font-weight:500}
+.pres__sec{margin:32px 0 0;padding:0 0 24px;border-bottom:1px solid var(--line)}.pres__sec h2{margin:0 0 4px;font-size:21px;letter-spacing:-.025em}.pres__sec .lead2{margin:0 0 13px;color:var(--text-2);font-size:12.5px;line-height:1.5}
+.pres__grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}.pres__grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}
+.pres__card{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden;min-width:0}.pres__card img{display:block;width:100%;height:auto;border-bottom:1px solid var(--line)}
+.pres__cap{padding:9px 10px;color:var(--text-3);font:9px/1.45 var(--font-mono)}.pres__cap b{display:block;color:var(--text);font:13px/1.35 var(--font-ui);margin-bottom:2px}
+.pres__row{display:flex;gap:8px;margin-top:8px}.pres__row img{width:calc(50% - 4px);border:1px solid var(--line);border-radius:7px;background:var(--surface)}
 .pres__table{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--line);border-radius:9px;overflow:hidden;margin:10px 0 0}
-.pres__table th,.pres__table td{padding:8px 9px;text-align:left;border-bottom:1px solid var(--line);font-size:11px;line-height:1.45;color:var(--text-2);vertical-align:top}
-.pres__table th{background:var(--surface-2);font:8.5px/1.4 var(--font-mono);letter-spacing:.04em;text-transform:uppercase;color:var(--text-3)}
-.pres__table tr:last-child td{border-bottom:0}.pres__table td b{color:var(--text)}
-.pres__table .good{color:var(--ok)}.pres__table .mid{color:var(--accent)}.pres__table .bad{color:var(--bad)}
-.pres__pros{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
-.pres__box{border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:10px}
-.pres__box h4{margin:0 0 5px;font:8.5px/1.4 var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--text-3)}
-.pres__box ul{margin:0;padding:0;list-style:none;display:grid;gap:3px;color:var(--text-2);font-size:11px;line-height:1.45}
-.pres__box li{display:grid;grid-template-columns:12px 1fr;gap:4px}
-.pres__box li::before{content:"+";color:var(--ok)}.pres__box.is-cons li::before{content:"−";color:var(--bad)}
-.pres__rec{border:1px solid var(--accent-line);border-left:2px solid var(--accent);border-radius:10px;background:var(--surface);padding:14px 15px;margin-top:12px}
-.pres__rec h3{margin:0 0 6px;font-size:19px;letter-spacing:-.02em}
-.pres__rec p{margin:0 0 7px;color:var(--text-2);font-size:12px;line-height:1.55}.pres__rec p:last-child{margin:0}.pres__rec b{color:var(--text)}
-.pres__note{color:var(--text-3);font:9.5px/1.5 var(--font-mono)}
-.pres__links{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.pres__links a{min-height:44px;display:inline-flex;align-items:center;padding:0 12px;border:1px solid var(--line-2);border-radius:8px;color:var(--text-2);text-decoration:none;font:10px/1 var(--font-mono)}
-.pres__links a.is-accent{border-color:var(--accent-line);color:var(--accent)}
-.pres__stack{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0 0}
-.pres__stack div{border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:9px}
-.pres__stack b{display:block;font-size:16px;letter-spacing:-.02em;margin-bottom:2px}.pres__stack span{font:8.5px/1.4 var(--font-mono);color:var(--text-3)}
-.pres__stack .is-gain b{color:var(--accent)}
-.theme-strip{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0}
-.theme-strip .h-btn{width:44px;height:44px;border:1px solid var(--line-2);border-radius:50%;background:var(--bg);color:var(--text-2);display:grid;place-items:center;position:relative}
-.theme-strip .h-btn::before{display:none}
-.cloud-strip{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
-.cloud-strip .cloud{display:flex;align-items:center;gap:5px;padding:5px 8px;border:1px solid var(--line);border-radius:999px;color:var(--text-3);font:9px/1.3 var(--font-mono)}
-.cloud-strip .cloud i{width:6px;height:6px;border-radius:50%;display:inline-block}
-.cloud-strip .cloud[data-c=synced] i{background:var(--ok)}.cloud-strip .cloud[data-c=saving] i{background:var(--accent)}
-.cloud-strip .cloud[data-c=offline] i{background:var(--text-3)}.cloud-strip .cloud[data-c=error] i{background:var(--bad)}.cloud-strip .cloud[data-c=initial] i{background:var(--initial)}
-@media(max-width:1050px){.pres__grid,.pres__pros,.pres__stack{grid-template-columns:1fr 1fr}}
-@media(max-width:700px){.pres{padding:22px 12px 48px}.pres h1{font-size:25px}.pres__grid,.pres__pros,.pres__stack{grid-template-columns:1fr}}
-</style></head><body><div class="pres">
-<p class="eyebrow">Java Time · Issue #73 · H2 final · 430×932</p>
-<h1>H2 «Пульт в hero» — кнопки и тема</h1>
-<p class="sub">H2 принят. Меняется только панель управления в hero: размер и подача кнопок; тема/облако/«Свернуть» остаются на месте. Splash — отдельная задача логотипного дизайнера, в эту презентацию не входит.</p>
-<div class="meta"><span><b>430×932</b></span><span><b>320</b> floor</span><span><b>dark</b> priority</span><span><b>light</b> 390 sanity</span><span><b>tap</b> ≥44</span><span><b>theme</b> cross-fade 150 ms</span></div>
+.pres__table th,.pres__table td{padding:8px 9px;text-align:left;border-bottom:1px solid var(--line);font-size:11px;line-height:1.45;color:var(--text-2);vertical-align:top}.pres__table th{background:var(--surface-2);font:8.5px/1.4 var(--font-mono);letter-spacing:.04em;text-transform:uppercase;color:var(--text-3)}.pres__table tr:last-child td{border-bottom:0}.pres__table td b{color:var(--text)}.good{color:var(--ok)}.mid{color:var(--accent)}.bad{color:var(--bad)}
+.pres__box{border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:10px}.pres__box h4{margin:0 0 5px;font:8.5px/1.4 var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--text-3)}.pres__box ul{margin:0;padding:0;list-style:none;display:grid;gap:3px;color:var(--text-2);font-size:11px;line-height:1.45}.pres__box li{display:grid;grid-template-columns:12px 1fr;gap:4px}.pres__box li::before{content:"+";color:var(--ok)}.pres__box.is-cons li::before{content:"−";color:var(--bad)}
+.pres__rec{border:1px solid var(--accent-line);border-left:2px solid var(--accent);border-radius:10px;background:var(--surface);padding:14px 15px;margin-top:12px}.pres__rec h3{margin:0 0 6px;font-size:19px;letter-spacing:-.02em}.pres__rec p{margin:0 0 7px;color:var(--text-2);font-size:12px;line-height:1.55}.pres__rec p:last-child{margin:0}.pres__rec b{color:var(--text)}
+.pres__note{color:var(--text-3);font:9.5px/1.5 var(--font-mono)}.pres__links{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.pres__links a{min-height:44px;display:inline-flex;align-items:center;padding:0 12px;border:1px solid var(--line-2);border-radius:8px;color:var(--text-2);text-decoration:none;font:10px/1 var(--font-mono)}.pres__links a.is-accent{border-color:var(--accent-line);color:var(--accent)}
+.pres__stack{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0 0}.pres__stack div{border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:9px}.pres__stack b{display:block;font-size:16px;letter-spacing:-.02em;margin-bottom:2px}.pres__stack span{font:8.5px/1.4 var(--font-mono);color:var(--text-3)}.pres__stack .is-gain b{color:var(--accent)}
+.theme-strip{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0}.theme-strip .h-btn{width:44px;height:44px;border:1px solid var(--line-2);border-radius:50%;background:var(--bg);color:var(--text-2);display:grid;place-items:center}.theme-strip .h-btn::before{display:none}
+.cloud-strip{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.cloud-strip .cloud{display:flex;align-items:center;gap:4px;padding:4px 8px;border:1px solid var(--line);border-radius:999px;color:var(--text-3);font:9px/1.3 var(--font-mono)}.cloud-strip .cloud i{width:6px;height:6px;border-radius:50%;display:inline-block}.cloud-strip .cloud[data-c=synced] i{background:var(--ok)}.cloud-strip .cloud[data-c=saving] i{background:var(--accent)}.cloud-strip .cloud[data-c=offline] i{background:var(--text-3)}.cloud-strip .cloud[data-c=error] i{background:var(--bad)}.cloud-strip .cloud[data-c=initial] i{background:var(--initial)}
+@media(max-width:980px){.pres__grid,.pres__grid3{grid-template-columns:1fr 1fr}.pres__stack{grid-template-columns:1fr 1fr}}@media(max-width:640px){.pres{padding:22px 12px 48px}.pres h1{font-size:25px}.pres__grid,.pres__grid3,.pres__stack{grid-template-columns:1fr}}
+</style></head><body><svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true"><symbol id="theme-auto" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7.3" stroke-width="1.8"/><path d="M12 4.7v14.6" stroke-width="1.8"/><path d="M12 4.7a7.3 7.3 0 0 1 0 14.6Z" fill="currentColor" stroke="none"/></g></symbol><symbol id="theme-light" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.1" stroke-width="1.8"/><g stroke-width="1.8" stroke-linecap="round"><path d="M17.90 12.00L20.50 12.00"/></g><g stroke-width="1.8" stroke-linecap="round"><path d="M16.17 16.17L18.01 18.01"/></g><g stroke-width="1.8" stroke-linecap="round"><path d="M12.00 17.90L12.00 20.50"/></g><g stroke-width="1.8" stroke-linecap="round"><path d="M7.83 16.17L5.99 18.01"/></g><g stroke-width="1.8" stroke-linecap="round"><path d="M6.10 12.00L3.50 12.00"/></g><g stroke-width="1.8" stroke-linecap="round"><path d="M7.83 7.83L5.99 5.99"/></g><g stroke-width="1.8" stroke-linecap="round"><path d="M12.00 6.10L12.00 3.50"/></g><g stroke-width="1.8" stroke-linecap="round"><path d="M16.17 7.83L18.01 5.99"/></g></g></symbol><symbol id="theme-dark" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.5a5 5 0 0 0 7.5 7.5a7.5 7.5 0 1 1-7.5-7.5Z" stroke-width="1.8" stroke-linejoin="round"/></g></symbol><symbol id="cloud-synced" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5.6 16.2a3.5 3.5 0 0 1 .2-7 5.3 5.3 0 0 1 10.2-1 3.6 3.6 0 0 1 .8 7" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.4 13l2.6 2.6 4.6-5.1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g></symbol><symbol id="cloud-saving" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5.6 16.2a3.5 3.5 0 0 1 .2-7 5.3 5.3 0 0 1 10.2-1 3.6 3.6 0 0 1 .8 7" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.6 15h.01M12 15h.01M15.4 15h.01" stroke-width="3.1" stroke-linecap="round"/></g></symbol><symbol id="cloud-offline" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.9 17.6h9.4a3.7 3.7 0 0 0 .55-7.34A5.3 5.3 0 0 0 7.1 9.5 3.7 3.7 0 0 0 6.9 17.6Z" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.6 19.4L19.4 4.6" stroke-width="1.8" stroke-linecap="round"/></g></symbol><symbol id="cloud-error" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5.6 16.2a3.5 3.5 0 0 1 .2-7 5.3 5.3 0 0 1 10.2-1 3.6 3.6 0 0 1 .8 7" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.2 11.6l5.6 5.6M14.8 11.6l-5.6 5.6" stroke-width="2" stroke-linecap="round"/></g></symbol><symbol id="cloud-initial" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5.6 16.2a3.5 3.5 0 0 1 .2-7 5.3 5.3 0 0 1 10.2-1 3.6 3.6 0 0 1 .8 7" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></g></symbol></svg><div class="pres">
+<p class="eyebrow">Java Time · Issue #73 · H2 final · C</p>
+<h1>H2 C: 32 px visual, 44 hit, наши иконки</h1>
+<p class="sub">Владелец выбрал C: 32 px визуально, 44 hit, quiet без круга. Иконки — наши: theme auto/light/dark с cross-fade 150 мс, cloud с 5 состояниями. Кластер выровнен: одинаковая базовая линия, hit-box 44, равные gaps, label «УПРАВЛЕНИЕ» на одной оси.</p>
+<div class="meta"><span><b>C</b> 32 / 44</span><span><b>150 ms</b> cross-fade</span><span><b>430×932</b></span><span><b>320</b> floor</span><span><b>light</b> 390</span><span><b>no</b> «⋯»</span></div>
 
-<section class="pres__sec"><h2>H2 · выбранный вариант B</h2><p class="lead2">Визуально 36 px, hit-area 44. Тема/облако/«Свернуть» — в hero; при скролле панель уезжает вместе с карточкой. Нижний док остаётся; task — compact 44/149.</p>
-<div class="pres__grid"><div class="pres__card"><img src="hybrid-2-dark-430.png" alt="H2 B 430 dark"><div class="pres__cap"><b>430 · dark</b>36 px visual, 44 hit</div><div class="pres__row"><img src="hybrid-2-dark-320.png" alt="H2 B 320 dark"><img src="hybrid-2-light-390.png" alt="H2 B 390 light"></div></div><div><div class="pres__pros"><div class="pres__box"><h4>Выигрывает</h4><ul><li>Панель компактнее, hero не перегружен.</li><li>Полная ширина на 430 и 320.</li><li>Tap 44 сохранён.</li><li>Home +63 px, task +19 px.</li></ul></div><div class="pres__box is-cons"><h4>Риск</h4><ul><li>При скролле панель уходит с hero.</li><li>На 320 hero-строка плотная.</li><li>Exit не в thumb zone.</li></ul></div></div></div></div>
-<div class="pres__links"><a class="is-accent" href="hybrid-2.html">H2 B →</a><a href="hybrid-2.html?size=320">H2 B 320</a><a href="hybrid-2.html?theme=light&size=390">H2 B light 390</a></div>
+<section class="pres__sec"><h2>До / после выравнивания</h2><p class="lead2">До: иконки и label жили на разных осях, gaps/хитбоксы не были приведены к одной сетке. После: единая строка 44 px, label на центре, иконки в 44 hit, 32 visual, равные gaps 8.</p>
+<div class="pres__grid">
+<div class="pres__card"><img src="h2-c-before-dark-430.png" alt="H2 C до"><div class="pres__cap"><b>До · 430</b>старый кластер: отдельная иконка темы/облака, разные оси</div><div class="pres__row"><img src="h2-c-before-dark-320.png" alt="До 320"><img src="h2-c-before-light-390.png" alt="До light 390"></div></div>
+<div class="pres__card"><img src="hybrid-2-dark-430.png" alt="H2 C после"><div class="pres__cap"><b>После · 430</b>label + 3 hit 44; theme/cloud/exit на одной линии</div><div class="pres__row"><img src="hybrid-2-dark-320.png" alt="После 320"><img src="hybrid-2-light-390.png" alt="После light 390"></div></div>
+</div>
 </section>
 
-<section class="pres__sec"><h2>Три варианта кнопок</h2><p class="lead2">Все — hit 44; меняется визуальный диаметр и подача. B выбран: 36 px круг, 44 hit.</p>
-<div class="pres__grid">
-<div class="pres__card"><img src="hybrid-2-buttons-a-dark-430.png" alt="A 44"><div class="pres__cap"><b>A · 44 px</b>базовый круг; самый заметный, но крупнее</div><div class="pres__row"><img src="hybrid-2-buttons-a-dark-320.png" alt="A 320"><img src="hybrid-2-buttons-a-light-390.png" alt="A 390 light"></div></div>
-<div class="pres__card"><img src="hybrid-2-dark-430.png" alt="B 36"><div class="pres__cap"><b>B · 36 px · выбран</b>круг 36, hit 44; баланс</div><div class="pres__row"><img src="hybrid-2-dark-320.png" alt="B 320"><img src="hybrid-2-light-390.png" alt="B 390 light"></div></div>
-<div class="pres__card"><img src="hybrid-2-buttons-c-dark-430.png" alt="C 32 quiet"><div class="pres__cap"><b>C · 32 quiet</b>без круга; самый тихий, но слабее affordance</div><div class="pres__row"><img src="hybrid-2-buttons-c-dark-320.png" alt="C 320"><img src="hybrid-2-buttons-c-light-390.png" alt="C 390 light"></div></div>
-</div>
-<table class="pres__table"><thead><tr><th>Критерий</th><th>A · 44</th><th>B · 36</th><th>C · 32 quiet</th></tr></thead><tbody>
-<tr><td><b>Визуальный размер</b></td><td>44</td><td>36</td><td>32</td></tr>
-<tr><td><b>Tap</b></td><td class="good">44</td><td class="good">44</td><td class="good">44</td></tr>
-<tr><td><b>Заметность</b></td><td class="good">высокая</td><td class="good">средняя</td><td class="mid">низкая</td></tr>
-<tr><td><b>320 hero</b></td><td class="mid">тесно</td><td class="good">ок</td><td class="good">просторно</td></tr>
-<tr><td><b>Рекомендация</b></td><td>2-е</td><td><b>1-е</b></td><td>3-е</td></tr>
+<section class="pres__sec"><h2>Кластер</h2><p class="lead2">Label 44 min-height, controls gap 8, каждый hit 44; visual 32; иконки по центру. На 320 label + 3×44 + 2×8 = 230 px в 296 px контента.</p>
+<table class="pres__table"><thead><tr><th>Что</th><th>До</th><th>После</th></tr></thead><tbody>
+<tr><td><b>Базовая линия</b></td><td class="bad">label ниже/выше иконок</td><td class="good">одна ось, 44 px</td></tr>
+<tr><td><b>Hit-box</b></td><td class="mid">44, но визуально разный</td><td class="good">все 44, visual 32</td></tr>
+<tr><td><b>Gaps</b></td><td class="bad">6/разные</td><td class="good">8 / 8 / 8</td></tr>
+<tr><td><b>Иконки</b></td><td class="mid">1 тема + облако</td><td class="good">theme 3 cross-fade, cloud 5</td></tr>
+<tr><td><b>320</b></td><td class="mid">плотно</td><td class="good">230 px, без overflow</td></tr>
 </tbody></table>
 </section>
 
-<section class="pres__sec"><h2>Анимация темы</h2><p class="lead2">Тема auto/light/dark: три иконки лежат стопкой и меняются cross-fade 150 мс; reduced motion — без анимации. Цвета интерфейса переходят 180 мс.</p>
+<section class="pres__sec"><h2>Иконки и тема</h2>
 <div class="theme-strip">
-<button class="h-btn" type="button" data-pref="auto" aria-label="тема: авто"><span class="theme-stack"><span data-theme-icon="auto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></span><span data-theme-icon="light"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></span><span data-theme-icon="dark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg></span></span></button>
-<span class="pres__note">auto · 150 ms cross-fade</span>
+<button class="h-btn" type="button" data-pref="auto" aria-label="тема: авто"><span class="theme-stack"><span data-theme-icon="auto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><use href="#theme-auto"></use></svg></span><span data-theme-icon="light"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><use href="#theme-light"></use></svg></span><span data-theme-icon="dark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><use href="#theme-dark"></use></svg></span></span></button>
+<span class="pres__note">auto / light / dark — наши иконки; cross-fade 150 мс; reduced motion — без.</span>
 </div>
-<div class="cloud-strip"><span class="cloud" data-c="synced"><i></i> synced</span><span class="cloud" data-c="saving"><i></i> saving</span><span class="cloud" data-c="offline"><i></i> offline</span><span class="cloud" data-c="error"><i></i> error</span><span class="cloud" data-c="initial"><i></i> initial</span></div>
-<p class="pres__note">В H2 иконки стопкой; переключение — только opacity 150 мс. При <b>prefers-reduced-motion</b> transition отключён; смена мгновенная.</p>
+<div class="cloud-strip"><span class="cloud" data-c="synced"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:13px;height:13px"><use href="#cloud-synced"></use></svg><i></i> synced</span><span class="cloud" data-c="saving"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:13px;height:13px"><use href="#cloud-saving"></use></svg><i></i> saving</span><span class="cloud" data-c="offline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:13px;height:13px"><use href="#cloud-offline"></use></svg><i></i> offline</span><span class="cloud" data-c="error"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:13px;height:13px"><use href="#cloud-error"></use></svg><i></i> error</span><span class="cloud" data-c="initial"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:13px;height:13px"><use href="#cloud-initial"></use></svg><i></i> initial</span></div>
+<p class="pres__note">Иконки взяты из `icons/sprite.svg`: theme-auto/light/dark, cloud-synced/saving/offline/error/initial. Не заменялись.</p>
 </section>
 
-<section class="pres__sec"><h2>Task / editor</h2><p class="lead2">Compact 44: back, title, «Условие». Content 149. Нижний док скрыт; на 320 title сжимается, «Условие» остаётся 44.</p>
-<div class="pres__grid"><div class="pres__card"><img src="task-dark-430.png" alt="Task 430"><div class="pres__cap"><b>430 · dark</b>44 / 149</div><div class="pres__row"><img src="task-dark-320.png" alt="Task 320"></div></div><div><div class="pres__box"><h4>Проверено</h4><ul><li>Back/«Условие» — 44.</li><li>Editor без горизонтального скролла.</li><li>320 — title truncate.</li><li>Нижний док не мешает.</li></ul></div></div></div>
-</section>
+<section class="pres__sec"><h2>Task / editor</h2><div class="pres__grid"><div class="pres__card"><img src="task-dark-430.png" alt="Task 430"><div class="pres__cap"><b>430 · dark</b>compact 44 / content 149</div><div class="pres__row"><img src="task-dark-320.png" alt="Task 320"></div></div><div><div class="pres__box"><h4>Проверено</h4><ul><li>Back/title/«Условие» — 44.</li><li>Content 149; нижний док скрыт.</li><li>320 — title truncate; editor без overflow.</li></ul></div></div></div></section>
 
 <section class="pres__sec"><h2>Измерения</h2><div class="pres__stack"><div><b>168</b><span>current</span></div><div><b>158</b><span>safe-header</span></div><div class="is-gain"><b>105</b><span>H2 home: +63</span></div><div class="is-gain"><b>149</b><span>H2 task: +19 / +9</span></div></div>
-<table class="pres__table"><thead><tr><th>Зона</th><th>Current</th><th>H2</th><th>Gain</th></tr></thead><tbody><tr><td><b>Home / lecture</b></td><td>168</td><td>105</td><td class="good">+63</td></tr><tr><td><b>Task / editor</b></td><td>168</td><td>149</td><td class="good">+19 (+9 vs 158)</td></tr><tr><td><b>Compact header</b></td><td>53</td><td>44</td><td class="good">+9</td></tr></tbody></table>
-</section>
+<table class="pres__table"><thead><tr><th>Зона</th><th>Current</th><th>H2</th><th>Gain</th></tr></thead><tbody><tr><td><b>Home / lecture</b></td><td>168</td><td>105</td><td class="good">+63</td></tr><tr><td><b>Task / editor</b></td><td>168</td><td>149</td><td class="good">+19 (+9 vs 158)</td></tr></tbody></table></section>
 
-<section class="pres__sec"><h2>320 и риски</h2><table class="pres__table"><thead><tr><th>Что</th><th>320</th><th>Риск</th></tr></thead><tbody>
-<tr><td><b>Hero-панель B</b></td><td class="good">3 кнопки 36 + hit 44 влезают</td><td class="mid">плотно; label «УПРАВЛЕНИЕ» и 3 кнопки в одной строке</td></tr>
-<tr><td><b>Тема/облако/exit</b></td><td class="good">доступны у hero</td><td class="bad">при скролле уезжают с hero</td></tr>
-<tr><td><b>Task compact</b></td><td class="good">44, title truncate</td><td>editor/клавиатура — проверять на устройстве</td></tr>
-<tr><td><b>Кнопки</b></td><td class="good">hit 44</td><td class="mid">C 32 визуально слабее; B — компромисс</td></tr>
-</tbody></table>
-</section>
+<section class="pres__sec"><h2>320 / риски</h2><table class="pres__table"><thead><tr><th>Что</th><th>320</th><th>Риск</th></tr></thead><tbody><tr><td><b>Кластер C</b></td><td class="good">230 px, без overflow</td><td class="mid">label + 3 hit в одной строке плотно</td></tr><tr><td><b>Тема/облако/exit</b></td><td class="good">44 hit</td><td class="bad">при скролле уезжают с hero</td></tr><tr><td><b>Task</b></td><td class="good">44 / 149</td><td class="mid">title truncate; клавиатура — на устройстве</td></tr></tbody></table></section>
 
-<section class="pres__sec"><h2>Рекомендация</h2><div class="pres__rec"><h3>Кнопки B · 36 px, hit 44</h3><p><b>B</b> — лучший баланс: визуально меньше, чем 44, не теряет affordance, как C, и сохраняет 44 tap. На 320 три кнопки не разваливают hero. A — если кнопки должны быть заметнее; C — если нужен самый тихий вид и affordance не критичен.</p><p><b>Тема:</b> cross-fade 150 мс, три иконки стопкой, reduced motion отключает переход. <b>Splash</b> — отдельная задача логотипного дизайнера; в эту презентацию не включён.</p></div>
-<div class="pres__links"><a class="is-accent" href="hybrid-2.html">H2 B</a><a href="hybrid-2-buttons-a.html">H2 A 44</a><a href="hybrid-2-buttons-c.html">H2 C 32 quiet</a><a href="README.md">README</a></div>
+<section class="pres__sec"><h2>Рекомендация</h2><div class="pres__rec"><h3>C · 32 px visual, 44 hit, quiet</h3><p>C — выбор владельца. Кластер выровнен: label 44, hit 44, visual 32, gaps 8; наши иконки: theme 3 с cross-fade 150 мс, cloud 5. На 320 230 px в 296 px — без overflow.</p><p>Риск: quiet-подача слабее кругов; при скролле theme/cloud/exit уезжают с hero. Splash — отдельная задача; выбран «Ось», в эту презентацию не входит.</p></div>
+<div class="pres__links"><a class="is-accent" href="hybrid-2.html">H2 C →</a><a href="hybrid-2.html?size=320">H2 C 320</a><a href="hybrid-2.html?theme=light&size=390">H2 C light 390</a><a href="README.md">README</a></div>
 </section>
-
-<section class="pres__sec"><h2>Файлы</h2><p class="pres__note">Только `design/mockups/fullscreen-prototypes/`: js/, css/styles.css, index.html, тесты и Worker не менялись. Splash-1/2/3 оставлены для отдельного логотипного дизайнера и в презентацию H2 не входят.</p></section>
 </div></body></html>
