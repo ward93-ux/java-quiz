@@ -205,20 +205,22 @@ test("CSS: entrance/exit/reduced/handoff", () => {
   assert(/\.caret\s*\{[^}]*animation:\s*none/.test(css), "caret none");
 });
 
-test("версия 0.234: footer, sw cache, ?v=", () => {
-  assert(/class="footer__version"[^>]*>0\.234</.test(html), "footer 0.234");
-  assert(/java-quiz-v0\.234/.test(readFileSync(join(ROOT, "sw.js"), "utf8")), "sw cache 0.234");
-  assert(html.includes("css/styles.css?v=0.234"), "css v=0.234");
-  assert(html.includes("js/app.js?v=0.234"), "app v=0.234");
+test("версия: footer, sw cache, ?v=", () => {
+  const version = (html.match(/class="footer__version"[^>]*>([\d.]+)</) || [])[1];
+  assert(version, "версия в footer");
+  assert(new RegExp(`java-quiz-v${version.replace(/\./g, "\\.")}`).test(readFileSync(join(ROOT, "sw.js"), "utf8")), `sw cache ${version}`);
+  assert(html.includes(`css/styles.css?v=${version}`), `css v=${version}`);
+  assert(html.includes(`js/app.js?v=${version}`), `app v=${version}`);
 });
 
 test("app: initSplash до render, appReady в render, T-stable на viewport", () => {
+  const version = (html.match(/class="footer__version"[^>]*>([\d.]+)</) || [])[1];
   const initAt = app.indexOf("initSplash();");
   const renderAt = app.indexOf("  render();", initAt);
   assert(initAt >= 0 && renderAt > initAt, "initSplash до render");
   assert(app.includes("splashAppReady();"), "appReady");
   assert(app.includes("splashTStable();"), "T-stable");
-  assert(app.includes('from "./splash.js?v=0.234"'), "import");
+  assert(app.includes(`from "./splash.js?v=${version}"`), "import");
 });
 
 console.log(`\n${passed} / ${passed + failed} проверок прошло`);

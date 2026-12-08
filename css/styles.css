@@ -1683,18 +1683,16 @@ html.is-h2 .h2-brandline { display: flex; }
 @media (hover: hover) and (pointer: fine) {
   .h2-brandline .theme-btn:hover { background: none; color: var(--text); }
 }
-/* 0.170: label в потоке перед иконкой; кнопка растёт влево, icon +4px */
+/* 0.170: иконка слева, label справа; кнопка растёт влево, иконка уезжает влево */
 .h2-brandline .theme-btn__text {
-  grid-column: 1;
+  grid-column: 2;
   grid-row: 1;
 }
 .h2-brandline .theme-btn [data-theme-icon] {
-  grid-column: 2;
+  grid-column: 1;
   grid-row: 1;
-  transform: translateX(0);
-  transition: opacity .15s ease, transform .18s var(--ease);
+  transition: opacity .15s ease;
 }
-.h2-brandline .theme-btn.is-reveal [data-theme-icon] { transform: translateX(4px); }
 .h2-brandline .theme-btn [data-theme-icon] svg { width: 17px; height: 17px; }
 .h2-brandline .cloud-badge {
   position: absolute;

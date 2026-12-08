@@ -242,7 +242,7 @@ test("brandline controls: 32 visual, 44 hit, theme/cloud right", () => {
   assert(theme && has(theme, "right", /^0$/), "anchored right");
   assert(theme && has(theme, "overflow", /^visible$/), "label overhang");
   const label = ruleFor(".h2-brandline .theme-btn__text");
-  assert(label && has(label, "grid-column", /^1$/), "label first");
+  assert(label && has(label, "grid-column", /^2$/), "label second");
   assert(label && has(label, "grid-row", /^1$/), "label row");
   assert(label && !has(label, "position", /^absolute$/), "label in flow");
   const baseLabel = ruleFor(".theme-btn__text");
@@ -258,10 +258,8 @@ test("brandline controls: 32 visual, 44 hit, theme/cloud right", () => {
   const revealGap = ruleFor(".h2-brandline .theme-btn.is-reveal");
   assert(revealGap && has(revealGap, "column-gap", /^6px$/), "gap 6");
   const iconRule = ruleFor(".h2-brandline .theme-btn [data-theme-icon]");
-  assert(iconRule && has(iconRule, "grid-column", /^2$/), "icon second");
-  assert(iconRule && has(iconRule, "transform", /translateX\(0\)/), "icon rest");
-  const iconReveal = ruleFor(".h2-brandline .theme-btn.is-reveal [data-theme-icon]");
-  assert(iconReveal && has(iconReveal, "transform", /translateX\(4px\)/), "icon +4");
+  assert(iconRule && has(iconRule, "grid-column", /^1$/), "icon first");
+  assert(iconRule && !has(iconRule, "transform", /translateX\(4px\)/), "icon не сдвигается вправо");
   const icon = ruleFor(".h2-brandline .theme-btn [data-theme-icon] svg");
   assert(icon && has(icon, "width", /^17px$/), "theme icon 17");
   const cloud = ruleFor(".h2-brandline .cloud-badge");

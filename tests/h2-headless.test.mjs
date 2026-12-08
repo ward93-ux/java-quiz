@@ -385,7 +385,7 @@ const main = async () => {
     };
   })()`);
 
-  await check("brandline theme: in-flow label reveal, icon +4, layout не сдвигается", async () => {
+  await check("brandline theme: icon уезжает влево, label справа, возврат", async () => {
     const beforePref = await evaluate("document.getElementById('theme-btn').dataset.pref");
     const before = await layoutSnapshot();
     await evaluate("document.getElementById('theme-btn').click()");
@@ -446,12 +446,12 @@ const main = async () => {
         after.slot === "theme" && typeof after.stored === "string" && after.reveal &&
         after.text === "свет" && parseFloat(after.opacity) > 0.9 && hidden.noReveal &&
         parseFloat(hidden.opacity) < 0.1 && Math.abs(hidden.width - 44) <= 1 &&
-        after.position === "static" && after.gridColumn === "1" &&
-        after.label.right <= after.icon.left - 4 && after.label.left < before.theme[0] &&
-        Math.abs(iconShift - 4) <= 1 && grows && fixed &&
+        after.position === "static" && after.gridColumn === "2" &&
+        after.label.left >= after.icon.left + 20 && after.label.right <= after.button.right + 1 &&
+        iconShift <= -4 && grows && fixed &&
         changingSoon && after.color.includes("0.18s") &&
         after.labelTransition.includes("0.18s") && after.labelTransition.includes("0.12s") &&
-        after.iconTransition.includes("0.15s") && after.iconTransition.includes("0.18s") &&
+        after.iconTransition.includes("0.15s") &&
         after.icon.opacity === "1" && after.scroll <= 430,
       value: JSON.stringify({ before, after, afterLayout, fixed, iconShift, grows, changingSoon, hidden }),
     };
