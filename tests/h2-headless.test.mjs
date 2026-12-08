@@ -277,7 +277,7 @@ const main = async () => {
   await send("Page.addScriptToEvaluateOnNewDocument", { source: TELEGRAM_STUB });
 
   await viewport(430, 932);
-  await send("Page.navigate", { url: `${BASE}/` });
+  await send("Page.navigate", { url: `${BASE}/?splash=off` });
   await evaluate("localStorage.clear()");
   await send("Page.reload", { ignoreCache: true });
   const h2Ready = await waitFor("!!document.querySelector('.h2-pult') && document.documentElement.classList.contains('is-h2')", 8000);
@@ -890,7 +890,7 @@ const main = async () => {
   });
 
   // block + task + editor keyboard
-  await send("Page.navigate", { url: `${BASE}/?preview=first-practice` });
+  await send("Page.navigate", { url: `${BASE}/?preview=first-practice&splash=off` });
   await waitFor("!!document.querySelector('.block-screen')", 8000);
   await sleep(300);
   await check("block compact: 44, title/back/exit, no theme/cloud, content 149", async () => {

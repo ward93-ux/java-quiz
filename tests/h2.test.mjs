@@ -331,7 +331,8 @@ test("cloud-setup: 5 слоёв, role=img, существующий #cloud-badge
   assert(appSource.includes("is-h2-compact"), "app compact class");
   assert(appSource.includes("h2-compact-condition"), "app compact condition");
   assert(appSource.includes("onFullscreenChange: () => syncH2Content()"), "app fullscreen sync");
-  assert(appSource.includes("onViewportChange: () => syncH2Content()"), "app viewport sync");
+  assert(appSource.includes("onViewportChange: () => {"), "app viewport callback");
+  assert(/onViewportChange:[\s\S]{0,120}syncH2Content\(\);[\s\S]{0,80}splashTStable\(\);/.test(appSource), "viewport sync");
   assert(
     appSource.includes('onFullscreenUnsupported: () => toast("Полноэкранный режим недоступен")'),
     "app unsupported toast"

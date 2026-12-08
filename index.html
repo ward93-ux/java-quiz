@@ -28,6 +28,31 @@
     })();
   </script>
   <link rel="stylesheet" href="css/styles.css?v=0.229" />
+  <script src="js/vendor/telegram-web-app.js?v=0.229"></script>
+  <script>
+    /* splash skip/top до первого paint: smoke/css-baseline/preview/off/admin/non-home */
+    (function () {
+      try {
+        var q = new URLSearchParams(location.search);
+        var skip =
+          q.has("smoke") ||
+          q.has("css-baseline") ||
+          q.has("preview") ||
+          q.get("splash") === "off" ||
+          /^\/admin/.test(location.pathname) ||
+          (history.state && history.state.screen && history.state.screen !== "home");
+        var start = q.get("start");
+        if (start && start !== "home") skip = true;
+        var tg = window.Telegram && window.Telegram.WebApp;
+        var startParam = tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param;
+        if (startParam === "review" || startParam === "progress") skip = true;
+        var mode = tg && tg.initData ? (tg.isFullscreen ? "fullscreen" : "expanded") : "pwa";
+        document.documentElement.dataset.splashTop = mode;
+        if (skip) document.documentElement.classList.add("splash-skip");
+        else document.documentElement.classList.add("is-splash");
+      } catch (error) {}
+    })();
+  </script>
 </head>
 <body>
   <header class="topbar">
@@ -141,7 +166,63 @@
   <div id="modal-root"></div>
   <div id="toast-root" class="toast-root" aria-live="polite"></div>
 
-  <script src="js/vendor/telegram-web-app.js?v=0.229"></script>
+  <section class="splash" id="splash" role="presentation" aria-hidden="true">
+    <div class="splash__bg" aria-hidden="true"></div>
+    <div class="sp-top rv" style="--d:60ms"><span>JAVA TIME</span><span class="sp-ver"></span></div>
+    <div class="sp-gap-a" aria-hidden="true"></div>
+    <div class="sp-hero">
+      <div class="sp-axis rv" style="--d:40ms" aria-hidden="true"><i></i></div>
+      <div class="sp-mark sp-mark--hero" aria-hidden="true">
+        <svg viewBox="0 0 64 64" fill="none" focusable="false">
+          <g fill="none" stroke="currentColor" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11.5 15L30.5 32L11.5 49"/>
+            <path d="M40.5 49H52.5"/>
+          </g>
+        </svg>
+      </div>
+    </div>
+    <div class="sp-body">
+      <div class="sp-title">
+        <span class="ln" style="--d:240ms"><span>время</span></span>
+        <span class="ln" style="--d:300ms"><span><em>практиковать</em></span></span>
+      </div>
+      <p class="sp-meta rv" style="--d:380ms">Telegram Mini App · PWA · офлайн</p>
+    </div>
+    <div class="sp-gap-b" aria-hidden="true"></div>
+    <div class="sp-foot rv" style="--d:420ms">
+      <span class="sp-cmd"><span class="prompt" aria-hidden="true">&gt;</span><span>java --time</span><i class="caret" aria-hidden="true"></i></span>
+      <span class="sp-foot__right">
+        <span class="sp-hint">запуск</span>
+        <span class="sp-status">готовим интерфейс</span>
+      </span>
+    </div>
+  </section>
+
+  <script>
+    /* splash: версия + фолбэк, если модуль не успел */
+    (function () {
+      try {
+        var splash = document.getElementById("splash");
+        var ver = document.querySelector(".sp-ver");
+        var fv = document.querySelector(".footer__version");
+        if (ver && fv) ver.textContent = (fv.textContent || "").trim();
+        if (document.documentElement.classList.contains("splash-skip")) {
+          if (splash) splash.hidden = true;
+          document.documentElement.classList.remove("is-splash");
+          return;
+        }
+        if (splash) splash.hidden = false;
+        if (document.body) document.body.classList.add("is-splash-lock");
+        setTimeout(function () {
+          if (!document.documentElement.classList.contains("is-splash")) return;
+          var el = document.getElementById("splash");
+          if (el) el.hidden = true;
+          document.documentElement.classList.remove("is-splash");
+          if (document.body) document.body.classList.remove("is-splash-lock");
+        }, 9000);
+      } catch (error) {}
+    })();
+  </script>
   <script type="module" src="js/app.js?v=0.229"></script>
 </body>
 </html>

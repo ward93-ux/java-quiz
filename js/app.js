@@ -1,5 +1,10 @@
 import { TOPICS } from "./data.js?v=0.229";
 import { startPerf, markAppReady } from "./perf.js?v=0.229";
+import {
+  initSplash,
+  appReady as splashAppReady,
+  tStable as splashTStable,
+} from "./splash.js?v=0.229";
 import { LECTURES } from "./lectures.js?v=0.229";
 import { escapeHtml, shuffle } from "./util.js?v=0.229";
 import {
@@ -1188,6 +1193,7 @@ import {
     syncH2Content();
     observeBrandline();
     markAppReady();
+    splashAppReady();
 
     if (state.screen !== lastScreen) {
       const restore = state.screen === "lecture" && Number.isFinite(state.lectureScrollY)
@@ -1593,7 +1599,10 @@ import {
     render,
     onFullscreenChange: () => syncH2Content(),
     onFullscreenUnsupported: () => toast("Полноэкранный режим недоступен"),
-    onViewportChange: () => syncH2Content(),
+    onViewportChange: () => {
+      syncH2Content();
+      splashTStable();
+    },
   });
 
   const { setupCloud, setCloudBadge } = cloudSetup;
@@ -1756,6 +1765,7 @@ import {
     }
   }
 
+  initSplash();
   render();
 
   /* Reload на экране «Разбора» восстанавливает экран по history.state:
