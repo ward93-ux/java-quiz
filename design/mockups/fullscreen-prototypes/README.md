@@ -15,7 +15,7 @@ H2 принят; владелец выбрал **C**: 32 px визуально, 
 - Три hit-box по 44; visual 32; иконки по центру.
 - Gaps 8 / 8 / 8; на 320 label + 3×44 + 2×8 = 230 px в 296.
 - Theme: 3 иконки стопкой, cross-fade 150 мс; reduced motion — без.
-- Cloud: 5 иконок (synced/saving/offline/error/initial) + точка; наши.
+- Cloud: 5 иконок (synced/saving/offline/error/initial) + цвет состояния; без отдельной точки.
 - «Свернуть» = exitFullscreen → expanded; без «⋯».
 
 ## Измерения

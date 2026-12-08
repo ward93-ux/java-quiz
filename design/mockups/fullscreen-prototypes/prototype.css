@@ -410,3 +410,8 @@ h1{margin:0 0 7px;font-size:28px;line-height:1.15;letter-spacing:-.03em}
 [data-variant="2"][data-cloud="offline"] .cloud-stack [data-cloud-icon="offline"],
 [data-variant="2"][data-cloud="error"] .cloud-stack [data-cloud-icon="error"],
 [data-variant="2"][data-cloud="initial"] .cloud-stack [data-cloud-icon="initial"]{opacity:1}
+[data-variant="2"][data-cloud="synced"] .h-btn[data-app="cloud"]{color:var(--ok)}
+[data-variant="2"][data-cloud="saving"] .h-btn[data-app="cloud"]{color:var(--accent)}
+[data-variant="2"][data-cloud="offline"] .h-btn[data-app="cloud"]{color:var(--text-3)}
+[data-variant="2"][data-cloud="error"] .h-btn[data-app="cloud"]{color:var(--bad)}
+[data-variant="2"][data-cloud="initial"] .h-btn[data-app="cloud"]{color:var(--initial)}
