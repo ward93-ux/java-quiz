@@ -373,26 +373,34 @@ const main = async () => {
       const r = document.querySelector(sel).getBoundingClientRect();
       return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)];
     };
+    const btn = document.getElementById('theme-btn').getBoundingClientRect();
+    const icon = document.getElementById('theme-btn').querySelector('[data-theme-icon="auto"]').getBoundingClientRect();
     return {
       brand: box('.h2-brandline'), controls: box('.h2-brandline__controls'),
       theme: box('.h2-slot--theme'), cloud: box('.h2-slot--cloud'),
-      word: box('.h2-brandline__word'), scroll: document.documentElement.scrollWidth,
+      word: box('.h2-brandline__word'), mark: box('.h2-brandline__mark'),
+      button: [Math.round(btn.x), Math.round(btn.y), Math.round(btn.width), Math.round(btn.height)],
+      iconLeft: Math.round(icon.left * 10) / 10,
+      scroll: document.documentElement.scrollWidth,
     };
   })()`);
 
-  await check("brandline theme: label reveal влево, 1 с, layout не сдвигается", async () => {
+  await check("brandline theme: in-flow label reveal, icon +4, layout не сдвигается", async () => {
     const beforePref = await evaluate("document.getElementById('theme-btn').dataset.pref");
-    const beforeLayout = await layoutSnapshot();
+    const before = await layoutSnapshot();
     await evaluate("document.getElementById('theme-btn').click()");
-    await sleep(180);
+    await sleep(100);
+    const changingSoon = await evaluate("document.documentElement.classList.contains('is-theme-changing')");
+    await sleep(200);
     const after = await evaluate(`(() => {
       const btn = document.getElementById('theme-btn');
       const label = btn.querySelector('.theme-btn__text');
       const icon = btn.querySelector('[data-theme-icon="light"]');
       const lr = label.getBoundingClientRect();
       const ir = icon.getBoundingClientRect();
-      const code = getComputedStyle(btn);
+      const br = btn.getBoundingClientRect();
       const text = getComputedStyle(label);
+      const code = getComputedStyle(btn);
       return {
         pref: btn.dataset.pref,
         aria: btn.getAttribute('aria-label'),
@@ -401,30 +409,51 @@ const main = async () => {
         reveal: btn.classList.contains('is-reveal'),
         text: label.textContent,
         opacity: text.opacity,
+        position: text.position,
+        gridColumn: text.gridColumnStart,
         label: { left: lr.left, right: lr.right, w: lr.width },
         icon: { left: ir.left, opacity: getComputedStyle(icon).opacity },
+        button: { left: br.left, right: br.right, w: br.width, h: br.height },
         color: code.transitionDuration,
-        iconTransition: text.transitionDuration,
         labelTransition: text.transitionDuration,
+        iconTransition: getComputedStyle(icon).transitionDuration,
         changing: document.documentElement.classList.contains('is-theme-changing'),
+        scroll: document.documentElement.scrollWidth,
       };
     })()`);
     const afterLayout = await layoutSnapshot();
-    const same = JSON.stringify(beforeLayout) === JSON.stringify(afterLayout);
-    await sleep(1100);
+    const fixed = ["brand","controls","theme","cloud","word","mark"].every(
+      (key) => JSON.stringify(before[key]) === JSON.stringify(afterLayout[key])
+    );
+    const iconShift = after.icon.left - before.iconLeft;
+    const grows = after.button.w > before.button[2] && after.button.h === 44 &&
+      Math.abs(after.button.right - before.button[0] - before.button[2]) <= 1;
+    await sleep(1300);
     const hidden = await evaluate(`(() => {
       const btn = document.getElementById('theme-btn');
       const label = btn.querySelector('.theme-btn__text');
-      return !btn.classList.contains('is-reveal') && parseFloat(getComputedStyle(label).opacity) < 0.1;
+      const icon = btn.querySelector('[data-theme-icon="light"]');
+      const br = btn.getBoundingClientRect();
+      return {
+        noReveal: !btn.classList.contains('is-reveal'),
+        opacity: getComputedStyle(label).opacity,
+        width: br.width,
+        iconLeft: icon.getBoundingClientRect().left,
+      };
     })()`);
     return {
       ok: after.pref !== beforePref && after.pref === "light" && after.aria.includes("Тема:") &&
         after.slot === "theme" && typeof after.stored === "string" && after.reveal &&
-        after.text === "свет" && parseFloat(after.opacity) > 0.9 && hidden &&
-        after.label.right <= after.icon.left - 4 && after.label.left < beforeLayout.theme[0] &&
-        same && after.changing && after.color.includes("0.18s") &&
-        after.labelTransition.includes("0.18s") && after.icon.opacity === "1",
-      value: JSON.stringify({ before: beforePref, after, same, hidden, beforeLayout, afterLayout }),
+        after.text === "свет" && parseFloat(after.opacity) > 0.9 && hidden.noReveal &&
+        parseFloat(hidden.opacity) < 0.1 && Math.abs(hidden.width - 44) <= 1 &&
+        after.position === "static" && after.gridColumn === "1" &&
+        after.label.right <= after.icon.left - 4 && after.label.left < before.theme[0] &&
+        Math.abs(iconShift - 4) <= 1 && grows && fixed &&
+        changingSoon && after.color.includes("0.18s") &&
+        after.labelTransition.includes("0.18s") && after.labelTransition.includes("0.12s") &&
+        after.iconTransition.includes("0.15s") && after.iconTransition.includes("0.18s") &&
+        after.icon.opacity === "1" && after.scroll <= 430,
+      value: JSON.stringify({ before, after, afterLayout, fixed, iconShift, grows, changingSoon, hidden }),
     };
   });
 
@@ -447,7 +476,7 @@ const main = async () => {
     await send("Emulation.setEmulatedMedia", { features: [] });
     return {
       ok: value.reveal && value.text === "тьма" && value.opacity === "1" &&
-        value.transition === "0s" && !value.changing,
+        value.transition.split(",").every((part) => part.trim() === "0s") && !value.changing,
       value: JSON.stringify(value),
     };
   });

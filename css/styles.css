@@ -1655,48 +1655,46 @@ html.is-h2 .h2-brandline { display: flex; }
 }
 .h2-brandline .theme-btn {
   position: absolute;
-  left: 50%;
+  right: 0;
+  left: auto;
   top: 50%;
-  width: 44px;
-  height: 44px;
+  width: max-content;
   min-width: 44px;
+  height: 44px;
   padding: 6px;
   border-radius: 0;
   background: none;
-  grid-template-columns: auto;
+  grid-template-columns: auto auto;
+  justify-content: end;
   column-gap: 0;
   overflow: visible;
-  transform: translate(-50%, -50%);
-  transition: color .18s ease, background-color .18s ease;
+  transform: translateY(-50%);
+  transition:
+    color .18s ease,
+    background-color .18s ease,
+    column-gap .18s var(--ease) 70ms;
 }
-.h2-brandline .theme-btn.is-reveal { column-gap: 0; }
+.h2-brandline .theme-btn.is-reveal { column-gap: 6px; }
 .h2-brandline .theme-btn:active {
   background: none;
   color: var(--accent-on-soft);
-  transform: translate(-50%, calc(-50% + 1px));
+  transform: translateY(calc(-50% + 1px));
 }
 @media (hover: hover) and (pointer: fine) {
   .h2-brandline .theme-btn:hover { background: none; color: var(--text); }
 }
-/* 0.170 reveal в H2: подпись выезжает слева от иконки, layout не двигает */
+/* 0.170: label в потоке перед иконкой; кнопка растёт влево, icon +4px */
 .h2-brandline .theme-btn__text {
-  position: absolute;
-  grid-area: auto;
-  right: calc(100% - 4px);
-  top: 50%;
-  max-width: none;
-  min-width: 0;
-  overflow: visible;
-  white-space: nowrap;
-  pointer-events: none;
-  opacity: 0;
-  transform: translate(4px, -50%);
-  transition: opacity .12s ease 60ms, transform .18s var(--ease) 60ms;
+  grid-column: 1;
+  grid-row: 1;
 }
-.h2-brandline .theme-btn.is-reveal .theme-btn__text {
-  opacity: 1;
-  transform: translate(0, -50%);
+.h2-brandline .theme-btn [data-theme-icon] {
+  grid-column: 2;
+  grid-row: 1;
+  transform: translateX(0);
+  transition: opacity .15s ease, transform .18s var(--ease);
 }
+.h2-brandline .theme-btn.is-reveal [data-theme-icon] { transform: translateX(4px); }
 .h2-brandline .theme-btn [data-theme-icon] svg { width: 17px; height: 17px; }
 .h2-brandline .cloud-badge {
   position: absolute;

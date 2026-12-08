@@ -1,6 +1,6 @@
 # Фичи Java Time — реестр
 
-Обновлено 8 декабря 2026, версия приложения **0.233**. Один список: что умеет
+Обновлено 8 декабря 2026, версия приложения **0.234**. Один список: что умеет
 приложение, где это лежит, в каком состоянии и чем проверено.
 
 **Статусы:** `готово` — работает в проде и покрыто проверками; `в работе` — есть
@@ -87,8 +87,8 @@
 |---|---|---|---|---|
 | PWA / офлайн | манифест, service worker, кэш | `sw.js`, `manifest.webmanifest` | готово | `smoke`, `shell.test` |
 | Тема | авто / светлая / тёмная, без вспышки | `js/theme.js`, `js/app-shell.js` | готово | `tokens.test`, `smoke` |
-| Telegram Mini App | тема, safe-area, fullscreen | `js/telegram.js`, `js/app-shell.js` | готово (0.233) | `shell.test` |
-| Fullscreen H2 | chrome-less home + brandline 32 с theme/cloud справа, reveal темы, compact 44 без exit, splash A2 без имени, min 1300 мс | `js/h2.js`, `js/splash.js`, `js/theme.js`, `js/telegram.js`, `css/styles.css` | готово (0.233) | `h2.test`, `h2:headless`, `splash:headless`, `smoke` |
+| Telegram Mini App | тема, safe-area, fullscreen | `js/telegram.js`, `js/app-shell.js` | готово (0.234) | `shell.test` |
+| Fullscreen H2 | chrome-less home + brandline 32 с theme/cloud справа, reveal 0.170 (label в потоке, icon +4), compact 44 без exit, splash A2 без имени, min 1300 мс | `js/h2.js`, `js/splash.js`, `js/theme.js`, `js/telegram.js`, `css/styles.css` | готово (0.234) | `h2.test`, `h2:headless`, `splash:headless`, `smoke` |
 | Напоминания | письмо в Telegram при долгах | воркер `/api/remind`, `js/telegram.js` | готово | `worker.test` |
 | Бот и ассеты | welcome 1200×630, аватар, уведомления | воркер `/api/telegram/*`, `docs/welcome.png` | готово | `worker.test` |
 | Health и лимиты | `/api/health?deep=1`, 20/мин и 1000/день | воркер `/api/health`, `run_hits` | готово (0.184) | `worker.test` |
