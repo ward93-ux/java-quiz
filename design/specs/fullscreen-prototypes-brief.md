@@ -1,10 +1,10 @@
-# Fullscreen prototypes — brief for designer
+# Hybrid fullscreen prototypes — brief for designer
 
 Дата: 2026-12-08. Issue: #73. Research: `design/specs/telegram-fullscreen-research.md` (SPEC_FINAL). Решение: `design/specs/telegram-fullscreen-decision.md`.
 
 ## Задача
 
-Собрать **3 рабочих HTML-макета** fullscreen-режима Telegram Mini App + splash, с состояниями и интерактивом, и презентацию для выбора.
+Собрать **3 рабочих HTML-макета только гибридного fullscreen** + splash, с интерактивом и состояниями, и презентацию для выбора.
 
 Не менять приложение: `js/`, `css/styles.css`, `index.html`, тесты и Worker не трогать. Только `design/mockups/fullscreen-prototypes/`.
 
@@ -20,39 +20,47 @@ Skill `web-app-ux-ui-mobile-designer`: 390/430 основная, 320 floor, tap 
 - Логотип: финальный знак C «Курсор» из `docs/logo-final.html`, без плитки, `#f89820` (dark), `#b45309` (light).
 - Тёмная тема — эталон; светлая — sanity.
 
+## Гибрид — общая база
+
+- Home / lecture / progress: **нашей шапки нет**, content с 105 px.
+- Task / editor / quiz: **компактная контекстная шапка 44 px** (back, title, «Условие»), content с 149 px.
+- Логотип остаётся на главной.
+- Тема и облако доступны на home.
+- «Свернуть» = `exitFullscreen` в expanded, **не** закрытие Mini App; если API нет — скрыть.
+- Без меню «⋯»: только прямые элементы.
+- Облако — цветная статус-точка: synced/saving/offline/error/initial.
+
 ## Splash
 
 - логотип + `Java Time`;
 - крупно `время` белым, `практиковать` акцентом — как welcome;
 - `> java --time`;
 - состояния: старт, медленный старт (>600 мс, три точки), исчезновение;
-- никакой искусственной задержки, без фейкового прогресса;
+- без искусственной задержки и фейкового прогресса;
 - `prefers-reduced-motion`;
-- splash один раз за launch/reload, не при навигации.
+- один раз за launch/reload, не при навигации.
 
-## Три варианта
+## 3 варианта гибрида (различаются управлением на home)
 
-### A — Safe header
-- наша шапка остаётся;
-- тема/облако/логотип в шапке;
-- content с 158 px;
-- выигрыш ≈10 px.
-- Сделать home + task, splash, состояния.
+### H1 — Floating corner
+- логотип + `JAVA TIME` сверху слева;
+- тема, облако, «Свернуть» — плавающий кластер справа сверху;
+- content с 105 px; выигрыш **+63 px vs expanded / +53 vs A**;
+- риск: кнопки лежат поверх верхней части hero.
 
-### B — Chrome-less
-- шапки нет;
-- плавающие: логотип/бренд, тема, облако, «Свернуть»;
-- content с 105 px, выигрыш ≈63 px;
-- в задаче тоже chrome-less: нужны floating back/«Условие», если без шапки;
-- показать риск для 320/редактора.
+### H2 — Compact control strip
+- логотип, тема, облако, «Свернуть» в одной компактной полосе **44 px** под safe area;
+- content с 149 px; выигрыш **≈9 px vs A**;
+- безопаснее, ничего не перекрывает, но теряет большую часть выигрыша;
+- задача: та же компактная шапка 44.
 
-### C — Hybrid
-- home/lecture chrome-less: логотип + `JAVA TIME` слева, тема/облако/«Свернуть» плавающие справа; content с 105 px, +63;
-- task/editor: компактная шапка 44 px (back, title, «Условие»); content с 149 px, +9;
-- quiz/result — компактная шапка;
-- без меню «⋯»: тема/облако/выход прямыми кнопками;
-- облако — цветная статус-точка (synced/saving/offline/error/initial);
-- «Свернуть» = `exitFullscreen` в expanded, **не** закрытие Mini App; если API нет — скрыть.
+### H3 — Bottom dock
+- логотип сверху слева;
+- тема, облако, «Свернуть» — плавающая панель внизу, в thumb zone;
+- content с 105 px; выигрыш **+63 px**;
+- риск: конфликт с нижним доком/тостами и home indicator; проверить 320.
+
+Все три сохраняют: splash, task compact header, back/«Условие», cloud states, theme toggle, 430/320.
 
 ## Интерактив в макетах
 
@@ -61,16 +69,15 @@ Skill `web-app-ux-ui-mobile-designer`: 390/430 основная, 320 floor, tap 
 - статусы облака (переключатель);
 - вход/выход fullscreen (симуляция);
 - home ↔ lecture/task;
-- task back/condition;
-- 390/430 и 320 адаптив;
-- все состояния доступны без кода приложения.
+- task back/«Условие»;
+- 390/430 и 320 адаптив.
 
 ## Deliverables
 
 `design/mockups/fullscreen-prototypes/`:
-- `index.html` — презентация: три варианта, один baseline, измерения, плюсы/минусы, рекомендация;
-- `variant-a.html`, `variant-b.html`, `variant-c.html` — рабочие;
+- `index.html` — презентация: гибрид-база, H1/H2/H3, измерения, плюсы/минусы, рекомендация;
+- `hybrid-h1.html`, `hybrid-h2.html`, `hybrid-h3.html` — рабочие;
 - PNG dark 430 + 320 на каждый, light 390 sanity;
 - `README.md` — что проверено, риски, рекомендация.
 
-В отчёте: какой вариант рекомендуешь и почему; что не влезает на 320; где теряются тема/облако/логотип/контекст; сколько px реально выигрывается.
+В отчёте: какой hybrid-вариант рекомендуешь и почему; что не влезает на 320; где конфликтует с доком/тостом/hero; сколько px реально выигрывается.
