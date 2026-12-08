@@ -33,8 +33,8 @@
 - тесты: headless fullscreen 390/320, bbox центра ±0.5, gaps ±0.5, right edge ±1; smoke.
 - **Видимый эффект:** только при fullscreen/QA-флаге.
 
-### 3. Scope B — все fullscreen-экраны
-- compact 44 для home/lecture/progress/task/quiz/summary/result/practice/explanation;
+### 3. Scope B — без legacy 53 во всём fullscreen
+- home/lecture/progress — chrome-less 105 + пульт; task/quiz/summary/result/practice/explanation — compact 44; **legacy 53 не используется нигде в fullscreen**;
 - exit в task/quiz;
 - entry fallback в expanded-шапке (пока hidden до релиза);
 - тесты: все экраны, 320, клавиатура, back, quiz;
