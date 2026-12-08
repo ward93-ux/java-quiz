@@ -87,8 +87,8 @@
 |---|---|---|---|---|
 | PWA / офлайн | манифест, service worker, кэш | `sw.js`, `manifest.webmanifest` | готово | `smoke`, `shell.test` |
 | Тема | авто / светлая / тёмная, без вспышки | `js/theme.js`, `js/app-shell.js` | готово | `tokens.test`, `smoke` |
-| Telegram Mini App | тема, safe-area, fullscreen | `js/telegram.js`, `js/app-shell.js` | готово (0.230) | `shell.test` |
-| Fullscreen H2 | chrome-less home + пульт, compact 44, splash A2/N1, min 1000 | `js/h2.js`, `js/splash.js`, `js/telegram.js`, `css/styles.css` | готово (0.231) | `h2.test`, `h2:headless`, `splash:headless`, `smoke` |
+| Telegram Mini App | тема, safe-area, fullscreen | `js/telegram.js`, `js/app-shell.js` | готово (0.231) | `shell.test` |
+| Fullscreen H2 | chrome-less home + пульт, compact 44, splash A2/N1, min 1000 мс | `js/h2.js`, `js/splash.js`, `js/telegram.js`, `css/styles.css` | готово (0.231) | `h2.test`, `h2:headless`, `splash:headless`, `smoke` |
 | Напоминания | письмо в Telegram при долгах | воркер `/api/remind`, `js/telegram.js` | готово | `worker.test` |
 | Бот и ассеты | welcome 1200×630, аватар, уведомления | воркер `/api/telegram/*`, `docs/welcome.png` | готово | `worker.test` |
 | Health и лимиты | `/api/health?deep=1`, 20/мин и 1000/день | воркер `/api/health`, `run_hits` | готово (0.184) | `worker.test` |
