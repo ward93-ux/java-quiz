@@ -1487,6 +1487,24 @@ const updateBacklogCache = async (env, repo, updater) => {
   }
 };
 
+/* Admin-only: сводка по базе пользователей. */
+const handleAdminUsers = async (request, env) => {
+  if (request.method !== "GET") return json({ error: "method-not-allowed" }, 405);
+  if (!(await verifyAdminSession(request, env))) return json({ error: "unauthorized" }, 401);
+
+  const users = await env.DB.prepare("SELECT COUNT(*) AS total FROM users").first();
+  const enabled = await env.DB.prepare(
+    "SELECT COUNT(*) AS total FROM users WHERE enabled = 1"
+  ).first();
+  const progress = await env.DB.prepare("SELECT COUNT(*) AS total FROM progress").first();
+  return json({
+    ok: true,
+    users: Number(users && users.total) || 0,
+    enabled: Number(enabled && enabled.total) || 0,
+    progress: Number(progress && progress.total) || 0,
+  });
+};
+
 /* Admin-only: посмотреть пользователя и наличие progress по Telegram id. */
 const handleAdminUser = async (request, env) => {
   if (request.method !== "GET") return json({ error: "method-not-allowed" }, 405);
@@ -1961,6 +1979,10 @@ export default {
 
     if (url.pathname === "/api/backlog") {
       return withCors(await handleBacklog(request, env, ctx));
+    }
+
+    if (url.pathname === "/api/admin/users") {
+      return withCors(await handleAdminUsers(request, env));
     }
 
     if (url.pathname === "/api/admin/user") {
