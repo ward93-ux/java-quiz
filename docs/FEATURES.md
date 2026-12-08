@@ -98,6 +98,7 @@
 | Фича | Что | Где | Статус | Проверки |
 |---|---|---|---|---|
 | Админка | доска задач GitHub, вход по паролю | `admin/`, воркер `/api/admin/login`, `/api/backlog` | готово | `worker.test` |
+| Доска: архив закрытых | закрытая задача ждёт проверки на проде, потом `archive`; архив отдельным файлом, снимок без обрезки на 100 | `admin/admin.js`, `tools/sync-backlog.mjs`, `tools/backlog-snapshot.mjs`, `backlog*.json` | готово (admin-3) | `backlog-snapshot` |
 | Оболочка | подвал скрыт; версия строкой только в «Прогрессе»; нет резерва под док без дока | `index.html`, `css/styles.css`, `js/app.js` | готово (0.192) | `shell.test`, `smoke` |
 | Релизы | бамп версии, тесты, пуш, ожидание Pages | `tools/release.mjs` | готово | `npm test` |
 | CSS-страж и эталон | 28 состояний, запрет патчей и дублей | `tools/css-baseline.mjs`, `tests/css-structure.test.mjs` | готово (0.186) | `css-structure`, `css:check` |

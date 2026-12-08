@@ -46,6 +46,7 @@
 - 0.233: splash без `Java Time`, минимум 1300 мс; первый вариант reveal подписи.
 - **0.234: reveal 0.170 в H2** — label в потоке, кнопка раздвигается; splash min 1300.
 - **0.235: анимация темы по 0.170** — label справа, иконка уезжает влево, кнопка растёт влево; возврат через 1 с.
+- **admin-3: доска — «Ждёт проверки» и архив** — закрытые уходят в архив после проверки на проде; снимок без обрезки на 100 (#112).
 - Тёмная тема — эталон; светлая — производная. Контракт компонентов — `DESIGN.md` §14–§15.
 
 ## Telegram fullscreen #73 — выпущен
@@ -102,18 +103,22 @@ Snapshot ≤ 60 КБ; Worker ≤ 64 КБ. Слияние: темы `max`, SRS п
 
 Worker: HMAC `initData`, `/api/progress`, `/api/remind`, `/api/backlog`; `list` — только кэш D1, `sync` — отдельно, `update` — точечно в GitHub.
 
+## Доска бэклога
+
+Доска — `admin/`, публичный снимок GitHub Issues. Закрытая задача не уходит в архив сама: после закрытия она в колонке «Ждёт проверки», проверили на проде без замечаний — «Проверил на проде — в архив» (метка `archive`), есть замечания — «Вернуть в бэклог». Архив — отдельный файл `backlog-archive.json` (шапка задачи без тела и комментариев), грузится по кнопке; `backlog.json` — только активные задачи и `archiveCount`. Снимок собирает `tools/sync-backlog.mjs` через `tools/backlog-snapshot.mjs`: все страницы GitHub, метки, комментарии только активным. Тест — `tests/backlog-snapshot.test.mjs`.
+
 ## Шапка, бренд, бот
 
 Шапка — C «Курсор» (`>_`), без плитки. Fullscreen: brandline 32 с theme/cloud справа на home/lecture/progress; compact 44 на остальных, без exit-кнопки. Тема: auto/light/dark, cross-fade 150 мс, цвета 180 мс, `is-theme-changing` 220 мс, reveal подписи 1 с (label в потоке, icon +4). Облако: `synced/saving/offline/error/initial`, без точки. Бот: welcome 1200×630, аватар 512×512, `/api/telegram/send-file`; аватар — через BotFather.
 
 ## Тесты и релиз
 
-- `npm test` — **920/0** (42 файла);
+- `npm test` — **936/0** (43 файла);
 - `npm run smoke` — **119/119**;
 - `h2:headless` — **37/37**; `splash:headless` — **25/25**;
 - `npm run css:check` — зелёный.
 - Приложение — `node tools/release.mjs`; админка — `tools/admin-release.mjs`; Worker — GitHub Action при `worker/src/**`.
-- Открытый бэклог — [ROADMAP.md](ROADMAP.md) и GitHub issues. На 08.12 открыто **25** задач. Артефакты ролей — `design/specs/`.
+- Открытый бэклог — [ROADMAP.md](ROADMAP.md) и GitHub issues. На 08.12 открыто **28** задач. Артефакты ролей — `design/specs/`.
 
 ## Ближайшее
 
