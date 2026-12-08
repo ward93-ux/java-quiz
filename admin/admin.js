@@ -2,9 +2,12 @@
 
 const API_BASE = "https://java-quiz-sync.u-vouba.workers.dev";
 const TOKEN_KEY = "java-time.admin.token";
-const CACHE_KEY = "java-time.admin.cache.v1";
+const CACHE_KEY = "java-time.admin.cache.v2";
+const ARCHIVE_CACHE_KEY = "java-time.admin.archive.v1";
 const REQUEST_TIMEOUT = 4000;
 const SNAPSHOT_URL = new URL("../backlog.json", location.href).href;
+/* Архив — отдельный файл: грузится по кнопке, а не вместе с доской. */
+const ARCHIVE_URL = new URL("../backlog-archive.json", location.href).href;
 const WORK_LABEL = "in-progress";
 const DONE_LABEL = "done";
 const STATUS_LABEL = {
@@ -40,6 +43,10 @@ const state = {
   token: "",
   issues: [],
   labels: [],
+  archiveIssues: [],
+  archiveCount: 0,
+  archiveLoaded: false,
+  archiveLoading: false,
   loading: false,
   error: "",
   openIssue: null,
@@ -196,6 +203,17 @@ const saveCache = () => {
   }
 };
 
+const readArchiveCache = () => {
+  try {
+    const raw = localStorage.getItem(ARCHIVE_CACHE_KEY);
+    if (!raw) return [];
+    const data = JSON.parse(raw);
+    return Array.isArray(data) ? data : [];
+  } catch (error) {
+    return [];
+  }
+};
+
 const visibleLabels = (names) =>
   names.filter(
     (name) => !name.startsWith("status:") && name !== STATUS_LABEL.archive && name !== WORK_LABEL
@@ -237,25 +255,62 @@ const board = () => {
     if (status === "archive") continue;
     groups[status].push(issue);
   }
-  groups.closed = groups.closed.slice(0, 20);
 
   return `
     <div class="backlog-board">
       ${column("Бэклог", groups.backlog, "Пусто.")}
       ${column("Анализ", groups.analysis, "Открой карточку и задай вопрос.")}
       ${column("Разработка", groups.development, "Задачи в работе.")}
-      ${column("Закрыто", groups.closed, "Пока ничего не закрыто.")}
+      ${column("Ждёт проверки", groups.closed, "Всё проверено на проде.")}
     </div>`;
 };
 
+const loadArchive = async () => {
+  if (state.archiveLoading) return;
+  state.archiveLoading = true;
+  render();
+
+  try {
+    const response = await fetch(`${ARCHIVE_URL}?t=${Date.now()}`, { cache: "no-store" });
+    if (!response.ok) throw new Error(`archive-${response.status}`);
+    const data = await response.json();
+    state.archiveIssues = Array.isArray(data.issues) ? data.issues : [];
+    state.archiveLoaded = true;
+    try {
+      localStorage.setItem(ARCHIVE_CACHE_KEY, JSON.stringify(state.archiveIssues));
+    } catch (error) {
+      /* приватный режим */
+    }
+  } catch (error) {
+    const cached = readArchiveCache();
+    if (cached.length) {
+      state.archiveIssues = cached;
+      state.archiveLoaded = true;
+    } else {
+      toast("Архив не загрузился — проверь связь.");
+    }
+  } finally {
+    state.archiveLoading = false;
+    if (state.archiveLoaded) state.archiveCount = state.archiveIssues.length;
+    render();
+  }
+};
+
 const archiveItems = () =>
-  state.issues
-    .filter((issue) => statusOf(issue) === "archive")
-    .sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
+  [...state.archiveIssues].sort((a, b) =>
+    String(b.updatedAt).localeCompare(String(a.updatedAt))
+  );
 
 const archiveView = () => `
   <div class="backlog-board backlog-board--single">
-    ${column("Архив", archiveItems(), "Архив пуст.")}
+    ${
+      state.archiveLoading && !state.archiveIssues.length
+        ? `<section class="backlog-column">
+             <h2 class="backlog-column__title">Архив</h2>
+             <div class="backlog-column__list"><p class="backlog-column__empty">Загружаю архив…</p></div>
+           </section>`
+        : column("Архив", archiveItems(), "Архив пуст.")
+    }
   </div>`;
 
 
@@ -294,18 +349,28 @@ const createForm = () => `
     </div>
   </form>`;
 
+const findIssue = (number) =>
+  state.issues.find((item) => item.number === number) ||
+  state.archiveIssues.find((item) => item.number === number);
+
 const sheet = () => {
-  const issue = state.issues.find((item) => item.number === state.openIssue);
+  const issue = findIssue(state.openIssue);
   if (!issue) return "";
   const status = statusOf(issue);
   const statusText = {
     backlog: "бэклог",
     analysis: "анализ",
     development: "разработка",
-    closed: issue.labels.includes(DONE_LABEL) ? "выполнено" : "закрыто",
+    closed: issue.labels.includes(DONE_LABEL) ? "выполнено · ждёт проверки" : "закрыто · ждёт проверки",
     archive: issue.labels.includes(DONE_LABEL) ? "выполнено · архив" : "архив",
   }[status];
-  const description = issue.body
+  const description =
+    status === "archive"
+      ? issue.preview
+        ? `<p class="backlog-sheet__preview">${escapeHtml(issue.preview)}…</p>
+           <p class="backlog-sheet__loading">Карточка из архива: тело и обсуждение — на GitHub.</p>`
+        : ""
+      : issue.body
     ? `<pre class="backlog-sheet__body">${escapeHtml(issue.body.slice(0, 4000))}</pre>`
     : issue.preview
       ? `<p class="backlog-sheet__preview">${escapeHtml(issue.preview)}…</p>${
@@ -378,8 +443,9 @@ const sheet = () => {
           }
           ${
             status === "closed"
-              ? `<button class="btn" data-action="status" data-status="development" data-number="${issue.number}" type="button" ${state.busy ? "disabled" : ""}>← В разработку</button>
-                 <button class="btn" data-action="status" data-status="backlog" data-number="${issue.number}" type="button" ${state.busy ? "disabled" : ""}>Вернуть в бэклог</button>`
+              ? `<button class="btn btn--primary" data-action="cancel-issue" data-number="${issue.number}" type="button" ${state.busy ? "disabled" : ""}>Проверил на проде — в архив</button>
+                 <button class="btn" data-action="status" data-status="backlog" data-number="${issue.number}" type="button" ${state.busy ? "disabled" : ""}>Вернуть в бэклог</button>
+                 <button class="btn" data-action="status" data-status="development" data-number="${issue.number}" type="button" ${state.busy ? "disabled" : ""}>← В разработку</button>`
               : ""
           }
           ${
@@ -421,7 +487,7 @@ const loginView = (error = "") => `
   </form>`;
 
 const boardView = () => {
-  const archived = archiveItems().length;
+  const archived = state.archiveLoaded ? state.archiveIssues.length : state.archiveCount;
   const body = state.loading
     ? '<div class="backlog-loading">Загружаю задачи…</div>'
     : state.view === "archive"
@@ -495,6 +561,8 @@ const applySnapshotData = (data) => {
   if (!data || !Array.isArray(data.issues)) return false;
   state.issues = mergeIssues(state.issues, data.issues);
   if (Array.isArray(data.labels) && data.labels.length) state.labels = data.labels;
+  const archiveCount = Number(data.archiveCount);
+  if (Number.isFinite(archiveCount) && archiveCount >= 0) state.archiveCount = archiveCount;
   saveCache();
   return true;
 };
@@ -658,7 +726,7 @@ const closeIssue = (number) => {
 };
 
 const cancelIssue = async (number) => {
-  const issue = state.issues.find((item) => item.number === number);
+  const issue = findIssue(number);
   if (!issue) return;
 
   state.openIssue = null;
@@ -667,10 +735,26 @@ const cancelIssue = async (number) => {
 
   const labels = [...labelsWithoutStatus(issue), STATUS_LABEL.archive];
   const ok = await patchIssue({ number, labels, state: "closed" }, "update");
-  if (!ok) await load();
+  if (ok) {
+    /* Проверено на проде: карточка уходит с доски в архив. */
+    state.issues = state.issues.filter((item) => item.number !== number);
+    if (state.archiveLoaded && !state.archiveIssues.some((item) => item.number === number)) {
+      state.archiveIssues.push({ ...issue, labels, state: "closed" });
+      state.archiveCount = state.archiveIssues.length;
+    } else if (!state.archiveLoaded && state.archiveCount > 0) {
+      state.archiveCount += 1;
+    }
+    saveCache();
+    render();
+  } else {
+    await load();
+  }
 };
 
 const deleteIssue = async (number) => {
+  const issue = findIssue(number);
+  if (!issue) return;
+
   const confirmed = window.confirm(
     `Удалить задачу #${number} навсегда? Восстановить её будет нельзя.`
   );
@@ -686,7 +770,9 @@ const deleteIssue = async (number) => {
       { action: "delete", number },
       { timeout: 4000, attempts: 2 }
     );
-    state.issues = state.issues.filter((issue) => issue.number !== number);
+    state.issues = state.issues.filter((item) => item.number !== number);
+    state.archiveIssues = state.archiveIssues.filter((item) => item.number !== number);
+    if (state.archiveLoaded) state.archiveCount = state.archiveIssues.length;
     state.openIssue = null;
     saveCache();
     toast("Задача удалена навсегда");
@@ -699,7 +785,7 @@ const deleteIssue = async (number) => {
 };
 
 const restoreIssue = async (number) => {
-  const issue = state.issues.find((item) => item.number === number);
+  const issue = findIssue(number);
   if (!issue) return;
 
   state.openIssue = null;
@@ -707,7 +793,18 @@ const restoreIssue = async (number) => {
   await waitForIdle();
 
   const ok = await patchIssue({ number, labels: labelsWithoutStatus(issue), state: "open" }, "update");
-  if (!ok) await load();
+  if (ok) {
+    /* Вернули в работу: карточка уходит из архива и снова попадает на доску. */
+    state.archiveIssues = state.archiveIssues.filter((item) => item.number !== number);
+    if (state.archiveLoaded) state.archiveCount = state.archiveIssues.length;
+    if (!state.issues.some((item) => item.number === number)) {
+      state.issues.push({ ...issue, state: "open" });
+    }
+    saveCache();
+    render();
+  } else {
+    await load();
+  }
 };
 
 const detailLoading = new Set();
@@ -824,6 +921,7 @@ const onClick = (event) => {
   }
   if (action === "refresh") {
     load();
+    if (state.archiveLoaded) loadArchive();
     return;
   }
   if (action === "flush") {
@@ -868,6 +966,7 @@ const onClick = (event) => {
     state.view = state.view === "archive" ? "board" : "archive";
     state.openIssue = null;
     render();
+    if (state.view === "archive" && !state.archiveLoaded) loadArchive();
     return;
   }
   if (action === "status") {
