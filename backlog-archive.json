@@ -1,0 +1,1154 @@
+{
+  "issues": [
+    {
+      "number": 50,
+      "title": "Миграция старых результатов экзамена по лекциям",
+      "state": "closed",
+      "labels": [
+        "tech-debt",
+        "p2",
+        "archive"
+      ],
+      "updatedAt": "2026-12-08T17:33:18Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/50",
+      "preview": "## Зачем До 0.124 экзамен хранился одним общим результатом `exam`. После перехода на per-lecture старые результаты не учитываются в прохожде"
+    },
+    {
+      "number": 20,
+      "title": "Сделать экспорт и бэкап данных из D1",
+      "state": "closed",
+      "labels": [
+        "tech-debt",
+        "p3",
+        "status:analysis",
+        "archive"
+      ],
+      "updatedAt": "2026-12-08T17:33:16Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/20",
+      "preview": "## Зачем Если Worker или D1 потеряется, прогресс не восстановить. ## Что сделать - Скрипт выгрузки `progress` и `users` в JSON. - Документир"
+    },
+    {
+      "number": 69,
+      "title": "Закрытая лекция: объяснять, почему тема не открывается, и реагировать на тап",
+      "state": "closed",
+      "labels": [
+        "enhancement",
+        "p1",
+        "archive",
+        "ux"
+      ],
+      "updatedAt": "2026-12-08T17:33:15Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/69",
+      "preview": "## Проблема В закрытой лекции темы, экзамен и практика показаны как `disabled`, но **не объясняют, почему** и не реагируют на тап. Есть одна"
+    },
+    {
+      "number": 71,
+      "title": "Баг: из «Все темы подряд» нет выхода — шапка без стрелки",
+      "state": "closed",
+      "labels": [
+        "bug",
+        "p1",
+        "archive",
+        "ux"
+      ],
+      "updatedAt": "2026-12-08T17:33:13Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/71",
+      "preview": "## Проблема В квизе «Все темы подряд» (главная → «Все темы подряд») **нет видимого выхода**: шапка остаётся брендовой (`>_ Java Time` + пере"
+    },
+    {
+      "number": 72,
+      "title": "Квиз: кнопка «Дальше» уходит за экран после ответа — закрепить панель действий",
+      "state": "closed",
+      "labels": [
+        "enhancement",
+        "p1",
+        "archive",
+        "ux"
+      ],
+      "updatedAt": "2026-12-08T17:33:12Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/72",
+      "preview": "## Проблема После ответа на вопрос квиза кнопка «Дальше» уезжает за нижний край экрана: под вариантами вставляется блок разбора (правильный "
+    },
+    {
+      "number": 67,
+      "title": "TG fullscreen: contentSafeAreaInset вместо 56 px",
+      "state": "closed",
+      "labels": [
+        "tech-debt",
+        "p3",
+        "archive"
+      ],
+      "updatedAt": "2026-12-08T17:33:10Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/67",
+      "preview": "## Зачем В полноэкранном режиме Telegram Mini App шапка TG закрывает верх приложения. Сейчас отступ фиксированный — 56 px, `contentSafeAreaI"
+    },
+    {
+      "number": 75,
+      "title": "Волна 2d: экран задачи практики — редактор 16 px, панель, diff результата",
+      "state": "closed",
+      "labels": [
+        "enhancement",
+        "p1",
+        "archive",
+        "ux"
+      ],
+      "updatedAt": "2026-12-08T17:33:09Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/75",
+      "preview": "## Зачем Экран задачи практики и «Первой практики» — последний из ядра курса, который остался в дизайне 0.170 (с поправкой на токены). В нём"
+    },
+    {
+      "number": 74,
+      "title": "Баг: поле ввода кода 13 px — iOS зумит при фокусе",
+      "state": "closed",
+      "labels": [
+        "bug",
+        "p1",
+        "archive",
+        "ux"
+      ],
+      "updatedAt": "2026-12-08T17:33:08Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/74",
+      "preview": "## Проблема При фокусе на поле ввода кода на телефоне iOS страница зумится, и обратно её не вернуть без жеста «два пальца». Кнопка проверки "
+    },
+    {
+      "number": 89,
+      "title": "Промо-страница: шуточная презентация для Вадима и Николая (ПШЕ)",
+      "state": "closed",
+      "labels": [
+        "enhancement",
+        "p2",
+        "archive",
+        "ux"
+      ],
+      "updatedAt": "2026-12-08T17:33:06Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/89",
+      "preview": "## Зачем Промо-страница на сайте: шуточная презентация Java Time для **Вадима и Николая** — почему им стоит закончить курс **ПШЕ** (NoBugs, "
+    },
+    {
+      "number": 68,
+      "title": "Уборка CSS: убрать дубли после пилота редизайна",
+      "state": "closed",
+      "labels": [
+        "tech-debt",
+        "p2",
+        "archive"
+      ],
+      "updatedAt": "2026-12-08T17:33:04Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/68",
+      "preview": "## Зачем После волн редизайна в `css/styles.css` накопилось **четыре блока-патча** в конце файла, которые перекрывают старые правила. Файл в"
+    },
+    {
+      "number": 92,
+      "title": "Worker /api/run: лимит вызовов и защита от злоупотребления",
+      "state": "closed",
+      "labels": [
+        "tech-debt",
+        "p1",
+        "status:analysis",
+        "archive"
+      ],
+      "updatedAt": "2026-12-08T17:33:03Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/92",
+      "preview": "## Зачем В 0.183 добавили `POST /api/run` — прокси к Wandbox и Paiza, потому что браузеру мешает CORS. Ручка публичная (защищена только CORS"
+    },
+    {
+      "number": 94,
+      "title": "Наблюдаемость: логи запуска, health, heartbeat и алерты",
+      "state": "closed",
+      "labels": [
+        "tech-debt",
+        "p2",
+        "archive"
+      ],
+      "updatedAt": "2026-12-08T17:33:01Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/94",
+      "preview": "## Проблема В воркере **нет ни одного лога**, `/api/health` отдаёт статические флаги (`worker/src/index.js`), алертов нет. О падении публичн"
+    },
+    {
+      "number": 93,
+      "title": "Данные: не терять прогресс молча — ошибки localStorage и битый JSON",
+      "state": "closed",
+      "labels": [
+        "bug",
+        "tech-debt",
+        "p1",
+        "archive"
+      ],
+      "updatedAt": "2026-12-08T17:32:59Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/93",
+      "preview": "## Проблема `js/storage.js:144–166` глотает ошибки записи в `localStorage` и битый JSON: `try { … } catch {}`. Если запись не прошла (квота,"
+    },
+    {
+      "number": 79,
+      "title": "CSS: убрать дубли шапки и дока (.app-nav, .topbar)",
+      "state": "closed",
+      "labels": [
+        "tech-debt",
+        "p3",
+        "status:analysis",
+        "archive"
+      ],
+      "updatedAt": "2026-12-08T17:32:58Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/79",
+      "preview": "Часть эпика CSS-долга (#78). ## Что - `.app-nav` объявлен дважды: старый (`position: sticky`, `border-radius: 14px`, `backdrop-filter`) и но"
+    },
+    {
+      "number": 84,
+      "title": "CSS: страж против новых блоков-патчей",
+      "state": "closed",
+      "labels": [
+        "tech-debt",
+        "p3",
+        "status:analysis",
+        "archive"
+      ],
+      "updatedAt": "2026-12-08T17:32:56Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/84",
+      "preview": "Часть эпика CSS-долга (#78). Замыкающая задача — чтобы долг не вернулся. ## Что Тест, который не даёт снова начать писать патчи в конец файл"
+    },
+    {
+      "number": 82,
+      "title": "CSS: схлопнуть блоки WAVE 2b/2c в секции лекции, конспекта, прогресса",
+      "state": "closed",
+      "labels": [
+        "tech-debt",
+        "p3",
+        "status:analysis",
+        "archive"
+      ],
+      "updatedAt": "2026-12-08T17:32:55Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/82",
+      "preview": "Часть эпика CSS-долга (#78). ## Что Два блока: `WAVE 2b: лекция и конспект` (3675–3820) и `WAVE 2c: прогресс` (3822–3937) — всего ≈260 строк"
+    },
+    {
+      "number": 91,
+      "title": "CSS: схлопнуть блок WAVE 2d в секции задачи, редактора и результата",
+      "state": "closed",
+      "labels": [
+        "tech-debt",
+        "p3",
+        "status:analysis",
+        "archive"
+      ],
+      "updatedAt": "2026-12-08T17:32:53Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/91",
+      "preview": "Часть эпика CSS-долга (#78). Добавлено после волны 2d. ## Что Блок `WAVE 2d: задача практики` — строки 3951–4810, **~860 строк**. Самый боль"
+    },
+    {
+      "number": 83,
+      "title": "CSS: мёртвые правила, media и порядок секций",
+      "state": "closed",
+      "labels": [
+        "tech-debt",
+        "p3",
+        "status:analysis",
+        "archive"
+      ],
+      "updatedAt": "2026-12-08T17:32:52Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/83",
+      "preview": "Часть эпика CSS-долга (#78). ## Что После удаления патчей в файле останутся мёртвые правила и странный порядок: компоненты разбросаны, `@med"
+    },
+    {
+      "number": 80,
+      "title": "CSS: схлопнуть блок PILOT v0.3 в секции главной и оболочки",
+      "state": "closed",
+      "labels": [
+        "tech-debt",
+        "p3",
+        "status:analysis",
+        "archive"
+      ],
+      "updatedAt": "2026-12-08T17:32:50Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/80",
+      "preview": "Часть эпика CSS-долга (#78). ## Что Блок `PILOT v0.3: главная и оболочка` — строки 2782–3451 (≈670 строк). Перекрывает старые правила главно"
+    },
+    {
+      "number": 81,
+      "title": "CSS: схлопнуть блок WAVE 2 в секции квиза и результата",
+      "state": "closed",
+      "labels": [
+        "tech-debt",
+        "p3",
+        "status:analysis",
+        "archive"
+      ],
+      "updatedAt": "2026-12-08T17:32:49Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/81",
+      "preview": "Часть эпика CSS-долга (#78). ## Что Блок `WAVE 2: квиз и результат` — строки 3453–3673 (≈220 строк): состояние ответа A, липкая панель, разб"
+    },
+    {
+      "number": 78,
+      "title": "Эпик: CSS-долг — убрать блоки-патчи, один источник стилей",
+      "state": "closed",
+      "labels": [
+        "tech-debt",
+        "p2",
+        "status:analysis",
+        "archive"
+      ],
+      "updatedAt": "2026-12-08T17:32:47Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/78",
+      "preview": "## Зачем После пяти волн редизайна `css/styles.css` вырос до **4811 строк**, из них ~1900 — блоки-патчи в конце файла, которые перекрывают с"
+    },
+    {
+      "number": 99,
+      "title": "Оптимизация кода: бюджет веса, ленивый «Разбор», дедупликация",
+      "state": "closed",
+      "labels": [
+        "tech-debt",
+        "p2",
+        "archive"
+      ],
+      "updatedAt": "2026-12-08T17:32:46Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/99",
+      "preview": "## Зачем Разработка дорогая, а код растёт: каждая волна добавляла CSS-патчи, модули импортируются жадно. Нужен измеримый бюджет и понятный п"
+    },
+    {
+      "number": 85,
+      "title": "Практика как вкладка: хаб задач и SRS для задач",
+      "state": "closed",
+      "labels": [
+        "enhancement",
+        "p2",
+        "archive"
+      ],
+      "updatedAt": "2026-12-08T17:32:44Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/85",
+      "preview": "## Проблема Вкладка «Практика» сейчас почти бесполезна: вся практика доступна из лекций, а сам экран не объясняет, что там делать. Вопросы п"
+    },
+    {
+      "number": 101,
+      "title": "Внешние провайдеры без VPN: облако и запуск кода падают вместе",
+      "state": "closed",
+      "labels": [
+        "bug",
+        "tech-debt",
+        "p2",
+        "archive"
+      ],
+      "updatedAt": "2026-12-08T17:32:43Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/101",
+      "preview": "## Проблема С части мобильных сетей (Россия, Telegram WebView) одновременно недоступны: - Worker на `workers.dev` → «Облако недоступно», кра"
+    },
+    {
+      "number": 70,
+      "title": "Разбор: .option/.feedback вне шкалы (квиз закрыт в 0.173)",
+      "state": "closed",
+      "labels": [
+        "design",
+        "p2",
+        "archive",
+        "ux"
+      ],
+      "updatedAt": "2026-12-08T17:32:42Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/70",
+      "preview": "## Проблема В состоянии ответа квиза рядом стоят пять разных размеров текста, причём три — вне типографической шкалы. Из-за этого одна и та "
+    },
+    {
+      "number": 76,
+      "title": "Волна 3: «Разбор» — хаб, разделы, сессии, SRS, смешанная",
+      "state": "closed",
+      "labels": [
+        "enhancement",
+        "p2",
+        "archive",
+        "ux"
+      ],
+      "updatedAt": "2026-12-08T17:32:40Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/76",
+      "preview": "## Зачем «Разбор» — единственный крупный раздел, который редизайн ещё не касался: он живёт на старых правилах `.option`/`.feedback`, поэтому"
+    },
+    {
+      "number": 77,
+      "title": "Идеи по редактору кода после 2d: подсветка, номера строк, полноэкранный режим",
+      "state": "closed",
+      "labels": [
+        "enhancement",
+        "p3",
+        "archive"
+      ],
+      "updatedAt": "2026-12-08T17:32:39Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/77",
+      "preview": "## Зачем Из контракта волны 2d эти три вещи сознательно вынесены за скоуп — не потому что плохие, а потому что не нужны для 26 задач. Записа"
+    },
+    {
+      "number": 106,
+      "title": "P1: стабилизация 0.207 — шапка, full-вывод, бренд, запись",
+      "state": "closed",
+      "labels": [
+        "tech-debt",
+        "p1",
+        "archive"
+      ],
+      "updatedAt": "2026-12-08T17:32:38Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/106",
+      "preview": "Эпик: #102. Приоритет: **P1**. Быстрая победа, меньше дня. ## Проблемы - **P1-3:** при выходе из задачи/навигации `syncTopbar` может сделать"
+    },
+    {
+      "number": 107,
+      "title": "P1: runtime-тесты 0.207 — редактор, условие, stale, ошибка",
+      "state": "closed",
+      "labels": [
+        "tech-debt",
+        "p1",
+        "archive"
+      ],
+      "updatedAt": "2026-12-08T17:32:36Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/107",
+      "preview": "Эпик: #102. Приоритет: **P1**. ## Проблема 0.203–0.207 покрыты в основном статикой CSS и чистым моделями. Smoke проверяет вход в редактор, н"
+    },
+    {
+      "number": 105,
+      "title": "P1: проверка задачи не засчитывает изменённый код",
+      "state": "closed",
+      "labels": [
+        "wontfix",
+        "tech-debt",
+        "archive"
+      ],
+      "updatedAt": "2026-12-08T17:32:35Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/105",
+      "preview": "Эпик: #102. Приоритет: **P1**. ## Проблема «Проверить», затем ввод: `isCurrentCheck` сравнивает sequence/taskId, но не текст. Успех по старо"
+    },
+    {
+      "number": 108,
+      "title": "P1: контентный контракт лекций 5–8",
+      "state": "closed",
+      "labels": [
+        "content",
+        "p1",
+        "archive"
+      ],
+      "updatedAt": "2026-12-08T17:32:34Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/108",
+      "preview": "Эпик: #102. Приоритет: **P1** — до начала лекций 5–8. ## Проблема Контентные хардкоды: - `id < 3` для «следующей лекции»; - один `first-prac"
+    },
+    {
+      "number": 104,
+      "title": "P1: облачная очередь не теряет последний снимок",
+      "state": "closed",
+      "labels": [
+        "tech-debt",
+        "p1",
+        "archive"
+      ],
+      "updatedAt": "2026-12-08T17:32:32Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/104",
+      "preview": "Эпик: #102. Приоритет: **P1**. ## Проблема Сохранение in-flight, затем новая задача и уход в фон: `flushCloud` снимает таймеры, `attemptSave"
+    },
+    {
+      "number": 103,
+      "title": "P0: поколение сброса — прогресс не воскресает с офлайна",
+      "state": "closed",
+      "labels": [
+        "tech-debt",
+        "p0",
+        "archive",
+        "security"
+      ],
+      "updatedAt": "2026-12-08T17:32:31Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/103",
+      "preview": "Эпик: #102. **Severity: P0. Планирование: P1** — до мультидевайса/публичного облака, но не блокер текущего сценария «один телефон в Telegram"
+    },
+    {
+      "number": 109,
+      "title": "P2: реестр экранов и единый router",
+      "state": "closed",
+      "labels": [
+        "tech-debt",
+        "p2",
+        "archive"
+      ],
+      "updatedAt": "2026-12-08T17:32:29Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/109",
+      "preview": "Эпик: #102. Приоритет: **P2**, после P0/P1 и контентного контракта; можно параллельно. ## Проблема Нет единого роутера: экран выбирается в 6"
+    },
+    {
+      "number": 110,
+      "title": "P2: разделить screens/practice.js на view/check/session",
+      "state": "closed",
+      "labels": [
+        "tech-debt",
+        "p2",
+        "archive"
+      ],
+      "updatedAt": "2026-12-08T17:32:28Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/110",
+      "preview": "Эпик: #102. Приоритет: **P2**, после стабилизации и router; при первом новом типе задания. ## Проблема `screens/practice.js` — 1749 строк, 5"
+    },
+    {
+      "number": 102,
+      "title": "[Эпик] Архитектурная устойчивость 0.208+",
+      "state": "closed",
+      "labels": [
+        "tech-debt",
+        "p1",
+        "archive"
+      ],
+      "updatedAt": "2026-12-08T17:32:26Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/102",
+      "preview": "Эпик закрыт. - #103 — reset generation ✅ - #104 — облачная очередь ✅ - #105 — wontfix - #106 — стабилизация 0.207 ✅ - #107 — runtime-тесты ✅"
+    },
+    {
+      "number": 40,
+      "title": "Лекция 5: Объекты — конспект, вопросы и практика",
+      "state": "closed",
+      "labels": [
+        "content",
+        "p2",
+        "archive"
+      ],
+      "updatedAt": "2026-12-08T17:32:25Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/40",
+      "preview": "## Зачем Объекты — следующий шаг после классов и методов. Это первая лекция после «Первой практики»; отдельной лекции «Первая Java программа"
+    },
+    {
+      "number": 73,
+      "title": "Telegram fullscreen не открывается: requestFullscreen не вызывается",
+      "state": "closed",
+      "labels": [
+        "enhancement",
+        "p1",
+        "archive",
+        "ux"
+      ],
+      "updatedAt": "2026-12-08T17:32:23Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/73",
+      "preview": "## Готово в 0.230 Fullscreen H2 «Пульт в hero» + splash «Ось» выпущены. - вход: BotFather Main App → Launch Mode = Fullscreen; entry 32/44 —"
+    },
+    {
+      "number": 64,
+      "title": "Бренд-лок: логотип + Java Time + «тренажёр по Java» без обрезки",
+      "state": "closed",
+      "labels": [
+        "design",
+        "p2",
+        "archive",
+        "done"
+      ],
+      "updatedAt": "2026-12-04T17:46:08Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/64",
+      "preview": "## Проблема Подпись «тренажёр по Java» выходит за границы/обрезается в компактной шапке, лок не выглядит цельным. Задача зависит от выбора л"
+    },
+    {
+      "number": 63,
+      "title": "Логотип: 3–5 вариантов от дизайнера",
+      "state": "closed",
+      "labels": [
+        "design",
+        "p2",
+        "archive",
+        "done"
+      ],
+      "updatedAt": "2026-12-04T17:46:05Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/63",
+      "preview": "## Проблема Текущий логотип (чашка на плитке) не устраивает владельца. Нужен выбор, а не ещё одна итерация одной идеи. ## Сделать - Бриф диз"
+    },
+    {
+      "number": 62,
+      "title": "Тема: явно показывать активный авто-режим",
+      "state": "closed",
+      "labels": [
+        "tech-debt",
+        "design",
+        "p2",
+        "archive",
+        "done"
+      ],
+      "updatedAt": "2026-12-04T15:44:08Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/62",
+      "preview": "## Проблема Кнопка темы циклит `авто → светлая → тёмная`, но по иконке нельзя понять, что сейчас включено именно «авто». Подсказка видна тол"
+    },
+    {
+      "number": 61,
+      "title": "Сброс прогресса: убрать из шапки, оставить на «Прогрессе»",
+      "state": "closed",
+      "labels": [
+        "tech-debt",
+        "design",
+        "p2",
+        "archive",
+        "done"
+      ],
+      "updatedAt": "2026-12-04T15:44:05Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/61",
+      "preview": "## Проблема Сброс сейчас в двух местах: иконка в шапке (`#reset-btn`) и кнопка на экране «Прогресс». В браузере кнопка на «Прогрессе» скрыта"
+    },
+    {
+      "number": 60,
+      "title": "Шапка: привести кластер иконок к дизайн-системе",
+      "state": "closed",
+      "labels": [
+        "tech-debt",
+        "design",
+        "p2",
+        "archive",
+        "done"
+      ],
+      "updatedAt": "2026-12-04T15:44:02Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/60",
+      "preview": "## Проблема Правая часть шапки выбивается из общего дизайна: кнопки темы/сброса, облако и счётчик выглядят крупнее и разнороднее остальных э"
+    },
+    {
+      "number": 26,
+      "title": "Сделать bump.mjs самодостаточным",
+      "state": "closed",
+      "labels": [
+        "tech-debt",
+        "p3",
+        "archive",
+        "done"
+      ],
+      "updatedAt": "2026-12-04T15:27:28Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/26",
+      "preview": "## Зачем Скрипт версий знает только про `index.html` и `admin/index.html`. Новая страница забудется. ## Что сделать - Автоматически находить"
+    },
+    {
+      "number": 51,
+      "title": "Объяснение кода: тренажёр терминов и разбора кода",
+      "state": "closed",
+      "labels": [
+        "tech-debt",
+        "content",
+        "design",
+        "p2",
+        "archive",
+        "done"
+      ],
+      "updatedAt": "2026-12-04T14:20:56Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/51",
+      "preview": "## Что это Отдельный блок **«Объяснение кода»** — не лекция 5 и не часть практики лекции 4. Помогает говорить о коде на лайвкодинге и читать"
+    },
+    {
+      "number": 58,
+      "title": "Разбор: канонический источник контента",
+      "state": "closed",
+      "labels": [
+        "tech-debt",
+        "p3",
+        "archive",
+        "done"
+      ],
+      "updatedAt": "2026-12-04T14:20:53Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/58",
+      "preview": "## Зачем 59 ситуаций сейчас лежат в `course-source` вне git-репозитория. При потере файла восстановить будет нечем. ## Что сделать - Перенес"
+    },
+    {
+      "number": 57,
+      "title": "Разбор: код — вопросы по строкам",
+      "state": "closed",
+      "labels": [
+        "enhancement",
+        "content",
+        "p3",
+        "archive",
+        "done"
+      ],
+      "updatedAt": "2026-12-04T14:16:16Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/57",
+      "preview": "## Зачем Все 15 код-разборов сейчас спрашивают только «что выведет». Это слабее, чем объяснение кода на лайвкодинге. ## Что сделать - Добави"
+    },
+    {
+      "number": 56,
+      "title": "Разбор: SRS для терминов, фраз и кода",
+      "state": "closed",
+      "labels": [
+        "enhancement",
+        "p2",
+        "archive",
+        "done"
+      ],
+      "updatedAt": "2026-12-04T14:10:35Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/56",
+      "preview": "## Зачем Сейчас «Разбор» — одноразовые сессии. Знания не возвращаются по интервалам, как темы и вопросы. ## Что сделать - Отдельный SRS-баке"
+    },
+    {
+      "number": 55,
+      "title": "Разбор: облачная синхронизация",
+      "state": "closed",
+      "labels": [
+        "tech-debt",
+        "p2",
+        "archive",
+        "done"
+      ],
+      "updatedAt": "2026-12-04T13:54:53Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/55",
+      "preview": "## Зачем Прогресс «Разбора» (`explanation.v1`, `explanation-code.v1`, `explanation-phrase.v2`) хранится только локально. На другом устройств"
+    },
+    {
+      "number": 52,
+      "title": "Разбор: контентная вычитка",
+      "state": "closed",
+      "labels": [
+        "content",
+        "p2",
+        "archive",
+        "done"
+      ],
+      "updatedAt": "2026-12-04T13:38:37Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/52",
+      "preview": "## Зачем После релиза «Разбора» контент прошёл тесты, но не финальную редакторскую вычитку. ## Что сделать - 95 терминов: формулировки, груп"
+    },
+    {
+      "number": 54,
+      "title": "Разбор: единый прогресс на главной",
+      "state": "closed",
+      "labels": [
+        "tech-debt",
+        "design",
+        "p2",
+        "archive",
+        "done"
+      ],
+      "updatedAt": "2026-12-04T13:28:02Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/54",
+      "preview": "## Зачем Карточка «Объяснение кода» на главной показывает прогресс только терминов (`N/95`), хотя в блоке есть ещё код и фразы. После гибрид"
+    },
+    {
+      "number": 53,
+      "title": "Разбор: CI и тесты",
+      "state": "closed",
+      "labels": [
+        "tech-debt",
+        "p2",
+        "archive",
+        "done"
+      ],
+      "updatedAt": "2026-12-04T13:14:31Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/53",
+      "preview": "## Зачем CI не запускает explanation- и explanation-phrase-тесты, а часть тестов хардкодит версию и падает после bump. ## Что сделать - Доба"
+    },
+    {
+      "number": 39,
+      "title": "Лекция 5: конспект и вопросы",
+      "state": "closed",
+      "labels": [
+        "content",
+        "p2",
+        "archive"
+      ],
+      "updatedAt": "2026-12-04T12:42:02Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/39",
+      "preview": "## Зачем Продолжаем Java-ядро: после классов и методов идёт первая программа и `codesnips`. ## Что сделать - Конспект лекции 5: 6–9 блоков, "
+    },
+    {
+      "number": 44,
+      "title": "Валидация контента: схема, id и покрытие",
+      "state": "closed",
+      "labels": [
+        "tech-debt",
+        "p1",
+        "archive",
+        "done"
+      ],
+      "updatedAt": "2026-12-04T12:41:59Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/44",
+      "preview": "## Зачем Контента станет 10–20 лекций, и вручную уже не поймать дубли id, битые ссылки и вопросы без объяснений. ## Что сделать - Схема вопр"
+    },
+    {
+      "number": 19,
+      "title": "Автотест сценария «сброс на другом устройстве»",
+      "state": "closed",
+      "labels": [
+        "tech-debt",
+        "p2",
+        "archive",
+        "done"
+      ],
+      "updatedAt": "2026-12-03T19:29:23Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/19",
+      "preview": "## Зачем 409 guard есть, но проверен только юнит-тестами. Нужен сценарий целиком: старое устройство пытается сохранить прогресс после сброса"
+    },
+    {
+      "number": 3,
+      "title": "Сброс прогресса: серверный guard по resetAt (409) для второго устройства",
+      "state": "closed",
+      "labels": [
+        "bug",
+        "tech-debt",
+        "archive",
+        "done"
+      ],
+      "updatedAt": "2026-12-03T19:23:34Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/3",
+      "preview": "## Проблема После 0.81 сброс пишет tombstone `resetAt` в снимок, и устройство со старыми данными принимает пустое состояние вместо слияния. "
+    },
+    {
+      "number": 2,
+      "title": "Tech debt: разбить js/app.js (~2000 строк) на модули",
+      "state": "closed",
+      "labels": [
+        "enhancement",
+        "tech-debt",
+        "archive",
+        "done"
+      ],
+      "updatedAt": "2026-12-03T19:23:32Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/2",
+      "preview": "## Проблема `js/app.js` — ~2000 строк: экраны, состояние, таймеры, обработчики событий и рендер в одном файле. Каждая новая фича увеличивает"
+    },
+    {
+      "number": 8,
+      "title": "Автоматически выкладывать Worker из репозитория",
+      "state": "closed",
+      "labels": [
+        "tech-debt",
+        "p1",
+        "archive",
+        "done"
+      ],
+      "updatedAt": "2026-12-03T19:23:31Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/8",
+      "preview": "## Зачем Сейчас код Worker копируется руками, и сайт может работать со старой версией. Уже случалось: страница живёт, а API старое. ## Что с"
+    },
+    {
+      "number": 14,
+      "title": "Удалить мёртвый код из storage.js",
+      "state": "closed",
+      "labels": [
+        "tech-debt",
+        "p2",
+        "archive",
+        "done"
+      ],
+      "updatedAt": "2026-12-03T19:23:29Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/14",
+      "preview": "## Зачем Функции `clearReset` и `saveDaily` никто не вызывает. Они путают и создают ложное ощущение, что что-то работает. ## Что сделать - У"
+    },
+    {
+      "number": 13,
+      "title": "Убрать из app.js неиспользуемые импорты",
+      "state": "closed",
+      "labels": [
+        "tech-debt",
+        "p2",
+        "archive",
+        "done"
+      ],
+      "updatedAt": "2026-12-03T19:23:28Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/13",
+      "preview": "## Зачем После разбиения на модули в `app.js` осталось 44 импорта, которыми никто не пользуется — как коробки после переезда. ## Что сделать"
+    },
+    {
+      "number": 9,
+      "title": "Показывать версию Worker в /api/health",
+      "state": "closed",
+      "labels": [
+        "tech-debt",
+        "p1",
+        "archive",
+        "done"
+      ],
+      "updatedAt": "2026-12-03T19:23:26Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/9",
+      "preview": "## Зачем Снаружи невозможно понять, какой код Worker сейчас работает: старый или новый. ## Что сделать - Добавить в health поля `build` и `v"
+    },
+    {
+      "number": 12,
+      "title": "Не отправлять в облако слишком большой прогресс",
+      "state": "closed",
+      "labels": [
+        "tech-debt",
+        "p1",
+        "archive",
+        "done"
+      ],
+      "updatedAt": "2026-12-03T19:23:24Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/12",
+      "preview": "## Зачем Worker принимает максимум 64 КБ, а клиент отправляет снимок без проверки. При росте данных синхронизация начнёт тихо падать. ## Что"
+    },
+    {
+      "number": 15,
+      "title": "Добавить версии данных в localStorage и миграции",
+      "state": "closed",
+      "labels": [
+        "tech-debt",
+        "p2",
+        "archive",
+        "done"
+      ],
+      "updatedAt": "2026-12-03T19:23:23Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/15",
+      "preview": "## Зачем Данные лежат под ключами `v1`, но если структура изменится, старые данные не преобразуются. Как старый формат анкеты: нужен конверт"
+    },
+    {
+      "number": 16,
+      "title": "Добавить проверку дизайна в CI",
+      "state": "closed",
+      "labels": [
+        "tech-debt",
+        "p2",
+        "archive",
+        "done"
+      ],
+      "updatedAt": "2026-12-03T19:23:21Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/16",
+      "preview": "## Зачем Аудит дизайна запускается вручную. Плохой стиль может проскочить в `main`. ## Что сделать - Добавить job с `slop-audit` в GitHub Ac"
+    },
+    {
+      "number": 18,
+      "title": "Покрыть тестами события и навигацию",
+      "state": "closed",
+      "labels": [
+        "tech-debt",
+        "p2",
+        "archive",
+        "done"
+      ],
+      "updatedAt": "2026-12-03T19:23:19Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/18",
+      "preview": "## Зачем Клики, клавиатура и переходы между экранами проверяются только глазами. ## Что сделать - Тесты на основные переходы: home → practic"
+    },
+    {
+      "number": 22,
+      "title": "Собрать иконки в один набор/спрайт",
+      "state": "closed",
+      "labels": [
+        "design",
+        "p3",
+        "archive",
+        "done"
+      ],
+      "updatedAt": "2026-12-03T19:23:18Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/22",
+      "preview": "## Зачем Inline SVG разбросаны по JS и HTML, дублируются. Менять их долго. ## Что сделать - Собрать иконки в один модуль или спрайт. ## Гото"
+    },
+    {
+      "number": 11,
+      "title": "Складывать в офлайн-кэш все модули приложения",
+      "state": "closed",
+      "labels": [
+        "tech-debt",
+        "p1",
+        "archive",
+        "done"
+      ],
+      "updatedAt": "2026-12-03T19:23:16Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/11",
+      "preview": "## Зачем Офлайн-режим сейчас собирает только первый уровень файлов. Новый общий модуль может не попасть в кэш, и без сети приложение сломает"
+    },
+    {
+      "number": 27,
+      "title": "Не отправлять код практики в облако",
+      "state": "closed",
+      "labels": [
+        "tech-debt",
+        "p2",
+        "archive",
+        "done"
+      ],
+      "updatedAt": "2026-12-03T19:23:15Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/27",
+      "preview": "## Зачем Снимок прогресса сейчас тащит в облако код решений из практики. Обычно это 5–10 КБ, но если писать длинные решения, снимок вырастае"
+    },
+    {
+      "number": 32,
+      "title": "Telegram-уведомление о новом вопросе в карточке",
+      "state": "closed",
+      "labels": [
+        "tech-debt",
+        "p3",
+        "archive",
+        "done"
+      ],
+      "updatedAt": "2026-12-03T19:23:13Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/32",
+      "preview": "## Зачем Сейчас вопрос появляется в карточке, и я узнаю о нём только когда ты напишешь в чат. Если вопрос задан вечером, он может пролежать "
+    },
+    {
+      "number": 37,
+      "title": "Обучение по лекциям: конспект → темы 75% → экзамен 75% → практика",
+      "state": "closed",
+      "labels": [
+        "enhancement",
+        "p2",
+        "archive",
+        "done"
+      ],
+      "updatedAt": "2026-12-03T19:23:11Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/37",
+      "preview": "## Зачем Сейчас главная — это набор тем по лекциям. Нет ощущения маршрута: прочитал → проверил → применил → открылась следующая. Хотим групп"
+    },
+    {
+      "number": 38,
+      "title": "Переработать экран задачи и кнопки по дизайн-системе",
+      "state": "closed",
+      "labels": [
+        "tech-debt",
+        "design",
+        "p3",
+        "archive",
+        "done"
+      ],
+      "updatedAt": "2026-12-03T19:23:10Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/38",
+      "preview": "## Зачем Экран задачи практики выбивается из дизайн-системы. Заголовок вида «Лекция 3 · Задача 1» выглядит как техническая строка, а не как "
+    },
+    {
+      "number": 17,
+      "title": "Добавить проверку админки в smoke",
+      "state": "closed",
+      "labels": [
+        "tech-debt",
+        "p2",
+        "archive",
+        "done"
+      ],
+      "updatedAt": "2026-12-03T19:23:08Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/17",
+      "preview": "## Зачем Smoke проверяет приложение, но не `/admin/`. Админка может сломаться незаметно. ## Что сделать - Открывать `/admin/` в smoke. - Про"
+    },
+    {
+      "number": 21,
+      "title": "Продумать правило слияния прогресса при конфликтах",
+      "state": "closed",
+      "labels": [
+        "tech-debt",
+        "p3",
+        "archive",
+        "done"
+      ],
+      "updatedAt": "2026-12-03T19:23:07Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/21",
+      "preview": "## Зачем Сейчас статистика берёт максимумы. При ручных правках она может завышаться. ## Что сделать - Решить правило: по времени, по устройс"
+    },
+    {
+      "number": 29,
+      "title": "Сжимать снимок перед отправкой (gzip)",
+      "state": "closed",
+      "labels": [
+        "tech-debt",
+        "p3",
+        "archive"
+      ],
+      "updatedAt": "2026-12-03T19:23:06Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/29",
+      "preview": "## Зачем Если когда-нибудь снимок всё равно будет близко к лимиту, сжатие даст запас в 3–5 раз. ## Что сделать - Сжимать JSON через `Compres"
+    },
+    {
+      "number": 28,
+      "title": "Показывать размер снимка и что занимает место",
+      "state": "closed",
+      "labels": [
+        "tech-debt",
+        "p3",
+        "archive",
+        "done"
+      ],
+      "updatedAt": "2026-12-03T19:23:04Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/28",
+      "preview": "## Новое решение (2026-12-03) Задачу закрываем в текущей формулировке: пользователю размер снимка и разбивка по частям не нужны. Это техниче"
+    }
+  ],
+  "labels": [
+    {
+      "name": "accessibility",
+      "color": "f143ab"
+    },
+    {
+      "name": "archive",
+      "color": "6b7280"
+    },
+    {
+      "name": "before-public",
+      "color": "5319e7"
+    },
+    {
+      "name": "bug",
+      "color": "d73a4a"
+    },
+    {
+      "name": "content",
+      "color": "0e8a16"
+    },
+    {
+      "name": "design",
+      "color": "f89820"
+    },
+    {
+      "name": "documentation",
+      "color": "0075ca"
+    },
+    {
+      "name": "done",
+      "color": "3fb950"
+    },
+    {
+      "name": "duplicate",
+      "color": "cfd3d7"
+    },
+    {
+      "name": "enhancement",
+      "color": "a2eeef"
+    },
+    {
+      "name": "good first issue",
+      "color": "7057ff"
+    },
+    {
+      "name": "help wanted",
+      "color": "008672"
+    },
+    {
+      "name": "in-progress",
+      "color": "fbca04"
+    },
+    {
+      "name": "invalid",
+      "color": "e4e669"
+    },
+    {
+      "name": "p0",
+      "color": "b60205"
+    },
+    {
+      "name": "p1",
+      "color": "d93f0b"
+    },
+    {
+      "name": "p2",
+      "color": "e4e669"
+    },
+    {
+      "name": "p3",
+      "color": "c5def5"
+    },
+    {
+      "name": "question",
+      "color": "d876e3"
+    },
+    {
+      "name": "ready",
+      "color": "1d76db"
+    },
+    {
+      "name": "review",
+      "color": "bfd4f2"
+    },
+    {
+      "name": "security",
+      "color": "ededed"
+    },
+    {
+      "name": "status:analysis",
+      "color": "1d76db"
+    },
+    {
+      "name": "status:development",
+      "color": "d93f0b"
+    },
+    {
+      "name": "tech-debt",
+      "color": "d4c5f9"
+    },
+    {
+      "name": "ux",
+      "color": "ededed"
+    },
+    {
+      "name": "wontfix",
+      "color": "ffffff"
+    }
+  ]
+}

@@ -1471,8 +1471,21 @@ const saveBacklogCache = async (env, repo, issues, labels) => {
   }
 };
 
+/* Одна страница на 100 задач резала хвост репозитория: открытые задачи старше
+   сотни не попадали в кэш доски. Тянем все страницы, как и снимок backlog.json. */
+const githubAll = async (env, url, maxPages = 30) => {
+  const all = [];
+  for (let page = 1; page <= maxPages; page += 1) {
+    const rows = await github(env, `${url}&page=${page}`);
+    if (!Array.isArray(rows) || rows.length === 0) break;
+    all.push(...rows);
+    if (rows.length < 100) break;
+  }
+  return all;
+};
+
 const syncBacklog = async (env, repo) => {
-  const issues = await github(env, `/repos/${repo}/issues?state=all&per_page=100&sort=updated`);
+  const issues = await githubAll(env, `/repos/${repo}/issues?state=all&per_page=100&sort=updated`);
   const labels = await github(env, `/repos/${repo}/labels?per_page=100`);
 
   const full = (issues || [])

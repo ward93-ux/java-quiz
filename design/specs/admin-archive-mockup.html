@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Java Time · Макет доски: архив закрытых</title>
+  <link rel="stylesheet" href="../../css/styles.css" />
+  <link rel="stylesheet" href="../../admin/admin.css" />
+  <style>
+    html { color-scheme: dark; }
+    body { background: var(--bg); color: var(--text); padding: 24px 20px 48px; }
+    .mock-legend { max-width: 1180px; margin: 0 0 22px; font: 13px/1.5 var(--font-mono, ui-monospace, monospace); color: var(--text-3); letter-spacing: .04em; }
+    .mock-frame { max-width: 1180px; margin: 0 0 34px; }
+    .mock-frame__label { margin: 0 0 10px; font: 600 12px/1 var(--font-mono, ui-monospace, monospace); letter-spacing: .12em; text-transform: uppercase; color: var(--accent-on-soft); }
+    .mock-note { max-width: 1180px; margin: 0 0 26px; font-size: 13px; line-height: 1.55; color: var(--text-3); }
+    .mock-actions { display: flex; gap: 10px; flex-wrap: wrap; margin: 12px 0 0; }
+    .mock-actions .btn { width: auto; flex: 0 0 auto; }
+  </style>
+</head>
+<body class="admin-body">
+  <p class="mock-legend">МАКЕТ · доска бэклога · admin-3 · закрытые уходят в архив после проверки на проде</p>
+
+  <section class="mock-frame">
+    <p class="mock-frame__label">Кадр 1 — сейчас: 38 закрытых ждут проверки</p>
+    <div class="admin-topbar">
+      <span class="admin-brand">Java Time · Бэклог</span>
+      <span class="admin-topbar__right">
+        <button class="btn" type="button">Архив (75)</button>
+        <button class="btn" type="button">Обновить</button>
+        <button class="btn" type="button">Выйти</button>
+      </span>
+    </div>
+    <div class="backlog-tools">
+      <button class="btn btn--primary" type="button">+ Задача</button>
+    </div>
+    <div class="backlog-board">
+      <section class="backlog-column">
+        <h2 class="backlog-column__title">Бэклог<span>26</span></h2>
+        <div class="backlog-column__list">
+          <button class="backlog-card" type="button">
+            <span class="backlog-card__top"><span class="backlog-card__num">#111</span><span class="backlog-card__date">только что</span></span>
+            <span class="backlog-card__title">P3: TTI-бюджет и lazy-load после manifest</span>
+            <span class="backlog-card__labels"><span class="backlog-chip" style="--chip:#d4c5f9">tech-debt</span><span class="backlog-chip" style="--chip:#f89820">p2</span></span>
+          </button>
+          <button class="backlog-card" type="button">
+            <span class="backlog-card__top"><span class="backlog-card__num">#45</span><span class="backlog-card__date">2 дн назад</span></span>
+            <span class="backlog-card__title">Дизайн-система: инвентарь компонентов и галерея</span>
+            <span class="backlog-card__labels"><span class="backlog-chip" style="--chip:#f89820">design</span></span>
+          </button>
+          <button class="backlog-card" type="button">
+            <span class="backlog-card__top"><span class="backlog-card__num">#100</span><span class="backlog-card__date">3 дн назад</span></span>
+            <span class="backlog-card__title">Домашние практики: модель, когда блоков станет много</span>
+            <span class="backlog-card__labels"><span class="backlog-chip" style="--chip:#1d76db">enhancement</span></span>
+          </button>
+        </div>
+      </section>
+
+      <section class="backlog-column">
+        <h2 class="backlog-column__title">Анализ<span>2</span></h2>
+        <div class="backlog-column__list">
+          <button class="backlog-card" type="button">
+            <span class="backlog-card__top"><span class="backlog-card__num">#90</span><span class="backlog-card__date">вчера</span></span>
+            <span class="backlog-card__title">Стабильный запуск кода: второй провайдер вместо публичного Judge0 CE</span>
+            <span class="backlog-card__labels"><span class="backlog-chip" style="--chip:#1d76db">status:analysis</span></span>
+          </button>
+          <button class="backlog-card" type="button">
+            <span class="backlog-card__top"><span class="backlog-card__num">#48</span><span class="backlog-card__date">вчера</span></span>
+            <span class="backlog-card__title">Экзамен-симулятор по нескольким лекциям</span>
+            <span class="backlog-card__labels"><span class="backlog-chip" style="--chip:#1d76db">status:analysis</span></span>
+          </button>
+        </div>
+      </section>
+
+      <section class="backlog-column">
+        <h2 class="backlog-column__title">Разработка<span>0</span></h2>
+        <div class="backlog-column__list">
+          <p class="backlog-column__empty">Задачи в работе.</p>
+        </div>
+      </section>
+
+      <section class="backlog-column">
+        <h2 class="backlog-column__title">Ждёт проверки<span>38</span></h2>
+        <div class="backlog-column__list">
+          <button class="backlog-card" type="button">
+            <span class="backlog-card__top"><span class="backlog-card__num">#73</span><span class="backlog-card__date">только что</span></span>
+            <span class="backlog-card__title">Telegram fullscreen не открывается: requestFullscreen</span>
+            <span class="backlog-card__labels"><span class="backlog-chip" style="--chip:#3fb950">done</span></span>
+          </button>
+          <button class="backlog-card" type="button">
+            <span class="backlog-card__top"><span class="backlog-card__num">#40</span><span class="backlog-card__date">5 дн назад</span></span>
+            <span class="backlog-card__title">Лекция 5: Объекты — конспект, вопросы и практика</span>
+            <span class="backlog-card__labels"><span class="backlog-chip" style="--chip:#0e8a16">content</span></span>
+          </button>
+          <button class="backlog-card" type="button">
+            <span class="backlog-card__top"><span class="backlog-card__num">#102</span><span class="backlog-card__date">6 дн назад</span></span>
+            <span class="backlog-card__title">[Эпик] Архитектурная устойчивость 0.208+</span>
+            <span class="backlog-card__labels"><span class="backlog-chip" style="--chip:#d4c5f9">tech-debt</span></span>
+          </button>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <p class="mock-note">Карточка закрытой задачи открывается как раньше, но действия другие: главная кнопка — «Проверил на проде — в архив». Если на проверке всплыло замечание — «Вернуть в бэклог», и задача уезжает обратно в работу.</p>
+
+  <section class="mock-frame">
+    <p class="mock-frame__label">Кадр 2 — действия на карточке «Ждёт проверки»</p>
+    <div class="backlog-sheet__actions mock-actions">
+      <button class="btn btn--primary" type="button">Проверил на проде — в архив</button>
+      <button class="btn" type="button">Вернуть в бэклог</button>
+      <button class="btn" type="button">Открыть на GitHub</button>
+    </div>
+  </section>
+
+  <section class="mock-frame">
+    <p class="mock-frame__label">Кадр 3 — после разовой архивации: колонка пустая, архив 75</p>
+    <div class="admin-topbar">
+      <span class="admin-brand">Java Time · Бэклог</span>
+      <span class="admin-topbar__right">
+        <button class="btn" type="button">Архив (75)</button>
+        <button class="btn" type="button">Обновить</button>
+        <button class="btn" type="button">Выйти</button>
+      </span>
+    </div>
+    <div class="backlog-board">
+      <section class="backlog-column">
+        <h2 class="backlog-column__title">Бэклог<span>26</span></h2>
+        <div class="backlog-column__list"><p class="backlog-column__empty">Пусто.</p></div>
+      </section>
+      <section class="backlog-column">
+        <h2 class="backlog-column__title">Анализ<span>2</span></h2>
+        <div class="backlog-column__list"><p class="backlog-column__empty">Открой карточку и задай вопрос.</p></div>
+      </section>
+      <section class="backlog-column">
+        <h2 class="backlog-column__title">Разработка<span>0</span></h2>
+        <div class="backlog-column__list"><p class="backlog-column__empty">Задачи в работе.</p></div>
+      </section>
+      <section class="backlog-column">
+        <h2 class="backlog-column__title">Ждёт проверки<span>0</span></h2>
+        <div class="backlog-column__list"><p class="backlog-column__empty">Всё проверено на проде.</p></div>
+      </section>
+    </div>
+  </section>
+
+  <section class="mock-frame">
+    <p class="mock-frame__label">Кадр 4 — архив: лёгкие карточки, грузится отдельно</p>
+    <div class="backlog-board backlog-board--single">
+      <section class="backlog-column">
+        <h2 class="backlog-column__title">Архив<span>75</span></h2>
+        <div class="backlog-column__list">
+          <button class="backlog-card" type="button">
+            <span class="backlog-card__top"><span class="backlog-card__num">#73</span><span class="backlog-card__date">только что</span></span>
+            <span class="backlog-card__title">Telegram fullscreen не открывается: requestFullscreen</span>
+            <span class="backlog-card__labels"><span class="backlog-chip" style="--chip:#6b7280">archive</span><span class="backlog-chip" style="--chip:#3fb950">done</span></span>
+          </button>
+          <button class="backlog-card" type="button">
+            <span class="backlog-card__top"><span class="backlog-card__num">#40</span><span class="backlog-card__date">5 дн назад</span></span>
+            <span class="backlog-card__title">Лекция 5: Объекты — конспект, вопросы и практика</span>
+            <span class="backlog-card__labels"><span class="backlog-chip" style="--chip:#6b7280">archive</span></span>
+          </button>
+        </div>
+      </section>
+    </div>
+  </section>
+</body>
+</html>

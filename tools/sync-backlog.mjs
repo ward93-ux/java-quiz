@@ -1,9 +1,21 @@
-/* Снимок бэклога для админки: issues + labels → backlog.json.
-   Запускается GitHub Action при изменениях issues и по расписанию. */
+/* Снимок бэклога для админки: issues + labels → backlog.json и backlog-archive.json.
+   Запускается GitHub Action при изменениях issues и по расписанию.
+
+   Активные задачи (открытые + закрытые без метки archive) едут с телом и
+   комментариями — это работающая доска. Архив (метка archive) едет только
+   шапкой: номер, заголовок, метки, дата, ссылка. */
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  COMMENT_LIMIT,
+  buildSnapshots,
+  fetchAllPages,
+  normalizeComment,
+  normalizeIssue,
+  splitIssues,
+} from "./backlog-snapshot.mjs";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const REPO = process.env.GITHUB_REPOSITORY || "ward93-ux/java-quiz";
@@ -27,61 +39,61 @@ const api = async (path) => {
   return response.json();
 };
 
-const issues = await api("/issues?state=all&per_page=100&sort=updated");
 const labels = await api("/labels?per_page=100");
 
-const normalizeComment = (comment) => ({
-  author: (comment.user && comment.user.login) || "",
-  body: (comment.body || "").slice(0, 1500),
-  createdAt: comment.created_at,
-});
+/* Все страницы: репозиторий перевалил за 100 задач, и хвост терялся. */
+const raw = await fetchAllPages((page) =>
+  api(`/issues?state=all&per_page=100&sort=updated&page=${page}`)
+);
 
-const normalize = (issue, comments = []) => {
-  const body = issue.body || "";
-  return {
-    number: issue.number,
-    title: issue.title,
-    state: issue.state,
-    labels: (issue.labels || []).map((label) => (typeof label === "string" ? label : label.name)),
-    updatedAt: issue.updated_at,
-    url: issue.html_url,
-    body: body.slice(0, 4000),
-    preview: body.replace(/\s+/g, " ").trim().slice(0, 140),
-    comments,
-  };
-};
+const issues = (raw || []).filter((issue) => !issue.pull_request);
+const commentCount = new Map(
+  issues.map((issue) => [issue.number, Number(issue.comments) || 0])
+);
 
-const relevant = (issues || []).filter((issue) => !issue.pull_request);
-const withComments = [];
-for (const issue of relevant) {
-  let comments = [];
-  if (Number(issue.comments) > 0) {
+const normalized = issues.map((issue) => normalizeIssue(issue));
+const { active, archived } = splitIssues(normalized);
+
+/* Комментарии тянем только для активных: архивная карточка ведёт на GitHub. */
+const commentsByNumber = new Map();
+for (const issue of active) {
+  if ((commentCount.get(issue.number) || 0) > 0) {
     try {
       const rows = await api(`/issues/${issue.number}/comments?per_page=100`);
-      comments = (rows || []).slice(-10).map(normalizeComment);
+      commentsByNumber.set(issue.number, (rows || []).slice(-COMMENT_LIMIT).map(normalizeComment));
     } catch (error) {
-      comments = [];
+      commentsByNumber.set(issue.number, []);
     }
   }
-  withComments.push(normalize(issue, comments));
 }
 
-const snapshot = {
-  issues: withComments,
-  labels: (labels || []).map((label) => ({ name: label.name, color: label.color })),
+const withComments = normalized.map((issue) =>
+  commentsByNumber.has(issue.number)
+    ? { ...issue, comments: commentsByNumber.get(issue.number) }
+    : issue
+);
+
+const labelList = (labels || []).map((label) => ({ name: label.name, color: label.color }));
+
+const writeIfChanged = (name, snapshot) => {
+  const file = join(ROOT, name);
+  const next = `${JSON.stringify(snapshot, null, 2)}\n`;
+
+  try {
+    if (readFileSync(file, "utf8") === next) {
+      console.log(`${name} без изменений`);
+      return false;
+    }
+  } catch (error) {
+    /* файла ещё нет */
+  }
+
+  writeFileSync(file, next);
+  console.log(`${name}: ${snapshot.issues.length} задач, ${snapshot.labels.length} меток`);
+  return true;
 };
 
-const file = join(ROOT, "backlog.json");
-const next = `${JSON.stringify(snapshot, null, 2)}\n`;
+const snapshots = buildSnapshots({ issues: withComments, labels: labelList });
 
-try {
-  if (readFileSync(file, "utf8") === next) {
-    console.log("backlog.json без изменений");
-    process.exit(0);
-  }
-} catch (error) {
-  /* файла ещё нет */
-}
-
-writeFileSync(file, next);
-console.log(`backlog.json: ${snapshot.issues.length} задач, ${snapshot.labels.length} меток`);
+writeIfChanged("backlog.json", snapshots.active);
+writeIfChanged("backlog-archive.json", snapshots.archive);
