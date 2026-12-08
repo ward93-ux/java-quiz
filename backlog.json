@@ -9,7 +9,7 @@
         "p1",
         "ux"
       ],
-      "updatedAt": "2026-12-08T00:05:40Z",
+      "updatedAt": "2026-12-08T11:02:42Z",
       "url": "https://github.com/ward93-ux/java-quiz/issues/73",
       "body": "## Статус\n\n**Research готов, SPEC_FINAL; код не начинался.** Ждём решение владельца A/B/гибрид и лог устройства.\n\n- Research: `design/specs/telegram-fullscreen-research.md` (1358 строк, 24 AC, 22 риска).\n- Decision record: `design/specs/telegram-fullscreen-decision.md`.\n- Макеты: `design/mockups/fullscreen-ab/` (390), `design/mockups/fullscreen-ab-430/` (iPhone 14 Pro Max).\n- CSS baseline переснят на 0.229, `css:check` зелёный.\n\n## Что выяснено\n\n- Нужен Bot API 8.0+, `requestFullscreen()` + `isVersionAtLeast('8.0')`.\n- Вход — только явная кнопка, без auto-request.\n- `contentSafeAreaInset` складывается с `safeAreaInset`, а не заменяет.\n- 150 px вернуть нельзя: Telegram оставляет плавающую полосу 46 px.\n- A (шапка остаётся) даёт ≈10 px; B (chrome-less) — ≈63 px; гибрид — 63 px на home/lecture, контекстная шапка на задаче.\n\n## Нужно от владельца\n\n1. **A / B / гибрид.**\n2. Если B: тема/облако → меню «⋯», логотип убрать из fullscreen.\n3. Лог с iPhone/Android: `platform`, `version`, `isFullscreen`, `safeAreaInset`, `contentSafeAreaInset`, `viewportStableHeight` в expanded/fullscreen.\n\n## Готово, когда\n\nВыбран вариант, реализован, проверен на устройстве, старые клиенты не сломаны, консоль чистая.",
       "preview": "## Статус **Research готов, SPEC_FINAL; код не начинался.** Ждём решение владельца A/B/гибрид и лог устройства. - Research: `design/specs/te",
@@ -18,6 +18,11 @@
           "author": "ward93-ux",
           "body": "Переводим в **research-задачу**, без немедленного кода.\n\nWorkflow:\n1. **Аналитик** (`dev-team-workflow`, роль аналитик) — исследование Telegram WebApp fullscreen: Bot API 8.0+, `requestFullscreen`, `exitFullscreen`, `fullscreenChanged`, `isVersionAtLeast`, жест пользователя, iOS/Android/desktop, safe-area, двойная шапка, fallback.\n2. **Гейт 1** — проверить полноту исследования и вопросы.\n3. **Скептик** — атаковать: где API нет, где жест не сработает, где iOS/старый клиент, что с back/свайпами/высотой, не ломает ли обычный браузер.\n4. **Гейт 2** — решение: auto vs кнопка, что делать со старой шапкой, готовы ли к реализации.\n\nПока не реализуем: сначала решение и acceptance, потом отдельная задача на код.",
           "createdAt": "2026-12-07T22:43:23Z"
+        },
+        {
+          "author": "ward93-ux",
+          "body": "## Дизайн-решение зафиксировано\n\n- **H2 «Пульт в hero»** — принят.\n- Кнопки — **вариант C**: 32 px визуально, hit-area 44, без круга.\n- Иконки — **наши**: theme auto/light/dark с cross-fade 150 мс; cloud 5 состояний; кластер выровнен (label и 3×44 hit-box, gaps 8/8/8).\n- **Splash — «Ось»**: знак C, линия, `время / практиковать`; выход садится в brandline H2.\n- Общая презентация: `design/mockups/final-h2-splash/index.html`.\n- H2: `design/mockups/fullscreen-prototypes/hybrid-2.html`.\n- Splash: `design/mockups/splash-logo/splash-1.html`.\n\nКод приложения не менялся; ждём старта реализации.",
+          "createdAt": "2026-12-08T11:02:42Z"
         }
       ]
     },
