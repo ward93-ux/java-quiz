@@ -120,7 +120,7 @@ test("маркеров волн нет, компоненты лекции — в
 });
 
 test("все селекторы компонентов scoped: .lecture-screen / .summary-screen / .modal--sheet", () => {
-  const allowed = /^(\.lecture-screen|\.summary-screen|\.modal--sheet)([\s.:>#\[]|$)/;
+  const allowed = /^(\.lecture-screen|\.summary-screen|\.modal--sheet|html\.is-h2 \.lecture-screen)([\s.:>#\[]|$)/;
   assert(componentSelectors.length >= 30, `селекторов компонента: ${componentSelectors.length}`);
   componentSelectors.forEach((selector) => {
     assert(allowed.test(selector), `правило без префикса: ${selector}`);

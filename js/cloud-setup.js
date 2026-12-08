@@ -27,8 +27,25 @@ import { syncIcon } from "./icons.js?v=0.229";
 const STORAGE_BLOCKED_STATUS = "Облако не обновлено — сначала восстановите сохранение";
 const EMPTY_BLOCKED_STATUS = "Облако не обновлено — пустой прогресс не отправлен";
 
-export const createCloudSetup = ({ cloudBadge, isTelegram, onBack, render }) => {
+export const createCloudSetup = ({
+  cloudBadge,
+  isTelegram,
+  onBack,
+  render,
+  onFullscreenChange,
+  onFullscreenUnsupported,
+  onViewportChange,
+}) => {
   let lastCloudError = "";
+
+const CLOUD_ICON_STATES = ["synced", "saving", "offline", "error", "initial"];
+
+/* Пять наложенных иконок: в expanded видна одна, в H2 — cross-fade по data-state. */
+const cloudStack = () =>
+  CLOUD_ICON_STATES.map(
+    (name) =>
+      `<span class="cloud-badge__layer" data-cloud-icon="${name}">${syncIcon(name)}</span>`
+  ).join("");
 
 const setCloudBadge = (state, title) => {
   if (!cloudBadge) return;
@@ -37,8 +54,10 @@ const setCloudBadge = (state, title) => {
     return;
   }
   cloudBadge.hidden = false;
-  cloudBadge.innerHTML = syncIcon(state || "synced");
+  /* innerHTML один раз: смена data-state даёт cross-fade 150 мс, а не пересборку */
+  if (!cloudBadge.querySelector(".cloud-badge__layer")) cloudBadge.innerHTML = cloudStack();
   cloudBadge.title = title;
+  cloudBadge.setAttribute("role", "img");
   cloudBadge.setAttribute("aria-label", title || "Статус синхронизации");
   cloudBadge.dataset.state = state;
 };
@@ -46,7 +65,7 @@ const setCloudBadge = (state, title) => {
 const setupCloud = () => {
   if (!isTelegram()) return;
 
-  setupTelegram({ onBack });
+  setupTelegram({ onBack, onFullscreenChange, onFullscreenUnsupported, onViewportChange });
   setCloudBadge("initial", "Загрузка прогресса из Telegram");
 
   let loadState = "idle";

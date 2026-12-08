@@ -7,6 +7,7 @@ import { loadProgress, loadDraft, dueEntries } from "../storage.js?v=0.229";
 import { lectureStates, PASS_PERCENT } from "../lecture-state.js?v=0.229";
 import { LECTURE_STATUS, lectureStatusKey } from "../lecture-model.js?v=0.229";
 import { blockStates } from "../practice-state.js?v=0.229";
+import { brandlineHtml, pultHtml } from "../h2.js?v=0.229";
 
 const BLOCK_STATUS = {
   locked: "закрыта",
@@ -388,10 +389,12 @@ const heroBlock = (hero) => {
   return `
     <p class="home-kicker">${hero.kicker}</p>
     <section class="home-hero">
+      <p class="h2-hero-kicker">${escapeHtml(hero.kicker)}</p>
       <h1 class="home-hero__title" tabindex="-1" data-screen-focus>${escapeHtml(hero.title)}</h1>
       <p class="home-hero__meta">${escapeHtml(hero.meta)}</p>
       ${meter}
       <button class="btn btn--primary home-hero__cta" type="button" ${heroAttrs(hero)}>${hero.cta}</button>
+      ${pultHtml()}
     </section>`;
 };
 
@@ -418,6 +421,7 @@ export const renderHome = ({ app }) => {
   const accuracy = stats.accuracy === null ? "—" : `${stats.accuracy}%`;
 
   app.innerHTML = `
+    ${brandlineHtml()}
     ${heroBlock(hero)}
     <div class="stat-strip">
       <div class="stat-strip__cell"><span class="stat-strip__value">${stats.lecturesDone} / ${stats.lecturesTotal}</span><span class="stat-strip__label">лекций</span></div>

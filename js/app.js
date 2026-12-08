@@ -36,7 +36,12 @@ import {
   isTelegram,
   setBackButton,
   setClosingConfirmation,
+  getFullscreenState,
+  isFullscreen,
+  isFullscreenSupported,
+  requestFullscreen,
 } from "./telegram.js?v=0.229";
+import { chromeMetrics, entryVisible, h2Active } from "./h2.js?v=0.229";
 import { getReminders, setReminders } from "./cloud.js?v=0.229";
 import { renderProgress as renderProgressScreen, toggleLessonGroup, resetLessonGroups } from "./screens/progress.js?v=0.229";
 import { renderHome as renderHomeScreen } from "./screens/home.js?v=0.229";
@@ -108,6 +113,8 @@ import {
   const topbarBackLabel = document.querySelector(".topbar__back-label");
   const topbarTitle = document.getElementById("topbar-title");
   const topbarCondition = document.getElementById("topbar-condition");
+  const topbarRight = document.querySelector(".topbar__right");
+  const topbarEntry = document.getElementById("topbar-entry");
   const topbarUi = createTopbar({ root: topbar, back: topbarBack, label: topbarBackLabel });
   const appNav = document.getElementById("app-nav");
   const cloudBadge = document.getElementById("cloud-badge");
@@ -388,7 +395,14 @@ import {
     return { best: record.best, attempts: record.attempts };
   };
 
-  const renderHome = () => renderHomeScreen({ app });
+  /* Прямой renderHome() из событий (фильтр лекций) не должен съесть
+     theme/cloud, если они сейчас в пульте. */
+  const renderHome = () => {
+    restoreChromeNodes();
+    renderHomeScreen({ app });
+    syncH2Content();
+    observeBrandline();
+  };
 
   const renderLecture = () => renderLectureScreen({ app, state });
 
@@ -877,6 +891,88 @@ import {
     setClosingConfirmation(state.screen === "quiz");
   };
 
+  /* ---------- H2: brandline + pult, entry, content top ---------- */
+
+  const restoreChromeNodes = () => {
+    if (!topbarRight) return;
+    const theme = document.getElementById("theme-btn");
+    const cloud = document.getElementById("cloud-badge");
+    if (theme && theme.parentElement !== topbarRight) topbarRight.appendChild(theme);
+    if (cloud && cloud.parentElement !== topbarRight) topbarRight.appendChild(cloud);
+  };
+
+  const mountPultNodes = (active) => {
+    const theme = document.getElementById("theme-btn");
+    const cloud = document.getElementById("cloud-badge");
+    if (!theme || !cloud) return;
+    if (active) {
+      const pult = app.querySelector("[data-h2-pult]");
+      const themeSlot = pult && pult.querySelector('[data-h2-slot="theme"]');
+      const cloudSlot = pult && pult.querySelector('[data-h2-slot="cloud"]');
+      if (!themeSlot || !cloudSlot) return;
+      if (theme.parentElement !== themeSlot) themeSlot.appendChild(theme);
+      if (cloud.parentElement !== cloudSlot) cloudSlot.appendChild(cloud);
+      return;
+    }
+    restoreChromeNodes();
+  };
+
+  const syncEntry = () => {
+    if (!topbarEntry) return;
+    const stateKey = getFullscreenState();
+    const visible = entryVisible({
+      telegram: isTelegram(),
+      supported: isFullscreenSupported(),
+      state: stateKey,
+    });
+    topbarEntry.hidden = !visible;
+    topbarEntry.disabled = stateKey === "pending-enter";
+    if (stateKey === "pending-enter") topbarEntry.setAttribute("aria-busy", "true");
+    else topbarEntry.removeAttribute("aria-busy");
+  };
+
+  const syncH2Content = () => {
+    const root = document.documentElement;
+    const active = h2Active({
+      telegram: isTelegram(),
+      supported: isFullscreenSupported(),
+      fullscreen: isFullscreen(),
+      screen: state.screen,
+    });
+    root.classList.toggle("is-h2", active);
+    const jqTop = parseFloat(getComputedStyle(root).getPropertyValue("--jq-top")) || 0;
+    const metrics = chromeMetrics({ top: jqTop });
+    root.style.setProperty("--h2-content-top", `${active ? metrics.contentTop : 0}px`);
+    if (active) {
+      const brandline = app.querySelector(".h2-brandline");
+      const height = (brandline && brandline.offsetHeight) || 32;
+      root.style.setProperty("--topbar-h", `${metrics.contentTop + height}px`);
+    } else {
+      const bar = document.querySelector(".topbar");
+      const height = (bar && bar.offsetHeight) || 53;
+      root.style.setProperty("--topbar-h", `${height}px`);
+    }
+    mountPultNodes(active);
+    syncEntry();
+  };
+
+  let brandObserver = null;
+  const observeBrandline = () => {
+    if (typeof ResizeObserver === "undefined") return;
+    if (!brandObserver) brandObserver = new ResizeObserver(() => syncH2Content());
+    brandObserver.disconnect();
+    const brandline = app.querySelector(".h2-brandline");
+    if (brandline) brandObserver.observe(brandline, { box: "border-box" });
+  };
+
+  if (topbarEntry) {
+    topbarEntry.addEventListener("click", () => {
+      if (!topbarEntry.disabled) requestFullscreen();
+      syncH2Content();
+    });
+  }
+  window.addEventListener("resize", () => window.requestAnimationFrame(syncH2Content), { passive: true });
+
   const leaveTask = (run) => {
     flushTaskDraft();
     destroyTaskEditor();
@@ -1032,6 +1128,8 @@ import {
 
     document.body.dataset.screen = state.screen;
     const restoringPractice = state.screen === "practice" && Boolean(state.practiceReturn);
+    /* theme/cloud могут жить в пульте: вернуть их до innerHTML экрана. */
+    restoreChromeNodes();
     renderNav();
     const screen = SCREEN_REGISTRY[state.screen];
     const renderer = screen && screenRenderers[screen.id];
@@ -1040,6 +1138,8 @@ import {
 
     syncTelegramChrome();
     syncTopbar();
+    syncH2Content();
+    observeBrandline();
     markAppReady();
 
     if (state.screen !== lastScreen) {
@@ -1444,6 +1544,9 @@ import {
     isTelegram,
     onBack: handleShellBack,
     render,
+    onFullscreenChange: () => syncH2Content(),
+    onFullscreenUnsupported: () => toast("Полноэкранный режим недоступен"),
+    onViewportChange: () => syncH2Content(),
   });
 
   const { setupCloud, setCloudBadge } = cloudSetup;

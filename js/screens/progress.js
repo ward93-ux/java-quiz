@@ -13,6 +13,7 @@ import {
 } from "../storage.js?v=0.229";
 import { GOAL_PERCENT } from "../lecture-state.js?v=0.229";
 import { buildProgressModel } from "../progress-model.js?v=0.229";
+import { brandlineHtml, pultHtml } from "../h2.js?v=0.229";
 
 /* Раскрытые группы — состояние сессии, без storage (A10). */
 const expandedLessons = new Set();
@@ -208,12 +209,14 @@ export const renderProgress = ({ app, telegram, lastCloudError, onRendered }) =>
 
   app.innerHTML = `
     <div class="progress-screen">
+      ${brandlineHtml()}
       <div class="prg-head">
         <h1 class="prg-title" data-screen-focus tabindex="-1">Мой прогресс</h1>
         <span class="prg-head__meta">${escapeHtml(model.head.meta)}</span>
       </div>
       ${cloudHtml(model.banner)}
       ${statsHtml(model.summary)}
+      ${pultHtml()}
       <div class="sec-head"><h2>Активность</h2><span class="sec-head__count">14 дней</span></div>
       ${model.empty ? emptyHtml() : activityHtml(model.activity)}
       ${stepsHtml(model)}

@@ -97,6 +97,18 @@ test("AC-10: две подписи возврата — полная и коро
   assert(topbar.includes("shortText !== full"), "shortText не сравнивается с text");
 });
 
+test("H2 entry: hidden, aria/title, chevron, перед theme", () => {
+  assert(html.includes('id="topbar-entry"'), "нет #topbar-entry");
+  assert(
+    /<button class="topbar__entry" id="topbar-entry" type="button" hidden\s+aria-label="Развернуть на весь экран" title="Развернуть на весь экран">/.test(
+      html
+    ),
+    "разметка entry не совпадает"
+  );
+  assert(html.includes("icons/sprite.svg#chevron"), "нет chevron");
+  assert(html.indexOf('id="topbar-entry"') < html.indexOf('id="theme-btn"'), "entry не перед theme");
+});
+
 test("AC-12: кнопка темы — 44 px, три иконки, data-pref, title/aria-label", () => {
   assert(html.includes('class="theme-btn" id="theme-btn"'), "нет кнопки темы");
   assert(html.includes('data-pref="auto"'), "нет data-pref=auto");

@@ -41,6 +41,7 @@ let pendingTimer = null;
 let boundApp = null;
 let unsupportedHandler = null;
 let changeHandler = null;
+let viewportHandler = null;
 
 const defaultTimers = {
   setTimeout: (fn, ms) => globalThis.setTimeout(fn, ms),
@@ -142,6 +143,14 @@ const applyViewport = () => {
   toggleClass(body, "is-tg-expanded", expanded);
   /* legacy-хук 0.229: body-класс остаётся для существующего CSS */
   toggleClass(body, "is-tg-fullscreen", full);
+
+  if (typeof viewportHandler === "function") {
+    try {
+      viewportHandler();
+    } catch (error) {
+      /* приложение не должно ломать ядро */
+    }
+  }
 };
 
 const setState = (next) => {
@@ -302,6 +311,7 @@ export const setupTelegram = ({
   onBack,
   onFullscreenUnsupported,
   onFullscreenChange,
+  onViewportChange,
   timers: injectedTimers,
 } = {}) => {
   const app = webApp();
@@ -313,6 +323,7 @@ export const setupTelegram = ({
     boundApp = null;
     unsupportedHandler = null;
     changeHandler = null;
+    viewportHandler = null;
     clearPending();
     fullscreenState = "unsupported";
     const root = rootElement();
@@ -330,6 +341,7 @@ export const setupTelegram = ({
   clearPending();
   unsupportedHandler = typeof onFullscreenUnsupported === "function" ? onFullscreenUnsupported : null;
   changeHandler = typeof onFullscreenChange === "function" ? onFullscreenChange : null;
+  viewportHandler = typeof onViewportChange === "function" ? onViewportChange : null;
   timers =
     injectedTimers && typeof injectedTimers.setTimeout === "function" && typeof injectedTimers.clearTimeout === "function"
       ? injectedTimers

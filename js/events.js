@@ -11,7 +11,7 @@ import {
   snapshot,
 } from "./storage.js?v=0.229";
 import { scheduleSave } from "./cloud.js?v=0.229";
-import { isTelegram } from "./telegram.js?v=0.229";
+import { exitFullscreen, isTelegram } from "./telegram.js?v=0.229";
 import {
   getTaskEditor,
   destroyTaskEditor,
@@ -280,6 +280,9 @@ document.addEventListener("click", (event) => {
     }
     case "lecture-exam":
       startExam(Number(target.dataset.lecture));
+      break;
+    case "exit-fullscreen":
+      exitFullscreen();
       break;
     case "lecture": {
       const value = target.dataset.lecture === "all" ? "all" : Number(target.dataset.lecture);

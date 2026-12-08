@@ -50,6 +50,8 @@ const setupHeader = () => {
 
   const measure = () => {
     if (!topbar) return;
+    /* В H2 topbar скрыт: --topbar-h считает app.js от brandline + --jq-top. */
+    if (document.documentElement.classList.contains("is-h2")) return;
     document.documentElement.style.setProperty("--topbar-h", `${topbar.offsetHeight}px`);
   };
 

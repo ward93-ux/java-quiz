@@ -10,6 +10,7 @@ import { nextLectureId } from "../course-manifest.js?v=0.229";
 import { blockState } from "../practice-state.js?v=0.229";
 import { buildLectureModel, buildLockSheet } from "../lecture-model.js?v=0.229";
 import { showModal } from "../ui.js?v=0.229";
+import { brandlineHtml, pultHtml } from "../h2.js?v=0.229";
 
 const primaryAttr = (variant) => (variant === "primary" ? ' data-primary="true"' : "");
 
@@ -96,6 +97,7 @@ const summaryCard = ({ lecture, summary }) => `
            </div>`
         : ""
     }
+    ${pultHtml()}
   </section>`;
 
 const topicsCard = ({ lecture, topics }) => `
@@ -206,6 +208,7 @@ export const renderLecture = ({ app, state }) => {
 
   app.innerHTML = `
     <section class="lecture-screen">
+      ${brandlineHtml()}
       <header class="lec-head">
         <p class="lec-kicker">${escapeHtml(model.kicker)}</p>
         <h1 class="lec-title" tabindex="-1" data-screen-focus>${escapeHtml(model.title)}</h1>
