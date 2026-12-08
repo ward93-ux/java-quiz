@@ -9,7 +9,7 @@
         "p1",
         "ux"
       ],
-      "updatedAt": "2026-12-08T11:02:42Z",
+      "updatedAt": "2026-12-08T11:41:19Z",
       "url": "https://github.com/ward93-ux/java-quiz/issues/73",
       "body": "## Статус\n\n**Research готов, SPEC_FINAL; код не начинался.** Ждём решение владельца A/B/гибрид и лог устройства.\n\n- Research: `design/specs/telegram-fullscreen-research.md` (1358 строк, 24 AC, 22 риска).\n- Decision record: `design/specs/telegram-fullscreen-decision.md`.\n- Макеты: `design/mockups/fullscreen-ab/` (390), `design/mockups/fullscreen-ab-430/` (iPhone 14 Pro Max).\n- CSS baseline переснят на 0.229, `css:check` зелёный.\n\n## Что выяснено\n\n- Нужен Bot API 8.0+, `requestFullscreen()` + `isVersionAtLeast('8.0')`.\n- Вход — только явная кнопка, без auto-request.\n- `contentSafeAreaInset` складывается с `safeAreaInset`, а не заменяет.\n- 150 px вернуть нельзя: Telegram оставляет плавающую полосу 46 px.\n- A (шапка остаётся) даёт ≈10 px; B (chrome-less) — ≈63 px; гибрид — 63 px на home/lecture, контекстная шапка на задаче.\n\n## Нужно от владельца\n\n1. **A / B / гибрид.**\n2. Если B: тема/облако → меню «⋯», логотип убрать из fullscreen.\n3. Лог с iPhone/Android: `platform`, `version`, `isFullscreen`, `safeAreaInset`, `contentSafeAreaInset`, `viewportStableHeight` в expanded/fullscreen.\n\n## Готово, когда\n\nВыбран вариант, реализован, проверен на устройстве, старые клиенты не сломаны, консоль чистая.",
       "preview": "## Статус **Research готов, SPEC_FINAL; код не начинался.** Ждём решение владельца A/B/гибрид и лог устройства. - Research: `design/specs/te",
@@ -23,6 +23,11 @@
           "author": "ward93-ux",
           "body": "## Дизайн-решение зафиксировано\n\n- **H2 «Пульт в hero»** — принят.\n- Кнопки — **вариант C**: 32 px визуально, hit-area 44, без круга.\n- Иконки — **наши**: theme auto/light/dark с cross-fade 150 мс; cloud 5 состояний; кластер выровнен (label и 3×44 hit-box, gaps 8/8/8).\n- **Splash — «Ось»**: знак C, линия, `время / практиковать`; выход садится в brandline H2.\n- Общая презентация: `design/mockups/final-h2-splash/index.html`.\n- H2: `design/mockups/fullscreen-prototypes/hybrid-2.html`.\n- Splash: `design/mockups/splash-logo/splash-1.html`.\n\nКод приложения не менялся; ждём старта реализации.",
           "createdAt": "2026-12-08T11:02:42Z"
+        },
+        {
+          "author": "ward93-ux",
+          "body": "## План поставки по частям\n\nЧтобы не ломать 0.229, fullscreen включается только на релизе; до этого меню остаётся обычным.\n\n1. **Fullscreen core** — state machine, insets, start `mode=fullscreen`, без визуальных изменений.\n2. **H2 home** — chrome-less, brandline, C 32/44, theme/cloud, exitFullscreen; только при fullscreen.\n3. **Scope B** — compact 44 на всех fullscreen-экранах; exit в task/quiz; entry fallback.\n4. **Splash «Ось»** — start/slow/exit, без задержки, reduced motion.\n5. **Релиз** — полный тест/smoke/css/device; версия 0.230; **только теперь** меню → `?mode=fullscreen`; rollback URL.\n\nПлан: `design/specs/h2-splash-delivery-plan.md`.\n\nРешения: H2 C 32/44 с нашими иконками, без точки облака; splash «Ось»; scope B; вход через `mode=fullscreen`, entry-кнопка — fallback.",
+          "createdAt": "2026-12-08T11:41:19Z"
         }
       ]
     },
