@@ -1,32 +1,20 @@
 <!doctype html>
-<html lang="ru">
+<html lang="ru" data-theme="light" style="color-scheme: light">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="robots" content="noindex, nofollow" />
-  <meta name="theme-color" content="#0b0f14" />
+  <meta name="theme-color" content="#f4f6f8" />
   <title>Java Time · Админка бэклога</title>
-  <script>
-    (function () {
-      try {
-        var pref = localStorage.getItem("java-quiz.theme.v1") || "auto";
-        var dark = matchMedia("(prefers-color-scheme: dark)").matches;
-        var theme = pref === "auto" ? (dark ? "dark" : "light") : pref;
-        document.documentElement.dataset.theme = theme;
-        document.documentElement.style.colorScheme = theme;
-        var meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.content = theme === "light" ? "#f4f6f8" : "#0b0f14";
-      } catch (error) {}
-    })();
-  </script>
+  <!-- Доска — светлый офисный инструмент. Тёмная тема не нужна (решение 10.12.2026). -->
   <link rel="icon" href="../icons/icon-32.png?v=0.86" sizes="32x32" />
   <link rel="apple-touch-icon" href="../icons/icon-180.png?v=0.86" />
   <link rel="stylesheet" href="../css/styles.css?v=0.165" />
-  <link rel="stylesheet" href="admin.css?v=admin-3" />
+  <link rel="stylesheet" href="admin.css?v=admin-4" />
 </head>
 <body class="admin-body">
   <main class="admin-shell" id="admin-root"></main>
   <div id="admin-toast" aria-live="polite"></div>
-  <script type="module" src="admin.js?v=admin-3"></script>
+  <script type="module" src="admin.js?v=admin-4"></script>
 </body>
 </html>
