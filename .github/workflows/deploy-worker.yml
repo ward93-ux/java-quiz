@@ -56,6 +56,10 @@ jobs:
           database_id = "$D1_DATABASE_ID"
           TOML
 
+      # #98 Ш1: тесты воркера до деплоя — красный тест не должен доехать в прод
+      - name: Тесты воркера
+        run: node tests/worker.test.mjs
+
       - name: Deploy
         working-directory: worker
         env:
