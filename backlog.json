@@ -1,6 +1,17 @@
 {
   "issues": [
     {
+      "number": 118,
+      "title": "Переезд на домен javatime.ru: сайт, Worker, Telegram, PWA",
+      "state": "open",
+      "labels": [],
+      "updatedAt": "2026-12-09T21:18:02Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/118",
+      "body": "Владелец зарегистрировал домен **javatime.ru**. Нужен поэтапный переезд с `ward93-ux.github.io/java-quiz` (и, возможно, `workers.dev`) на свой домен.\n\n## Что важно знать до старта (риски)\n\n1. **localStorage привязан к origin.** На новом домене локальный прогресс будет пустым. Восстановление — только из облака (`progress` в D1, ключ по `initData`). Значит на новом домене пользователь должен открыть приложение внутри Telegram, чтобы подтянулся облачный снимок. Написать это в план и проверить на тестовом аккаунте.\n2. **Service worker и scope.** `sw.js` регистрируется на корне; после смены origin старый SW не мешает, но на новом нужно проверить первый кадр, кэш и обновление версии.\n3. **Telegram.** В BotFather Main App URL и кнопка меню указывают на github.io. Смена URL ломает Mini App, если DNS/HTTPS ещё не готовы. Порядок: сначала домен работает и проверен, потом BotFather.\n4. **Worker и CORS.** В `worker/src/index.js` разрешённые origins зашиты — добавить `https://javatime.ru` (и `www`), проверить `initData`, напоминания, `/api/run`.\n5. **workers.dev в РФ.** Домен для API (`api.javatime.ru`) может решаться через Cloudflare — проверить доступность без VPN, иначе переезд не решает проблему из #90.\n6. **Ссылки наружу.** README, docs, `manifest.webmanifest` (`start_url`, `scope`, иконки), `index.html` (canonical/og), бот (`/start`), админка — всё, где встречается github.io.\n\n## Предлагаемые этапы\n\n1. **Админка не трогаем** до основной миграции (или переносим отдельным этапом).\n2. **Статический сайт:** DNS (A/CNAME) → custom domain на GitHub Pages (или Cloudflare Pages — решить) → HTTPS → проверка 0.253 на `https://javatime.ru`.\n3. **Worker:** custom domain `api.javatime.ru` (Workers Custom Domain, без прокси или с ним — решить) → CORS с новым origin → health/run/remind зелёные.\n4. **Приложение:** заменить `API_BASE` в `admin/admin.js`/клиенте, `manifest`, canonical, `sw.js` (кэш-версия), ссылки в docs.\n5. **Telegram:** BotFather Main App URL → `https://javatime.ru` в последнюю очередь, затем проверка на телефоне: вход, прогресс из облака, практика, напоминания.\n6. **Старый адрес:** оставить рабочим (редирект или дубль), чтобы старые ссылки не бились.\n\n## Критерии готовности\n\n- `https://javatime.ru` отдаёт текущую версию, HTTPS без предупреждений, offline/PWA работает.\n- Вход в Mini App с нового домена подтягивает облачный прогресс; практика и квиз проходят.\n- Worker на `api.javatime.ru`, CORS только нужные origin, `/api/health` 200.\n- BotFather и кнопка меню ведут на новый домен; старый адрес не 404.\n- Обновлены `CONTEXT.md`, `PROJECT-INSTRUCTIONS.md`, `docs/HANDOFF.md`, `README.md`, `manifest`.\n\n## Открытые вопросы\n\n- Где зарегистрирован домен и кто управляет DNS (регистратор или Cloudflare)?\n- Оставляем GitHub Pages или переезжаем на Cloudflare Pages?\n- Нужен ли `www.javatime.ru` и поддомен для API?\n- Делать ли редирект со старого github.io.",
+      "preview": "Владелец зарегистрировал домен **javatime.ru**. Нужен поэтапный переезд с `ward93-ux.github.io/java-quiz` (и, возможно, `workers.dev`) на св",
+      "comments": []
+    },
+    {
       "number": 115,
       "title": "Проверка задач практики компилятором в релизной цепочке",
       "state": "closed",
