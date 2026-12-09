@@ -8,7 +8,7 @@ import {
   EXPLANATION_PHRASES,
   EXPLANATION_PHRASE_SETS,
   EXPLANATION_PHRASE_SITUATIONS,
-} from "./explanation-phrase-content.js?v=0.246";
+} from "./explanation-phrase-content.js?v=0.247";
 
 const OPTION_COUNT = 4;
 
