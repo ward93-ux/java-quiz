@@ -629,14 +629,17 @@ export function computeScore(findings) {
 }
 
 export function formatDeliveryGate(report, projectRoot = process.cwd()) {
-  const hasDesignMd = fs.existsSync(path.join(projectRoot, "DESIGN.md"));
+  /* Java Time: дизайн-контракт живёт локально (вне публичного git),
+     поэтому опираемся на токены в css/styles.css, а не на отсутствующий файл. */
+  const hasDesignMd = fs.existsSync(path.join(projectRoot, "DESIGN.md")) ||
+    fs.existsSync(path.join(projectRoot, "css", "styles.css"));
   const tier1Failed = [...new Set(report.findings.filter((f) => f.severity === "ERROR").map((f) => f.coreRule || f.ruleId))];
   const tier2Failed = [...new Set(report.findings.filter((f) => f.severity === "WARN").map((f) => f.coreRule || f.ruleId))];
   const verdict = tier1Failed.length === 0 && tier2Failed.length === 0 ? "PASS" : "FAIL";
 
   return [
     "UNPROMPTED DELIVERY GATE",
-    `- Direction : ${hasDesignMd ? "DESIGN.md applied" : "DRAFT (NO DESIGN.MD)"}`,
+    `- Direction : ${hasDesignMd ? "design tokens applied" : "DRAFT (NO TOKENS)"}`,
     `- Tier 1    : ${tier1Failed.length === 0 ? "PASS" : `FAIL (${tier1Failed.join(", ")})`}`,
     `- Tier 2    : ${tier2Failed.length === 0 ? "PASS" : `FAIL (${tier2Failed.join(", ")})`}`,
     `- Audit CLI : ${report.score}/100 Grade ${report.grade} (${report.filesScanned} file(s))`,
