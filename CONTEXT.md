@@ -118,7 +118,7 @@ Worker: HMAC `initData`, `/api/progress`, `/api/remind`, `/api/backlog`; `list` 
 - `h2:headless` — **37/37**; `splash:headless` — **25/25**;
 - `npm run css:check` — зелёный.
 - Приложение — `node tools/release.mjs`; админка — `tools/admin-release.mjs`; Worker — GitHub Action при `worker/src/**`.
-- Открытый бэклог — [ROADMAP.md](ROADMAP.md) и GitHub issues. На 08.12 открыто **28** задач. Артефакты ролей — `design/specs/`.
+- Открытый бэклог — [ROADMAP.md](ROADMAP.md) и GitHub issues. На 09.12 открыто **27** задач. Артефакты ролей — `design/specs/`.
 
 ## Ближайшее
 
