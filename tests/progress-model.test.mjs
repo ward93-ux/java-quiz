@@ -4,6 +4,8 @@ import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+const { PRACTICE_TOTAL } = await import("./counts.mjs");
+
 let passed = 0;
 let failed = 0;
 
@@ -82,7 +84,7 @@ const ALL_TOPIC_IDS = [
 
 /* ---------- сводка ---------- */
 
-test("пустой профиль: empty, «—», нули, 0 / 38", () => {
+test("пустой профиль: empty, «—», нули, 0 / задачи", () => {
   const result = buildProgressModel({
     progress: { topics: {}, attempts: 0, correct: 0 },
     due: 0,
@@ -93,7 +95,7 @@ test("пустой профиль: empty, «—», нули, 0 / 38", () => {
   assert(result.summary.accuracyLine === "за неделю: нет ответов", result.summary.accuracyLine);
   assert(result.summary.attemptsLabel === "ответов", result.summary.attemptsLabel);
   assert(result.summary.tasks.solved === 0, "solved");
-  assert(result.summary.tasks.total === 38, `total: ${result.summary.tasks.total}`);
+  assert(result.summary.tasks.total === PRACTICE_TOTAL, `total: ${result.summary.tasks.total} ≠ ${PRACTICE_TOTAL}`);
   assert(result.summary.due === 0, "due");
   assert(result.head.meta === "—", `head: ${result.head.meta}`);
 });
@@ -147,7 +149,7 @@ test("задачи считаются только по PRACTICE_TASKS и тол
     },
   });
   assert(result.summary.tasks.solved === 2, `solved: ${result.summary.tasks.solved}`);
-  assert(result.summary.tasks.total === 38, "total");
+  assert(result.summary.tasks.total === PRACTICE_TOTAL, "total");
 });
 
 test("due берётся из входа, а не считается из srs (F04)", () => {

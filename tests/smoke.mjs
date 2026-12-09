@@ -442,7 +442,7 @@ try {
       rows: document.querySelectorAll('.task-row').length
     }))()`);
     return {
-      ok: after.screen === 'practice' && after.rows === 38 &&
+      ok: after.screen === 'practice' && after.rows === 34 &&
           after.focus === 'l0-t5' && Math.abs(after.y - before.y) <= 2,
       value: `y=${before.y}->${after.y}, focus=${before.focus}->${after.focus}, rows=${after.rows}`
     };
@@ -518,7 +518,7 @@ try {
     })()`);
     return {
       ok: after.screen === 'practice' && after.filter === 'unresolved' &&
-          after.focus === 'l0-t8' && after.visible && after.gone,
+          after.focus === 'l0-t9' && after.visible && after.gone,
       value: `focus=${after.focus}, filter=${after.filter}, visible=${after.visible}, gone=${after.gone}`
     };
   });
@@ -717,7 +717,7 @@ try {
         hub && hub.dataset.context === 'lecture' &&
         title === 'Переменные и примитивы' &&
         !document.querySelector('.practice-block-row') &&
-        document.querySelectorAll('.task-row').length === 12
+        document.querySelectorAll('.task-row').length === 8
       );
     })()`)
   );

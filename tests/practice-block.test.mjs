@@ -67,9 +67,9 @@ const words = (text) => String(text || "").trim().split(/\s+/).filter(Boolean).l
 
 /* ---------- Реестры: лекционная практика не изменилась ---------- */
 
-test("реестр лекционной практики: 32 задачи, лекции 3–5 на месте", () => {
+test("реестр лекционной практики: задачи и лекции 3–6 на месте", () => {
   assert(PRACTICE_TASKS.length === PRACTICE_TOTAL, `PRACTICE_TASKS: ${PRACTICE_TASKS.length} ≠ ${PRACTICE_TOTAL}`);
-  assert(practiceForLecture(2).length === 12, `лекция 3: ${practiceForLecture(2).length}`);
+  assert(practiceForLecture(2).length === 8, `лекция 3: ${practiceForLecture(2).length}`);
   assert(practiceForLecture(3).length === 6, `лекция 4: ${practiceForLecture(3).length}`);
   assert(PRACTICE_TASKS.every((task) => !("required" in task)), "в старые задачи добавлено поле required");
 });

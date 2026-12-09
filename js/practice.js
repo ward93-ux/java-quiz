@@ -114,26 +114,6 @@ export const PRACTICE_TASKS = [
     check: { type: "exact", value: "25" },
   },
   {
-    id: "l0-t6",
-    level: 0,
-    lecture: 3,
-    difficulty: 2,
-    minutes: 7,
-    title: "Строка и число",
-    description: "Лекция 3. Есть `name` и `age`. Выведи одной строкой `Alex 25` — через конкатенацию с `+`.",
-    hints: [
-      "Склеивание строк — это +: name + \" \" + age.",
-      "Пробел — тоже строка: \" \".",
-    ],
-    starter: frame(`        String name = "Alex";
-        int age = 25;
-        // выведи: Alex 25`),
-    solution: frame(`        String name = "Alex";
-        int age = 25;
-        System.out.println(name + " " + age);`),
-    check: { type: "exact", value: "Alex 25" },
-  },
-  {
     id: "l0-t7",
     level: 0,
     lecture: 3,
@@ -153,82 +133,23 @@ export const PRACTICE_TASKS = [
     check: { type: "exact", value: "12" },
   },
   {
-    id: "l0-t8",
-    level: 0,
-    lecture: 3,
-    difficulty: 1,
-    minutes: 5,
-    title: "Символ char",
-    description: "Лекция 3. Есть `char letter = 'A'`. Выведи его.",
-    hints: [
-      "Выведи переменную так же, как обычное значение: `println(letter);`",
-    ],
-    starter: frame(`        char letter = 'A';
-        // выведи letter`),
-    solution: frame(`        char letter = 'A';
-        System.out.println(letter);`),
-    check: { type: "exact", value: "A" },
-  },
-  {
     id: "l0-t9",
     level: 0,
     lecture: 3,
     difficulty: 1,
     minutes: 5,
-    title: "Дробное число",
-    description: "Лекция 3. Есть `double price = 19.99`. Выведи его значение.",
+    title: "Дробное число: найди баг",
+    description:
+      "Лекция 3. Код должен напечатать `19.99`, но печатает `19`: цена потеряла дробную часть.\n\nНайди ошибку в объявлении и исправь тип.",
     hints: [
-      "`double` печатается как есть: `println(price);`",
+      "Цена с копейками хранится в `double`, а не в `int`.",
+      "`int price = 19;` отбрасывает дробную часть ещё в объявлении.",
     ],
-    starter: frame(`        double price = 19.99;
-        // выведи price`),
+    starter: frame(`        int price = 19; // ← что-то не то
+        System.out.println(price);`),
     solution: frame(`        double price = 19.99;
         System.out.println(price);`),
     check: { type: "exact", value: "19.99" },
-  },
-  {
-    id: "l0-t10",
-    level: 0,
-    lecture: 3,
-    difficulty: 2,
-    minutes: 8,
-    title: "Обмен значениями",
-    description:
-      "Лекция 3. В переменных `a = 5` и `b = 7`. Поменяй значения местами, чтобы программа вывела `7 5`.\n\nОдной строкой здесь не обойтись — понадобится третья переменная.",
-    hints: [
-      "Сохрани одно значение в третью переменную, пока не перезаписал его.",
-      "Порядок: `temp = a; a = b; b = temp;`",
-    ],
-    starter: frame(`        int a = 5;
-        int b = 7;
-
-        // поменяй значения местами
-        System.out.println(a + " " + b);`),
-    solution: frame(`        int a = 5;
-        int b = 7;
-
-        int temp = a;
-        a = b;
-        b = temp;
-
-        System.out.println(a + " " + b);`),
-    check: { type: "exact", value: "7 5" },
-  },
-  {
-    id: "l0-t11",
-    level: 0,
-    lecture: 3,
-    difficulty: 1,
-    minutes: 5,
-    title: "Текст и число",
-    description:
-      "Лекция 3. Выведи строку `Возраст: 25`, склеив текст и число через `+`.\n\nСейчас в конкатенации стоит `0` — замени его на `25`.",
-    hints: [
-      "Склей строку и число через `+`: `\"Возраст: \" + 25`",
-    ],
-    starter: frame('        System.out.println("Возраст: " + 0); // ← замени 0 на 25'),
-    solution: frame('        System.out.println("Возраст: " + 25);'),
-    check: { type: "exact", value: "Возраст: 25" },
   },
   {
     id: "l0-t12",
@@ -237,16 +158,17 @@ export const PRACTICE_TASKS = [
     difficulty: 2,
     minutes: 7,
     title: "Деление double",
+    title: "Деление double: найди баг",
     description:
-      "Лекция 3. Объяви переменную `double result` и посчитай в ней `10.0 / 4`.\n\nСейчас программа выводит `0.0` — замени `println` на объявление переменной с делением и вывод результата.",
+      "Лекция 3. Код должен напечатать `2.5`, но печатает `2.0`: дробная часть потерялась.\n\nНайди ошибку в типах и исправь одну строку.",
     hints: [
-      "Объяви `double result = a / b;`.",
-      "Затем выведи: `println(result);`",
+      "Если оба операнда `int`, деление целочисленное — дробная часть отбрасывается.",
+      "Сделай хотя бы один из типов `double`: `double a = 10.0;` и `double b = 4.0;`.",
     ],
-    starter: frame(`        double a = 10.0;
-        double b = 4.0;
-        // объяви double result и выведи a / b
-        System.out.println(0.0);`),
+    starter: frame(`        int a = 10; // ← что-то не то
+        int b = 4;
+        double result = a / b;
+        System.out.println(result);`),
     solution: frame(`        double a = 10.0;
         double b = 4.0;
         double result = a / b;
