@@ -1,6 +1,17 @@
 {
   "issues": [
     {
+      "number": 116,
+      "title": "Этап 1 ADR-114: снять compact-шапку на практике в fullscreen",
+      "state": "open",
+      "labels": [],
+      "updatedAt": "2026-12-09T17:18:39Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/116",
+      "body": "Реализация **этапа 1** из [ADR-114](design/specs/114-h2-fullscreen-header-adr.md) §7. Решение владельца: принимаем вариант C по практике, лекция — без изменений.\n\n## Что делаем\n\nСнять compact-шапку 44 px на экране **практики** в Telegram fullscreen. Шапка там не несёт действия и дублирует `h1` «Практика» в контенте; возврат — системная «Назад» (в expanded/браузере остаётся обычный topbar).\n\n## Файлы\n\n- `js/h2.js`: `practice` уходит из `H2_COMPACT_SCREENS`; `chromeMetrics` получает режим «без хрома» (`contentTop = topbarH = T`) — сейчас при `compact: false` он всегда отдаёт `T + 32`.\n- `js/app.js`: `syncH2Content` для экрана без хрома ставит `contentTop = topbarH = T`.\n- `css/styles.css`: верхний отступ контента практики 8–12 px (секция практики, не новые блоки в конце).\n- Тесты: `h2.test` (набор compact-экранов), `h2-headless` (метрики 105/93/66 на 430/390/320), `css:baseline` — осознанное изменение эталона.\n\n## AC\n\n- На 430/390/320 контент-топ практики = **105 / 93 / 66** (было 149/137/110).\n- `←` системной «Назад» с практики ведёт на главную или лекцию, как сейчас.\n- В expanded/браузере ничего не меняется: обычный topbar.\n- Нет горизонтального скролла, консоль без ошибок.\n- `npm test`, `npm run smoke`, `npm run h2:headless`, `npm run css:check` — зелёные.\n- Откат: вернуть `practice` в `H2_COMPACT_SCREENS` (одна строка).\n\n## Не трогаем\n\n`task` (этап 2, ждёт проверки на устройстве), `lecture` (решение: без изменений), `block`, `quiz`, `summary`, `result`, `explanation-*` — отдельным разбором.",
+      "preview": "Реализация **этапа 1** из [ADR-114](design/specs/114-h2-fullscreen-header-adr.md) §7. Решение владельца: принимаем вариант C по практике, ле",
+      "comments": []
+    },
+    {
       "number": 114,
       "title": "Архитектор: нужна ли своя шапка H2 в fullscreen на лекциях, задачах и практике",
       "state": "open",
