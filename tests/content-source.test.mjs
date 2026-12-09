@@ -1,11 +1,19 @@
 /* Канонический источник 59 ситуаций и точное совпадение с runtime.
    Запуск: node tests/content-source.test.mjs */
 
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { EXPLANATION_PHRASE_SITUATIONS } from "../js/explanation-phrase-content.js";
 
 let passed = 0;
 let failed = 0;
+
+/* Исходник 59 ситуаций — рабочий материал, в git не хранится.
+   Есть локально — сверяем; нет (CI, новый клон) — пропускаем. */
+const SOURCE = new URL("../content-source/phrase-situations.json", import.meta.url);
+if (!existsSync(SOURCE)) {
+  console.log("content-source: пропуск — исходник только локально, вне git.");
+  process.exit(0);
+}
 
 const test = (name, fn) => {
   try {
@@ -23,7 +31,7 @@ const assert = (condition, message) => {
 };
 
 const source = JSON.parse(
-  readFileSync(new URL("../content-source/phrase-situations.json", import.meta.url), "utf8")
+  readFileSync(SOURCE, "utf8")
 );
 const canonical = source.situations || [];
 const runtime = EXPLANATION_PHRASE_SITUATIONS;

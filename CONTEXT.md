@@ -38,7 +38,7 @@
 - 0.185–0.212: стабильность прогресса, CSS-долг, экран лекции, квиз, облачная очередь, `resetAt`.
 - 0.213–0.227: лекция 5 «Объекты» (конспект, 24 вопроса, 6 задач), реестр экранов #102, RUM.
 - 0.228–0.235: практика-веха, #73 fullscreen (H2, splash A2, анимация темы 0.170).
-- **0.236: лекция 6 «static, final, модификаторы доступа»** — 11 блоков, 3 темы, 22 вопроса, 6 задач; транскрипты — `docs/lectures/lecture-6-*-source.md`.
+- **0.236: лекция 6 «static, final, модификаторы доступа»** — 11 блоков, 3 темы, 22 вопроса, 6 задач; транскрипты — локально, вне git.
 - **0.237–0.245: практика по лестнице** — разминка / собери метод / найди баг; лекция 3 сокращена 12 → 8; 44 задачи проверены компилятором.
 - **0.246: тесты считают контент из данных** (`tests/counts.mjs`, #113).
 - **0.248–0.251: хром H2 без шапки** (ADR-114) — 12 экранов без compact, подписи контекста.
@@ -47,8 +47,8 @@
 
 ## Telegram fullscreen #73 — выпущен
 
-- Research: `design/specs/telegram-fullscreen-research.md` (SPEC_FINAL).
-- ТЗ: `design/specs/h2-splash-implementation.md` v0.7, 46 AC.
+- Research по fullscreen — локально, вне git (SPEC_FINAL).
+- ТЗ по splash — локально, вне git (v0.7, 46 AC).
 - Решение/план: `telegram-fullscreen-decision.md`, `h2-splash-delivery-plan.md`.
 - Вход: BotFather Main App → **Launch Mode = Fullscreen**; entry 32/44 — только fallback; menu/Worker URL не меняем.
 - Home/lecture/progress: chrome-less, content **105 px** (430), выигрыш **+63**.
@@ -88,7 +88,7 @@
 
 - `index.html`, `css/styles.css`; `js/app.js` + `screens/`, `quiz-flow.js`, `explanation-*.js`, `events.js`, `cloud.js`, `cloud-setup.js`, `telegram.js`, `h2.js`, `splash.js`.
 - `telegram.js`: fullscreen state machine (`confirming`/pending/ALREADY/UNSUPPORTED), insets, fallback; H2 chrome — `h2.js`; splash — `splash.js`.
-- `sw.js`, `manifest.webmanifest`; `admin/` — доска; `worker/` — Worker + D1; `tests/`, `tools/`, `content-source/`.
+- `sw.js`, `manifest.webmanifest`; `admin/` — доска; `worker/` — Worker + D1; `tests/`, `tools/`.
 - `DESIGN.md` — дизайн; `AGENTS.md` — правила вёрстки.
 
 ## Хранение и облако
@@ -116,7 +116,7 @@ Worker: HMAC `initData`, `/api/progress`, `/api/remind`, `/api/backlog`; `list` 
 - `npm run tasks:java` — проверка задач компилятором **по изменениям** (baseline `tools/tasks-java-baseline.json`): решение совпадает с `check`, стартер требует работы, ответ выводим из условия; `--all` — все 44 (CI);
 - `npm run css:check` — зелёный; входит в `tools/release.mjs` (с 0.251).
 - Приложение — `node tools/release.mjs`; админка — `tools/admin-release.mjs`; Worker — GitHub Action при `worker/src/**`.
-- Открытый бэклог — [ROADMAP.md](ROADMAP.md) и GitHub issues. На 09.12 открыто **27** задач. Артефакты ролей — `design/specs/`.
+- Открытый бэклог — [ROADMAP.md](ROADMAP.md) и GitHub issues. На 09.12 открыто **27** задач. Артефакты ролей (ТЗ, ревью) — локально, вне git.
 
 ## Ближайшее
 

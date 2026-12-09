@@ -11,3 +11,17 @@ docs/mockups/
 .tools/yt-dlp
 # локальные утилиты и сырьё: в git не храним
 .tools/
+# рабочие материалы: только локально, в git — сайт и его документы
+.agents/
+content-source/
+docs/lectures/*-source.md
+docs/lectures/*-practice-source.md
+docs/lectures/*-video-review.md
+design/shots/
+design/mockups/
+design/wireframes/
+design/lecture-final/
+design/specs/
+design/*.html
+design/*.md
+design/logo/

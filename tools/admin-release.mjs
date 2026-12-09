@@ -20,7 +20,7 @@ html = html.replace(/(admin\.js\?v=admin-)\d+/g, `$1${next}`);
 writeFileSync(htmlPath, html);
 
 const run = (command) => execSync(command, { cwd: ROOT, stdio: "inherit" });
-run("node .agents/skills/unprompted/scripts/slop-audit.mjs --strict index.html css/styles.css >/dev/null");
+run("node tools/slop-audit.mjs --strict index.html css/styles.css >/dev/null");
 run(`git add admin`);
 run(`git commit -q -m ${JSON.stringify(message)}`);
 run("git pull --rebase");

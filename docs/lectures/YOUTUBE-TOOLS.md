@@ -57,5 +57,5 @@ yt-dlp --skip-download --write-auto-subs --sub-langs ru \
 
 ## Пример результата
 
-См. `docs/lectures/lecture-5-video-source.md` и
-`docs/lectures/lecture-5-video-review.md` — там транскрипт и сверка с конспектом.
+См. расшифровка лекции 5 (локально) и
+ревью расшифровки (локально) — там транскрипт и сверка с конспектом.
