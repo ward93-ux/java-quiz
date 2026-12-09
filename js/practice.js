@@ -157,7 +157,6 @@ export const PRACTICE_TASKS = [
     lecture: 3,
     difficulty: 2,
     minutes: 7,
-    title: "Деление double",
     title: "Деление double: найди баг",
     description:
       "Лекция 3. Код должен напечатать `2.5`, но печатает `2.0`: дробная часть потерялась.\n\nНайди ошибку в типах и исправь одну строку.",

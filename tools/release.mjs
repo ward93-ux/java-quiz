@@ -64,6 +64,8 @@ const main = async () => {
 
   run(`node tools/bump.mjs ${to}`);
   run("npm test");
+  /* Задачи практики: решение должно компилироваться и совпадать с проверкой */
+  run("npm run tasks:java");
   /* Вёрстка: эталон проверяем до пуша, иначе дрейф замечают только глазами */
   run("npm run css:check");
 

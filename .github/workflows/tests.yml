@@ -49,6 +49,21 @@ jobs:
       - name: worker.test.mjs
         run: node tests/worker.test.mjs
 
+  tasks:
+    name: Задачи практики (javac)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: tasks:java
+        run: node tools/tasks-java.mjs
+
   audit:
     name: Дизайн-аудит
     runs-on: ubuntu-latest

@@ -181,6 +181,7 @@ curl -s -X POST https://java-quiz-sync.u-vouba.workers.dev/api/telegram/notify \
 
 ```bash
 npm test              # 936 проверок, 43 файла
+npm run tasks:java    # 44 задачи практики через javac (в релизе и CI)
 npm run smoke         # ~116 проверок, headless Chrome
 npm run css:check     # эталон 28 состояний (только на этом Mac)
 npm run css:baseline  # переснять эталон после осознанной правки CSS

@@ -91,6 +91,7 @@
 | Fullscreen H2 | brandline 32 на home/lecture/progress; compact 44 только у задачи в режиме кода; 12 экранов без своего хрома (`H2_BARE_SCREENS`); подписи контекста в результате и «Разборе»; splash A2 без имени, min 1300 мс | `js/h2.js`, `js/splash.js`, `js/theme.js`, `js/telegram.js`, `js/app.js`, `css/styles.css` | готово (0.251) | `h2.test`, `h2:headless`, `splash:headless`, `smoke` |
 | Практика по лестнице | разминка → собери метод → найди баг; 34 задачи, лестница по лекциям 3–6 и уровню 2 | `js/practice.js`, `js/practice-blocks.js` | готово (0.245) | `practice-block`, `practice-hub`, `practice-task` |
 | Тесты контента | числа лекций/тем/вопросов/задач считаются из данных | `tests/counts.mjs` | готово (0.246) | `npm test` |
+| Проверка задач Java | компилятор + сверка вывода: 44 задачи, стартер не даёт ответ | `tools/tasks-java.mjs` | готово (0.252) | `npm run tasks:java`, CI `tasks` |
 | Напоминания | письмо в Telegram при долгах | воркер `/api/remind`, `js/telegram.js` | готово | `worker.test` |
 | Бот и ассеты | welcome 1200×630, аватар, уведомления | воркер `/api/telegram/*`, `docs/welcome.png` | готово | `worker.test` |
 | Health и лимиты | `/api/health?deep=1`, 20/мин и 1000/день | воркер `/api/health`, `run_hits` | готово (0.184) | `worker.test` |
