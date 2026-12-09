@@ -112,7 +112,7 @@ Worker: HMAC `initData`, `/api/progress`, `/api/remind`, `/api/backlog`; `list` 
 - `npm test` — **936/0** (43 файла);
 - `npm run smoke` — **119/119**;
 - `h2:headless` — **36/37** (FAIL — CORS к Worker с локального стенда, не геометрия); `splash:headless` — **25/25**;
-- `npm run tasks:java` — **44 задачи** проверены компилятором: решение совпадает с `check`, стартер требует работы (в релизе и CI с 0.252);
+- `npm run tasks:java` — проверка задач компилятором **по изменениям** (baseline `tools/tasks-java-baseline.json`): решение совпадает с `check`, стартер требует работы, ответ выводим из условия; `--all` — все 44 (CI);
 - `npm run css:check` — зелёный; входит в `tools/release.mjs` (с 0.251).
 - Приложение — `node tools/release.mjs`; админка — `tools/admin-release.mjs`; Worker — GitHub Action при `worker/src/**`.
 - Открытый бэклог — [ROADMAP.md](ROADMAP.md) и GitHub issues. На 09.12 открыто **27** задач. Артефакты ролей — `design/specs/`.

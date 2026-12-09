@@ -61,8 +61,8 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - name: tasks:java
-        run: node tools/tasks-java.mjs
+      - name: tasks:java (все задачи)
+        run: node tools/tasks-java.mjs --all
 
   audit:
     name: Дизайн-аудит

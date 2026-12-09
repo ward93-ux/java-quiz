@@ -13,6 +13,7 @@
     "splash:headless": "node tests/splash-headless.test.mjs",
     "perf:baseline": "node tools/perf-baseline.mjs",
     "release": "node tools/release.mjs",
-    "tasks:java": "node tools/tasks-java.mjs"
+    "tasks:java": "node tools/tasks-java.mjs",
+    "tasks:java:all": "node tools/tasks-java.mjs --all"
   }
 }
