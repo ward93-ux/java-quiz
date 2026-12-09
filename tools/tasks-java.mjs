@@ -75,6 +75,20 @@ if (!hasJava()) {
   process.exit(0);
 }
 
+/* Ответ должен быть выводим из условия: иначе ученику придётся угадывать.
+   Числа не проверяем — они обычно вычисляются; слова и идентификаторы — да. */
+const unknownExpectation = (task) => {
+  const expected = Array.isArray(task.check.value)
+    ? task.check.value.join(" ")
+    : String(task.check.value ?? "");
+  const known = [task.starter, task.description, ...(task.hints || [])]
+    .join(" ")
+    .toLowerCase();
+  const words = [...new Set(expected.split(/[^0-9A-Za-zА-Яа-яЁё-]+/))]
+    .filter((word) => word.length > 2 && !/^[0-9.]+$/.test(word));
+  return words.filter((word) => !known.includes(word.toLowerCase()));
+};
+
 const problems = [];
 const root = mkdtempSync(join(tmpdir(), "java-quiz-tasks-"));
 
@@ -90,6 +104,15 @@ try {
         `${task.id} (${task.title}): вывод решения не совпал\n    ожидалось: ${JSON.stringify(
           task.check.value
         )}\n    получено:  ${JSON.stringify(String(solution.output).trim())}`
+      );
+    }
+
+    const unknown = unknownExpectation(task);
+    if (unknown.length) {
+      problems.push(
+        `${task.id} (${task.title}): ответ нельзя вывести из условия — в описании/стартере нет: ${unknown
+          .map((word) => `«${word}»`)
+          .join(", ")}`
       );
     }
 

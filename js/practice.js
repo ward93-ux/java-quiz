@@ -773,16 +773,16 @@ class Main {
   "difficulty": 1,
   "minutes": 8,
   "title": "Company: общее название",
-  "description": "Лекция 6. В классе `Company` есть статическое поле `companyName` — одно на всех сотрудников, и `final int employeeID` — идентификатор, который менять нельзя.\n\nВ `main` допиши присваивание общего названия. Проверь, что оно изменилось сразу для обоих сотрудников.",
+  "description": "Лекция 6. В классе `Company` есть статическое поле `companyName` — одно на всех сотрудников, и `final int employeeID` — идентификатор, который менять нельзя.\n\nВ `main` поставь общее название **`Java Time`**: после этого `printCompanyName()` должен напечатать его, а сотрудники останутся со своими именами и id.",
   "hints": [
-    "Статическое поле принадлежит классу, поэтому пишем `Company.companyName = ...`",
-    "Обращение через объект (`anna.companyName`) тоже скомпилируется, но правильнее через класс."
+    "Статическое поле принадлежит классу: `Company.companyName = \"Java Time\";`",
+    "Обращение через объект (`anna.companyName`) скомпилируется, но правильнее через класс."
   ],
   "starter": "class Company {\n    static String companyName = \"JavaCorp\";\n    final int employeeID;\n    String employeeName;\n\n    Company(int employeeID, String employeeName) {\n        this.employeeID = employeeID;\n        this.employeeName = employeeName;\n    }\n\n    static void printCompanyName() {\n        System.out.println(\"Компания: \" + companyName);\n    }\n\n    String getEmployeeName() { return employeeName; }\n\n    void setEmployeeName(String employeeName) { this.employeeName = employeeName; }\n}\n\nclass Main {\n    public static void main(String[] args) {\n        Company anna = new Company(1, \"Анна\");\n        Company petr = new Company(2, \"Пётр\");\n\n        Company.companyName = ...; // ← новое общее название\n        Company.printCompanyName();\n\n        System.out.println(anna.getEmployeeName() + \" #\" + anna.employeeID);\n        System.out.println(petr.getEmployeeName() + \" #\" + petr.employeeID);\n    }\n}",
-  "solution": "class Company {\n    static String companyName = \"JavaCorp\";\n    final int employeeID;\n    String employeeName;\n\n    Company(int employeeID, String employeeName) {\n        this.employeeID = employeeID;\n        this.employeeName = employeeName;\n    }\n\n    static void printCompanyName() {\n        System.out.println(\"Компания: \" + companyName);\n    }\n\n    String getEmployeeName() { return employeeName; }\n\n    void setEmployeeName(String employeeName) { this.employeeName = employeeName; }\n}\n\nclass Main {\n    public static void main(String[] args) {\n        Company anna = new Company(1, \"Анна\");\n        Company petr = new Company(2, \"Пётр\");\n\n        Company.companyName = \"JavaQuiz\";\n        Company.printCompanyName();\n\n        System.out.println(anna.getEmployeeName() + \" #\" + anna.employeeID);\n        System.out.println(petr.getEmployeeName() + \" #\" + petr.employeeID);\n    }\n}",
+  "solution": "class Company {\n    static String companyName = \"JavaCorp\";\n    final int employeeID;\n    String employeeName;\n\n    Company(int employeeID, String employeeName) {\n        this.employeeID = employeeID;\n        this.employeeName = employeeName;\n    }\n\n    static void printCompanyName() {\n        System.out.println(\"Компания: \" + companyName);\n    }\n\n    String getEmployeeName() { return employeeName; }\n\n    void setEmployeeName(String employeeName) { this.employeeName = employeeName; }\n}\n\nclass Main {\n    public static void main(String[] args) {\n        Company anna = new Company(1, \"Анна\");\n        Company petr = new Company(2, \"Пётр\");\n\n        Company.companyName = \"Java Time\";\n        Company.printCompanyName();\n\n        System.out.println(anna.getEmployeeName() + \" #\" + anna.employeeID);\n        System.out.println(petr.getEmployeeName() + \" #\" + petr.employeeID);\n    }\n}",
   "check": {
     "type": "exact",
-    "value": "Компания: JavaQuiz\nАнна #1\nПётр #2"
+    "value": "Компания: Java Time\nАнна #1\nПётр #2"
   }
 },
 {
@@ -830,7 +830,7 @@ class Main {
   "difficulty": 2,
   "minutes": 12,
   "title": "University: собери статический метод",
-  "description": "Лекция 6. `universityName` — статическое поле: одно название на всех студентов. `studentID` — `final`, его задаёт только конструктор.\n\nДопиши тело статического метода `changeUniversityName`: он меняет общее название университета. В `main` уже вызван для трёх студентов.",
+  "description": "Лекция 6. `universityName` — статическое поле: одно название на всех студентов. `studentID` — `final`, его задаёт только конструктор.\n\nДопиши тело статического метода `changeUniversityName` — он меняет общее название. В `main` уже стоит вызов с названием **`\"МФТИ\"`** для трёх студентов.",
   "hints": [
     "Метод статический, значит `this` в нём нет: пиши прямо `universityName = newName;`",
     "Вызов идёт через класс: `University.changeUniversityName(\"МФТИ\")`."
@@ -868,12 +868,12 @@ class Main {
   "difficulty": 2,
   "minutes": 15,
   "title": "Person: собери вывод",
-  "description": "Лекция 6. `ssn` объявлен `final`: задаётся в конструкторе и больше не меняется. Сеттеры есть только для имени и фамилии.\n\nВ `main` имя первого человека уже поменяли. Допиши `printPersonInfo`, чтобы формат вывода совпал с ожидаемым.",
+  "description": "Лекция 6. `ssn` объявлен `final`: задаётся в конструкторе и больше не меняется. Сеттеры есть только для имени и фамилии.\n\nВ `main` имя первого человека уже поменяли на «Пётр». Допиши `printPersonInfo`, чтобы строка совпала с форматом: `Имя: X, Фамилия: Y, SSN: Z`.",
   "hints": [
     "Склей строку через `+`: `\"Имя: \" + firstName + \", Фамилия: \" + lastName + \", SSN: \" + ssn`.",
     "`ssn` читается напрямую — это поле своего же класса."
   ],
-  "starter": "class Person {\n    private String firstName;\n    private String lastName;\n    private final String ssn;\n\n    Person(String firstName, String lastName, String ssn) {\n        this.firstName = firstName;\n        this.lastName = lastName;\n        this.ssn = ssn;\n    }\n\n    String getFirstName() { return firstName; }\n    String getLastName() { return lastName; }\n    String getSsn() { return ssn; }\n\n    void setFirstName(String firstName) { this.firstName = firstName; }\n    void setLastName(String lastName) { this.lastName = lastName; }\n\n    void printPersonInfo() {\n        ... // ← собери строку: Имя: X, Фамилия: Y, SSN: Z\n    }\n}\n\nclass Main {\n    public static void main(String[] args) {\n        Person ivan = new Person(\"Иван\", \"Иванов\", \"123-45-6789\");\n        Person maria = new Person(\"Мария\", \"Петрова\", \"987-65-4321\");\n\n        ivan.setFirstName(...); // ← новое имя\n\n        ivan.printPersonInfo();\n        maria.printPersonInfo();\n    }\n}",
+  "starter": "class Person {\n    private String firstName;\n    private String lastName;\n    private final String ssn;\n\n    Person(String firstName, String lastName, String ssn) {\n        this.firstName = firstName;\n        this.lastName = lastName;\n        this.ssn = ssn;\n    }\n\n    String getFirstName() { return firstName; }\n    String getLastName() { return lastName; }\n    String getSsn() { return ssn; }\n\n    void setFirstName(String firstName) { this.firstName = firstName; }\n    void setLastName(String lastName) { this.lastName = lastName; }\n\n    void printPersonInfo() {\n        ... // ← собери строку: Имя: X, Фамилия: Y, SSN: Z\n    }\n}\n\nclass Main {\n    public static void main(String[] args) {\n        Person ivan = new Person(\"Иван\", \"Иванов\", \"123-45-6789\");\n        Person maria = new Person(\"Мария\", \"Петрова\", \"987-65-4321\");\n\n        ivan.setFirstName(\"Пётр\");\n\n        ivan.printPersonInfo();\n        maria.printPersonInfo();\n    }\n}",
   "solution": "class Person {\n    private String firstName;\n    private String lastName;\n    private final String ssn;\n\n    Person(String firstName, String lastName, String ssn) {\n        this.firstName = firstName;\n        this.lastName = lastName;\n        this.ssn = ssn;\n    }\n\n    String getFirstName() { return firstName; }\n    String getLastName() { return lastName; }\n    String getSsn() { return ssn; }\n\n    void setFirstName(String firstName) { this.firstName = firstName; }\n    void setLastName(String lastName) { this.lastName = lastName; }\n\n    void printPersonInfo() {\n        System.out.println(\"Имя: \" + firstName + \", Фамилия: \" + lastName + \", SSN: \" + ssn);\n    }\n}\n\nclass Main {\n    public static void main(String[] args) {\n        Person ivan = new Person(\"Иван\", \"Иванов\", \"123-45-6789\");\n        Person maria = new Person(\"Мария\", \"Петрова\", \"987-65-4321\");\n\n        ivan.setFirstName(\"Пётр\");\n\n        ivan.printPersonInfo();\n        maria.printPersonInfo();\n    }\n}",
   "check": {
     "type": "exact",
