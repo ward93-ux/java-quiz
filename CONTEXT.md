@@ -25,7 +25,7 @@
 | 3. Переменные и примитивы | variables 9, primitives 12, codesnips 12 |
 | 4. Классы и методы | classes 10, methods 11 |
 | 5. Объекты | objects 8, constructors 9, accessors 7 |
-| 6. static, final, модификаторы | static 9, final 7, access 6 |
+| 6. static, final, модификаторы доступа | static 9, final 7, access 6 |
 
 Практика лекций: 12 (синтаксис), 6 (классы), 6 (объекты), 8 (циклы). Проверка — Judge0 (JDK 17) и Worker-резерв (Wandbox/Paiza); с части мобильных сетей внешние домены недоступны без VPN.
 
@@ -48,7 +48,7 @@
 - **0.234: reveal 0.170 в H2** — label в потоке, кнопка раздвигается; splash min 1300.
 - **0.235: анимация темы по 0.170** — label справа, иконка уезжает влево, кнопка растёт влево; возврат через 1 с.
 - **admin-3: доска — «Ждёт проверки» и архив** — закрытые уходят в архив после проверки на проде; снимок без обрезки на 100 (#112).
-- **0.236: лекция 6 «static, final, модификаторы»** — конспект 11 блоков, 3 темы, 22 вопроса, 6 задач практики из ДЗ (Company, MathConstants, Library, University, GameSettings, Person); транскрипты видео — `docs/lectures/lecture-6-*-source.md`.
+- **0.236: лекция 6 «static, final, модификаторы доступа»** — конспект 11 блоков, 3 темы, 22 вопроса, 6 задач практики из ДЗ (Company, MathConstants, Library, University, GameSettings, Person); транскрипты видео — `docs/lectures/lecture-6-*-source.md`.
 - Тёмная тема — эталон; светлая — производная. Контракт компонентов — `DESIGN.md` §14–§15.
 
 ## Telegram fullscreen #73 — выпущен

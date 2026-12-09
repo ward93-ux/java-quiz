@@ -10,7 +10,7 @@ const LESSONS = [
   { id: 2, title: "Переменные и примитивы" },
   { id: 3, title: "Классы и методы" },
   { id: 4, title: "Объекты" },
-  { id: 5, title: "static, final, модификаторы" },
+  { id: 5, title: "static, final, модификаторы доступа" },
 ];
 
 const TOPICS = [

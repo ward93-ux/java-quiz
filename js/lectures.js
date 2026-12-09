@@ -235,7 +235,7 @@ export const LECTURES = [
 ,
 {
   "id": 5,
-  "title": "static, final, модификаторы",
+  "title": "static, final, модификаторы доступа",
   "description": "Что принадлежит классу, а что объекту; что нельзя менять и кто что видит.",
   "readMinutes": 4,
   "summary": [
