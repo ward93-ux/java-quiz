@@ -46,6 +46,7 @@ jobs:
 
           [vars]
           BUILD = "${GITHUB_SHA:0:7}"
+          ALLOWED_ORIGINS = "https://ward93-ux.github.io,https://javatime.ru,http://javatime.ru"
 
           [triggers]
           crons = ["0 * * * *"]
