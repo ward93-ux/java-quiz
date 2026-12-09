@@ -1,5 +1,6 @@
-/* Раннер: три провайдера — Judge0 (base64 + опрос токена), Wandbox (UTF-8 флаги),
-   Paiza (create + опрос). Тест держит порядок и транспорт. */
+/* Раннер: Judge0 напрямую (base64 + опрос токена), Wandbox и Paiza — за нашим
+   прокси. Тест держит порядок, транспорт и единственный источник адресов: все
+   четыре адреса Worker живут в js/config.js (#98 R-07′). */
 
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -7,6 +8,11 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const source = readFileSync(join(ROOT, "js/runner.js"), "utf8");
+const configSource = readFileSync(join(ROOT, "js/config.js"), "utf8");
+const cloudSource = readFileSync(join(ROOT, "js/cloud.js"), "utf8");
+const perfSource = readFileSync(join(ROOT, "js/perf.js"), "utf8");
+const indexPath = readFileSync(join(ROOT, "index.html"), "utf8");
+const version = (indexPath.match(/class="footer__version"[^>]*>([\d.]+)</) || [])[1] || "";
 
 let passed = 0;
 let failed = 0;
@@ -31,8 +37,6 @@ const b64 = (text) => Buffer.from(text, "utf8").toString("base64");
 /* Быстрые опросы, иначе кейсы ждут реальные секунды. */
 globalThis.__RUNNER_POLL_INTERVAL_MS__ = 5;
 globalThis.__RUNNER_POLL_TOTAL_MS__ = 60;
-globalThis.__RUNNER_PAIZA_POLL_MS__ = 5;
-globalThis.__RUNNER_PAIZA_TOTAL_MS__ = 200;
 Object.defineProperty(globalThis, "navigator", { value: { onLine: true }, configurable: true });
 
 const CODE = 'class Main { public static void main(String[] a) { System.out.println("Возраст: " + 25); } }';
@@ -50,7 +54,8 @@ await test("R-02: исходник кодируется, вывод декоди
 });
 
 const JUDGE0 = "https://ce.judge0.com";
-const PROXY = "https://java-quiz-sync.u-vouba.workers.dev/api/run";
+const { API } = await import("../js/config.js");
+const PROXY = API.run;
 
 const mockJudge0 = (code, { busy = false } = {}) => async (url, options = {}) => {
   const target = String(url);
@@ -126,6 +131,38 @@ await test("R-06: прокси вернул ошибку компиляции �
   assert(result.ok === false, "должна быть ошибка");
   assert(result.kind === "compile", `kind: ${result.kind}`);
   assert(/expected/.test(result.message), result.message);
+});
+
+await test("R-07′: все четыре адреса — из config.js и посимвольно верные", () => {
+  const expected = {
+    run: "/api/run",
+    progress: "/api/progress",
+    remind: "/api/remind",
+    perf: "/api/perf",
+  };
+  Object.entries(expected).forEach(([key, path]) => {
+    assert(new RegExp(`${key}: \`\\$\\{API_ORIGIN\\}${path}\``).test(configSource), `config.${key} не ${path}`);
+  });
+  assert(!/workers\.dev/.test(source), "в runner.js остался литерал адреса");
+  assert(!/workers\.dev/.test(cloudSource), "в cloud.js остался литерал адреса");
+  assert(!/workers\.dev/.test(perfSource), "в perf.js остался литерал адреса");
+  [source, cloudSource, perfSource].forEach((text) => {
+    assert(/from "\.\/config\.js\?v=[\d.]+"/.test(text), "нет импорта config.js с версией");
+  });
+});
+
+await test("R-08: версия в импортах совпадает с footer__version", () => {
+  assert(version, "в index.html нет footer__version");
+  [source, cloudSource, perfSource].forEach((text) => {
+    const match = text.match(/from "\.\/config\.js\?v=([\d.]+)"/);
+    assert(match, "нет ?v= у config.js");
+    assert(match[1] === version, `версия конфига ${match[1]} ≠ ${version}`);
+  });
+});
+
+await test("R-09: postForm удалён, мёртвых глобалов Paiza нет", () => {
+  assert(!source.includes("postForm"), "postForm остался");
+  assert(!/__RUNNER_PAIZA_/.test(source), "в раннере остались глобалы Paiza");
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);

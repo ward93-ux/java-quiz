@@ -1,5 +1,8 @@
-/* Запуск Java-кода: Judge0 (основной) и Wandbox (резерв).
-   Код уходит на внешний сервер — не пиши туда ничего личного. */
+/* Запуск Java-кода: Judge0 напрямую из браузера, а Wandbox и Paiza — через
+   наш Worker (браузеру мешает CORS). Код уходит на внешний сервер —
+   не пиши туда ничего личного. */
+
+import { API } from "./config.js?v=0.253";
 
 /* base64 обязателен: в режиме base64_encoded=false Judge0 портит кириллицу
    в исходнике — вместо «Возраст: 25» приходит «?????: 25». */
@@ -9,8 +12,8 @@ const POLL_INTERVAL_MS = globalThis.__RUNNER_POLL_INTERVAL_MS__ || 1500;
 const POLL_TOTAL_MS = globalThis.__RUNNER_POLL_TOTAL_MS__ || 20000;
 const JUDGE0_JAVA = 91; // Java (JDK 17.0.6)
 const TIMEOUT_MS = 20000;
-/* Резервные провайдеры вызываются через наш Worker: браузеру мешает CORS. */
-const RUN_PROXY = "https://java-quiz-sync.u-vouba.workers.dev/api/run";
+/* Адрес прокси — из конфига: смена домена не требует правок здесь. */
+const RUN_PROXY = API.run;
 
 export class RunnerError extends Error {
   constructor(message, kind = "network") {
@@ -45,30 +48,6 @@ const postJson = async (url, payload, timeoutMs = TIMEOUT_MS) => {
 };
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
-const postForm = async (url, fields) => {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-
-  try {
-    const response = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams(fields).toString(),
-      signal: controller.signal,
-    });
-    if (!response.ok) throw new RunnerError(`Сервер запуска ответил ошибкой ${response.status}.`, "server");
-    return await response.json();
-  } catch (error) {
-    if (error instanceof RunnerError) throw error;
-    throw new RunnerError(
-      error.name === "AbortError" ? "Сервер запуска не ответил. Попробуй ещё раз." : "Не удалось связаться с сервером запуска.",
-      "network"
-    );
-  } finally {
-    clearTimeout(timer);
-  }
-};
 
 const getJson = async (url) => {
   const controller = new AbortController();
@@ -203,9 +182,10 @@ export const runJava = async (code) => {
     throw new RunnerError("Нет сети: запустить Java в браузере нельзя. Запусти код локально.", "offline");
   }
 
-  /* Три провайдера идут одновременно: публичный Judge0 часто перегружен,
-     Wandbox бывает медленным, Paiza — запасной. Ждём первый успешный ответ,
-     а не перебираем их по очереди (иначе проверка занимает до минуты). */
+  /* Параллельно спрашиваем два плеча: Judge0 напрямую и наш прокси. Прокси
+     внутри сам гоняет Wandbox и Paiza — поэтому провайдеров в системе три,
+     но одновременных запросов из браузера два. Ждём первый успешный ответ,
+     а не перебираем по очереди (иначе проверка занимает до минуты). */
   const providers = [runJudge0, runProxy];
   const failures = [];
   const results = [];

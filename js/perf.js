@@ -1,7 +1,9 @@
 /* #111 RUM: один анонимный замер на загрузку. Без кода, ответов и профиля.
    Отправка после load/idle; ошибка сети не влияет на приложение. */
 
-const ENDPOINT = "https://java-quiz-sync.u-vouba.workers.dev/api/perf";
+import { API } from "./config.js?v=0.253";
+
+const ENDPOINT = API.perf;
 const SESSION_KEY = "java-quiz.perf.sent.v1";
 
 let readyAt = null;

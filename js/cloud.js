@@ -2,6 +2,7 @@
    Работает только внутри Telegram: Worker проверяет подпись initData. */
 
 import { TOPICS } from "./data.js?v=0.253";
+import { API } from "./config.js?v=0.253";
 import { isTelegram } from "./telegram.js?v=0.253";
 import {
   isStorageWriteFailed,
@@ -12,8 +13,8 @@ import {
 
 export { isTelegram };
 
-const API_URL = "https://java-quiz-sync.u-vouba.workers.dev/api/progress";
-const REMIND_URL = "https://java-quiz-sync.u-vouba.workers.dev/api/remind";
+const API_URL = API.progress;
+const REMIND_URL = API.remind;
 const PENDING_KEY = "java-quiz.pending.v1";
 const SAVE_DELAY = 2000;
 const REQUEST_TIMEOUT = 10000;
