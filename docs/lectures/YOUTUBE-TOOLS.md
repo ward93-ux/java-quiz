@@ -23,7 +23,9 @@ python3 -m pip install --target .tools/pylibs youtube-transcript-api
 
 ## 2. Полный путь: `yt-dlp` + `ffmpeg`
 
-Если нужен аудиофайл/видео или субтитры не отдаются через API:
+Если нужен аудиофайл/видео или субтитры не отдаются через API.
+**Бинарник `yt-dlp` в репозитории больше не лежит** (0.251: сняли 36 МБ из git) —
+ставится локально:
 
 ```bash
 brew install yt-dlp ffmpeg

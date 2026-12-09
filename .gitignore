@@ -6,3 +6,6 @@ node_modules/
 worker/wrangler.toml
 
 docs/mockups/
+
+# скачивается локально: docs/lectures/YOUTUBE-TOOLS.md
+.tools/yt-dlp
