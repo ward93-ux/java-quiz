@@ -385,7 +385,8 @@ test("полоса чтения: sticky 2px, заливка accent, ширина
   const line = ruleFor(".summary-screen .sum-readline");
   assert(line, "нет .sum-readline");
   assert(hasDeclaration(line, "position", /^sticky$/), "не sticky");
-  assert(hasDeclaration(line, "top", /^var\(--topbar-h, 52px\)$/), "top не topbar-h");
+  /* 0.249: полоса встаёт ниже плавающих кнопок Telegram (ADR-114, этап 2) */
+  assert(hasDeclaration(line, "top", /^calc\(var\(--topbar-h, 52px\) \+ 8px\)$/), "top не topbar-h+8");
   assert(hasDeclaration(line, "z-index", /^3$/), "z-index не 3");
   assert(hasDeclaration(line, "height", /^2px$/), "полоса не 2px");
   assert(hasDeclaration(line, "margin", /^0 -16px$/), "полоса не край в край");

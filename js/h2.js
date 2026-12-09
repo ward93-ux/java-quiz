@@ -5,10 +5,7 @@ export const H2_BRANDLINE_SCREENS = Object.freeze(["home", "lecture", "progress"
 
 export const H2_COMPACT_SCREENS = Object.freeze([
   "task",
-  "quiz",
-  "summary",
   "result",
-  "block",
   "explanation",
   "explanation-section",
   "explanation-session",
@@ -19,7 +16,7 @@ export const H2_COMPACT_SCREENS = Object.freeze([
 ]);
 
 /* Экраны без своего хрома: fullscreen есть, шапки нет (ADR-114: практика) */
-export const H2_BARE_SCREENS = Object.freeze(["practice"]);
+export const H2_BARE_SCREENS = Object.freeze(["practice", "quiz", "summary", "block"]);
 
 export const H2_SCREENS = Object.freeze([
   ...H2_BRANDLINE_SCREENS,

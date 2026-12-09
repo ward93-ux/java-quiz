@@ -935,9 +935,10 @@ body.is-telegram.is-tg-fullscreen .topbar {
 
 /* ---------- Экран вопроса ---------- */
 
+/* 0.249 (ADR-114, этап 2): шапки нет — у quiz-head отступ под кнопки TG */
 .quiz-head {
   position: sticky;
-  top: var(--topbar-h, 72px);
+  top: calc(var(--topbar-h, 72px) + 8px);
   z-index: 6;
   display: flex;
   align-items: center;
@@ -1188,7 +1189,8 @@ body.is-telegram.is-tg-fullscreen .topbar {
 
 /* ---------- 3.4 Контейнер и липкая панель действий ---------- */
 
-.quiz-screen { display: flex; flex-direction: column;
+/* 0.249 (ADR-114, этап 2): квиз без шапки — воздух под кнопки TG */
+.quiz-screen { padding-top: 10px; display: flex; flex-direction: column;
   min-height: calc(100dvh - var(--topbar-h, 53px)); }
 .quiz-screen > * { flex: none; }
 .quiz-screen .quiz-bar { position: sticky; bottom: 0; z-index: var(--z-dock);
@@ -2573,13 +2575,13 @@ body[data-screen="progress"] .footer__version::before { content: "Версия "
 
 /* ---------- Конспект ---------- */
 
-.summary-screen { padding-bottom: 0; }
+.summary-screen { padding: 10px 0 0; }
 /* Конспект сохраняет прежнюю типографику: новые правила лекции не текут сюда. */
 .summary-screen .lec-kicker { font: 12px/1.4 var(--font-mono); letter-spacing: .08em;
   text-transform: uppercase; color: var(--text-3); }
 .summary-screen .lec-stat { font: 12px/1.5 var(--font-mono); color: var(--text-3); }
 .summary-screen .lec-note { margin: 0 0 6px; font-size: 14px; line-height: 1.5; color: var(--text-3); }
-.summary-screen .sum-readline { position: sticky; top: var(--topbar-h, 52px); z-index: 3;
+.summary-screen .sum-readline { position: sticky; top: calc(var(--topbar-h, 52px) + 8px); z-index: 3;
   height: 2px; margin: 0 -16px; background: var(--surface-2); }
 .summary-screen .sum-readline i { display: block; height: 2px; width: var(--read, 0%);
   background: var(--accent); }
@@ -4502,7 +4504,8 @@ body.is-code-mode { overflow: hidden; }
 /* ---------- Домашняя практика: экран блока ---------- */
 
 /* Экран блока */
-.block-screen { display: flex; flex-direction: column; gap: 24px; padding-bottom: 24px; }
+/* 0.249 (ADR-114, этап 2): блока «Первая практика» без шапки — воздух под кнопки TG */
+.block-screen { display: flex; flex-direction: column; gap: 24px; padding: 10px 0 24px; }
 .block-group { display: flex; flex-direction: column; gap: 10px; }
 .block-group.is-attention .section-title { color: var(--accent-on-soft); }
 .section-title.is-attention { color: var(--accent-on-soft); }

@@ -64,6 +64,8 @@ const main = async () => {
 
   run(`node tools/bump.mjs ${to}`);
   run("npm test");
+  /* Вёрстка: эталон проверяем до пуша, иначе дрейф замечают только глазами */
+  run("npm run css:check");
 
   run("git add -A");
   const text = message || `release v${to}`;

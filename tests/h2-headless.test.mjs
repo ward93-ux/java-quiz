@@ -672,7 +672,7 @@ const main = async () => {
   await waitFor("!!document.querySelector('.summary-screen')", 5000);
   await sleep(200);
 
-  await check("summary compact: 44 sticky, title/back/no exit, readline 149, no theme/cloud", async () => {
+  await check("summary без шапки: readline 113, topbar скрыт, контент 105", async () => {
     const value = await evaluate(`(() => {
       const bar = document.getElementById('h2-compact');
       const r = bar.getBoundingClientRect();
@@ -697,11 +697,8 @@ const main = async () => {
       };
     })()`);
     return {
-      ok: value.h2 && value.compact && value.topbar === "none" && value.display === "flex" &&
-        value.bar.h === 44 && value.bar.y === 105 && value.bar.x === 0 && value.bar.w === 430 &&
-        value.title.includes("Конспект") && value.back === false && !value.exit &&
-        value.condition === true && !value.theme && !value.cloud &&
-        value.topbarH === "149px" && value.contentTop === "149px" && value.readlineTop === "149px" &&
+      ok: value.h2 && value.compact === false && value.topbar === "none" && value.display === "none" &&
+        value.topbarH === "105px" && value.contentTop === "105px" && value.readlineTop === "113px" &&
         value.scroll <= value.inner,
       value: JSON.stringify(value),
     };
@@ -724,7 +721,7 @@ const main = async () => {
   await evaluate("document.querySelector('.lec-topic-list [data-action=start]').click()");
   await waitFor("!!document.querySelector('.quiz-screen')", 5000);
   await sleep(200);
-  await check("quiz compact: 44, title/back/no exit, no condition/theme/cloud, quiz-head top 149", async () => {
+  await check("quiz без шапки: quiz-head top 113, контент 105, шапки нет", async () => {
     const value = await evaluate(`(() => {
       const bar = document.getElementById('h2-compact');
       const r = bar.getBoundingClientRect();
@@ -745,36 +742,30 @@ const main = async () => {
       };
     })()`);
     return {
-      ok: value.compact && value.topbar === "none" && value.barH === 44 && value.barY === 105 &&
-        value.title.length > 0 && value.back === false && !value.exit && value.condition === true &&
-        !value.theme && !value.cloud && value.headTop === "149px" &&
-        value.topbarH === "149px" && value.contentTop === "149px" && value.scroll <= value.inner,
+      ok: value.compact === false && value.topbar === "none" && value.barH === 0 &&
+        value.headTop === "113px" &&
+        value.topbarH === "105px" && value.contentTop === "105px" && value.scroll <= value.inner,
       value: JSON.stringify(value),
     };
   });
 
-  await check("compact title truncate; sticky top T после scroll", async () => {
+  await check("quiz без шапки: quiz-head липнет на T+8 после scroll", async () => {
     const before = await evaluate(`(() => {
-      const title = document.getElementById('h2-compact-title');
-      const style = getComputedStyle(title);
-      return {
-        overflow: style.overflow,
-        ellipsis: style.textOverflow,
-        nowrap: style.whiteSpace,
-        y: document.getElementById('h2-compact').getBoundingClientRect().y,
-      };
+      const bar = document.getElementById('h2-compact').getBoundingClientRect();
+      const head = document.querySelector('.quiz-head').getBoundingClientRect();
+      return { barHidden: getComputedStyle(document.getElementById('h2-compact')).display === 'none', barH: bar.height, headY: head.y };
     })()`);
     await evaluate("window.scrollTo(0, 400)");
     await sleep(120);
     const after = await evaluate(`(() => {
-      const bar = document.getElementById('h2-compact').getBoundingClientRect();
       const head = document.querySelector('.quiz-head').getBoundingClientRect();
-      return { y: bar.y, headTop: head.y, scrollY: window.scrollY };
+      return { headY: head.y, scrollY: window.scrollY };
     })()`);
     await evaluate("window.scrollTo(0, 0)");
     return {
-      ok: before.overflow === "hidden" && before.ellipsis === "ellipsis" && before.nowrap === "nowrap" &&
-        Math.abs(before.y - 105) <= 1 && Math.abs(after.y - 105) <= 1,
+      /* страница короткая и не скроллится: quiz-head стоит в потоке под отступом 10 */
+      ok: before.barHidden && before.barH === 0 &&
+        (after.scrollY === 0 ? Math.abs(after.headY - 115) <= 1 : Math.abs(after.headY - 113) <= 1),
       value: `${JSON.stringify(before)} → ${JSON.stringify(after)}`,
     };
   });
@@ -786,7 +777,7 @@ const main = async () => {
     await viewport(size.width, size.height);
     await evaluate(`window.__h2.setInsets(${size.safe}, 46)`);
     await sleep(200);
-    await check(`${size.width} compact: y=${size.T}, topbar-h=${size.T + 44}, no h-scroll`, async () => {
+    await check(`${size.width} без шапки: topbar-h=${size.T}, контент ${size.T}, no h-scroll`, async () => {
       const value = await evaluate(`(() => {
         const bar = document.getElementById('h2-compact').getBoundingClientRect();
         return {
@@ -798,8 +789,8 @@ const main = async () => {
         };
       })()`);
       return {
-        ok: Math.abs(value.y - size.T) <= 1 && value.h === 44 && value.width === size.width &&
-          value.topbarH === `${size.T + 44}px` && value.contentTop === `${size.T + 44}px` &&
+        ok: value.h === 0 && value.width === 0 &&
+          value.topbarH === `${size.T}px` && value.contentTop === `${size.T}px` &&
           value.topbar === "none" && value.scroll <= value.inner,
         value: JSON.stringify(value),
       };
@@ -969,7 +960,7 @@ const main = async () => {
   await send("Page.navigate", { url: `${BASE}/?preview=first-practice&splash=off` });
   await waitFor("!!document.querySelector('.block-screen')", 8000);
   await sleep(300);
-  await check("block compact: 44, title/back/no exit, no theme/cloud, content 149", async () => {
+  await check("block без шапки: контент 105, шапки нет", async () => {
     const value = await evaluate(`(() => {
       const bar = document.getElementById('h2-compact');
       const r = bar.getBoundingClientRect();
@@ -986,9 +977,8 @@ const main = async () => {
       };
     })()`);
     return {
-      ok: value.block && value.compact && value.topbar === "none" && value.barH === 44 && value.barY === 105 &&
-        value.title.length > 0 && value.back === false && !value.exit && !value.theme && !value.cloud &&
-        value.topbarH === "149px",
+      ok: value.block && value.compact === false && value.topbar === "none" &&
+        value.barH === 0 && value.topbarH === "105px",
       value: JSON.stringify(value),
     };
   });
