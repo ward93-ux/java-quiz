@@ -1,6 +1,20 @@
 {
   "issues": [
     {
+      "number": 6,
+      "title": "Проверить, что старый токен Telegram-бота отозван",
+      "state": "closed",
+      "labels": [
+        "tech-debt",
+        "p2",
+        "before-public",
+        "archive"
+      ],
+      "updatedAt": "2026-12-09T15:21:26Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/6",
+      "preview": "## Зачем Раньше токен бота утекал. Новый работает, но старый мог остаться активным — как второй ключ от квартиры у бывшего жильца. ## Что сд"
+    },
+    {
       "number": 50,
       "title": "Миграция старых результатов экзамена по лекциям",
       "state": "closed",
