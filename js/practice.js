@@ -774,13 +774,13 @@ class Main {
   "lecture": 5,
   "difficulty": 1,
   "minutes": 8,
-  "title": "Book: смена автора",
-  "description": "Лекция 5. У класса `Book` есть название и автор. Допиши сеттер `setAuthor`, чтобы можно было поменять автора, не трогая название.\n\nПосле смены автора `printInfo` должен вывести новые данные.",
+  "title": "Book: сеттер пишет не в то поле",
+  "description": "Лекция 5. У класса `Book` есть название и автор. Сеттер `setAuthor` должен менять автора.\n\nКод компилируется, но после `book.setAuthor(\"Petrov\")` печатается «автор: Java». Найди ошибку в присваивании и исправь одну строку.",
   "hints": [
-    "Не меняй `title` — только `author`.",
-    "В сеттере: `this.author = newAuthor;`."
+    "Сравни, что стоит справа и что слева: `this.author` должен получить **нового** автора.",
+    "Сейчас в поле автора записывается название книги."
   ],
-  "starter": "class Book {\n    String title;\n    String author;\n\n    Book(String title, String author) {\n        this.title = title;\n        this.author = author;\n    }\n\n    String getTitle() { return this.title; }\n\n    String getAuthor() { return this.author; }\n\n    void setAuthor(String newAuthor) {\n        this.author = ...; // ← присвой newAuthor\n    }\n\n    void printInfo() {\n        System.out.println(\"Книга: \" + this.title + \", автор: \" + this.author);\n    }\n}\n\nclass Main {\n    public static void main(String[] args) {\n        Book book = new Book(\"Java\", \"Ivanov\");\n        book.setAuthor(\"Petrov\");\n        book.printInfo();\n    }\n}",
+  "starter": "class Book {\n    String title;\n    String author;\n\n    Book(String title, String author) {\n        this.title = title;\n        this.author = author;\n    }\n\n    String getTitle() { return this.title; }\n\n    String getAuthor() { return this.author; }\n\n    void setAuthor(String newAuthor) {\n        this.author = this.title; // ← что-то не то\n    }\n\n    void printInfo() {\n        System.out.println(\"Книга: \" + this.title + \", автор: \" + this.author);\n    }\n}\n\nclass Main {\n    public static void main(String[] args) {\n        Book book = new Book(\"Java\", \"Ivanov\");\n        book.setAuthor(\"Petrov\");\n        book.printInfo();\n    }\n}",
   "solution": "class Book {\n    String title;\n    String author;\n\n    Book(String title, String author) {\n        this.title = title;\n        this.author = author;\n    }\n\n    String getTitle() { return this.title; }\n\n    String getAuthor() { return this.author; }\n\n    void setAuthor(String newAuthor) {\n        this.author = newAuthor;\n    }\n\n    void printInfo() {\n        System.out.println(\"Книга: \" + this.title + \", автор: \" + this.author);\n    }\n}\n\nclass Main {\n    public static void main(String[] args) {\n        Book book = new Book(\"Java\", \"Ivanov\");\n        book.setAuthor(\"Petrov\");\n        book.printInfo();\n    }\n}",
   "check": {
     "type": "exact",
@@ -812,13 +812,13 @@ class Main {
   "lecture": 5,
   "difficulty": 1,
   "minutes": 8,
-  "title": "Point: координата x",
-  "description": "Лекция 5. У класса `Point` есть координаты `x` и `y`. Допиши сеттер `setX`, чтобы можно было изменить только `x`.\n\nПосле изменения `print` должен показать новые координаты.",
+  "title": "Point: сеттер меняет не ту координату",
+  "description": "Лекция 5. У класса `Point` две координаты. Сеттер `setX` должен менять `x`.\n\nКод компилируется, но после `p.setX(7)` печатается `x=2, y=2`. Найди ошибку в присваивании и исправь одну строку.",
   "hints": [
-    "Не трогай `y` — меняется только `x`.",
-    "В сеттере: `this.x = newX;`."
+    "`setX` обязан поменять именно `x`, а не соседнее поле.",
+    "Сейчас присваивание затирает `x` значением `y`."
   ],
-  "starter": "class Point {\n    int x;\n    int y;\n\n    Point(int x, int y) {\n        this.x = x;\n        this.y = y;\n    }\n\n    int getX() { return this.x; }\n\n    int getY() { return this.y; }\n\n    void setX(int newX) {\n        this.x = ...; // ← присвой newX\n    }\n\n    void print() {\n        System.out.println(\"x=\" + this.x + \", y=\" + this.y);\n    }\n}\n\nclass Main {\n    public static void main(String[] args) {\n        Point p = new Point(1, 2);\n        p.setX(7);\n        p.print();\n    }\n}",
+  "starter": "class Point {\n    int x;\n    int y;\n\n    Point(int x, int y) {\n        this.x = x;\n        this.y = y;\n    }\n\n    int getX() { return this.x; }\n\n    int getY() { return this.y; }\n\n    void setX(int newX) {\n        this.x = this.y; // ← что-то не то\n    }\n\n    void print() {\n        System.out.println(\"x=\" + this.x + \", y=\" + this.y);\n    }\n}\n\nclass Main {\n    public static void main(String[] args) {\n        Point p = new Point(1, 2);\n        p.setX(7);\n        p.print();\n    }\n}",
   "solution": "class Point {\n    int x;\n    int y;\n\n    Point(int x, int y) {\n        this.x = x;\n        this.y = y;\n    }\n\n    int getX() { return this.x; }\n\n    int getY() { return this.y; }\n\n    void setX(int newX) {\n        this.x = newX;\n    }\n\n    void print() {\n        System.out.println(\"x=\" + this.x + \", y=\" + this.y);\n    }\n}\n\nclass Main {\n    public static void main(String[] args) {\n        Point p = new Point(1, 2);\n        p.setX(7);\n        p.print();\n    }\n}",
   "check": {
     "type": "exact",
