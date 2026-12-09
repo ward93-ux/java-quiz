@@ -753,13 +753,13 @@ class Main {
   "lecture": 5,
   "difficulty": 2,
   "minutes": 12,
-  "title": "Circle: площадь и длина",
-  "description": "Лекция 5. У класса `Circle` есть радиус. Допиши `calculateArea` и `calculateCircumference`.\n\nВ `main` радиус меняется на 3, а результат округляется через `Math.round`.",
+  "title": "Circle: собери площади и длину",
+  "description": "Лекция 5. У класса `Circle` есть радиус, конструктор и сеттер. Оба вычислительных метода объявлены, но тел нет.\n\nСобери их: площадь (`πr²`) и длину окружности (`2πr`). В `main` стоит `Math.round`, поэтому печатаются целые.",
   "hints": [
-    "Площадь круга: `Math.PI * radius * radius`.",
+    "Площадь: `Math.PI * radius * radius`.",
     "Длина окружности: `2 * Math.PI * radius`."
   ],
-  "starter": "class Circle {\n    double radius;\n\n    Circle(double radius) {\n        this.radius = radius;\n    }\n\n    double getRadius() { return this.radius; }\n\n    void setRadius(double newRadius) {\n        this.radius = newRadius;\n    }\n\n    double calculateArea() {\n        return 0; // ← площадь\n    }\n\n    double calculateCircumference() {\n        return 0; // ← длина окружности\n    }\n}\n\nclass Main {\n    public static void main(String[] args) {\n        Circle c = new Circle(5);\n        c.setRadius(3);\n        System.out.println(\"Площадь: \" + Math.round(c.calculateArea()));\n        System.out.println(\"Длина: \" + Math.round(c.calculateCircumference()));\n    }\n}",
+  "starter": "class Circle {\n    double radius;\n\n    Circle(double radius) {\n        this.radius = radius;\n    }\n\n    double getRadius() { return this.radius; }\n\n    void setRadius(double newRadius) {\n        this.radius = newRadius;\n    }\n\n    double calculateArea() {\n        ... // ← собери метод: площадь\n    }\n\n    double calculateCircumference() {\n        ... // ← собери метод: длина окружности\n    }\n}\n\nclass Main {\n    public static void main(String[] args) {\n        Circle c = new Circle(5);\n        c.setRadius(3);\n        System.out.println(\"Площадь: \" + Math.round(c.calculateArea()));\n        System.out.println(\"Длина: \" + Math.round(c.calculateCircumference()));\n    }\n}",
   "solution": "class Circle {\n    double radius;\n\n    Circle(double radius) {\n        this.radius = radius;\n    }\n\n    double getRadius() { return this.radius; }\n\n    void setRadius(double newRadius) {\n        this.radius = newRadius;\n    }\n\n    double calculateArea() {\n        return Math.PI * this.radius * this.radius;\n    }\n\n    double calculateCircumference() {\n        return 2 * Math.PI * this.radius;\n    }\n}\n\nclass Main {\n    public static void main(String[] args) {\n        Circle c = new Circle(5);\n        c.setRadius(3);\n        System.out.println(\"Площадь: \" + Math.round(c.calculateArea()));\n        System.out.println(\"Длина: \" + Math.round(c.calculateCircumference()));\n    }\n}",
   "check": {
     "type": "exact",
