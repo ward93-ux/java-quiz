@@ -1,18 +1,18 @@
-# ТЗ v0.2 — #98 «Мелкий техдолг: адреса провайдеров, мёртвый postForm, CI-гейт воркера»
+# ТЗ v0.3 — #98 «Мелкий техдолг: адреса провайдеров, мёртвый postForm, CI-гейт воркера»
 
 Роль: аналитик (режим «один специалист»). Только исследование и ТЗ, код не менялся.
-Дата: 2026-12-10. Код: `main` @ `3e1c270` (v0.1 ТЗ и отчёт скептика закоммичены). Правки аналитика — только внутри этого файла.
-Вход: issue #98, `docs/ARCH-REVIEW-2026-12-05.md` (§6 M9, §8 п.5–7), ревью `design/specs/98-skeptic.md`
-(`SPEC_RETURN`: blocker 0 / high 3 / medium 6 / low 6).
+Дата: 2026-12-10. Код: `main` @ `f83e8ee` (v0.2 и ревью v0.2 закоммичены). Правки аналитика — только внутри этого файла.
+Вход: issue #98, `docs/ARCH-REVIEW-2026-12-05.md` (§6 M9, §8 п.5–7), ревью v0.1 (`SPEC_RETURN`: 0 blocker / 3 high / 6 medium / 6 low)
+и ревью v0.2 (`принять с правками`: V-01 high, V-02…V-04 medium, V-05…V-08 low) — `design/specs/98-skeptic.md`.
 
-Статус: **на повторное ревью скептика** — проверять S-01…S-03 и изменённые пункты (§0), остальное помечено.
+Статус: **v0.3 — правки V-01…V-08 внесены, к приёмке (`SPEC_FINAL`)**. Код и §4 не менялись.
 
 ## 0. Что изменилось в v0.2
 
 | # | Находка скептика (severity) | Решение в v0.2 | Раздел |
 |---|---|---|---|
 | S-01 | 3 из 4 адресов не покрыты тестами (high) | R-07′ пинит **все четыре** адреса в конфиге **и** проверяет, что потребители берут их из конфига (нет литералов домена и путей); риск R7 → высокий | §5.1, §6 |
-| S-02 | AC-11 невыполним: нет триггера `pull_request`; AC-10 обходится `continue-on-error` (high) | AC-10 — структурная проверка **без** «номер строки меньше» (наличие шага + отсутствие `continue-on-error`/`if:`); AC-11 — зелёный `workflow_dispatch` на `main`; негатив — однократно вручную (§7.3), результат строкой в #98, в AC не выносим | §7.3, §8 |
+| S-02 | AC-11 невыполним: нет триггера `pull_request`; AC-10 обходится `continue-on-error` (high) | AC-10 — структурная проверка **без** «номер строки меньше» (наличие шага + отсутствие `continue-on-error`/`if:`); AC-11 — зелёный `workflow_dispatch` на `main`; негатив — однократно вручную (§7.3), результат строкой в #98, в AC не выносим. *В v0.3 порядок шагов возвращён машинно — см. V-04 в §0.3* | §7.3, §8 |
 | S-03 | R-07 противоречит `?v=` (high) | R-07′ импортирует конфиг с версией из `index.html` (как `tests/explanation-phrase.test.mjs:47–56`) и проверяет, что импорты потребителей несут ту же версию; R3 переформулирован | §4.2, §5.1, §6 |
 | S-04 | «Смена домена — правка одной строки» — ложь | Комментарий в `js/config.js` заменён на список синхронных мест | §4.2 |
 | S-05 | 6 неточных ссылок «файл:строка» | Исправлены: `877`, `686`, `717–719`, git-таблица (`991ef36` — два плеча, `f72a5bd` — таймаут и `timeoutMs`), `app.js:110` + префикс `screens/`, `cloud.test.mjs:23–42` | §1.1, §2, §3, §5.3 |
@@ -43,7 +43,22 @@
 | `node tests/worker.test.mjs` | **88 / 88**, ~1,7 с |
 | `node tests/runner.test.mjs` | **6 passed**, 0 failed |
 | `node tests/cloud.test.mjs` | **32 / 32** |
-| `npm run css:check` | exit 0; вывод **самого тула** пуст — проверено аналитиком: `node tools/css-baseline.mjs --check` → 0 строк stdout и stderr; `npm run` добавляет только свой баннер (`tools/css-baseline.mjs:1037`) |
+| `npm run css:check` | exit 0; вывод **самого тула** пуст — проверено аналитиком: `node tools/css-baseline.mjs --check` → 0 строк stdout и stderr. Баннер `> java-quiz@1.0.0 css:check` печатает **npm**, к тулу он отношения не имеет; «тихий успех» самого тула — `tools/css-baseline.mjs:1037` |
+
+### 0.3. Что изменилось в v0.3 (ревью v0.2 — «принять с правками»)
+
+Только критерии приёмки и мелочи; код и §4 не менялись.
+
+| # | Находка | Правка |
+|---|---|---|
+| V-01 [High] | AC-14 не может упасть: печатал `FAIL`, выходил с кодом 0 | В §8.1.2 добавлен `process.exit(ok ? 0 : 1)`; в AC-14 ожидание — «`FAIL` + exit 1» до правок, «`OK <версия>` + exit 0» после |
+| V-02 [Medium] | AC-18 ждал `1`, а `grep -c 'runner.test.mjs'` даёт `2` (`name:` + `run:`) | AC-18 считает строку `run: node tests/runner.test.mjs` → `1`; отдельно сказано, что полный grep даёт 2 — это норма |
+| V-03 [Medium] | AC-16 пуст по построению: `git diff --name-only` без базы на чистом дереве = 0 строк | База `origin/main...HEAD`; для незакоммиченного — `git status --porcelain` |
+| V-04 [Medium] | AC-10 потерял машинную проверку порядка шагов (регресс к S-02) | Возвращён `awk '…{a=NR}…{b=NR} END{exit !(a&&b&&a<b)}'` вместе с прежними запретами `continue-on-error`/`if:` |
+| V-05 [Low] | §5.3 преувеличивал покрытие R-03…R-06 | Сужено до R-04 (`:86`) + R-07′; R-03/R-05/R-06 адрес по константе не сверяют |
+| V-06 [Low] | `sw.js:62–64` | Исправлено на `sw.js:63–65` |
+| V-07 [Low] | `tools/css-baseline.mjs:1037` приписан баннеру npm | Разведено: баннер печатает npm, `:1037` — «тихий успех» самого тула |
+| V-08 [Low] | «Ш1 версию клиента не поднимает» | Уточнено: `tools/release.mjs` бампает версию всегда; для Ш1 — ручной `git commit` + `push` |
 
 ## 1. Контекст
 
@@ -284,12 +299,12 @@ await test("R-09: у каждого тест-глобала есть читат�
 
 | Проверка | Почему под угрозой | Признак поломки |
 |---|---|---|
-| R-03…R-06 (`tests/runner.test.mjs:86`) | сравнивают `String(url) === PROXY` — адрес должен совпасть посимвольно | `не было запроса к прокси` / `unexpected <url>` |
+| R-04 (`tests/runner.test.mjs:86`) | сверяет `String(url) === PROXY` — единственный тест с посимвольной проверкой адреса; R-03/R-05/R-06 отвечают на любой URL (catch-all), поэтому смену адреса ловит R-04 и R-07′ | `не было запроса к прокси` / `unexpected <url>` |
 | `npm run css:check` | `tools/css-baseline.mjs:769` перехватывает **точный** `urlPattern` `/api/run`, обработчик — `:681` (`includes("/api/run")`) | запрос уходит в реальную сеть → `.ds` не появляется → падение по таймауту 20 с |
 | `tests/cloud.test.mjs`, `tests/srs.test.mjs` | импортируют `cloud.js` без `?v=`; специфаер `storage.js` тест выравнивает сам (`tests/cloud.test.mjs:23–42`), про `config.js` такой логики нет | ломается только если в конфиге появится состояние |
 | `tests/worker.test.mjs` | от клиента не зависит; новый шаг просто прогоняет его | `88 / 88` → падение блокирует деплой (цель) |
 | `npm test` | `runner.test.mjs` в списке есть; новых файлов не добавляем | счётчик `PASS` по шагам (§8) |
-| Service worker | прекеш строится обходом графа импортов (`sw.js:49–61`), ошибки сбора глушатся (`:62–64`). Цепочка: `index.html:224` → `app.js:2` (`perf.js`) и `app.js:110` → `screens/practice.js:14,44` → `screens/task-session.js:40` → `screens/task-check.js:13` → `runner.js` → `config.js`. Проверено скриптом: 65 модулей, `runner.js` достижим | если `config.js` выпадет из графа — молча не попадёт в кэш (AC-13) |
+| Service worker | прекеш строится обходом графа импортов (`sw.js:49–61`), ошибки сбора глушатся (`:63–65`). Цепочка: `index.html:224` → `app.js:2` (`perf.js`) и `app.js:110` → `screens/practice.js:14,44` → `screens/task-session.js:40` → `screens/task-check.js:13` → `runner.js` → `config.js`. Проверено скриптом: 65 модулей, `runner.js` достижим | если `config.js` выпадет из графа — молча не попадёт в кэш (AC-13) |
 | `tools/bump.mjs` | `walkJs` (`:19–24`) обходит `js/`, регулярка (`:29`) переписывает `from "./config.js?v=…"` | после `npm run release` версия импорта не обновилась → двойной кэш |
 
 Отдельно: `package.json` **не** правим (новых тест-файлов нет), поэтому список тестов не разъезжается.
@@ -347,7 +362,9 @@ await test("R-09: у каждого тест-глобала есть читат�
 - внутри Ш3 порядок: создать `js/config.js` → `runner.js` → `perf.js` → `cloud.js` (от механического к данным);
   после каждого файла — `node tests/runner.test.mjs` и `node tests/cloud.test.mjs`;
 - цена двух релизов: 2× (`tools/bump.mjs` + `npm test` + push + проверка живой версии);
-  Ш1 клиентских файлов не трогает — версию клиента можно не поднимать;
+- **версия на Ш1:** `tools/release.mjs` бампает версию клиента **всегда** (bump безусловный),
+  поэтому если Ш1 выкатывать им — версия поднимется и сайт передеплоится. Это безвредно, но
+  «версию не поднимаем» неверно: для Ш1 проще ручной `git commit` + `git push` без bump;
 - откат: Ш3 откатывается одним revert (4 файла + новый), Ш1 — отдельным revert workflow.
 
 ### 7.3. Однократная негативная проверка гейта (после Ш1, вне AC)
@@ -391,15 +408,15 @@ await test("R-09: у каждого тест-глобала есть читат�
 | AC-7 | Счётчик тестов раннера по шагам | `node tests/runner.test.mjs` → последняя строка Ш2: `8 passed, 0 failed`; Ш3: `9 passed, 0 failed` |
 | AC-8 | Счётчик автослоя по шагам (ловит тихий пропуск) | `npm test > /tmp/t98.log 2>&1`, затем `grep -c '^PASS' /tmp/t98.log` → до: `936`; Ш2: `938`; Ш3: `939` |
 | AC-9 | CSS-эталон без дрейфа (S-15) | `node tools/css-baseline.mjs --check` → **exit 0 и 0 строк вывода** (проверено: и stdout, и stderr пусты; `tools/css-baseline.mjs:1037` — «тихий успех»). Через `npm run css:check` в выводе будет баннер npm — смотреть на него не надо. При расхождении — `printDiffs` и exit 1 |
-| AC-10 | Гейт на месте и без обходов (S-02, без «номер строки меньше») | `test "$(grep -c 'run: node tests/worker.test.mjs' .github/workflows/deploy-worker.yml)" = 1 && ! grep -q 'continue-on-error' .github/workflows/deploy-worker.yml && ! grep -qE '^[[:space:]]+if:' .github/workflows/deploy-worker.yml && grep -q 'npx --yes wrangler@4 deploy' .github/workflows/deploy-worker.yml` → exit 0 |
+| AC-10 | Гейт на месте, не обходится и стоит выше деплоя (S-02, V-04) | `test "$(grep -c 'run: node tests/worker.test.mjs' .github/workflows/deploy-worker.yml)" = 1 && ! grep -q 'continue-on-error' .github/workflows/deploy-worker.yml && ! grep -qE '^[[:space:]]+if:' .github/workflows/deploy-worker.yml && grep -q 'npx --yes wrangler@4 deploy' .github/workflows/deploy-worker.yml && awk '/run: node tests\/worker.test.mjs/{a=NR} /name: Deploy/{b=NR} END{exit !(a&&b&&a<b)}' .github/workflows/deploy-worker.yml` → exit 0 (проверено: «до» exit 1, `a` нет). Порядок проверяется по смещению строк — это безопасно, потому что `continue-on-error` и `if:` запрещены отдельно |
 | AC-11 | Гейт исполняется и стоит до деплоя (поведенчески) | Actions → deploy-worker → **Run workflow** (ветка `main`) → job зелёный; в логе шаг «Тесты воркера» → `88 / 88` и он выше шагов «Проверить секреты» / «Собрать wrangler.toml» / `Deploy`. Это реальный деплой текущего `main` — код тот же |
 | AC-12 | Конфиг сцеплен с моком `css:check` (R1) | `node --input-type=module -e 'import fs from "node:fs"; const m = await import("./js/config.js"); const pats=[...fs.readFileSync("tools/css-baseline.mjs","utf8").matchAll(/urlPattern:\s*"([^"]+)"/g)].map(x=>x[1]); if(!pats.includes(m.RUN_PROXY_URL)){console.log("FAIL",pats);process.exit(1)} console.log("OK",m.RUN_PROXY_URL)'` → `OK https://…/api/run` |
 | AC-13 | `config.js` достижим статическим графом SW (S-08) | скрипт §8.1.1 → `OK: 65+ модулей, js/config.js достижим`; до правок — `FAIL: js/config.js не достижим` (проверено: сейчас 65 модулей, `runner.js` достижим) |
-| AC-14 | Версии импортов конфига совпадают с `index.html` (S-12) | скрипт §8.1.2 → `OK <версия>`; до Ш3 — `FAIL [] vs 0.253` (проверено) |
+| AC-14 | Версии импортов конфига совпадают с `index.html` (S-12, V-01) | скрипт §8.1.2 → **до Ш3:** `FAIL [] vs 0.253` и **exit 1** (проверено); **после:** `OK <версия>` и **exit 0**. Смотреть код возврата, а не только текст |
 | AC-15 | Конфиг без состояния (S-03) | скрипт §8.1.3 → `OK: только константы`; проверено на копиях: `let x` ловится, комментарий без `window.`/`document.` — не ложно |
-| AC-16 | Диапазон диффа (ничего лишнего) | `git diff --name-only` ⊆ {`js/config.js`, `js/runner.js`, `js/cloud.js`, `js/perf.js`, `tests/runner.test.mjs`, `.github/workflows/deploy-worker.yml`, `.github/workflows/tests.yml`} |
+| AC-16 | Диапазон диффа (ничего лишнего) | после коммитов: `git diff --name-only origin/main...HEAD`; до коммита: `git status --porcelain` (имена файлов). В обоих случаях вывод ⊆ {`js/config.js`, `js/runner.js`, `js/cloud.js`, `js/perf.js`, `tests/runner.test.mjs`, `.github/workflows/deploy-worker.yml`, `.github/workflows/tests.yml`}; пустой вывод — тоже OK. Без базы критерий пуст по построению (V-03) |
 | AC-17 | Офлайн не сломан | статическая часть — AC-13; ручной сценарий: DevTools offline → задача практики → сообщение «Нет сети: запустить Java в браузере нельзя…» (`js/runner.js:203`) |
-| AC-18 | Гейт для раннера в CI (S-09) | `grep -c 'runner.test.mjs' .github/workflows/tests.yml` → `1`; в run workflow `tests` шаг «runner.test.mjs» присутствует и зелёный |
+| AC-18 | Гейт для раннера в CI (S-09, V-02) | `grep -c 'run: node tests/runner.test.mjs' .github/workflows/tests.yml` → `1` (полный `grep -c 'runner.test.mjs'` даст `2` — строки `name:` и `run:`, это норма, ожидать `1` нельзя); в run workflow `tests` шаг присутствует и зелёный |
 
 Негативная проверка «красный тест блокирует деплой» — **не AC**, а однократная ручная процедура §7.3
 с записью результата в #98 (решение лида).
@@ -428,11 +445,14 @@ process.exit(ok ? 0 : 1);'
 ```
 
 **8.1.2. Версии импортов конфига (AC-14).** Три потребителя, три вхождения `config.js?v=`,
-все равны версии из подвала `index.html`.
+все равны версии из подвала `index.html`. Скрипт **выставляет код возврата** (V-01): без этого
+`FAIL` печатался, а exit был 0.
 
 ```bash
-node -e 'const fs=require("fs");const v=fs.readFileSync("index.html","utf8").match(/footer__version[^>]*>([\d.]+)</)[1];const s=["js/runner.js","js/cloud.js","js/perf.js"].map(f=>fs.readFileSync(f,"utf8")).join("");const h=[...s.matchAll(/config\.js\?v=([\d.]+)/g)].map(m=>m[1]);console.log(h.length===3&&h.every(x=>x===v)?"OK "+v:"FAIL "+JSON.stringify(h)+" vs "+v)'
+node -e 'const fs=require("fs");const v=fs.readFileSync("index.html","utf8").match(/footer__version[^>]*>([\d.]+)</)[1];const s=["js/runner.js","js/cloud.js","js/perf.js"].map(f=>fs.readFileSync(f,"utf8")).join("");const h=[...s.matchAll(/config\.js\?v=([\d.]+)/g)].map(m=>m[1]);const ok=h.length===3&&h.every(x=>x===v);console.log(ok?"OK "+v:"FAIL "+JSON.stringify(h)+" vs "+v);process.exit(ok?0:1)'
 ```
+
+Проверено на `f83e8ee`: `FAIL [] vs 0.253`, **exit 1**. После Ш3 — `OK <версия>`, exit 0.
 
 **8.1.3. Конфиг без состояния (AC-15).** Комментарии тоже проверяются: поэтому в шапке конфига
 и нет `window.`/`document.` с точкой (иначе ложное срабатывание — проверено).
@@ -447,9 +467,9 @@ process.exit(bad.length===0?0:1)'
 
 Проверено на копиях: чистый файл → `OK: только константы`, exit 0; файл с `let x = 1;` → `FAIL: /^[ \t]*(let|var) /m`, exit 1.
 
-Три скрипта на `3e1c270`: 8.1.1 → `65 модулей, runner.js достижим, config.js нет`;
-8.1.2 → `FAIL [] vs 0.253`; 8.1.3 → `FAIL: нет js/config.js`. То есть «до» они красные по делу,
-а не по синтаксису.
+Три скрипта на `f83e8ee`: 8.1.1 → `65 модулей, runner.js достижим, config.js нет`, exit 1;
+8.1.2 → `FAIL [] vs 0.253`, **exit 1**; 8.1.3 → `FAIL: нет js/config.js`, exit 1. То есть «до» они
+красные по делу, а не по синтаксису.
 
 ## 9. Открытые вопросы
 
@@ -464,11 +484,11 @@ process.exit(bad.length===0?0:1)'
 
 ## 10. Версия
 
-- **v0.2** / 2026-12-10 / аналитик / правки по ревью скептика (S-01…S-15, 3 high / 6 medium / 6 low
-  закрыты, см. §0) и по решениям лида (§0.1).
-  Изменены: §0 (новый), §1.1, §2, §4 (якоря, конфиг, S-11), §5.1 (R-07′), §5.3, §6 (R3, R7, R8, M9),
-  §7 (два релиза, §7.3, §7.4), §8 (AC-1…AC-18), §9.
-  Без изменений: §3 (кроме ссылки 877), §4.3, §4.5, §5.2.
+- **v0.3** / 2026-12-10 / аналитик / правки по ревью v0.2 («принять с правками»): V-01…V-08, см. §0.3.
+  Изменены: титул и статус, §0.3 (новый), §0.2 (баннер npm), §5.3 (R-04, `sw.js:63–65`), §7 (bump у Ш1),
+  §8 (AC-10, AC-14, AC-16, AC-18), §8.1.2 (код возврата), §10.
+  **Код и §4 не менялись.**
+- **v0.2** / 2026-12-10 / аналитик / правки по ревью v0.1 (S-01…S-15) и решениям лида (§0.1).
 - v0.1 / 2026-12-10 / аналитик / первая версия: факты, правки, тесты, риски.
 
 Код не менялся, коммитов от аналитика нет, issue #98 не закрывался, секреты не печатались.
