@@ -3,7 +3,17 @@
 
 export const H2_BRANDLINE_SCREENS = Object.freeze(["home", "lecture", "progress"]);
 
-export const H2_COMPACT_SCREENS = Object.freeze([
+/* 0.251 (ADR-114, этап 4): своей шапки больше нет ни у одного экрана.
+   Задача получает compact только в режиме кода — это решает app.js. */
+export const H2_COMPACT_SCREENS = Object.freeze([]);
+
+/* Экраны без своего хрома: fullscreen есть, шапки нет (ADR-114: практика) */
+export const H2_BARE_SCREENS = Object.freeze([
+  "practice",
+  "quiz",
+  "summary",
+  "block",
+  "task",
   "result",
   "explanation",
   "explanation-section",
@@ -13,9 +23,6 @@ export const H2_COMPACT_SCREENS = Object.freeze([
   "explanation-mixed-session",
   "explanation-srs-session",
 ]);
-
-/* Экраны без своего хрома: fullscreen есть, шапки нет (ADR-114: практика) */
-export const H2_BARE_SCREENS = Object.freeze(["practice", "quiz", "summary", "block", "task"]);
 
 export const H2_SCREENS = Object.freeze([
   ...H2_BRANDLINE_SCREENS,

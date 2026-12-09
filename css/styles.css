@@ -1325,6 +1325,11 @@ body.is-telegram.is-tg-fullscreen .topbar {
 
 /* ---------- 3.6 Результат ---------- */
 
+/* 0.251 (ADR-114, этап 4): подпись контекста вместо шапки */
+.result-screen .result-kicker { margin: 0; font: 11px/1.4 var(--font-mono); letter-spacing: .12em;
+  text-transform: uppercase; color: var(--accent-on-soft); }
+/* 0.251 (ADR-114, этап 4): шапки нет — воздух под кнопки TG */
+.result-screen { padding-top: 10px; }
 .result-screen .result-big { display: block; margin: 18px 0 6px; font: 600 48px/1 var(--font-mono);
   letter-spacing: -.05em; font-variant-numeric: tabular-nums; color: var(--text); }
 .result-screen .result-big small { font-size: 24px; letter-spacing: -.02em; }
@@ -4698,7 +4703,8 @@ body.is-code-mode { overflow: hidden; }
   display: flex;
   flex-direction: column;
   gap: 20px;
-  padding-bottom: 24px;
+  /* 0.251 (ADR-114, этап 4): в fullscreen шапки нет — воздух под кнопки TG */
+  padding: 10px 0 24px;
 }
 
 .section-card:hover { border-color: var(--border-strong); background: var(--card-hover); }

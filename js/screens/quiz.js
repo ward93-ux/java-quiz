@@ -376,8 +376,21 @@ export const renderResult = ({ app, state }) => {
       <div><dt>time</dt><dd>${model.time}</dd></div>` : ""
       }`;
 
+  /* 0.251 (ADR-114, этап 4): шапки в fullscreen нет — контекст даём подписью */
+  const resultKicker = () => {
+    if (state.mode === "exam" && state.examLecture !== null && state.examLecture !== undefined) {
+      return `Лекция ${Number(state.examLecture) + 1} · экзамен`;
+    }
+    if (state.quizLecture !== null && state.quizLecture !== undefined) {
+      return `Лекция ${Number(state.quizLecture) + 1} · вопросы`;
+    }
+    if (state.practiceBlock) return "Практический блок · итог";
+    return "Итог";
+  };
+
   app.innerHTML = `
     <div class="result-screen">
+      <p class="result-kicker">${escapeHtml(resultKicker())}</p>
       <h1 class="sr-only" tabindex="-1" data-screen-focus>Результат: ${model.percent}%, ${model.correct} из ${model.total}</h1>
       <span class="result-big${model.passed ? " is-pass" : ""}">${model.percent}<small>%</small></span>
       <p class="result-stat"><span>${model.questionsLabel}</span><span>·</span><span>порог ${PASS_PERCENT}%</span></p>${

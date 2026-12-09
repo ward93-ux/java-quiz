@@ -70,7 +70,7 @@ export const renderExplanationPhraseSection = ({ app, state }) => {
     <section class="explanation-section explanation-phrase-panel">
       ${previewNote()}
       <header class="lecture-head">
-        <p class="lecture-kicker">Раздел</p>
+        <p class="lecture-kicker">Разбор · Фразы</p>
         <h1 class="lecture-title" tabindex="-1" data-screen-focus>Фразы</h1>
         <p class="lecture-desc">Говори о коде готовыми фразами — в ситуациях и на карточках.</p>
       </header>

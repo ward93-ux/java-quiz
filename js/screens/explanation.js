@@ -139,7 +139,7 @@ const renderTermsSection = ({ app }) => {
     <section class="explanation-section explanation-terms-section">
       ${previewNote()}
       <header class="lecture-head">
-        <p class="lecture-kicker">Разбор · раздел</p>
+        <p class="lecture-kicker">Разбор · Термины</p>
         <h1 class="lecture-title" tabindex="-1" data-screen-focus>Термины</h1>
         <p class="lecture-desc">${total} ${plural(total, "термин", "термина", "терминов")} в ${section.count} ${plural(section.count, ...section.unitForms)}: как называть вещи в коде.</p>
       </header>
@@ -300,6 +300,7 @@ export const renderExplanationSession = ({ app, state }) => {
   app.innerHTML = `
     <section class="explanation-session">
       ${previewNote()}
+      <p class="phrase-session__kicker">${escapeHtml(sessionLabel(state.explanationSet))}</p>
       <div class="quiz-progress">
         <div class="progress"><div class="progress__fill" style="--w:${percent}%"></div></div>
         <span class="quiz-progress__label">Термин ${state.explanationIndex + 1} из ${total}</span>

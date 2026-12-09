@@ -67,7 +67,7 @@ export const renderExplanationCodeSection = ({ app }) => {
     <section class="explanation-section explanation-code-panel">
       ${previewNote()}
       <header class="lecture-head">
-        <p class="lecture-kicker">Разбор · раздел</p>
+        <p class="lecture-kicker">Разбор · Код</p>
         <h1 class="lecture-title" tabindex="-1" data-screen-focus>Код</h1>
         <p class="lecture-desc">${total} ${plural(total, "сниппет", "сниппета", "сниппетов")} в ${EXPLANATION_CODE_SETS.length} ${plural(EXPLANATION_CODE_SETS.length, "сессии", "сессиях", "сессий")}: что выведет программа и почему.</p>
       </header>
@@ -182,6 +182,14 @@ const reviewNote = (question) =>
     ? `<p class="explanation-code-review" role="note">В коде есть закомментированные строки — они не выполняются. Вывод считается для кода в текущем виде; разбор ниже объясняет, что изменится, если их раскомментировать.</p>`
     : "";
 
+/* Подпись сессии вместо шапки: «Сессия 2 · что выведет» (ADR-114, этап 4) */
+const sessionKicker = (state) => {
+  const set = explanationCodeSet(state.explanationCodeSet);
+  const name = set ? set.title : "Сессия";
+  const lines = state.explanationCodeVariant === "lines";
+  return `${name} · ${lines ? "по строкам" : "что выведет"}`;
+};
+
 const renderSessionSummary = ({ app, state }) => {
   const summary = explanationCodeSummary(state.explanationCodeAnswers);
   const progress = explanationCodeProgress(loadExplanationCode());
@@ -264,6 +272,7 @@ export const renderExplanationCodeSession = ({ app, state }) => {
   app.innerHTML = `
     <section class="explanation-session explanation-code-session">
       ${previewNote()}
+      <p class="phrase-session__kicker">${escapeHtml(sessionKicker(state))}</p>
       <div class="quiz-progress">
         <div class="progress"><div class="progress__fill" style="--w:${percent}%"></div></div>
         <span class="quiz-progress__label">Код ${state.explanationCodeIndex + 1} из ${total}</span>

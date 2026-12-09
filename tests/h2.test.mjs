@@ -125,12 +125,17 @@ const narrow = (selector) =>
 
 /* ---------- Чистые правила ---------- */
 
-test("H2 Scope B: brandline home/lecture/progress + compact остальные", () => {
+test("H2 Scope B: brandline 3, compact только задача в коде, остальные bare", () => {
   assert(H2_BRANDLINE_SCREENS.join("|") === "home|lecture|progress", H2_BRANDLINE_SCREENS.join("|"));
-  ["result", "explanation", "explanation-section", "explanation-session"].forEach(
-    (screen) => assert(isCompactScreen(screen), `compact ${screen}`)
-  );
-  assert(H2_COMPACT_SCREENS.includes("explanation-mixed-session"), "mixed compact");
+  /* 0.251: своих compact-экранов не осталось, задача — только в режиме кода */
+  assert(H2_COMPACT_SCREENS.length === 0, `compact: ${H2_COMPACT_SCREENS.join(",")}`);
+  /* 0.251: result и «Разбор» — bare, у них теперь есть контекст в контенте */
+  ["result", "explanation", "explanation-section", "explanation-session",
+   "explanation-code-session", "explanation-phrase-session", "explanation-mixed-session",
+   "explanation-srs-session"].forEach((screen) => {
+    assert(!isCompactScreen(screen), `${screen} без compact`);
+    assert(isBareScreen(screen), `${screen} в bare-списке`);
+  });
   /* 0.248: у практики в fullscreen своего хрома нет (ADR-114, этап 1) */
   assert(!isCompactScreen("practice"), "practice без compact");
   /* 0.249: quiz/summary/block тоже без шапки (ADR-114, этап 2) */

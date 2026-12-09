@@ -835,9 +835,9 @@ const main = async () => {
       };
     })()`);
     return {
-      ok: value.result && value.compact && value.topbar === "none" && value.barH === 44 && value.barY === 105 &&
-        value.title.length > 0 && value.back === false && !value.exit && !value.theme && !value.cloud &&
-        value.topbarH === "149px" && value.scroll <= value.inner,
+      /* 0.251 (ADR-114, этап 4): результата без шапки, контекст — кикер в контенте */
+      ok: value.result && value.compact === false && value.topbar === "none" && value.barH === 0 &&
+        value.topbarH === "105px" && value.scroll <= value.inner,
       value: JSON.stringify(value),
     };
   });
@@ -906,8 +906,8 @@ const main = async () => {
       cloud: !!document.getElementById('h2-compact').querySelector('#cloud-badge'),
     })`);
     return {
-      ok: value.hub && value.compact && value.title === "Разбор" && value.back === true && !value.exit &&
-        value.topbar === "none" && value.topbarH === "149px" && !value.theme && !value.cloud,
+      ok: value.hub && value.compact === false &&
+        value.topbar === "none" && value.topbarH === "105px",
       value: JSON.stringify(value),
     };
   });
@@ -915,22 +915,21 @@ const main = async () => {
   await evaluate("document.querySelector('.section-card[data-section=terms]').click()");
   await waitFor("!!document.querySelector('.explanation-terms-section')", 5000);
   await sleep(200);
-  await check("explanation section compact: back виден, title раздела, 44", async () => {
+  await check("explanation section без шапки: контекст в контенте, topbar скрыт", async () => {
     const value = await evaluate(`(() => {
       const bar = document.getElementById('h2-compact');
       const r = bar.getBoundingClientRect();
       return {
         section: !!document.querySelector('.explanation-terms-section'),
-        title: document.getElementById('h2-compact-title').textContent,
-        back: document.getElementById('h2-compact-back').hidden,
+        kicker: document.querySelector('.explanation-terms-section .lecture-kicker')?.textContent || '',
         barH: r.height, barY: r.y,
         topbar: getComputedStyle(document.querySelector('.topbar')).display,
         topbarH: getComputedStyle(document.documentElement).getPropertyValue('--topbar-h').trim(),
       };
     })()`);
     return {
-      ok: value.section && value.title.includes("Термины") && value.back === false &&
-        value.barH === 44 && value.barY === 105 && value.topbar === "none" && value.topbarH === "149px",
+      ok: value.section && value.kicker.includes("Термины") &&
+        value.barH === 0 && value.topbar === "none" && value.topbarH === "105px",
       value: JSON.stringify(value),
     };
   });
@@ -938,20 +937,21 @@ const main = async () => {
   await evaluate("document.querySelector('[data-action=open-explanation-set]').click()");
   await waitFor("!!document.querySelector('.explanation-session')", 5000);
   await sleep(200);
-  await check("explanation session compact: back/no exit, no theme/cloud, 44", async () => {
+  await check("explanation session без шапки: набор в кикере, topbar скрыт", async () => {
     const value = await evaluate(`(() => {
       const bar = document.getElementById('h2-compact');
       return {
         session: !!document.querySelector('.explanation-session'),
         compact: document.documentElement.classList.contains('is-h2-compact'),
-        back: document.getElementById('h2-compact-back').hidden,
-        exit: !!document.querySelector('.h2-compact__exit'),
-        theme: !!bar.querySelector('#theme-btn'), cloud: !!bar.querySelector('#cloud-badge'),
+        kicker: document.querySelector('.phrase-session__kicker')?.textContent || '',
+        barH: bar.getBoundingClientRect().height,
         topbar: getComputedStyle(document.querySelector('.topbar')).display,
+        topbarH: getComputedStyle(document.documentElement).getPropertyValue('--topbar-h').trim(),
       };
     })()`);
     return {
-      ok: value.session && value.compact && value.back === false && !value.exit && !value.theme && !value.cloud && value.topbar === "none",
+      ok: value.session && value.compact === false && value.kicker.length > 0 &&
+        value.barH === 0 && value.topbar === "none" && value.topbarH === "105px",
       value: JSON.stringify(value),
     };
   });
