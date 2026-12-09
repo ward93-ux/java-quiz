@@ -1,4 +1,5 @@
 /* Контракт курса: порядок лекций, канонический номер практики, дубли. */
+const { LECTURES_TOTAL } = await import("./counts.mjs");
 import { LECTURES } from "../js/lectures.js";
 import { PRACTICE_TASKS } from "../js/practice.js";
 import { PRACTICE_BLOCKS } from "../js/practice-blocks.js";
@@ -31,9 +32,9 @@ test("следующая/предыдущая лекция без id < 3", () =>
   equal(nextLectureId(2), 3, "2→3");
   equal(nextLectureId(3), 4, "3→4");
   equal(nextLectureId(4), 5, "4→5");
-  equal(nextLectureId(5), null, "5→null");
+  equal(nextLectureId(LECTURES_TOTAL - 1), null, "последняя→null");
   equal(previousLectureId(0), null, "0←null");
-  equal(previousLectureId(5), 4, "5←4");
+  equal(previousLectureId(LECTURES_TOTAL - 1), LECTURES_TOTAL - 2, "последняя←предыдущая");
   equal(nextLectureId(99), null, "неизвестная");
 });
 

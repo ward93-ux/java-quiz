@@ -215,7 +215,8 @@ try {
       const i5 = rows.innerHTML.indexOf('data-lecture="4"');
       return i4 < ip && ip < i5;
     })()`);
-    return { ok: rows === 6 && exists && state === "locked" && order && text.includes("порог 75%"), value: `${rows}, ${exists}, ${state}, order=${order}` };
+    const lectures = await evaluate("import('/js/lectures.js').then(m => m.LECTURES.length)");
+    return { ok: rows === lectures && exists && state === "locked" && order && text.includes("порог 75%"), value: `${rows}, ${exists}, ${state}, order=${order}` };
   });
   await check("практика: locked-карточка не приглушена", () =>
     evaluate("getComputedStyle(document.querySelector('.practice-milestone')).opacity === '1'")
@@ -442,7 +443,8 @@ try {
       rows: document.querySelectorAll('.task-row').length
     }))()`);
     return {
-      ok: after.screen === 'practice' && after.rows === 34 &&
+      ok: after.screen === 'practice' &&
+          after.rows === (await evaluate("import('/js/practice.js').then(m => m.PRACTICE_TASKS.length)")) &&
           after.focus === 'l0-t5' && Math.abs(after.y - before.y) <= 2,
       value: `y=${before.y}->${after.y}, focus=${before.focus}->${after.focus}, rows=${after.rows}`
     };
@@ -709,18 +711,21 @@ try {
   await sleep(500);
   await evaluate("document.querySelector('[data-action=open-lecture-practice]').click()");
   await sleep(500);
-  await check("практика лекции: хаб лекции", () =>
-    evaluate(`(() => {
+  await check("практика лекции: хаб лекции", async () => {
+    const lecture3 = await evaluate(
+      "import('/js/practice.js').then(m => m.PRACTICE_TASKS.filter(t => Number(t.lecture) === 3).length)"
+    );
+    return evaluate(`(() => {
       const hub = document.querySelector('.practice-hub');
       const title = document.querySelector('.practice-hub h1')?.textContent.trim();
       return Boolean(
         hub && hub.dataset.context === 'lecture' &&
         title === 'Переменные и примитивы' &&
         !document.querySelector('.practice-block-row') &&
-        document.querySelectorAll('.task-row').length === 8
+        document.querySelectorAll('.task-row').length === ${lecture3}
       );
-    })()`)
-  );
+    })()`);
+  });
 
   await evaluate("location.reload()");
   await sleep(1500);

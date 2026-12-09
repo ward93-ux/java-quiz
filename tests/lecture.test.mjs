@@ -28,6 +28,7 @@ globalThis.localStorage = {
 
 const { TOPICS } = await import("../js/data.js");
 const { LECTURES } = await import("../js/lectures.js");
+const { LECTURES_TOTAL } = await import("./counts.mjs");
 const { PRACTICE_TASKS } = await import("../js/practice.js");
 const {
   loadProgress,
@@ -59,9 +60,9 @@ test("порог темы 75", () => {
 });
 
 test("конспекты: 6 лекций с блоками", () => {
-  assert(LECTURES.length === 6, `лекций: ${LECTURES.length}`);
+  assert(LECTURES.length === LECTURES_TOTAL, `лекций: ${LECTURES.length} ≠ ${LECTURES_TOTAL}`);
   for (const lecture of LECTURES) {
-    assert(lecture.id >= 0 && lecture.id <= 5, `id: ${lecture.id}`);
+    assert(lecture.id >= 0 && lecture.id < LECTURES_TOTAL, `id: ${lecture.id}`);
     assert(Array.isArray(lecture.summary) && lecture.summary.length >= 6, `блоков: ${lecture.summary.length}`);
     assert(lecture.description, "нет описания");
   }

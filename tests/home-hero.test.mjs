@@ -44,33 +44,14 @@ const { blockStates } = await import("../js/practice-state.js?v=0.170");
 const { loadProgress, loadDraft, migrateStorage, SCHEMA_VERSION } = await import("../js/storage.js?v=0.170");
 const { TOPICS, ALL_QUESTIONS } = await import("../js/data.js?v=0.170");
 
-const QUESTIONS_BY_LECTURE = {};
+/* Числа контента — из данных, чтобы новая лекция не ломала тест */
+const LOCAL_QUESTIONS_BY_LECTURE = {};
 TOPICS.forEach((topic) => {
-  QUESTIONS_BY_LECTURE[topic.lesson] = (QUESTIONS_BY_LECTURE[topic.lesson] || 0) + topic.questions.length;
+  LOCAL_QUESTIONS_BY_LECTURE[topic.lesson] =
+    (LOCAL_QUESTIONS_BY_LECTURE[topic.lesson] || 0) + topic.questions.length;
 });
 
-const TOPIC_IDS = [
-  "computer",
-  "languages",
-  "basics",
-  "tools",
-  "bytecode",
-  "typing",
-  "styles",
-  "memory",
-  "variables",
-  "primitives",
-  "codesnips",
-  "classes",
-  "methods",
-  "choosing",
-  "objects",
-  "constructors",
-  "accessors",
-  "static",
-  "final",
-  "access",
-];
+const { TOPIC_IDS, QUESTIONS_TOTAL, QUESTIONS_BY_LECTURE } = await import("./counts.mjs");
 const L0 = Array.from({ length: 12 }, (_, index) => `l0-t${index + 1}`);
 const CLS = Array.from({ length: 6 }, (_, index) => `cls-t${index + 1}`);
 const OBJ = Array.from({ length: 6 }, (_, index) => `obj-t${index + 1}`);
@@ -180,7 +161,7 @@ const modelFor = (name, overrides = {}) => {
     due: 0,
     draft: null,
     progress: loadProgress(),
-    questionsByLecture: QUESTIONS_BY_LECTURE,
+    questionsByLecture: LOCAL_QUESTIONS_BY_LECTURE,
     questionsTotal: ALL_QUESTIONS.length,
     ...overrides,
   });
@@ -210,7 +191,7 @@ test("AC-25: форма модели и hero, ноль обращений к loc
     draft: null,
     progress: null,
     questionsByLecture: {},
-    questionsTotal: 178,
+    questionsTotal: QUESTIONS_TOTAL,
   };
   const before = storageReads;
   const model = buildHomeModel(fixture);
@@ -264,7 +245,7 @@ test("AC-27: SEED-MID — S2 «в процессе», пустой — «нач�
     due: 0,
     draft: null,
     progress: loadProgress(),
-    questionsByLecture: QUESTIONS_BY_LECTURE,
+    questionsByLecture: LOCAL_QUESTIONS_BY_LECTURE,
     questionsTotal: ALL_QUESTIONS.length,
   });
   assert(empty.hero.mode === "topics", `empty mode=${empty.hero.mode}`);
@@ -355,7 +336,7 @@ test("AC-33: S8 fallback с блоками [] и с пустым курсом", 
   const noBlocks = modelFor("SEED-ALL", { blocks: [] });
   assert(noBlocks.hero.mode === "fallback", `mode=${noBlocks.hero.mode}`);
   assert(noBlocks.hero.title === "Все темы подряд", `title=${noBlocks.hero.title}`);
-  assert(noBlocks.hero.meta === "178 вопросов", `meta=${noBlocks.hero.meta}`);
+  assert(noBlocks.hero.meta === `${QUESTIONS_TOTAL} вопросов`, `meta=${noBlocks.hero.meta}`);
   assert(noBlocks.hero.cta === "Начать", `cta=${noBlocks.hero.cta}`);
   assert(noBlocks.hero.action === "start", `action=${noBlocks.hero.action}`);
 
@@ -376,9 +357,9 @@ test("AC-33: S8 fallback с блоками [] и с пустым курсом", 
 
 test("AC-34: вопросы 27/51/33/21/24/22, всего 178, accuracy из progress", () => {
   const mid = modelFor("SEED-MID");
-  assert(mid.stats.questionsTotal === 178, `questionsTotal=${mid.stats.questionsTotal}`);
+  assert(mid.stats.questionsTotal === QUESTIONS_TOTAL, `questionsTotal=${mid.stats.questionsTotal}`);
   assert(
-    mid.lectures.map((lecture) => lecture.questions).join(",") === "27,51,33,21,24,22",
+    mid.lectures.map((lecture) => lecture.questions).join(",") === QUESTIONS_BY_LECTURE.join(","),
     `questions: ${mid.lectures.map((lecture) => lecture.questions).join(",")}`
   );
   const accuracy = (name) => modelFor(name).stats.accuracy;
@@ -390,7 +371,7 @@ test("AC-34: вопросы 27/51/33/21/24/22, всего 178, accuracy из pro
 
   writeProfile(null);
   assert(
-    buildHomeModel({ lectures: [], blocks: [], questionsTotal: 178 }).stats.accuracy === null,
+    buildHomeModel({ lectures: [], blocks: [], questionsTotal: QUESTIONS_TOTAL }).stats.accuracy === null,
     "пустой профиль: accuracy не null"
   );
 });
@@ -467,7 +448,7 @@ test("AC-36: все action героя из контракта, тост не п�
             due: 0,
             draft: null,
             progress: loadProgress(),
-            questionsByLecture: QUESTIONS_BY_LECTURE,
+            questionsByLecture: LOCAL_QUESTIONS_BY_LECTURE,
             questionsTotal: ALL_QUESTIONS.length,
           }))
         : modelFor(name);
@@ -490,7 +471,7 @@ test("AC-68: SCHEMA_VERSION 4, старый набор ключей читает
   assert(migrated.to === 4, `migrateStorage.to=${migrated.to}`);
   const model = modelFor("SEED-MID");
   assert(model.stats.lecturesDone === 0, `lecturesDone=${model.stats.lecturesDone}`);
-  assert(model.stats.questionsTotal === 178, `questionsTotal=${model.stats.questionsTotal}`);
+  assert(model.stats.questionsTotal === QUESTIONS_TOTAL, `questionsTotal=${model.stats.questionsTotal}`);
   assert(model.stats.accuracy === 11, `accuracy=${model.stats.accuracy}`);
 });
 
@@ -577,7 +558,7 @@ test("AC-44: «Повторение» и «Все темы подряд»", () =
   assert(html.includes("всё сделано"), "нет статуса «всё сделано»");
   assert(/class="train-row" data-action="review" data-topic="review"/.test(html), "нет review");
   assert(/class="train-row" data-action="start" data-topic="all"/.test(html), "нет start/all");
-  assert(html.includes("178 вопросов"), "нет «132 вопроса»");
+  assert(html.includes(`${QUESTIONS_TOTAL} вопросов`), "нет «132 вопроса»");
   assert(html.includes("Случайные вопросы из всех лекций — проверка перед зачётом."), "нет копии all");
 
   writeProfile(PROFILES["SEED-MID"]);
@@ -615,7 +596,7 @@ test("AC-53: пустой профиль — 0 / 6, 178, «—», «Начать
   renderHome({ app });
   const html = app.innerHTML;
   assert(html.includes(">0 / 6<"), "нет 0 / 6");
-  assert(html.includes(">178<"), "нет 132");
+  assert(html.includes(`>${QUESTIONS_TOTAL}<`), "нет 132");
   assert(html.includes(">—<"), "нет «—»");
   assert(html.includes(">Начать<"), "нет «Начать»");
   assert(html.includes("всё сделано"), "нет «всё сделано»");

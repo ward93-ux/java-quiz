@@ -28,7 +28,7 @@ globalThis.localStorage = {
 };
 
 const { LESSONS } = await import("../js/data.js");
-const { PRACTICE_TOTAL, ALL_PRACTICE_TOTAL } = await import("./counts.mjs");
+const { PRACTICE_TOTAL, ALL_PRACTICE_TOTAL, LECTURES_TOTAL } = await import("./counts.mjs");
 const { LECTURES } = await import("../js/lectures.js");
 const { PRACTICE_LEVELS, PRACTICE_TASKS } = await import("../js/practice.js");
 const {
@@ -75,8 +75,8 @@ test("реестр лекционной практики: задачи и лек
 });
 
 test("лекция 5 есть в данных и получила 6 задач", () => {
-  assert(LESSONS.length === 6, `LESSONS: ${LESSONS.length}`);
-  assert(LECTURES.length === 6, `LECTURES: ${LECTURES.length}`);
+  assert(LESSONS.length === LECTURES_TOTAL, `LESSONS: ${LESSONS.length} ≠ ${LECTURES_TOTAL}`);
+  assert(LECTURES.length === LECTURES_TOTAL, `LECTURES: ${LECTURES.length} ≠ ${LECTURES_TOTAL}`);
   assert(LESSONS.some((lesson) => lesson.id === 4), "нет лекции 5 в LESSONS");
   assert(LECTURES.some((lecture) => lecture.id === 4), "нет конспекта лекции 5");
   assert(practiceForLecture(4).length === 6, `лекция 5: ${practiceForLecture(4).length}`);
