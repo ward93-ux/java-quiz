@@ -127,7 +127,7 @@ const narrow = (selector) =>
 
 test("H2 Scope B: brandline home/lecture/progress + compact остальные", () => {
   assert(H2_BRANDLINE_SCREENS.join("|") === "home|lecture|progress", H2_BRANDLINE_SCREENS.join("|"));
-  ["task", "result", "explanation", "explanation-section", "explanation-session"].forEach(
+  ["result", "explanation", "explanation-section", "explanation-session"].forEach(
     (screen) => assert(isCompactScreen(screen), `compact ${screen}`)
   );
   assert(H2_COMPACT_SCREENS.includes("explanation-mixed-session"), "mixed compact");
@@ -138,6 +138,10 @@ test("H2 Scope B: brandline home/lecture/progress + compact остальные",
     assert(!isCompactScreen(screen), `${screen} без compact`);
     assert(isBareScreen(screen), `${screen} в bare-списке`);
   });
+
+  /* 0.250: задача без шапки в обычном режиме, compact только в режиме кода */
+  assert(!isCompactScreen("task"), "task не в базовом compact");
+  assert(isBareScreen("task"), "task в bare-списке");
   assert(isH2Screen("practice"), "practice остаётся H2-экраном");
   assert(H2_SCREENS.length === 16, `всего: ${H2_SCREENS.length}`);
   assert(isH2Screen("home") && isH2Screen("summary") && isH2Screen("quiz"), "Scope B");

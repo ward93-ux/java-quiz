@@ -986,7 +986,7 @@ const main = async () => {
   await evaluate("document.querySelector('.task-row').click()");
   await waitFor("!!document.querySelector('.code-editor')", 5000);
   await sleep(250);
-  await check("task compact (normal): no condition, back/no exit, content 149", async () => {
+  await check("task без шапки в обычном режиме: контент 105, шапки нет", async () => {
     const value = await evaluate(`(() => {
       const bar = document.getElementById('h2-compact');
       return {
@@ -1001,9 +1001,8 @@ const main = async () => {
       };
     })()`);
     return {
-      ok: value.task && value.compact && value.condition === true && value.back === false &&
-        value.title.length > 0 && value.topbar === "none" && value.topbarH === "149px" &&
-        !value.theme && !value.cloud,
+      ok: value.task && value.compact === false && value.topbar === "none" &&
+        value.topbarH === "105px",
       value: JSON.stringify(value),
     };
   });
@@ -1045,7 +1044,7 @@ const main = async () => {
       task: !!document.querySelector('.task-view'),
       compact: document.documentElement.classList.contains('is-h2-compact'),
     })`);
-    return { ok: value.screen === "task" && value.code === false && value.task && value.compact, value: JSON.stringify(value) };
+    return { ok: value.screen === "task" && value.code === false && value.task && value.compact === false, value: JSON.stringify(value) };
   });
   await clickAt(".code-editor");
   await waitFor("!!document.querySelector('.task-view.is-code-mode')", 5000);

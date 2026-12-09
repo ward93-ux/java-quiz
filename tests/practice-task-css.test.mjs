@@ -653,7 +653,8 @@ test("§3.1: .task-view — колонка без карточки, min-height �
   eq("min", decl(".task-view", "min-height"), "calc(100dvh - var(--topbar-h, 52px))");
   eq("bg", decl(".task-view", "background"), "transparent");
   eq("border", decl(".task-view", "border"), "0");
-  eq("pad", decl(".task-view", "padding"), "0");
+  /* 0.250 (ADR-114, этап 3): воздух под плавающие кнопки TG, когда шапки нет */
+  eq("pad", decl(".task-view", "padding"), "10px 0 0");
   eq("bleed", decl(".task-view", "--task-bleed-l"), "max(16px, env(safe-area-inset-left))");
 });
 

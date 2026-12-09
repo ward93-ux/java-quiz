@@ -3377,7 +3377,8 @@ html.is-h2:not(.is-h2-compact) .practice-hub {
   flex-direction: column;
   min-height: calc(100dvh - var(--topbar-h, 52px));
   margin: 0;
-  padding: 0;
+  /* 0.250 (ADR-114, этап 3): без шапки в обычном режиме — воздух под кнопки TG */
+  padding: 10px 0 0;
   background: transparent;
   border: 0;
   border-radius: 0;

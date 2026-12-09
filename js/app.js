@@ -957,7 +957,8 @@ import {
       fullscreen: isFullscreen(),
       screen: state.screen,
     });
-    const compact = active && isCompactScreen(state.screen);
+    const compact =
+      active && (isCompactScreen(state.screen) || (state.screen === "task" && taskCodeMode));
     const brandline = active && isBrandlineScreen(state.screen);
     /* Практика в fullscreen живёт без своего хрома: шапка дублировала h1 и «Назад» */
     const bare = active && isBareScreen(state.screen);
@@ -1117,7 +1118,14 @@ import {
     });
   };
 
-  document.addEventListener("javaquiz:task-mode", syncTopbar);
+  document.addEventListener("javaquiz:task-mode", (event) => {
+    taskCodeMode = Boolean(event.detail && event.detail.codeMode);
+    syncTopbar();
+    syncH2Content();
+  });
+
+  /* На задаче шапка нужна только в режиме кода: там «К задаче» и «Условие» */
+  let taskCodeMode = false;
 
   let lastScreen = "home";
 
