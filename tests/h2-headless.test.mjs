@@ -873,21 +873,18 @@ const main = async () => {
   await evaluate("document.querySelector(\"[data-action='nav-practice']\").click()");
   await waitFor("!!document.querySelector('.practice-hub')", 5000);
   await sleep(200);
-  await check("practice hub compact: title «Практика», back hidden, no exit, content 149", async () => {
+  await check("practice hub без хрома: шапки нет, контент 105, topbar скрыт", async () => {
     const value = await evaluate(`({
       hub: !!document.querySelector('.practice-hub'),
       compact: document.documentElement.classList.contains('is-h2-compact'),
-      title: document.getElementById('h2-compact-title').textContent,
-      back: document.getElementById('h2-compact-back').hidden,
-      exit: !!document.querySelector('.h2-compact__exit'),
+      compactShown: getComputedStyle(document.getElementById('h2-compact')).display,
       topbar: getComputedStyle(document.querySelector('.topbar')).display,
       topbarH: getComputedStyle(document.documentElement).getPropertyValue('--topbar-h').trim(),
-      theme: !!document.getElementById('h2-compact').querySelector('#theme-btn'),
-      cloud: !!document.getElementById('h2-compact').querySelector('#cloud-badge'),
+      contentTop: getComputedStyle(document.documentElement).getPropertyValue('--h2-content-top').trim(),
     })`);
     return {
-      ok: value.hub && value.compact && value.title === "Практика" && value.back === true && !value.exit &&
-        value.topbar === "none" && value.topbarH === "149px" && !value.theme && !value.cloud,
+      ok: value.hub && value.compact === false && value.compactShown === "none" &&
+        value.topbar === "none" && value.topbarH === "105px" && value.contentTop === "105px",
       value: JSON.stringify(value),
     };
   });

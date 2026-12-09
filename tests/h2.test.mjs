@@ -126,10 +126,13 @@ const narrow = (selector) =>
 
 test("H2 Scope B: brandline home/lecture/progress + compact остальные", () => {
   assert(H2_BRANDLINE_SCREENS.join("|") === "home|lecture|progress", H2_BRANDLINE_SCREENS.join("|"));
-  ["task", "quiz", "summary", "result", "block", "practice", "explanation", "explanation-section", "explanation-session"].forEach(
+  ["task", "quiz", "summary", "result", "block", "explanation", "explanation-section", "explanation-session"].forEach(
     (screen) => assert(isCompactScreen(screen), `compact ${screen}`)
   );
   assert(H2_COMPACT_SCREENS.includes("explanation-mixed-session"), "mixed compact");
+  /* 0.248: у практики в fullscreen своего хрома нет (ADR-114, этап 1) */
+  assert(!isCompactScreen("practice"), "practice без compact");
+  assert(isH2Screen("practice"), "practice остаётся H2-экраном");
   assert(H2_SCREENS.length === 16, `всего: ${H2_SCREENS.length}`);
   assert(isH2Screen("home") && isH2Screen("summary") && isH2Screen("quiz"), "Scope B");
   assert(!isH2Screen("home2") && !isH2Screen(""), "не Scope B");

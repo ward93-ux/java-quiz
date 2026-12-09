@@ -52,6 +52,7 @@ import {
   h2Active,
   isCompactScreen,
   isBrandlineScreen,
+  isBareScreen,
 } from "./h2.js?v=0.247";
 import { getReminders, setReminders } from "./cloud.js?v=0.247";
 import { renderProgress as renderProgressScreen, toggleLessonGroup, resetLessonGroups } from "./screens/progress.js?v=0.247";
@@ -958,11 +959,13 @@ import {
     });
     const compact = active && isCompactScreen(state.screen);
     const brandline = active && isBrandlineScreen(state.screen);
+    /* Практика в fullscreen живёт без своего хрома: шапка дублировала h1 и «Назад» */
+    const bare = active && isBareScreen(state.screen);
     root.classList.toggle("is-h2", active);
     root.classList.toggle("is-h2-compact", compact);
     if (h2Compact) h2Compact.hidden = !compact;
     const jqTop = parseFloat(getComputedStyle(root).getPropertyValue("--jq-top")) || 0;
-    const metrics = chromeMetrics({ top: jqTop, compact });
+    const metrics = chromeMetrics({ top: jqTop, compact, bare });
     root.style.setProperty("--h2-content-top", `${active ? metrics.contentTop : 0}px`);
     if (active) {
       root.style.setProperty("--topbar-h", `${metrics.topbarH}px`);

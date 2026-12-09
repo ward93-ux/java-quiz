@@ -2746,6 +2746,12 @@ body[data-screen="progress"] .footer__version::before { content: "Версия "
   background: var(--bg);
 }
 
+/* 0.248: в fullscreen у практики своего хрома нет — даём воздух под плавающие
+   кнопки Telegram (ADR-114, этап 1) */
+html.is-h2:not(.is-h2-compact) .practice-hub {
+  padding-top: 10px;
+}
+
 /* шапка и лид */
 .practice-hub .practice-head h1 {
   margin: 2px 0 4px;

@@ -9,7 +9,6 @@ export const H2_COMPACT_SCREENS = Object.freeze([
   "summary",
   "result",
   "block",
-  "practice",
   "explanation",
   "explanation-section",
   "explanation-session",
@@ -19,11 +18,19 @@ export const H2_COMPACT_SCREENS = Object.freeze([
   "explanation-srs-session",
 ]);
 
-export const H2_SCREENS = Object.freeze([...H2_BRANDLINE_SCREENS, ...H2_COMPACT_SCREENS]);
+/* Экраны без своего хрома: fullscreen есть, шапки нет (ADR-114: практика) */
+export const H2_BARE_SCREENS = Object.freeze(["practice"]);
+
+export const H2_SCREENS = Object.freeze([
+  ...H2_BRANDLINE_SCREENS,
+  ...H2_COMPACT_SCREENS,
+  ...H2_BARE_SCREENS,
+]);
 
 export const isH2Screen = (screen) => H2_SCREENS.includes(screen);
 export const isBrandlineScreen = (screen) => H2_BRANDLINE_SCREENS.includes(screen);
 export const isCompactScreen = (screen) => H2_COMPACT_SCREENS.includes(screen);
+export const isBareScreen = (screen) => H2_BARE_SCREENS.includes(screen);
 
 export const h2Active = ({
   telegram = false,
@@ -36,19 +43,22 @@ export const h2Active = ({
 export const entryVisible = ({ telegram = false, supported = false, state = "" } = {}) =>
   Boolean(telegram && supported && state === "expanded");
 
-/* Brandline: content T, topbar-h T+32. Compact: content T+44, topbar-h T+44. */
+/* Brandline: content T, topbar-h T+32. Compact: content T+44, topbar-h T+44.
+   Bare (без своего хрома, например практика): content T, topbar-h T. */
 export const chromeMetrics = ({
   top = 0,
   compact = false,
+  bare = false,
   brandlineHeight = 32,
   compactHeight = 44,
 } = {}) => {
   const parsedTop = Math.max(0, Math.round(Number(top) || 0));
   const parsedBrandline = Math.max(0, Math.round(Number(brandlineHeight) || 0));
   const parsedCompact = Math.max(0, Math.round(Number(compactHeight) || 0));
+  const chrome = compact ? parsedCompact : bare ? 0 : parsedBrandline;
   return {
     contentTop: parsedTop + (compact ? parsedCompact : 0),
-    topbarH: parsedTop + (compact ? parsedCompact : parsedBrandline),
+    topbarH: parsedTop + chrome,
   };
 };
 
