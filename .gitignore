@@ -32,3 +32,18 @@ docs/NEW-AGENT-PROMPT.md
 docs/performance-baseline.md
 docs/logo-final.html
 docs/lectures/YOUTUBE-TOOLS.md
+# промо-кит и кэш wrangler — рабочие материалы
+promo.html
+assets/
+.wrangler/
+worker/.wrangler/
+# скриншоты: в git только тот, что используется в README
+docs/screenshot-admin.png
+docs/screenshot-feedback.png
+docs/screenshot-light.png
+docs/screenshot-my-progress.png
+docs/screenshot-practice.png
+docs/screenshot-result.png
+docs/screenshot-task.png
+# внутренние документы — только локально
+docs/COURSE-MAP.md

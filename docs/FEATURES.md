@@ -111,7 +111,7 @@
 
 ## Где искать глубже
 
-- курс и контент — `docs/COURSE-MAP.md`, `CONTEXT.md`;
+- курс и контент — локально (программа курса вне git), `CONTEXT.md`;
 - визуальный язык — `DESIGN.md`;
 - API воркера — `worker/README.md`;
 - требования волн — `design/*`, `docs/specs/`;
