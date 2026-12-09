@@ -9,3 +9,5 @@ docs/mockups/
 
 # скачивается локально: docs/lectures/YOUTUBE-TOOLS.md
 .tools/yt-dlp
+# локальные утилиты и сырьё: в git не храним
+.tools/
