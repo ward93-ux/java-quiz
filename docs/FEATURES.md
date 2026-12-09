@@ -1,6 +1,6 @@
 # Фичи Java Time — реестр
 
-Обновлено 8 декабря 2026, версия приложения **0.235**. Один список: что умеет
+Обновлено 9 декабря 2026, версия приложения **0.251**. Один список: что умеет
 приложение, где это лежит, в каком состоянии и чем проверено.
 
 **Статусы:** `готово` — работает в проде и покрыто проверками; `в работе` — есть
@@ -88,7 +88,9 @@
 | PWA / офлайн | манифест, service worker, кэш | `sw.js`, `manifest.webmanifest` | готово | `smoke`, `shell.test` |
 | Тема | авто / светлая / тёмная, без вспышки | `js/theme.js`, `js/app-shell.js` | готово | `tokens.test`, `smoke` |
 | Telegram Mini App | тема, safe-area, fullscreen | `js/telegram.js`, `js/app-shell.js` | готово (0.235) | `shell.test` |
-| Fullscreen H2 | chrome-less home + brandline 32 с theme/cloud справа, reveal 0.170 (label справа, icon влево), compact 44 без exit, splash A2 без имени, min 1300 мс | `js/h2.js`, `js/splash.js`, `js/theme.js`, `js/telegram.js`, `css/styles.css` | готово (0.235) | `h2.test`, `h2:headless`, `splash:headless`, `smoke` |
+| Fullscreen H2 | brandline 32 на home/lecture/progress; compact 44 только у задачи в режиме кода; 12 экранов без своего хрома (`H2_BARE_SCREENS`); подписи контекста в результате и «Разборе»; splash A2 без имени, min 1300 мс | `js/h2.js`, `js/splash.js`, `js/theme.js`, `js/telegram.js`, `js/app.js`, `css/styles.css` | готово (0.251) | `h2.test`, `h2:headless`, `splash:headless`, `smoke` |
+| Практика по лестнице | разминка → собери метод → найди баг; 34 задачи, лестница по лекциям 3–6 и уровню 2 | `js/practice.js`, `js/practice-blocks.js` | готово (0.245) | `practice-block`, `practice-hub`, `practice-task` |
+| Тесты контента | числа лекций/тем/вопросов/задач считаются из данных | `tests/counts.mjs` | готово (0.246) | `npm test` |
 | Напоминания | письмо в Telegram при долгах | воркер `/api/remind`, `js/telegram.js` | готово | `worker.test` |
 | Бот и ассеты | welcome 1200×630, аватар, уведомления | воркер `/api/telegram/*`, `docs/welcome.png` | готово | `worker.test` |
 | Health и лимиты | `/api/health?deep=1`, 20/мин и 1000/день | воркер `/api/health`, `run_hits` | готово (0.184) | `worker.test` |
