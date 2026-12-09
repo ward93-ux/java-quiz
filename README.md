@@ -9,7 +9,7 @@
 
 **Сайт:** https://ward93-ux.github.io/java-quiz/
 **Репозиторий:** https://github.com/ward93-ux/java-quiz
-**Все фичи и их статус:** [docs/FEATURES.md](docs/FEATURES.md)
+**Все фичи и их статус:** [доска проекта](admin/)
 
 ![Главная](docs/screenshot-home.png)
 
@@ -173,7 +173,7 @@ node tools/release.mjs "сообщение коммита"
 
 ## Дизайн
 
-Контракт — [DESIGN.md](DESIGN.md): архетип `instrument`, один янтарный акцент,
+Контракт дизайн-системы (локально, вне git): архетип `instrument`, один янтарный акцент,
 контурные иконки, плоские списки, модули и терминальные метрики вместо
 «карточного супа».
 
@@ -186,8 +186,5 @@ node .agents/skills/unprompted-a11y/scripts/contrast-check.mjs --fg "#8b9aab" --
 
 ## Документы
 
-- [CONTEXT.md](CONTEXT.md) — состояние проекта и решения.
-- [ROADMAP.md](ROADMAP.md) — бэклог и порядок работ.
-- [GOALS.md](GOALS.md) — цели и правила.
-- [DESIGN.md](DESIGN.md) — дизайн-система и компоненты.
-- [docs/COURSE-MAP.md](docs/COURSE-MAP.md) — программа курса и покрытие.
+- [admin/](admin/) — доска задач проекта: что сделано, что в работе.
+- Внутренние документы (контекст, планы, дизайн-контракт) ведутся локально и в репозиторий не входят.

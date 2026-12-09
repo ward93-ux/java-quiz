@@ -47,3 +47,12 @@ docs/screenshot-result.png
 docs/screenshot-task.png
 # внутренние документы — только локально
 docs/COURSE-MAP.md
+# внутренние документы проекта — только локально
+CONTEXT.md
+ROADMAP.md
+GOALS.md
+DESIGN.md
+PROJECT-INSTRUCTIONS.md
+AGENTS.md
+docs/FEATURES.md
+docs/HANDOFF.md
