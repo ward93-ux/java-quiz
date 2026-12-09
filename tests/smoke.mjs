@@ -215,7 +215,7 @@ try {
       const i5 = rows.innerHTML.indexOf('data-lecture="4"');
       return i4 < ip && ip < i5;
     })()`);
-    return { ok: rows === 5 && exists && state === "locked" && order && text.includes("порог 75%"), value: `${rows}, ${exists}, ${state}, order=${order}` };
+    return { ok: rows === 6 && exists && state === "locked" && order && text.includes("порог 75%"), value: `${rows}, ${exists}, ${state}, order=${order}` };
   });
   await check("практика: locked-карточка не приглушена", () =>
     evaluate("getComputedStyle(document.querySelector('.practice-milestone')).opacity === '1'")
@@ -442,7 +442,7 @@ try {
       rows: document.querySelectorAll('.task-row').length
     }))()`);
     return {
-      ok: after.screen === 'practice' && after.rows === 32 &&
+      ok: after.screen === 'practice' && after.rows === 38 &&
           after.focus === 'l0-t5' && Math.abs(after.y - before.y) <= 2,
       value: `y=${before.y}->${after.y}, focus=${before.focus}->${after.focus}, rows=${after.rows}`
     };

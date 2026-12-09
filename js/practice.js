@@ -844,4 +844,119 @@ class Main {
     "value": "Площадь: 28\nДлина: 19"
   }
 }
+,
+{
+  "id": "st-t1",
+  "level": 1,
+  "lecture": 6,
+  "difficulty": 1,
+  "minutes": 8,
+  "title": "Company: общее название",
+  "description": "Лекция 6. В классе `Company` есть статическое поле `companyName` — одно на всех сотрудников, и `final int employeeID` — идентификатор, который менять нельзя.\n\nВ `main` допиши присваивание общего названия. Проверь, что оно изменилось сразу для обоих сотрудников.",
+  "hints": [
+    "Статическое поле принадлежит классу, поэтому пишем `Company.companyName = ...`",
+    "Обращение через объект (`anna.companyName`) тоже скомпилируется, но правильнее через класс."
+  ],
+  "starter": "class Company {\n    static String companyName = \"JavaCorp\";\n    final int employeeID;\n    String employeeName;\n\n    Company(int employeeID, String employeeName) {\n        this.employeeID = employeeID;\n        this.employeeName = employeeName;\n    }\n\n    static void printCompanyName() {\n        System.out.println(\"Компания: \" + companyName);\n    }\n\n    String getEmployeeName() { return employeeName; }\n\n    void setEmployeeName(String employeeName) { this.employeeName = employeeName; }\n}\n\nclass Main {\n    public static void main(String[] args) {\n        Company anna = new Company(1, \"Анна\");\n        Company petr = new Company(2, \"Пётр\");\n\n        Company.companyName = ...; // ← новое общее название\n        Company.printCompanyName();\n\n        System.out.println(anna.getEmployeeName() + \" #\" + anna.employeeID);\n        System.out.println(petr.getEmployeeName() + \" #\" + petr.employeeID);\n    }\n}",
+  "solution": "class Company {\n    static String companyName = \"JavaCorp\";\n    final int employeeID;\n    String employeeName;\n\n    Company(int employeeID, String employeeName) {\n        this.employeeID = employeeID;\n        this.employeeName = employeeName;\n    }\n\n    static void printCompanyName() {\n        System.out.println(\"Компания: \" + companyName);\n    }\n\n    String getEmployeeName() { return employeeName; }\n\n    void setEmployeeName(String employeeName) { this.employeeName = employeeName; }\n}\n\nclass Main {\n    public static void main(String[] args) {\n        Company anna = new Company(1, \"Анна\");\n        Company petr = new Company(2, \"Пётр\");\n\n        Company.companyName = \"JavaQuiz\";\n        Company.printCompanyName();\n\n        System.out.println(anna.getEmployeeName() + \" #\" + anna.employeeID);\n        System.out.println(petr.getEmployeeName() + \" #\" + petr.employeeID);\n    }\n}",
+  "check": {
+    "type": "exact",
+    "value": "Компания: JavaQuiz\nАнна #1\nПётр #2"
+  }
+},
+{
+  "id": "st-t2",
+  "level": 1,
+  "lecture": 6,
+  "difficulty": 1,
+  "minutes": 10,
+  "title": "MathConstants: константы и статические методы",
+  "description": "Лекция 6. `PI` и `E` объявлены как `static final` — это константы класса: они общие и не меняются.\n\nМетоды `calculateCircleArea` и `calculateCircumference` статические, поэтому видят константы без объекта. Допиши формулу площади круга.",
+  "hints": [
+    "Площадь круга: `PI * r * r`",
+    "Обрати внимание: `static` + `final` вместе — обычный способ объявить константу."
+  ],
+  "starter": "class MathConstants {\n    static final double PI = 3.14159;\n    static final double E = 2.71828;\n\n    static double calculateCircleArea(double r) {\n        return PI * r * ...; // ← допиши формулу\n    }\n\n    static double calculateCircumference(double r) {\n        return 2 * PI * r;\n    }\n}\n\nclass Main {\n    public static void main(String[] args) {\n        System.out.println(\"Площадь r=1: \" + MathConstants.calculateCircleArea(1));\n        System.out.println(\"Длина r=1: \" + MathConstants.calculateCircumference(1));\n        System.out.println(\"E: \" + MathConstants.E);\n    }\n}",
+  "solution": "class MathConstants {\n    static final double PI = 3.14159;\n    static final double E = 2.71828;\n\n    static double calculateCircleArea(double r) {\n        return PI * r * r;\n    }\n\n    static double calculateCircumference(double r) {\n        return 2 * PI * r;\n    }\n}\n\nclass Main {\n    public static void main(String[] args) {\n        System.out.println(\"Площадь r=1: \" + MathConstants.calculateCircleArea(1));\n        System.out.println(\"Длина r=1: \" + MathConstants.calculateCircumference(1));\n        System.out.println(\"E: \" + MathConstants.E);\n    }\n}",
+  "check": {
+    "type": "exact",
+    "value": "Площадь r=1: 3.14159\nДлина r=1: 6.28318\nE: 2.71828"
+  }
+},
+{
+  "id": "st-t3",
+  "level": 2,
+  "lecture": 6,
+  "difficulty": 2,
+  "minutes": 12,
+  "title": "Library: четыре уровня доступа",
+  "description": "Лекция 6. В классе `Library` четыре поля с разными модификаторами: `private`, `protected`, `default` и `public`.\n\n`Main` лежит в том же пакете. Исправь строку с названием книги: к `private` полю напрямую обращаться нельзя, нужен геттер.",
+  "hints": [
+    "`bookTitle` объявлен `private` — снаружи только через `getBookTitle()`",
+    "Остальные три поля в том же пакете видны напрямую: `author`, `year`, `category`."
+  ],
+  "starter": "class Library {\n    private String bookTitle = \"Java. Эффективное программирование\";\n    protected String author = \"Джошуа Блох\";\n    int year = 2018;\n    public String category = \"Программирование\";\n\n    public String getBookTitle() { return bookTitle; }\n\n    public void setBookTitle(String bookTitle) { this.bookTitle = bookTitle; }\n}\n\nclass Main {\n    public static void main(String[] args) {\n        Library lib = new Library();\n\n        System.out.println(\"Название: \" + lib.bookTitle); // ← так не скомпилируется\n        System.out.println(\"Автор: \" + lib.author);\n        System.out.println(\"Год: \" + lib.year);\n        System.out.println(\"Категория: \" + lib.category);\n    }\n}",
+  "solution": "class Library {\n    private String bookTitle = \"Java. Эффективное программирование\";\n    protected String author = \"Джошуа Блох\";\n    int year = 2018;\n    public String category = \"Программирование\";\n\n    public String getBookTitle() { return bookTitle; }\n\n    public void setBookTitle(String bookTitle) { this.bookTitle = bookTitle; }\n}\n\nclass Main {\n    public static void main(String[] args) {\n        Library lib = new Library();\n\n        System.out.println(\"Название: \" + lib.getBookTitle());\n        System.out.println(\"Автор: \" + lib.author);\n        System.out.println(\"Год: \" + lib.year);\n        System.out.println(\"Категория: \" + lib.category);\n    }\n}",
+  "check": {
+    "type": "exact",
+    "value": "Название: Java. Эффективное программирование\nАвтор: Джошуа Блох\nГод: 2018\nКатегория: Программирование"
+  }
+},
+{
+  "id": "st-t4",
+  "level": 1,
+  "lecture": 6,
+  "difficulty": 2,
+  "minutes": 12,
+  "title": "University: статический метод меняет общее поле",
+  "description": "Лекция 6. `universityName` — статическое поле: одно название на всех студентов. `studentID` — `final`, его задаёт только конструктор.\n\nДопиши вызов статического метода, который меняет название университета сразу для всех.",
+  "hints": [
+    "Статический метод вызывается через класс: `University.changeUniversityName(...)`",
+    "Внутри метода тоже пишут `universityName = newName;` — это же статическое поле класса."
+  ],
+  "starter": "class University {\n    static String universityName = \"МГУ\";\n    final int studentID;\n    String studentName;\n\n    University(int studentID, String studentName) {\n        this.studentID = studentID;\n        this.studentName = studentName;\n    }\n\n    static void changeUniversityName(String newName) {\n        universityName = newName;\n    }\n\n    String getStudentName() { return studentName; }\n\n    void printStudentInfo() {\n        System.out.println(studentName + \" (#\" + studentID + \"), \" + universityName);\n    }\n}\n\nclass Main {\n    public static void main(String[] args) {\n        University anna = new University(101, \"Анна\");\n        University petr = new University(102, \"Пётр\");\n        University olga = new University(103, \"Ольга\");\n\n        University.changeUniversityName(...); // ← новое название\n\n        anna.printStudentInfo();\n        petr.printStudentInfo();\n        olga.printStudentInfo();\n    }\n}",
+  "solution": "class University {\n    static String universityName = \"МГУ\";\n    final int studentID;\n    String studentName;\n\n    University(int studentID, String studentName) {\n        this.studentID = studentID;\n        this.studentName = studentName;\n    }\n\n    static void changeUniversityName(String newName) {\n        universityName = newName;\n    }\n\n    String getStudentName() { return studentName; }\n\n    void printStudentInfo() {\n        System.out.println(studentName + \" (#\" + studentID + \"), \" + universityName);\n    }\n}\n\nclass Main {\n    public static void main(String[] args) {\n        University anna = new University(101, \"Анна\");\n        University petr = new University(102, \"Пётр\");\n        University olga = new University(103, \"Ольга\");\n\n        University.changeUniversityName(\"МФТИ\");\n\n        anna.printStudentInfo();\n        petr.printStudentInfo();\n        olga.printStudentInfo();\n    }\n}",
+  "check": {
+    "type": "exact",
+    "value": "Анна (#101), МФТИ\nПётр (#102), МФТИ\nОльга (#103), МФТИ"
+  }
+},
+{
+  "id": "st-t5",
+  "level": 2,
+  "lecture": 6,
+  "difficulty": 2,
+  "minutes": 14,
+  "title": "GameSettings: статическое ограничение и состояние игры",
+  "description": "Лекция 6. `maxPlayers` — статическое ограничение, общее для всех игр. `gameName` — `final`, задаётся в конструкторе. `currentPlayers` — обычное поле: у каждой игры своё.\n\nДопиши `addPlayer()`, чтобы добавление игрока увеличивало счётчик этой игры.",
+  "hints": [
+    "Метод меняет состояние объекта, поэтому работает с обычным полем: `currentPlayers++`",
+    "`maxPlayers` меняют только через статический `setMaxPlayers`."
+  ],
+  "starter": "class GameSettings {\n    static int maxPlayers = 10;\n    final String gameName;\n    int currentPlayers = 0;\n\n    GameSettings(String gameName) {\n        this.gameName = gameName;\n    }\n\n    static void setMaxPlayers(int value) {\n        maxPlayers = value;\n    }\n\n    void addPlayer() {\n        ... // ← увеличь число игроков\n    }\n\n    void printGameStatus() {\n        System.out.println(gameName + \": \" + currentPlayers + \" / \" + maxPlayers);\n    }\n}\n\nclass Main {\n    public static void main(String[] args) {\n        GameSettings chess = new GameSettings(\"Шахматы\");\n        GameSettings checkers = new GameSettings(\"Шашки\");\n\n        GameSettings.setMaxPlayers(4);\n\n        chess.addPlayer();\n        chess.addPlayer();\n        checkers.addPlayer();\n\n        chess.printGameStatus();\n        checkers.printGameStatus();\n    }\n}",
+  "solution": "class GameSettings {\n    static int maxPlayers = 10;\n    final String gameName;\n    int currentPlayers = 0;\n\n    GameSettings(String gameName) {\n        this.gameName = gameName;\n    }\n\n    static void setMaxPlayers(int value) {\n        maxPlayers = value;\n    }\n\n    void addPlayer() {\n        currentPlayers++;\n    }\n\n    void printGameStatus() {\n        System.out.println(gameName + \": \" + currentPlayers + \" / \" + maxPlayers);\n    }\n}\n\nclass Main {\n    public static void main(String[] args) {\n        GameSettings chess = new GameSettings(\"Шахматы\");\n        GameSettings checkers = new GameSettings(\"Шашки\");\n\n        GameSettings.setMaxPlayers(4);\n\n        chess.addPlayer();\n        chess.addPlayer();\n        checkers.addPlayer();\n\n        chess.printGameStatus();\n        checkers.printGameStatus();\n    }\n}",
+  "check": {
+    "type": "exact",
+    "value": "Шахматы: 2 / 4\nШашки: 1 / 4"
+  }
+},
+{
+  "id": "st-t6",
+  "level": 2,
+  "lecture": 6,
+  "difficulty": 3,
+  "minutes": 15,
+  "title": "Person: final поле и сеттеры только для части полей",
+  "description": "Лекция 6. `ssn` объявлен `final`: он задаётся в конструкторе и больше не меняется. Сеттеры есть только для имени и фамилии.\n\nВ `main` поменяй имя у первого человека через сеттер и выведи обоих.",
+  "hints": [
+    "Имя меняют через `setFirstName(...)`, ФИО целиком не пересоздают",
+    "`ssn` трогать не нужно: компилятор не даст присвоить его повторно."
+  ],
+  "starter": "class Person {\n    private String firstName;\n    private String lastName;\n    private final String ssn;\n\n    Person(String firstName, String lastName, String ssn) {\n        this.firstName = firstName;\n        this.lastName = lastName;\n        this.ssn = ssn;\n    }\n\n    String getFirstName() { return firstName; }\n    String getLastName() { return lastName; }\n    String getSsn() { return ssn; }\n\n    void setFirstName(String firstName) { this.firstName = firstName; }\n    void setLastName(String lastName) { this.lastName = lastName; }\n\n    void printPersonInfo() {\n        System.out.println(\"Имя: \" + firstName + \", Фамилия: \" + lastName + \", SSN: \" + ssn);\n    }\n}\n\nclass Main {\n    public static void main(String[] args) {\n        Person ivan = new Person(\"Иван\", \"Иванов\", \"123-45-6789\");\n        Person maria = new Person(\"Мария\", \"Петрова\", \"987-65-4321\");\n\n        ivan.setFirstName(...); // ← новое имя\n\n        ivan.printPersonInfo();\n        maria.printPersonInfo();\n    }\n}",
+  "solution": "class Person {\n    private String firstName;\n    private String lastName;\n    private final String ssn;\n\n    Person(String firstName, String lastName, String ssn) {\n        this.firstName = firstName;\n        this.lastName = lastName;\n        this.ssn = ssn;\n    }\n\n    String getFirstName() { return firstName; }\n    String getLastName() { return lastName; }\n    String getSsn() { return ssn; }\n\n    void setFirstName(String firstName) { this.firstName = firstName; }\n    void setLastName(String lastName) { this.lastName = lastName; }\n\n    void printPersonInfo() {\n        System.out.println(\"Имя: \" + firstName + \", Фамилия: \" + lastName + \", SSN: \" + ssn);\n    }\n}\n\nclass Main {\n    public static void main(String[] args) {\n        Person ivan = new Person(\"Иван\", \"Иванов\", \"123-45-6789\");\n        Person maria = new Person(\"Мария\", \"Петрова\", \"987-65-4321\");\n\n        ivan.setFirstName(\"Пётр\");\n\n        ivan.printPersonInfo();\n        maria.printPersonInfo();\n    }\n}",
+  "check": {
+    "type": "exact",
+    "value": "Имя: Пётр, Фамилия: Иванов, SSN: 123-45-6789\nИмя: Мария, Фамилия: Петрова, SSN: 987-65-4321"
+  }
+}
 ];

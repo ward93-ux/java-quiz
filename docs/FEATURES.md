@@ -13,10 +13,10 @@
 
 | Фича | Что | Где | Статус | Проверки |
 |---|---|---|---|---|
-| Лекции | 5 лекций, 17 тем, конспект с блоками | `js/screens/lecture.js`, `js/lecture-model.js`, `js/data.js`, `js/lectures.js` | готово (0.213) | `lecture.test`, `lecture-model`, `lecture-css` |
+| Лекции | 6 лекций, 20 тем, конспект с блоками | `js/screens/lecture.js`, `js/lecture-model.js`, `js/data.js`, `js/lectures.js` | готово (0.213) | `lecture.test`, `lecture-model`, `lecture-css` |
 | Конспект / итоги | сводка лекции, маршрут дальше | `js/screens/summary.js` | готово | `summary.test` |
 | Экран лекции | 4 карточки, 4 шага, состояния, guard конспекта, 320 | `js/screens/lecture.js`, `js/lecture-model.js`, `css/styles.css` | готово (0.191) | `lecture-model`, `lecture-css`, `summary`, `smoke` |
-| Квиз | 156 вопросов, разбор ответа, серии | `js/screens/quiz.js`, `js/quiz-flow.js` | готово (0.215) | `quiz.test`, `quiz-flow`, `quiz-css` |
+| Квиз | 178 вопросов, разбор ответа, серии | `js/screens/quiz.js`, `js/quiz-flow.js` | готово (0.215) | `quiz.test`, `quiz-flow`, `quiz-css` |
 | Реестр экранов | единый render/nav/explanation/restore, 864 теста | `js/screen-registry.js`, `js/app.js`, `js/events.js` | готово (0.217) | `screen-registry`, smoke |
 | Вывод задачи | превью, оверлей, копирование вынесены из practice.js | `js/screens/task-output.js` | готово (0.218) | smoke |
 | Результат проверки | missingCode, diff, ошибки вынесены | `js/screens/task-result.js` | готово (0.219) | tests, smoke |
@@ -34,7 +34,7 @@
 
 | Фича | Что | Где | Статус | Проверки |
 |---|---|---|---|---|
-| Задачи практики | 32 задачи, редактор, проверка по выводу | `js/screens/practice.js`, `js/practice.js`, `js/task-editor.js` | готово (0.227) | `practice-task.test`, `practice-task-css`, `check.test` |
+| Задачи практики | 38 задач, редактор, проверка по выводу | `js/screens/practice.js`, `js/practice.js`, `js/task-editor.js` | готово (0.227) | `practice-task.test`, `practice-task-css`, `check.test` |
 | Панель вставки | символы только при фокусе в коде; подсказка переноса убрана | `js/task-editor.js`, `js/screens/practice.js`, `css/styles.css` | готово (0.193) | `practice-task-css`, `smoke` |
 | P0 результата | результат сам в видимой зоне; превью 8 строк + «Показать всё» | `js/screens/practice.js`, `css/styles.css` | готово (0.195) | `practice-task-css`, `smoke` |
 | Следующая задача | «Дальше» — следующая нерешённая в контексте; task→task | `js/app.js`, `js/events.js`, `js/practice-state.js`, `js/screens/practice.js` | готово (0.197) | `practice-hub`, `smoke` |

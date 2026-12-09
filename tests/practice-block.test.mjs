@@ -67,15 +67,15 @@ const words = (text) => String(text || "").trim().split(/\s+/).filter(Boolean).l
 /* ---------- Реестры: лекционная практика не изменилась ---------- */
 
 test("реестр лекционной практики: 32 задачи, лекции 3–5 на месте", () => {
-  assert(PRACTICE_TASKS.length === 32, `PRACTICE_TASKS: ${PRACTICE_TASKS.length}`);
+  assert(PRACTICE_TASKS.length === 38, `PRACTICE_TASKS: ${PRACTICE_TASKS.length}`);
   assert(practiceForLecture(2).length === 12, `лекция 3: ${practiceForLecture(2).length}`);
   assert(practiceForLecture(3).length === 6, `лекция 4: ${practiceForLecture(3).length}`);
   assert(PRACTICE_TASKS.every((task) => !("required" in task)), "в старые задачи добавлено поле required");
 });
 
 test("лекция 5 есть в данных и получила 6 задач", () => {
-  assert(LESSONS.length === 5, `LESSONS: ${LESSONS.length}`);
-  assert(LECTURES.length === 5, `LECTURES: ${LECTURES.length}`);
+  assert(LESSONS.length === 6, `LESSONS: ${LESSONS.length}`);
+  assert(LECTURES.length === 6, `LECTURES: ${LECTURES.length}`);
   assert(LESSONS.some((lesson) => lesson.id === 4), "нет лекции 5 в LESSONS");
   assert(LECTURES.some((lecture) => lecture.id === 4), "нет конспекта лекции 5");
   assert(practiceForLecture(4).length === 6, `лекция 5: ${practiceForLecture(4).length}`);
@@ -83,7 +83,7 @@ test("лекция 5 есть в данных и получила 6 задач",
 
 test("задачи блока не попали в практику лекций", () => {
   const lectureIds = new Set(PRACTICE_TASKS.map((task) => task.id));
-  assert(ALL_PRACTICE_TASKS.length === 42, `ALL_PRACTICE_TASKS: ${ALL_PRACTICE_TASKS.length}`);
+  assert(ALL_PRACTICE_TASKS.length === 48, `ALL_PRACTICE_TASKS: ${ALL_PRACTICE_TASKS.length}`);
   assert(BLOCK_TASKS.length === 10, `BLOCK_TASKS: ${BLOCK_TASKS.length}`);
   block.tasks.forEach((task) => assert(!lectureIds.has(task.id), `${task.id} попала в лекционную практику`));
   assert(blockForTask("l0-t1") === null, "лекционная задача привязана к блоку");
@@ -199,7 +199,7 @@ test("конспект-освежение: 5–7 коротких блоков",
 
 test("practiceProgress: старые задачи все обязательные", () => {
   const progress = practiceProgress(PRACTICE_TASKS, {});
-  assert(progress.requiredTotal === 32, `requiredTotal: ${progress.requiredTotal}`);
+  assert(progress.requiredTotal === 38, `requiredTotal: ${progress.requiredTotal}`);
   assert(progress.optionalTotal === 0, `optionalTotal: ${progress.optionalTotal}`);
   assert(progress.done === false, "пустой набор закрыт");
 });

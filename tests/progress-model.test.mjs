@@ -75,11 +75,14 @@ const ALL_TOPIC_IDS = [
   "objects",
   "constructors",
   "accessors",
+  "static",
+  "final",
+  "access",
 ];
 
 /* ---------- сводка ---------- */
 
-test("пустой профиль: empty, «—», нули, 0 / 32", () => {
+test("пустой профиль: empty, «—», нули, 0 / 38", () => {
   const result = buildProgressModel({
     progress: { topics: {}, attempts: 0, correct: 0 },
     due: 0,
@@ -90,7 +93,7 @@ test("пустой профиль: empty, «—», нули, 0 / 32", () => {
   assert(result.summary.accuracyLine === "за неделю: нет ответов", result.summary.accuracyLine);
   assert(result.summary.attemptsLabel === "ответов", result.summary.attemptsLabel);
   assert(result.summary.tasks.solved === 0, "solved");
-  assert(result.summary.tasks.total === 32, `total: ${result.summary.tasks.total}`);
+  assert(result.summary.tasks.total === 38, `total: ${result.summary.tasks.total}`);
   assert(result.summary.due === 0, "due");
   assert(result.head.meta === "—", `head: ${result.head.meta}`);
 });
@@ -144,7 +147,7 @@ test("задачи считаются только по PRACTICE_TASKS и тол
     },
   });
   assert(result.summary.tasks.solved === 2, `solved: ${result.summary.tasks.solved}`);
-  assert(result.summary.tasks.total === 32, "total");
+  assert(result.summary.tasks.total === 38, "total");
 });
 
 test("due берётся из входа, а не считается из srs (F04)", () => {
@@ -250,7 +253,7 @@ test("SEED-P1: шаги — computer, languages, basics (порядок TOPICS)"
     result.steps.map((step) => step.topicId).join(",")
   );
   assert(result.steps[0].title === "Как работает компьютер", result.steps[0].title);
-  assert(result.weakCount === 17, `weakCount: ${result.weakCount}`);
+  assert(result.weakCount === 20, `weakCount: ${result.weakCount}`);
   assert(result.allPassed === false, "allPassed");
 });
 
@@ -298,11 +301,11 @@ test("начатые слабые идут по возрастанию best", ()
 
 /* ---------- группы ---------- */
 
-test("5 групп с total 3 / 6 / 3 / 2 / 3, порядок лекций", () => {
+test("6 групп с total 3 / 6 / 3 / 2 / 3 / 3, порядок лекций", () => {
   const groups = model().groups;
-  assert(groups.length === 5, `groups: ${groups.length}`);
-  assert(groups.map((group) => group.total).join(",") === "3,6,3,2,3", groups.map((group) => group.total).join(","));
-  assert(groups.map((group) => group.lessonId).join(",") === "0,1,2,3,4", "lessonId");
+  assert(groups.length === 6, `groups: ${groups.length}`);
+  assert(groups.map((group) => group.total).join(",") === "3,6,3,2,3,3", groups.map((group) => group.total).join(","));
+  assert(groups.map((group) => group.lessonId).join(",") === "0,1,2,3,4,5", "lessonId");
 });
 
 test("группа 1: заголовок, note, right, нумерация 01/02/03", () => {
@@ -413,8 +416,8 @@ test("границы: чужой id темы игнорируется", () => {
   const result = model({
     progress: { topics: { alien: { best: 100, attempts: 2 }, computer: { best: 11, attempts: 1 } }, attempts: 9, correct: 1 },
   });
-  assert(result.groups.reduce((sum, group) => sum + group.topics.length, 0) === 17, "не 17 тем");
-  assert(result.weakCount === 17, `weakCount: ${result.weakCount}`);
+  assert(result.groups.reduce((sum, group) => sum + group.topics.length, 0) === 20, "не 20 тем");
+  assert(result.weakCount === 20, `weakCount: ${result.weakCount}`);
 });
 
 test("модель не мутирует входные объекты", () => {
