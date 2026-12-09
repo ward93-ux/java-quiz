@@ -3,13 +3,13 @@
    только расчёты. Источник истины — exams.v1 для доступа и отдельный
    explanation.v1 для прогресса терминов (см. storage.js). */
 
-import { PASS_PERCENT } from "./lecture-state.js?v=0.247";
+import { PASS_PERCENT } from "./lecture-state.js?v=0.248";
 import {
   EXPLANATION_AFTER_LECTURE_ID,
   EXPLANATION_SETS,
   EXPLANATION_TERMS,
-} from "./explanation-content.js?v=0.247";
-import { loadExplanation, loadExamBest } from "./storage.js?v=0.247";
+} from "./explanation-content.js?v=0.248";
+import { loadExplanation, loadExamBest } from "./storage.js?v=0.248";
 
 const OPTION_COUNT = 4;
 const MIXED_SESSION_SIZE = 10;
