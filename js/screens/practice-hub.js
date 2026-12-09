@@ -1,7 +1,7 @@
 /* Хаб практики: чистая разметка списков + фокус/позиция после пересборки.
    Числа и состояния считает practice-state.js; здесь только HTML и DOM-фокус. */
 
-import { ALL_PRACTICE_TASKS, blockById } from "../practice-blocks.js?v=0.253";
+import { ALL_PRACTICE_TASKS, blockById } from "../practice-blocks.js?v=0.254";
 import {
   clampPracticeScroll,
   practiceBlockInfo,
@@ -18,9 +18,9 @@ import {
   practiceSummary,
   practiceTaskLecture,
   practiceReturnTarget,
-} from "../practice-state.js?v=0.253";
-import { escapeHtml, plural, pluralTaskAcc } from "../util.js?v=0.253";
-import { blockIcon } from "../icons.js?v=0.253";
+} from "../practice-state.js?v=0.254";
+import { escapeHtml, plural, pluralTaskAcc } from "../util.js?v=0.254";
+import { blockIcon } from "../icons.js?v=0.254";
 
 const taskDifficulty = (task) => Math.min(3, Math.max(1, Number(task.difficulty) || 1));
 
