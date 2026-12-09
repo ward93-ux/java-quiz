@@ -61,7 +61,7 @@
 
 ## #111 — P2-наблюдение
 
-15 warm/cached запусков 0.226 (43–307 мс) не доказывают cold-start. Synthetic 2.77 с без VPN / 4.7–5.7 с с VPN. Нужны p75, разрезы `sw_controlled`/`nav_type`, ≥20 cold-замеров, триггер cold p75 > 2 с; публичный `/api/perf` укрепить. RUM остаётся. Отчёт — `docs/performance-baseline.md`.
+15 warm/cached запусков 0.226 (43–307 мс) не доказывают cold-start. Synthetic 2.77 с без VPN / 4.7–5.7 с с VPN. Нужны p75, разрезы `sw_controlled`/`nav_type`, ≥20 cold-замеров, триггер cold p75 > 2 с; публичный `/api/perf` укрепить. RUM остаётся. Отчёт по замерам — локально, вне git.
 
 ## Практика
 

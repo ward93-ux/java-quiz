@@ -25,3 +25,10 @@ design/specs/
 design/*.html
 design/*.md
 design/logo/
+docs/analysis/
+docs/qa/
+docs/ARCH-REVIEW-*.md
+docs/NEW-AGENT-PROMPT.md
+docs/performance-baseline.md
+docs/logo-final.html
+docs/lectures/YOUTUBE-TOOLS.md

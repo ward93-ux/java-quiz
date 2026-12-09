@@ -24,7 +24,7 @@
 | Хаб практики | списки/фильтры/фокус вынесены | `js/screens/practice-hub.js` | готово (0.222) | practice-hub, smoke |
 | Task-session | редактор, входы/выходы, действия, проверка | `js/screens/task-session.js`, `practice.js` | готово (0.223) | tests, smoke |
 | RUM | `/api/perf`, D1 `perf_events`, тестовые замеры отделены | `worker/src/index.js`, `js/perf.js` | готово (0.226) | worker, smoke |
-| TTI | baseline 2.77 с; warm RUM 43–307 мс; cold-наблюдение открыто | `docs/performance-baseline.md` | P2-наблюдение (0.226) | manual |
+| TTI | baseline 2.77 с; warm RUM 43–307 мс; cold-наблюдение открыто | замеры — локально (вне git) | P2-наблюдение (0.226) | manual |
 | Практика-веха | первая практика между 04 и 05, hero 05 | `js/screens/home.js`, `css/styles.css` | готово (0.228) | home-hero, smoke |
 | Результат | итог, протокол, разбор ошибок | `renderResult` в `js/screens/quiz.js` | готово | `result.test` |
 | Экзамен | порог 75 %, разблокирует практику и «Разбор» | `js/screens/quiz.js` (`state.exam*`) | готово | `quiz.test`, `result.test` |
@@ -106,7 +106,7 @@
 | Оболочка | подвал скрыт; версия строкой только в «Прогрессе»; нет резерва под док без дока | `index.html`, `css/styles.css`, `js/app.js` | готово (0.192) | `shell.test`, `smoke` |
 | Релизы | бамп версии, тесты, пуш, ожидание Pages | `tools/release.mjs` | готово | `npm test` |
 | CSS-страж и эталон | 28 состояний, запрет патчей и дублей | `tools/css-baseline.mjs`, `tests/css-structure.test.mjs` | готово (0.186) | `css-structure`, `css:check` |
-| Бренд | знак `>_`, 28/24 px, без плитки | `docs/logo-final.html`, `css/styles.css` | готово (0.189) | `shell.test` |
+| Бренд | знак `>_`, 28/24 px, без плитки | `css/styles.css` | готово (0.189) | `shell.test` |
 | Дизайн-система | галерея компонентов | — | план (#45) | — |
 
 ## Где искать глубже
