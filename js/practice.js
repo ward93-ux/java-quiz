@@ -755,13 +755,13 @@ class Main {
   "lecture": 5,
   "difficulty": 1,
   "minutes": 8,
-  "title": "Rectangle: площадь",
-  "description": "Лекция 5. У класса `Rectangle` есть поля `width` и `height`, конструктор и геттеры. Допиши `calculateArea`, чтобы он возвращал площадь.\n\nВ `main` ширина меняется через сеттер, поэтому площадь должна пересчитаться.",
+  "title": "Rectangle: собери метод площади",
+  "description": "Лекция 5. У класса `Rectangle` есть поля `width` и `height`, конструктор, геттеры и сеттер ширины.\n\nМетод `calculateArea` объявлен, но тела нет. Собери его так, чтобы возвращалась площадь, а не ноль. В `main` ширина меняется с 4 на 6 — площадь должна пересчитаться.",
   "hints": [
     "Площадь прямоугольника — `width * height`.",
-    "Верни результат через `return`."
+    "Оба поля `int`, значит и результат `int`: `return width * height;`"
   ],
-  "starter": "class Rectangle {\n    int width;\n    int height;\n\n    Rectangle(int width, int height) {\n        this.width = width;\n        this.height = height;\n    }\n\n    int getWidth() { return this.width; }\n\n    int getHeight() { return this.height; }\n\n    void setWidth(int newWidth) {\n        this.width = newWidth;\n    }\n\n    int calculateArea() {\n        return 0; // ← верни width * height\n    }\n}\n\nclass Main {\n    public static void main(String[] args) {\n        Rectangle r = new Rectangle(4, 5);\n        r.setWidth(6);\n        System.out.println(r.calculateArea());\n    }\n}",
+  "starter": "class Rectangle {\n    int width;\n    int height;\n\n    Rectangle(int width, int height) {\n        this.width = width;\n        this.height = height;\n    }\n\n    int getWidth() { return this.width; }\n\n    int getHeight() { return this.height; }\n\n    void setWidth(int newWidth) {\n        this.width = newWidth;\n    }\n\n    int calculateArea() {\n        ... // ← собери метод: площадь\n    }\n}\n\nclass Main {\n    public static void main(String[] args) {\n        Rectangle r = new Rectangle(4, 5);\n        r.setWidth(6);\n        System.out.println(r.calculateArea());\n    }\n}",
   "solution": "class Rectangle {\n    int width;\n    int height;\n\n    Rectangle(int width, int height) {\n        this.width = width;\n        this.height = height;\n    }\n\n    int getWidth() { return this.width; }\n\n    int getHeight() { return this.height; }\n\n    void setWidth(int newWidth) {\n        this.width = newWidth;\n    }\n\n    int calculateArea() {\n        return this.width * this.height;\n    }\n}\n\nclass Main {\n    public static void main(String[] args) {\n        Rectangle r = new Rectangle(4, 5);\n        r.setWidth(6);\n        System.out.println(r.calculateArea());\n    }\n}",
   "check": {
     "type": "exact",
@@ -793,13 +793,13 @@ class Main {
   "lecture": 5,
   "difficulty": 2,
   "minutes": 10,
-  "title": "BankAccount: баланс",
-  "description": "Лекция 5. У класса `BankAccount` есть владелец и баланс. Допиши `deposit` и `withdraw`, чтобы они меняли баланс.\n\nВ `main` баланс начинается со 100, затем +500 и −200.",
+  "title": "BankAccount: пополнение и списание перепутаны",
+  "description": "Лекция 5. У класса `BankAccount` есть владелец и баланс. Методы `deposit` и `withdraw` меняют баланс.\n\nКод компилируется, но вывод неверный: на счету 100, потом +500 и −200 — ожидается 400, а печатается −200. Найди ошибку и исправь две строки.",
   "hints": [
-    "`deposit` увеличивает баланс: `balance += amount;`.",
-    "`withdraw` уменьшает: `balance -= amount;`."
+    "Прочитай, что делает каждый метод: пополнение **увеличивает** баланс, списание — уменьшает.",
+    "Сейчас операции перепутаны местами: `deposit` вычитает, а `withdraw` прибавляет."
   ],
-  "starter": "class BankAccount {\n    String owner;\n    int balance;\n\n    BankAccount(String owner, int balance) {\n        this.owner = owner;\n        this.balance = balance;\n    }\n\n    String getOwner() { return this.owner; }\n\n    int getBalance() { return this.balance; }\n\n    void setOwner(String newOwner) {\n        this.owner = newOwner;\n    }\n\n    void deposit(int amount) {\n        // ← увеличь balance\n    }\n\n    void withdraw(int amount) {\n        // ← уменьши balance\n    }\n\n    void printBalance() {\n        System.out.println(\"Владелец: \" + this.owner + \", баланс: \" + this.balance);\n    }\n}\n\nclass Main {\n    public static void main(String[] args) {\n        BankAccount account = new BankAccount(\"Petya\", 100);\n        account.deposit(500);\n        account.withdraw(200);\n        account.printBalance();\n    }\n}",
+  "starter": "class BankAccount {\n    String owner;\n    int balance;\n\n    BankAccount(String owner, int balance) {\n        this.owner = owner;\n        this.balance = balance;\n    }\n\n    String getOwner() { return this.owner; }\n\n    int getBalance() { return this.balance; }\n\n    void setOwner(String newOwner) {\n        this.owner = newOwner;\n    }\n\n    void deposit(int amount) {\n        balance = balance - amount; // ← что-то не то\n    }\n\n    void withdraw(int amount) {\n        balance = balance + amount; // ← что-то не то\n    }\n\n    void printBalance() {\n        System.out.println(\"Владелец: \" + this.owner + \", баланс: \" + this.balance);\n    }\n}\n\nclass Main {\n    public static void main(String[] args) {\n        BankAccount account = new BankAccount(\"Petya\", 100);\n        account.deposit(500);\n        account.withdraw(200);\n        account.printBalance();\n    }\n}",
   "solution": "class BankAccount {\n    String owner;\n    int balance;\n\n    BankAccount(String owner, int balance) {\n        this.owner = owner;\n        this.balance = balance;\n    }\n\n    String getOwner() { return this.owner; }\n\n    int getBalance() { return this.balance; }\n\n    void setOwner(String newOwner) {\n        this.owner = newOwner;\n    }\n\n    void deposit(int amount) {\n        this.balance += amount;\n    }\n\n    void withdraw(int amount) {\n        this.balance -= amount;\n    }\n\n    void printBalance() {\n        System.out.println(\"Владелец: \" + this.owner + \", баланс: \" + this.balance);\n    }\n}\n\nclass Main {\n    public static void main(String[] args) {\n        BankAccount account = new BankAccount(\"Petya\", 100);\n        account.deposit(500);\n        account.withdraw(200);\n        account.printBalance();\n    }\n}",
   "check": {
     "type": "exact",
