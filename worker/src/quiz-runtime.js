@@ -52,6 +52,16 @@ export const quizChatId = async (env) => {
 
 const quizEnabled = async (env) => (await metaGet(env, "quiz.enabled")) !== "0";
 
+/* Настройки теста без релиза: quiz.cooldown_ms = 0 снимает часовой лимит,
+   quiz.allow_open = 1 разрешает новый вопрос, даже если предыдущий не закрыт. */
+const quizSettings = async (env) => {
+  const cooldownRaw = await metaGet(env, "quiz.cooldown_ms");
+  return {
+    cooldownMs: cooldownRaw === null ? QUIZ_COMMAND_COOLDOWN_MS : Number(cooldownRaw),
+    allowOpen: (await metaGet(env, "quiz.allow_open")) === "1",
+  };
+};
+
 const send = async (env, method, payload) => {
   const token = env.BOT_TOKEN;
   const response = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
@@ -251,17 +261,20 @@ const handleCommand = async (env, message) => {
     await send(env, "sendMessage", { chat_id: chatId, text: "Квиз выключен." });
     return;
   }
+  const { cooldownMs, allowOpen } = await quizSettings(env);
   const key = `quiz.last_command:${chatId}`;
   const last = Number(await metaGet(env, key)) || 0;
-  if (Date.now() - last < QUIZ_COMMAND_COOLDOWN_MS) {
-    const left = Math.ceil((QUIZ_COMMAND_COOLDOWN_MS - (Date.now() - last)) / 60000);
+  if (cooldownMs > 0 && Date.now() - last < cooldownMs) {
+    const left = Math.ceil((cooldownMs - (Date.now() - last)) / 60000);
     await send(env, "sendMessage", { chat_id: chatId, text: `Новый вопрос будет через ${left} мин.` });
     return;
   }
-  const open = await openPost(env, chatId);
-  if (open) {
-    await send(env, "sendMessage", { chat_id: chatId, text: "Сначала ответьте на текущий вопрос." });
-    return;
+  if (!allowOpen) {
+    const open = await openPost(env, chatId);
+    if (open) {
+      await send(env, "sendMessage", { chat_id: chatId, text: "Сначала ответьте на текущий вопрос." });
+      return;
+    }
   }
   await metaSet(env, key, Date.now());
   await createQuizPost(env, chatId, "command");
