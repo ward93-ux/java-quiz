@@ -274,7 +274,7 @@ test("storage: схема 4, объяснение входит в snapshot", () 
   const cloud = snapshot();
   assert(SCHEMA_VERSION === 4, `SCHEMA_VERSION=${SCHEMA_VERSION}`);
   assert(cloud.explanation && cloud.explanation.terms["term-001"].ok === 1, "объяснение не попало в снимок");
-  assert(Object.keys(cloud).length === 13, `ключей снимка ${Object.keys(cloud).length}`);
+  assert(Object.keys(cloud).length === 15, `ключей снимка ${Object.keys(cloud).length}`);
 });
 
 test("storage: запись ok/bad монотонно суммируется", () => {

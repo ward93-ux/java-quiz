@@ -12,6 +12,18 @@ import {
 import { PRACTICE_TASKS } from "./practice.js?v=0.258";
 import { BLOCK_TASKS } from "./practice-blocks.js?v=0.258";
 import { backfillSrs, isValidSrs, next as nextPracticeSrs } from "./practice-srs.js?v=0.258";
+import {
+  isPlanComplete,
+  markItemDone,
+  mskDayKey,
+  normalizePlan,
+} from "./daily-plan.js?v=0.258";
+import {
+  emptySeries,
+  normalizeSeries,
+  pruneSeries,
+  recordDay,
+} from "./daily-series.js?v=0.258";
 
 const UPDATED_KEY = "java-quiz.updated.v1";
 const SCHEMA_KEY = "java-quiz.schema.v1";
@@ -31,6 +43,11 @@ const PRACTICE_TASK_IDS = new Set(PRACTICE_TASKS.map((task) => task.id));
 const BLOCK_TASK_IDS = new Set(BLOCK_TASKS.map((task) => task.id));
 const DAILY_KEY = "java-quiz.daily.v1";
 const QUIZ_DAILY_KEY = "java-quiz.quizdaily.v1";
+/* Дневной план и журнал серии (#47). Ключи опциональны: схема не растёт,
+   старые клиенты их игнорируют, XP-ключа нет вообще. */
+const PLAN_KEY = "java-quiz.plan.v1";
+const SERIES_KEY = "java-quiz.series.v1";
+const PLAN_HISTORY_DAYS = 30;
 const LECTURE_READ_KEY = "java-quiz.lectures.v1";
 const EXAM_BEST_KEY = "java-quiz.exams.v1";
 /* «Разбор»: отдельный локальный прогресс терминов. Ключ не входит в
@@ -168,6 +185,10 @@ const backupBrokenBlob = (key, raw) => {
 };
 
 const migrateStorage = (now = Date.now()) => {
+  /* Опциональные ключи #47 проверяются всегда: схеме это не мешает,
+     битый план удаляется, журнал обрезается, countedDays остаётся. */
+  sanitizeDailyStorage(now);
+
   let version = 0;
   try {
     version = Number(localStorage.getItem(SCHEMA_KEY)) || 0;
@@ -423,6 +444,101 @@ const recordAttempt = (topicId, percent) => {
   saveProgress(progress);
 };
 
+
+/* ---------- Дневной план и серия (#47) ---------- */
+
+/* План и журнал — опциональные ключи: отсутствие не ошибка, а «нет данных».
+   Битый план удаляется и генерируется заново; журнал чистится от мусора,
+   но countedDays сохраняется (prune не трогает счётчик). */
+const loadPlan = () => {
+  try {
+    const raw = localStorage.getItem(PLAN_KEY);
+    if (!raw) return null;
+    const plan = normalizePlan(JSON.parse(raw));
+    if (!plan) removeKey(PLAN_KEY);
+    return plan;
+  } catch (error) {
+    removeKey(PLAN_KEY);
+    return null;
+  }
+};
+
+const savePlan = (plan) => {
+  const normalized = normalizePlan(plan);
+  if (!normalized) return null;
+  const payload = { ...normalized, updatedAt: Date.now() };
+  writeKey(PLAN_KEY, JSON.stringify(payload));
+  notifyChange();
+  return payload;
+};
+
+const loadSeries = () => {
+  try {
+    const raw = localStorage.getItem(SERIES_KEY);
+    if (!raw) return emptySeries();
+    const parsed = normalizeSeries(JSON.parse(raw));
+    return parsed || emptySeries();
+  } catch (error) {
+    return emptySeries();
+  }
+};
+
+const saveSeries = (series) => {
+  const normalized = normalizeSeries(series) || emptySeries();
+  const payload = { ...normalized, updatedAt: Date.now() };
+  writeKey(SERIES_KEY, JSON.stringify(payload));
+  notifyChange();
+  return payload;
+};
+
+/* Единый хук отметки (§6.4): planDay — день сессии, иначе день плана.
+   Идемпотентен; done ставится на любой ответ, skip сюда не приходит. */
+const markPlanDone = (type, ref, at = Date.now(), planDay = null) => {
+  const plan = loadPlan();
+  if (!plan) return null;
+  const day = planDay || plan.day;
+  const updated = markItemDone(plan, type, ref, at, day);
+  if (!updated) return { plan, completedNow: false, series: loadSeries() };
+
+  let next = updated;
+  let series = loadSeries();
+  const completedNow = isPlanComplete(next) && !next.seriesCounted;
+  if (completedNow) {
+    next = { ...next, seriesCounted: true };
+    series = recordDay(series, next, at);
+  }
+  const saved = savePlan(next);
+  if (completedNow) series = saveSeries(series);
+  return { plan: saved || next, completedNow, series };
+};
+
+/* Лист завершения показывается один раз за день (AC-07). */
+const markPlanCelebrated = () => {
+  const plan = loadPlan();
+  if (!plan || plan.celebrated) return plan;
+  const next = { ...plan, celebrated: true, updatedAt: Date.now() };
+  writeKey(PLAN_KEY, JSON.stringify(next));
+  notifyChange();
+  return next;
+};
+
+/* Лист «День не засчитан» — тоже один раз на закрытый день (AC-44). */
+const markSeriesDayNotified = (day) => {
+  const series = loadSeries();
+  const record = series.days[day];
+  if (!record || record.notified) return series;
+  return saveSeries({ ...series, days: { ...series.days, [day]: { ...record, notified: true } } });
+};
+
+/* Проверка ключей на старте: план валиден или удалён, журнал обрезан
+   до 30 дней, countedDays не тронут. */
+const sanitizeDailyStorage = (now = Date.now()) => {
+  const plan = loadPlan();
+  const loaded = loadSeries();
+  const pruned = pruneSeries(loaded, mskDayKey(now), PLAN_HISTORY_DAYS);
+  if (Object.keys(pruned.days).length !== Object.keys(loaded.days).length) saveSeries(pruned);
+  return { plan, series: pruned };
+};
 
 /* ---------- Дневная активность ---------- */
 
@@ -1209,6 +1325,9 @@ const snapshot = () => ({
   explanationCode: cloudExplanationCode(loadExplanationCode()),
   explanationPhrase: cloudExplanationPhrase(loadExplanationPhrase()),
   explanationSrs: loadExplanationSrs(),
+  /* #47: план текущего дня и журнал серии. XP не едет — его нет. */
+  dailyPlan: loadPlan(),
+  series: loadSeries(),
   resetAt: resetTimestamp(),
   updatedAt: loadUpdated(),
 });
@@ -1222,6 +1341,17 @@ const applySnapshot = (data) => {
   if (data.explanationCode) saveExplanationCode(data.explanationCode);
   if (data.explanationPhrase) saveExplanationPhrase(data.explanationPhrase);
   if (data.explanationSrs) saveExplanationSrs(data.explanationSrs);
+  /* #47: снимок без полей не стирает локальный план (M2). Валидное поле
+     заменяет локальное как есть — иначе reset с другого устройства
+     не смог бы обнулить серию. */
+  if (data.dailyPlan) {
+    const plan = normalizePlan(data.dailyPlan);
+    if (plan) writeKey(PLAN_KEY, JSON.stringify(plan));
+  }
+  if (data.series) {
+    const series = normalizeSeries(data.series);
+    if (series) writeKey(SERIES_KEY, JSON.stringify(series));
+  }
   if (data.progress) {
     saveProgress({
       topics: data.progress.topics || {},
@@ -1337,6 +1467,8 @@ const clearAll = () => {
     EXPLANATION_PHRASE_LEGACY_KEY,
     EXPLANATION_PHRASE_KEY,
     EXPLANATION_SRS_KEY,
+    PLAN_KEY,
+    SERIES_KEY,
     UPDATED_KEY,
   ].forEach((key) => removeKey(key));
 
@@ -1467,6 +1599,14 @@ export {
   explanationSrsDue,
   clearExplanationSrs,
   dayKey,
+  mskDayKey,
+  loadPlan,
+  savePlan,
+  loadSeries,
+  saveSeries,
+  markPlanDone,
+  markPlanCelebrated,
+  markSeriesDayNotified,
   loadDaily,
   loadQuizDaily,
   resetTimestamp,

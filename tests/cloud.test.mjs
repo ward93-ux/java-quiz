@@ -774,6 +774,133 @@ await test("битый прогресс не пушится до восстан�
   removeTelegram();
 });
 
+/* ---------- #47: план и серия в снимке ---------- */
+
+const planOf = (day, generatedAt, items, extra = {}) => ({
+  v: 1,
+  day,
+  generatedAt,
+  total: items.filter((item) => item.status !== "unavailable").length,
+  items: items.map((item) => ({
+    id: `${item.type}:${item.ref}`,
+    type: item.type,
+    ref: item.ref,
+    title: item.ref,
+    status: item.status || "pending",
+    doneAt: item.doneAt || null,
+  })),
+  seriesCounted: false,
+  celebrated: false,
+  updatedAt: generatedAt,
+  ...extra,
+});
+
+const seriesOf = (countedDays, days) => ({ v: 1, countedDays, days, updatedAt: 1 });
+
+const doneDays = (from, to) =>
+  Object.fromEntries(
+    Array.from({ length: to - from + 1 }, (_, index) => [
+      `2026-12-${String(from + index).padStart(2, "0")}`,
+      { status: "done", done: 5, total: 5, at: 1 },
+    ])
+  );
+
+await test("#47: merge плана — ранний generatedAt, done по id, флаги OR", () => {
+  const local = snapshot({
+    dailyPlan: planOf("2026-12-10", 200, [
+      { type: "term", ref: "term-a", status: "done" },
+      { type: "term", ref: "term-b" },
+      { type: "question", ref: "gamma:0", status: "done" },
+    ]),
+    series: seriesOf(0, {}),
+  });
+  const remote = snapshot({
+    dailyPlan: planOf("2026-12-10", 100, [
+      { type: "term", ref: "term-a" },
+      { type: "term", ref: "term-b", status: "done" },
+      { type: "question", ref: "alpha:0" },
+    ], { seriesCounted: true, celebrated: true }),
+    series: seriesOf(0, {}),
+  });
+  const merged = mergeSnapshots(local, remote);
+  assert(merged.dailyPlan.generatedAt === 100, `generatedAt=${merged.dailyPlan.generatedAt}`);
+  const done = merged.dailyPlan.items.filter((item) => item.status === "done").map((item) => item.id);
+  assert(done.join(",") === "term:term-a,term:term-b", `done=${done}`);
+  assert(!merged.dailyPlan.items.some((item) => item.id === "question:gamma:0"), "чужой пункт засчитан");
+  assert(merged.dailyPlan.seriesCounted === true && merged.dailyPlan.celebrated === true, "флаги не OR");
+});
+
+await test("#47: merge планов разных дней — остаётся поздний день", () => {
+  const local = snapshot({
+    dailyPlan: planOf("2026-12-10", 100, [{ type: "term", ref: "term-a" }]),
+    series: seriesOf(0, {}),
+  });
+  const remote = snapshot({
+    dailyPlan: planOf("2026-12-11", 50, [{ type: "term", ref: "term-b" }]),
+    series: seriesOf(0, {}),
+  });
+  const merged = mergeSnapshots(local, remote);
+  assert(merged.dailyPlan.day === "2026-12-11", `day=${merged.dailyPlan.day}`);
+  assert(merged.dailyPlan.items.length === 1 && merged.dailyPlan.items[0].ref === "term-b", "состав не позднего дня");
+});
+
+await test("#47: merge series — countedDays 10 + 5 без пересечения = 15", () => {
+  const local = snapshot({ dailyPlan: null, series: seriesOf(10, doneDays(1, 10)) });
+  const remote = snapshot({ dailyPlan: null, series: seriesOf(5, doneDays(11, 15)) });
+  const merged = mergeSnapshots(local, remote);
+  assert(merged.series.countedDays === 15, `countedDays=${merged.series.countedDays}`);
+  assert(Object.keys(merged.series.days).length === 15, "дни потеряны");
+});
+
+await test("#47: merge series — те же дни не удваиваются, статусы по приоритету", () => {
+  const local = snapshot({
+    dailyPlan: null,
+    series: seriesOf(1, {
+      "2026-12-09": { status: "partial", done: 2, total: 5, at: 1 },
+      "2026-12-10": { status: "done", done: 5, total: 5, at: 1 },
+    }),
+  });
+  const remote = snapshot({
+    dailyPlan: null,
+    series: seriesOf(1, {
+      "2026-12-09": { status: "missed", done: 0, total: 5, at: 1 },
+      "2026-12-10": { status: "done", done: 5, total: 5, at: 1 },
+    }),
+  });
+  const merged = mergeSnapshots(local, remote);
+  assert(merged.series.countedDays === 1, `countedDays=${merged.series.countedDays}`);
+  assert(merged.series.days["2026-12-09"].status === "partial", "partial проиграл missed");
+  assert(merged.series.days["2026-12-10"].status === "done", "done потерян");
+});
+
+await test("#47: старый снимок без plan/series не стирает локальные (M2)", () => {
+  const local = snapshot({
+    dailyPlan: planOf("2026-12-10", 1, [{ type: "term", ref: "term-a" }]),
+    series: seriesOf(3, doneDays(8, 9)),
+  });
+  const remote = snapshot({});
+  const merged = mergeSnapshots(local, remote);
+  assert(merged.dailyPlan && merged.dailyPlan.day === "2026-12-10", "план потерян при merge");
+  assert(merged.series && merged.series.countedDays === 3, "серия потеряна при merge");
+});
+
+await test("#47: applySnapshot пишет валидные plan/series и не чистит при отсутствии", () => {
+  installTelegram();
+  resetStorageState();
+  const localPlan = planOf("2026-12-10", 1, [{ type: "term", ref: "term-a" }]);
+  applySnapshot({ dailyPlan: localPlan, series: seriesOf(2, doneDays(9, 10)), progress: { topics: {}, attempts: 1, correct: 1 } });
+  const withFields = storageSnapshot();
+  assert(withFields.dailyPlan && withFields.dailyPlan.day === "2026-12-10", "план не записан");
+  assert(withFields.series.countedDays === 2, "серия не записана");
+
+  applySnapshot({ progress: { topics: {}, attempts: 2, correct: 2 } });
+  const withoutFields = storageSnapshot();
+  assert(withoutFields.dailyPlan && withoutFields.dailyPlan.day === "2026-12-10", "снимок без полей стёр план");
+  assert(withoutFields.series.countedDays === 2, "снимок без полей стёр серию");
+  resetStorageState();
+  removeTelegram();
+});
+
 console.log(`\n${passed} / ${passed + failed} проверок прошло`);
 if (failed > 0) {
   console.error(`\n${failed} проверок упало`);

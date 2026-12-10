@@ -57,6 +57,12 @@ const NAV_GUARD_ACTIONS = new Set([
      (AC-64); последовательные check → next не блокируются: ключи разные. */
   "check",
   "next",
+  /* #47: план — те же правила двойного тапа, что и у остальных переходов. */
+  "open-plan",
+  "plan-start",
+  "plan-item",
+  "plan-extra",
+  "plan-return",
 ]);
 const NAV_GUARD_MS = 350;
 
@@ -196,6 +202,12 @@ export const setupEvents = (deps) => {
     goHomeFromExplanationSrs,
     backToExplanationHub,
     restoreExplanation,
+    openPlan,
+    planStart,
+    planItem,
+    planExtra,
+    planRepeat,
+    planReturn,
   } = deps;
 
   /* Тело сброса перенесено из прежнего нативного подтверждения дословно;
@@ -293,6 +305,35 @@ document.addEventListener("click", (event) => {
       break;
     case "nav-home":
       navigateTo("home");
+      break;
+    case "open-plan":
+      openPlan();
+      break;
+    case "plan-start":
+      planStart();
+      break;
+    case "plan-item":
+      planItem(target.dataset.type, target.dataset.ref);
+      break;
+    case "plan-extra":
+      planExtra();
+      break;
+    case "plan-review-terms":
+      planRepeat("terms");
+      break;
+    case "plan-review-questions":
+      planRepeat("questions");
+      break;
+    case "plan-repeat-terms":
+      closeModal();
+      planRepeat("terms");
+      break;
+    case "plan-repeat-questions":
+      closeModal();
+      planRepeat("questions");
+      break;
+    case "plan-return":
+      planReturn();
       break;
     case "nav-practice":
       /* C3: док — это openPractice(), а не navigateTo: при том же экране

@@ -8,6 +8,10 @@ import { lectureStates, PASS_PERCENT } from "../lecture-state.js?v=0.258";
 import { LECTURE_STATUS, lectureStatusKey } from "../lecture-model.js?v=0.258";
 import { blockStates } from "../practice-state.js?v=0.258";
 import { brandlineHtml } from "../h2.js?v=0.258";
+import { planCardModel } from "../daily-plan-service.js?v=0.258";
+import { stripModel } from "../home-strip.js?v=0.258";
+import { xpFrom, xpInputs } from "../xp.js?v=0.258";
+import { maybePlanSheets, planCardHtml } from "./plan.js?v=0.258";
 
 const BLOCK_STATUS = {
   locked: "закрыта",
@@ -235,6 +239,7 @@ export const buildHomeModel = ({
   progress = null,
   questionsByLecture = {},
   questionsTotal = 0,
+  card = null,
 } = {}) => {
   const normalizedLectures = lectures.map((lecture) => normalizeLecture(lecture, questionsByLecture));
   const normalizedBlocks = blocks.map(normalizeBlock);
@@ -255,6 +260,9 @@ export const buildHomeModel = ({
     blocks: normalizedBlocks,
     blockDone,
     currentLectureId: currentLecture ? currentLecture.id : null,
+    card,
+    /* Hero и карточка дня никогда не видны одновременно (§4.1/AC-51). */
+    heroVisible: !(card && card.visible),
     hero: heroFor({
       lectures: normalizedLectures,
       blocks: normalizedBlocks,
@@ -347,27 +355,6 @@ const practiceMilestone = (block) => {
     </button>`;
 };
 
-const reviewRow = (due, draft) => {
-  const resuming = Boolean(draft && draft.topicId === "review");
-  const right = resuming
-    ? `продолжить ${draft.index + 1}/${draft.queue.length}`
-    : due
-      ? `${due} сегодня`
-      : "всё сделано";
-  const meta = due
-    ? `Пора повторить: ${due}. Интервалы 1 → 3 → 7 → 21 день.`
-    : "На сегодня всё повторено — возвращайся завтра.";
-
-  return `
-    <button class="train-row" data-action="${resuming ? "resume" : "review"}" data-topic="review" type="button">
-      <span class="train-row__body">
-        <span class="train-row__title">Повторение</span>
-        <span class="train-row__meta">${meta}</span>
-      </span>
-      <span class="train-row__status">${right}</span>
-    </button>`;
-};
-
 const allRow = (questionsTotal, draft) => {
   const resuming = Boolean(draft && draft.topicId === "all");
   return `
@@ -380,22 +367,54 @@ const allRow = (questionsTotal, draft) => {
     </button>`;
 };
 
-const heroBlock = (hero) => {
+/* Скрытый hero не занимает высоту и не отдаёт фокус в h1:
+   data-screen-focus уходит на заголовок карточки плана. */
+const heroBlock = (hero, hidden = false) => {
   const meter = hero.meter
     ? `<div class="meter" aria-hidden="true"><span class="meter__fill" style="--w:${hero.meter.value}%"></span><span class="meter__goal"></span></div>
       <div class="meter-row"><span>${hero.meterRow.left}</span><span>${hero.meterRow.right}</span></div>`
     : "";
 
   return `
-    <p class="home-kicker">${hero.kicker}</p>
-    <section class="home-hero">
+    <p class="home-kicker"${hidden ? " hidden" : ""}>${hero.kicker}</p>
+    <section class="home-hero"${hidden ? " hidden" : ""}>
       <p class="h2-hero-kicker">${escapeHtml(hero.kicker)}</p>
-      <h1 class="home-hero__title" tabindex="-1" data-screen-focus>${escapeHtml(hero.title)}</h1>
+      <h1 class="home-hero__title" tabindex="-1"${hidden ? "" : " data-screen-focus"}>${escapeHtml(hero.title)}</h1>
       <p class="home-hero__meta">${escapeHtml(hero.meta)}</p>
       ${meter}
       <button class="btn btn--primary home-hero__cta" type="button" ${heroAttrs(hero)}>${hero.cta}</button>
     </section>`;
 };
+
+const stripIcon = (name) =>
+  `<svg class="stat-strip__icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#${name}"/></svg>`;
+
+const stripCell = (cell, valueHtml, extraClass = "", srText = "") =>
+  `<div class="stat-strip__cell"><span class="stat-strip__value${extraClass}">${valueHtml}</span>${
+    srText ? `<span class="sr-only">${escapeHtml(srText)}</span>` : ""
+  }<span class="stat-strip__label">${escapeHtml(cell.label)}</span></div>`;
+
+const stripHtml = (strip) => `
+  <div class="stat-strip stat-strip--r">
+    ${stripCell(
+      strip.level,
+      `${strip.level.showIcon ? stripIcon(strip.level.icon) : ""}${escapeHtml(strip.level.text)}`,
+      "",
+      strip.level.text === strip.level.full ? "" : strip.level.aria
+    )}
+    ${stripCell(
+      strip.streak,
+      `${strip.streak.showIcon ? stripIcon(strip.streak.icon) : ""}${escapeHtml(strip.streak.text)}${
+        strip.streak.unit ? `<span class="stat-strip__unit"> ${escapeHtml(strip.streak.unit)}</span>` : ""
+      }`,
+      strip.streak.idle ? " is-idle" : "",
+      strip.streak.state === "active" ? "" : strip.streak.aria
+    )}
+    ${stripCell(
+      strip.accuracy,
+      `${strip.accuracy.showIcon ? stripIcon(strip.accuracy.icon) : ""}${escapeHtml(strip.accuracy.text)}`
+    )}
+  </div>`;
 
 export const renderHome = ({ app }) => {
   const lectures = lectureStates();
@@ -407,6 +426,13 @@ export const renderHome = ({ app }) => {
   TOPICS.forEach((topic) => {
     questionsByLecture[topic.lesson] = (questionsByLecture[topic.lesson] || 0) + topic.questions.length;
   });
+
+  /* Карточка дня: план → повтор вопросов → повтор терминов → свободный день.
+     При plan/review hero скрыт, при free блока нет (§3.1/§4.1). */
+  const daily = planCardModel({
+    offline: typeof navigator !== "undefined" && navigator.onLine === false,
+  });
+  const card = daily.card;
   const model = buildHomeModel({
     lectures,
     blocks,
@@ -415,18 +441,23 @@ export const renderHome = ({ app }) => {
     progress,
     questionsByLecture,
     questionsTotal: ALL_QUESTIONS.length,
+    card,
   });
   const { hero, stats } = model;
   const accuracy = stats.accuracy === null ? "—" : `${stats.accuracy}%`;
+  const journal = daily.series && daily.series.days ? Object.keys(daily.series.days).length : 0;
+  const strip = stripModel({
+    xp: xpFrom(xpInputs()),
+    series: { current: daily.current, state: daily.current > 0 ? "active" : journal > 0 ? "broken" : "none" },
+    accuracy: stats.accuracy,
+    width: typeof window !== "undefined" ? Number(window.innerWidth) || 390 : 390,
+  });
 
   app.innerHTML = `
     ${brandlineHtml()}
-    ${heroBlock(hero)}
-    <div class="stat-strip">
-      <div class="stat-strip__cell"><span class="stat-strip__value">${stats.lecturesDone} / ${stats.lecturesTotal}</span><span class="stat-strip__label">лекций</span></div>
-      <div class="stat-strip__cell"><span class="stat-strip__value">${stats.questionsTotal}</span><span class="stat-strip__label">${pluralQuestion(stats.questionsTotal)}</span></div>
-      <div class="stat-strip__cell"><span class="stat-strip__value">${accuracy}</span><span class="stat-strip__label">точность</span></div>
-    </div>
+    ${heroBlock(hero, !model.heroVisible)}
+    ${planCardHtml(card)}
+    ${stripHtml(strip)}
 
     <div class="sec-head"><h2>Обучение</h2><span class="sec-head__count">порог ${PASS_PERCENT}%</span></div>
     <div class="rows">${model.lectures
@@ -440,7 +471,10 @@ export const renderHome = ({ app }) => {
       .join("")}</div>
 
     <div class="sec-head"><h2>Тренировка</h2><span class="sec-head__count">${stats.questionsTotal} ${pluralQuestion(stats.questionsTotal)}</span></div>
-    ${reviewRow(due, draft)}
     ${allRow(stats.questionsTotal, draft)}
   `;
+
+  /* В node-тестах requestAnimationFrame нет: листы — no-op без DOM. */
+  const schedule = (fn) => (typeof requestAnimationFrame === "function" ? requestAnimationFrame(fn) : fn());
+  schedule(() => maybePlanSheets({ card, plan: daily.plan, missed: daily.missed }));
 };

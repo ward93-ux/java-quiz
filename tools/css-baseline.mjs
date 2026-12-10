@@ -858,7 +858,11 @@ const collect = async (cdp, base, verbose = false) => {
   await click(cdp, "#topbar-back");
   await waitForSelector(cdp, ".home-hero");
 
-  await click(cdp, '.train-row[data-action="review"]');
+  /* #47: отдельной строки «Повторение» больше нет. Квиз снимаем из карточки
+     плана: первый пункт — вопрос, очередь из одного вопроса доходит до
+     результата за один шаг. Поэтому эталон quiz/result снят на одном вопросе —
+     CSS тот же, меняется только содержимое сессии. */
+  await click(cdp, '[data-action="plan-start"]');
   await waitForSelector(cdp, ".quiz-screen");
   await selectWrongOption(cdp);
   await click(cdp, '[data-action="check"]');

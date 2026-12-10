@@ -220,9 +220,13 @@ const renderSessionSummary = ({ app, state }) => {
       }</p>
 
       <div class="explanation-summary__actions">
-        <button class="btn btn--primary" data-action="explanation-code-retry" type="button">Ещё раз</button>
         ${
-          nextSet
+          state.explanationCodeReturnTo === "plan"
+            ? '<button class="btn btn--primary" data-action="plan-return" type="button">К плану</button>'
+            : '<button class="btn btn--primary" data-action="explanation-code-retry" type="button">Ещё раз</button>'
+        }
+        ${
+          nextSet && state.explanationCodeReturnTo !== "plan"
             ? `<button class="btn" data-action="explanation-code-next-set" type="button">Следующая сессия: ${escapeHtml(nextSet.title)} →</button>`
             : ""
         }

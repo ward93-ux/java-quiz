@@ -11,7 +11,7 @@ import {
   explanationUnlockedNow,
   isExplanationPreview,
 } from "./explanation-state.js?v=0.258";
-import { explanationLastSet, loadExplanation, explanationRecord, explanationSrsRecord } from "./storage.js?v=0.258";
+import { explanationLastSet, loadExplanation, explanationRecord, explanationSrsRecord, markPlanDone } from "./storage.js?v=0.258";
 
 const focusQuestion = () => {
   window.requestAnimationFrame(() => {
@@ -145,6 +145,8 @@ export const createExplanationFlow = ({ state, render, announce }) => {
     if (!isExplanationPreview()) {
       explanationRecord(current.termId, ok);
       explanationSrsRecord("term", current.termId, ok);
+      /* #47: ответ в обычной сессии тоже закрывает пункт плана (C25). */
+      markPlanDone("term", current.termId, Date.now(), state.planSessionDay || null);
     }
     announce(ok ? "Верно" : "Неверно");
     render();

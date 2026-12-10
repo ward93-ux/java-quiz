@@ -374,7 +374,7 @@ test("storage: схема 4, код входит в облачный снимо�
   const cloud = snapshot();
   assert(SCHEMA_VERSION === 4, `SCHEMA_VERSION=${SCHEMA_VERSION}`);
   assert(cloud.explanationCode && cloud.explanationCode.exercises["code-01"].ok === 1, "код не попал в снимок");
-  assert(Object.keys(cloud).length === 13, `ключей снимка ${Object.keys(cloud).length}`);
+  assert(Object.keys(cloud).length === 15, `ключей снимка ${Object.keys(cloud).length}`);
 });
 
 test("storage: сессия кода не трогает explanation.v1, но обновляет updated", () => {

@@ -3,8 +3,10 @@ import { escapeHtml } from "./util.js?v=0.258";
 
 /* ---------- Модальные окна и тосты ---------- */
 
-const modalRoot = document.getElementById("modal-root");
-const toastRoot = document.getElementById("toast-root");
+/* Модуль импортируется и в node-тестах без DOM: корни находятся лениво,
+   а вызовы модалок/тостов без документа — no-op. */
+const modalRoot = typeof document !== "undefined" ? document.getElementById("modal-root") : null;
+const toastRoot = typeof document !== "undefined" ? document.getElementById("toast-root") : null;
 
 let lastFocused = null;
 let lastCloseHandler = null;
@@ -45,6 +47,7 @@ const onModalKeydown = (event) => {
 };
 
 const closeModal = () => {
+  if (!modalRoot) return;
   document.removeEventListener("keydown", onModalKeydown);
   modalRoot.innerHTML = "";
   document.body.classList.remove("is-locked");
@@ -68,13 +71,16 @@ const showModal = ({
   sheet = false,
   text = false,
   grab = false,
+  kicker = "",
   onClose = null,
 }) => {
+  if (!modalRoot) return;
   modalRoot.innerHTML = `
     <div class="modal${sheet ? " modal--sheet" : ""}">
       <div class="modal__backdrop" data-modal-close></div>
       <div class="modal__card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
         ${grab ? '<div class="sheet__grab" aria-hidden="true"></div>' : ""}
+        ${kicker ? `<p class="modal__kicker">${escapeHtml(kicker)}</p>` : ""}
         <h2 class="modal__title" id="modal-title">${escapeHtml(title)}</h2>
         <div class="modal__text">${body}</div>
         ${input ? `<input class="modal__input" readonly value="${escapeHtml(input)}" onclick="this.select()" />` : ""}
@@ -117,6 +123,10 @@ const showModal = ({
 
 let toastTimer = null;
 const toast = (message) => {
+  if (!toastRoot) {
+    console.log(`[toast] ${message}`);
+    return;
+  }
   toastRoot.innerHTML = `<div class="toast">${escapeHtml(message)}</div>`;
   window.clearTimeout(toastTimer);
   toastTimer = window.setTimeout(() => { toastRoot.innerHTML = ""; }, 2800);
@@ -149,12 +159,12 @@ const copyText = async (text) => {
   }
 };
 
-const isModalOpen = () => modalRoot.children.length > 0;
+const isModalOpen = () => Boolean(modalRoot && modalRoot.children.length > 0);
 
 let updateBar = null;
 
 const showUpdateBar = (onUpdate) => {
-  if (updateBar) return;
+  if (updateBar || typeof document === "undefined") return;
 
   updateBar = document.createElement("div");
   updateBar.className = "update-bar";

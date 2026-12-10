@@ -8,6 +8,7 @@ import {
   explanationCodeRecord,
   explanationPhraseSituationRecord,
   explanationSrsRecord,
+  markPlanDone,
 } from "./storage.js?v=0.258";
 
 const focusQuestion = () => {
@@ -17,7 +18,9 @@ const focusQuestion = () => {
   });
 };
 
-export const createExplanationSrsFlow = ({ state, render, announce }) => {
+const BUCKET_KIND = { terms: "term", code: "code", phrases: "situation" };
+
+export const createExplanationSrsFlow = ({ state, render, announce, returnToPlan }) => {
   const resetSession = () => {
     state.explanationSrsQueue = [];
     state.explanationSrsIndex = 0;
@@ -29,6 +32,18 @@ export const createExplanationSrsFlow = ({ state, render, announce }) => {
   };
 
   const backToHub = () => {
+    /* Сессия из плана возвращает на план, а не в хаб «Разбора» (AC-49). */
+    if (state.explanationSrsReturnTo === "plan" && typeof returnToPlan === "function") {
+      resetSession();
+      state.explanationSrsReturnTo = null;
+      returnToPlan();
+      return;
+    }
+    /* Повтор из карточки дня возвращает на главную, а не в хаб (AC-43/AC-49). */
+    if (state.explanationSrsReturnTo === "home") {
+      goHome();
+      return;
+    }
     if (
       history.state &&
       history.state.screen === "explanation-srs-session" &&
@@ -53,7 +68,7 @@ export const createExplanationSrsFlow = ({ state, render, announce }) => {
     render();
   };
 
-  const startSession = ({ restore = false } = {}) => {
+  const startSession = ({ restore = false, kinds = null, queue: presetQueue = null, returnTo = null } = {}) => {
     if (!explanationUnlockedNow()) {
       state.screen = "home";
       history.replaceState({ screen: "home" }, "");
@@ -61,7 +76,13 @@ export const createExplanationSrsFlow = ({ state, render, announce }) => {
       return;
     }
 
-    const queue = explanationSrsQueue();
+    /* План открывает сессию из одного элемента (§4.2, AC-49); обычный вход
+       строит очередь как раньше, kinds сужает её до терминов. */
+    let queue = Array.isArray(presetQueue) && presetQueue.length ? presetQueue.slice() : explanationSrsQueue();
+    if (Array.isArray(kinds) && kinds.length && !(Array.isArray(presetQueue) && presetQueue.length)) {
+      const allowed = new Set(kinds.map((kind) => BUCKET_KIND[kind] || kind));
+      queue = queue.filter((question) => allowed.has(question.kind));
+    }
     if (!queue.length) {
       backToHub();
       return;
@@ -84,6 +105,7 @@ export const createExplanationSrsFlow = ({ state, render, announce }) => {
     state.explanationSrsChecked = false;
     state.explanationSrsSkipped = false;
     state.explanationSrsFinished = false;
+    state.explanationSrsReturnTo = returnTo || null;
 
     const method =
       restore || previous.screen === "explanation-srs-session" ? "replaceState" : "pushState";
@@ -109,9 +131,11 @@ export const createExplanationSrsFlow = ({ state, render, announce }) => {
     if (question.kind === "term") {
       explanationRecord(question.termId, ok);
       explanationSrsRecord("term", question.termId, ok);
+      markPlanDone("term", question.termId, Date.now(), state.planSessionDay || null);
     } else if (question.kind === "code") {
       explanationCodeRecord(question.exerciseId, ok);
       explanationSrsRecord("code", question.exerciseId, ok);
+      markPlanDone("code", question.exerciseId, Date.now(), state.planSessionDay || null);
     } else if (question.kind === "situation") {
       explanationPhraseSituationRecord(question.phraseId, ok);
       explanationSrsRecord("situation", question.phraseId, ok);

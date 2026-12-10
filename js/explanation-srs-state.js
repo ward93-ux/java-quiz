@@ -37,6 +37,10 @@ const buildQuestion = (bucket, id) => {
   return question ? { ...question, ...KIND[bucket] } : null;
 };
 
+/* Один элемент по bucket/id: план #47 открывает сессию из одного термина
+   или кода, не строя общую очередь. */
+export const explanationSrsQuestion = (bucket, id) => buildQuestion(bucket, id);
+
 /* Просроченные — только уже виденные элементы. Новые в SRS не попадают,
    пока пользователь сам не ответит на них в обычной сессии. */
 export const explanationSrsQueue = (now = Date.now()) => {

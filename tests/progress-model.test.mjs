@@ -34,6 +34,7 @@ const {
   buildBanner,
   topicSrsStats,
 } = await import("../js/progress-model.js");
+const { mskDayKey, shiftDay } = await import("../js/daily-series.js");
 
 /* Фиксированное «сейчас»: 05.12.2026, 12:00 (окно 22.11–05.12). */
 const NOW = new Date(2026, 11, 5, 12, 0, 0, 0).getTime();
@@ -211,7 +212,7 @@ test("разрыв серии: сегодня 0 — серия 0", () => {
 
 test("aria-label спарклайна", () => {
   assert(
-    model().activity.aria === "Активность за 14 дней: 9 ответов, сегодня 9, серия 1 день",
+    model().activity.aria === "Активность за 14 дней: 9 ответов, сегодня 9",
     model().activity.aria
   );
 });
@@ -464,6 +465,88 @@ test("AC-199/217: в js/ нет вызовов window.confirm", () => {
   walk(join(ROOT, "js"));
   const offenders = files.filter((file) => readFileSync(file, "utf8").includes("window.confirm"));
   assert(offenders.length === 0, `window.confirm в: ${offenders.join(", ")}`);
+});
+
+/* ---------- #47: серия плана, 14 ячеек, XP-строка ---------- */
+
+const TODAY_MSK = mskDayKey(NOW);
+const dayRecords = (statuses) =>
+  Object.fromEntries(
+    statuses.map(([offset, status, done = 0, total = 0]) => [
+      shiftDay(TODAY_MSK, offset),
+      { status, done, total, at: 1 },
+    ])
+  );
+
+test("#47: 14 ячеек МСК, done/partial/missed/neutral/none, сегодня — кольцо", () => {
+  const result = model({
+    series: {
+      v: 1,
+      countedDays: 1,
+      days: dayRecords([
+        [-1, "done", 5, 5],
+        [-2, "partial", 2, 5],
+        [-3, "missed", 0, 5],
+        [-4, "neutral", 0, 0],
+      ]),
+      updatedAt: 1,
+    },
+  });
+  assert(result.series.cells.length === 14, `cells=${result.series.cells.length}`);
+  assert(result.series.cells[13].isToday === true, "сегодня не последняя");
+  assert(result.series.cells[13].status === "none", "нет пустой сегодняшней ячейки");
+  const statuses = result.series.cells.map((cell) => cell.status);
+  assert(statuses.includes("done") && statuses.includes("partial"), "нет done/partial");
+  assert(statuses.includes("missed") && statuses.includes("neutral") && statuses.includes("none"), "нет missed/neutral/none");
+  assert(result.series.currentText === "Серия: 1 день", result.series.currentText);
+  assert(result.series.legend.length === 4, "легенда не 4");
+});
+
+test("#47: partial не даёт серию, «Сегодня: 2 из 5 — день не засчитан»", () => {
+  const plan = {
+    v: 1,
+    day: TODAY_MSK,
+    generatedAt: 1,
+    total: 5,
+    items: Array.from({ length: 5 }, (_, index) => ({
+      id: `term:t${index}`,
+      type: "term",
+      ref: `t${index}`,
+      title: "T",
+      status: index < 2 ? "done" : "pending",
+      doneAt: index < 2 ? 1 : null,
+    })),
+    seriesCounted: false,
+    celebrated: false,
+    updatedAt: 1,
+  };
+  const result = model({ plan, series: { v: 1, countedDays: 0, days: {}, updatedAt: 1 } });
+  assert(result.series.todayText === "Сегодня: 2 из 5 — день не засчитан", result.series.todayText);
+  assert(result.series.currentText === "Серия: —", result.series.currentText);
+  assert(result.series.current === 0, `current=${result.series.current}`);
+});
+
+test("#47: пустой журнал — «Серия: —», 14 пустых ячеек", () => {
+  const result = model({ series: { v: 1, countedDays: 0, days: {}, updatedAt: 1 } });
+  assert(result.series.empty === true, "не пусто");
+  assert(result.series.cells.every((cell) => cell.status === "none"), "есть статусы без журнала");
+  assert(result.series.currentText === "Серия: —", result.series.currentText);
+});
+
+test("#47: активность больше не называет себя серией плана", () => {
+  const result = model({
+    series: { v: 1, countedDays: 1, days: dayRecords([[-1, "done", 5, 5]]), updatedAt: 1 },
+  });
+  assert(!result.activity.aria.includes("серия"), result.activity.aria);
+  assert(result.activity.daysWithAnswers === 1, `дней с ответами=${result.activity.daysWithAnswers}`);
+  assert(result.series.current === 1, "серия плана не 1");
+});
+
+test("AC-31: «До уровня N: X XP» — 0, 1835, 2135", () => {
+  assert(model({ xp: 0 }).xp.text === "До уровня 2: 100 XP", model({ xp: 0 }).xp.text);
+  assert(model({ xp: 1835 }).xp.text === "До уровня 9: 365 XP", model({ xp: 1835 }).xp.text);
+  assert(model({ xp: 2135 }).xp.text === "До уровня 9: 65 XP", model({ xp: 2135 }).xp.text);
+  assert(model({ xp: 1835 }).xp.level === 8, "уровень не 8");
 });
 
 console.log(`\n${passed} / ${passed + failed} проверок прошло`);

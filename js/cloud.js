@@ -10,6 +10,8 @@ import {
   isAllowEmptyPush,
   consumeAllowEmptyPush,
 } from "./storage.js?v=0.258";
+import { mergePlan } from "./daily-plan.js?v=0.258";
+import { mergeSeries, normalizeSeries } from "./daily-series.js?v=0.258";
 
 export { isTelegram };
 
@@ -311,6 +313,15 @@ export const mergeSnapshots = (local, remote) => {
     /* поколение сброса переживает обычный merge между устройствами */
     resetAt: Math.max(Number(local.resetAt) || 0, Number(remote.resetAt) || 0),
   };
+  /* #47: план на день сливается по §5.5, журнал — по приоритету статусов.
+     Старый снимок без полей не стирает локальные значения (M2/AC-38). */
+  const dailyPlan = mergePlan(local.dailyPlan, remote.dailyPlan);
+  if (dailyPlan) result.dailyPlan = dailyPlan;
+  const localSeries = normalizeSeries(local.series);
+  const remoteSeries = normalizeSeries(remote.series);
+  if (localSeries && remoteSeries) result.series = mergeSeries(localSeries, remoteSeries);
+  else if (localSeries || remoteSeries) result.series = localSeries || remoteSeries;
+
   const explanation = mergeExplanation(local.explanation, remote.explanation);
   const explanationCode = mergeExplanationCode(local.explanationCode, remote.explanationCode);
   const explanationPhrase = mergeExplanationPhrase(local.explanationPhrase, remote.explanationPhrase);

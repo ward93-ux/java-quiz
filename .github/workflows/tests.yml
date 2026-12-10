@@ -38,6 +38,20 @@ jobs:
         run: node tests/cloud.test.mjs
       - name: storage.test.mjs
         run: node tests/storage.test.mjs
+      - name: daily-plan.test.mjs
+        run: node tests/daily-plan.test.mjs
+      - name: daily-series.test.mjs
+        run: node tests/daily-series.test.mjs
+      - name: daily-plan-flow.test.mjs
+        run: node tests/daily-plan-flow.test.mjs
+      - name: daily-plan-storage.test.mjs
+        run: node tests/daily-plan-storage.test.mjs
+      - name: repeat.test.mjs
+        run: node tests/repeat.test.mjs
+      - name: xp.test.mjs
+        run: node tests/xp.test.mjs
+      - name: xp-strip.test.mjs
+        run: node tests/xp-strip.test.mjs
       - name: lecture.test.mjs
         run: node tests/lecture.test.mjs
       - name: navigation.test.mjs
@@ -58,6 +72,20 @@ jobs:
         run: node tests/content-source.test.mjs
       - name: worker.test.mjs
         run: node tests/worker.test.mjs
+      - name: tokens.test.mjs
+        run: node tests/tokens.test.mjs
+      - name: quiz-css.test.mjs
+        run: node tests/quiz-css.test.mjs
+      - name: lecture-css.test.mjs
+        run: node tests/lecture-css.test.mjs
+      - name: progress-css.test.mjs
+        run: node tests/progress-css.test.mjs
+      - name: css-structure.test.mjs
+        run: node tests/css-structure.test.mjs
+      - name: home-hero.test.mjs
+        run: node tests/home-hero.test.mjs
+      - name: practice-task-css.test.mjs
+        run: node tests/practice-task-css.test.mjs
 
   tasks:
     name: Задачи практики (javac)

@@ -57,6 +57,7 @@ import {
 import { getReminders, setReminders } from "./cloud.js?v=0.258";
 import { renderProgress as renderProgressScreen, toggleLessonGroup, resetLessonGroups } from "./screens/progress.js?v=0.258";
 import { renderHome as renderHomeScreen } from "./screens/home.js?v=0.258";
+import { renderPlan as renderPlanScreen, maybePlanSheets, openRepeatChoice } from "./screens/plan.js?v=0.258";
 import { renderBlock as renderBlockScreen } from "./screens/block.js?v=0.258";
 import { renderLecture as renderLectureScreen, showLectureLockSheet } from "./screens/lecture.js?v=0.258";
 import { renderSummary as renderSummaryScreen } from "./screens/summary.js?v=0.258";
@@ -76,6 +77,10 @@ import {
   practiceParentFor,
 } from "./navigation.js?v=0.258";
 import { explanationIcon } from "./icons.js?v=0.258";
+import { dailyView, planCardModel, planCodeSetId, planItemQuestion, nextPendingItem } from "./daily-plan-service.js?v=0.258";
+import { explanationSrsQuestion } from "./explanation-srs-state.js?v=0.258";
+import { leftovers, repeatTarget } from "./repeat-choice.js?v=0.258";
+import { levelProgress, xpFrom, xpInputs } from "./xp.js?v=0.258";
 import {
   explanationProgress,
   explanationUnlockedNow,
@@ -221,6 +226,11 @@ import {
     explanationSrsChecked: false,
     explanationSrsSkipped: false,
     explanationSrsFinished: false,
+    explanationSrsReturnTo: null,
+    explanationCodeReturnTo: null,
+    /* #47: день план-сессии фиксируется при старте; обычные сессии — null. */
+    planSessionDay: null,
+    returnTo: null,
   };
 
   const LECTURE_PRACTICE_IDS = new Set(PRACTICE_TASKS.map((task) => task.id));
@@ -423,6 +433,116 @@ import {
   const renderLecture = () => renderLectureScreen({ app, state });
 
   const renderSummary = () => renderSummaryScreen({ app, state });
+
+  /* ---------- Дневной план (#47) ---------- */
+
+  const planOffline = () => typeof navigator !== "undefined" && navigator.onLine === false;
+
+  const openPlan = ({ replace = false } = {}) => {
+    const previous = history.state && history.state.screen;
+    const method = replace || previous === "plan" ? "replaceState" : "pushState";
+    state.screen = "plan";
+    state.practiceId = null;
+    state.returnTo = null;
+    history[method]({ screen: "plan" }, "");
+    render();
+  };
+
+  /* Возврат из план-сессии: план и серия не пересобираются. */
+  const planReturn = () => {
+    resetExplanationState();
+    state.screen = "plan";
+    state.practiceId = null;
+    state.returnTo = null;
+    state.planSessionDay = null;
+    history.replaceState({ screen: "plan" }, "");
+    render();
+  };
+
+  const startPlanSession = (item) => {
+    if (!item) return;
+    const view = dailyView();
+    if (!view.plan) return;
+    state.planSessionDay = view.plan.day;
+    if (item.type === "term") {
+      const question = explanationSrsQuestion("terms", item.ref);
+      if (question) {
+        startExplanationSrsSession({ kinds: ["terms"], queue: [question], returnTo: "plan" });
+      }
+      return;
+    }
+    if (item.type === "code") {
+      const question = planItemQuestion(item);
+      if (question) {
+        startExplanationCodeSession(planCodeSetId(item.ref), "output", {
+          queue: [question],
+          returnTo: "plan",
+        });
+      }
+      return;
+    }
+    const [topicId, index] = String(item.ref).split(":");
+    const question = makeRuntimeQuestion(topicId, Number(index));
+    if (question) startReview({ queue: [question], returnTo: "plan" });
+  };
+
+  const planStart = () => {
+    const view = dailyView();
+    if (!view.plan) {
+      openPlan();
+      return;
+    }
+    const item = nextPendingItem(view.plan);
+    if (item) startPlanSession(item);
+    else openPlan();
+  };
+
+  const planItem = (type, ref) => startPlanSession({ type, ref });
+
+  const planRepeat = (kind) => {
+    state.planSessionDay = null;
+    if (kind === "terms") {
+      startExplanationSrsSession({ kinds: ["terms"], returnTo: "home" });
+      return;
+    }
+    startReview({ returnTo: "home" });
+  };
+
+  /* O2: два типа — лист «Что повторить?», один — сразу сессия (§3.2). */
+  const planExtra = () => {
+    const view = dailyView();
+    const left = leftovers({ dueTerms: view.dueTerms, dueQuestions: view.dueQuestions });
+    const target = repeatTarget(left);
+    if (target === "sheet") {
+      openRepeatChoice({ terms: left.terms, questions: left.questions }, () => {
+        if (state.screen !== "home") goHome();
+      });
+      return;
+    }
+    if (target) planRepeat(target);
+  };
+
+  const renderPlanView = () => {
+    const daily = planCardModel({ offline: planOffline() });
+    renderPlanScreen({
+      app,
+      card: daily.card,
+      view: daily,
+      onHome: () => {
+        if (state.screen === "plan") goHome();
+      },
+    });
+    requestAnimationFrame(() =>
+      maybePlanSheets({
+        card: daily.card,
+        plan: daily.plan,
+        missed: daily.missed,
+        onHome: () => {
+          if (state.screen === "plan") goHome();
+        },
+      })
+    );
+  };
 
   /* ---------- Экран вопроса ---------- */
 
@@ -775,6 +895,7 @@ import {
       target === "task" ||
       target === "progress" ||
       target === "lecture" ||
+      target === "plan" ||
       target === "block"
     ) {
       state.screen = "home";
@@ -1147,6 +1268,7 @@ import {
 
   const screenRenderers = {
     home: renderHome,
+    plan: renderPlanView,
     lecture: renderLecture,
     summary: renderSummary,
     quiz: renderQuiz,
@@ -1230,6 +1352,7 @@ import {
     buildReviewQueue,
     EXAM_SIZE,
     EXAM_MINUTES,
+    returnToPlan: planReturn,
   });
 
   const {
@@ -1271,6 +1394,7 @@ import {
     state,
     render,
     announce,
+    returnToPlan: planReturn,
   });
 
   const {
@@ -1326,6 +1450,7 @@ import {
     state,
     render,
     announce,
+    returnToPlan: planReturn,
   });
 
   const {
@@ -1491,6 +1616,12 @@ import {
       render();
       return;
     }
+    if (key === "plan") {
+      state.screen = "plan";
+      state.practiceId = null;
+      render();
+      return;
+    }
     if (key === "progress") {
       state.screen = "progress";
       render();
@@ -1558,6 +1689,10 @@ import {
     }
     if (state.screen === "summary") {
       returnFromSummary();
+      return;
+    }
+    if (state.screen === "plan") {
+      goHome();
       return;
     }
     if (state.screen === "lecture") {
@@ -1701,6 +1836,12 @@ import {
     goHomeFromExplanationSrs,
     backToExplanationHub,
     restoreExplanation,
+    openPlan,
+    planStart,
+    planItem,
+    planExtra,
+    planRepeat,
+    planReturn,
   });
 
   let previewScreen = null;
@@ -1750,6 +1891,15 @@ import {
   storageProbe();
   setupShell({ state, render });
 
+  /* #47: тост «Уровень N» — только при повышении в результате действия.
+     Стартовое значение запоминается без тоста; сброс понижает уровень молча. */
+  let knownLevel = levelProgress(xpFrom(xpInputs())).level;
+  document.addEventListener("javaquiz:changed", () => {
+    const level = levelProgress(xpFrom(xpInputs())).level;
+    if (level > knownLevel) toast(`Уровень ${level}`);
+    knownLevel = level;
+  });
+
 
   state.lecture = loadLectureFilter();
 
@@ -1770,6 +1920,8 @@ import {
   if (!previewScreen) {
     if (startView === "review") {
       startReview();
+    } else if (startView === "plan") {
+      openPlan();
     } else if (startView === "progress") {
       navigateTo("progress");
     } else if (history.state && history.state.screen === "practice") {

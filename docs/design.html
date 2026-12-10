@@ -507,6 +507,82 @@ System.out.println(a / b);</code></pre>
     </section>
 
     <section class="ds-sec">
+      <h2>План дня и серия (#47)</h2>
+      <p class="ds-classes">.home-plan (+__kicker/__head/__title/__count/__meta/__note/__banner/__link/__cta) · .meter · .meter-row · .plan-sheet__kicker/__big/__series/__rows/__row/__arrow · .prg-series__grid/__cell (is-done/is-partial/is-missed/is-neutral/is-none/is-today)/__labels/__legend/__key · .prg-xp · .stat-strip--r (+__icon/__unit)</p>
+      <div class="ds-stack">
+        <section class="home-plan">
+          <p class="home-plan__kicker"><span>План · 10 дек · МСК</span></p>
+          <div class="home-plan__head">
+            <h3 class="home-plan__title">План на сегодня</h3>
+            <span class="home-plan__count">2 из 5</span>
+          </div>
+          <div class="meter" aria-hidden="true"><span class="meter__fill" style="--w:40%"></span></div>
+          <div class="meter-row"><span>серия 4 дня</span><span>осталось 3 пункта</span></div>
+          <p class="home-plan__meta">2 повторения · 2 вопроса · 1 код</p>
+          <button class="btn btn--primary home-plan__cta" type="button">Продолжить</button>
+        </section>
+        <section class="home-plan">
+          <p class="home-plan__kicker"><span>План · 10 дек · МСК</span></p>
+          <div class="home-plan__head">
+            <h3 class="home-plan__title">План на сегодня</h3>
+            <span class="home-plan__count">5 из 5</span>
+          </div>
+          <div class="meter" aria-hidden="true"><span class="meter__fill" style="--w:100%"></span></div>
+          <p class="home-plan__banner">✓ План выполнен · серия 4 дня</p>
+          <p class="home-plan__meta">2 повторения · 2 вопроса · 1 код</p>
+          <button class="home-plan__link" type="button" aria-label="Повторить ещё"><span>Повторить ещё: 3 термина и 5 вопросов</span><span aria-hidden="true">→</span></button>
+          <button class="btn btn--primary home-plan__cta" type="button">Открыть план</button>
+        </section>
+        <div class="stat-strip stat-strip--r">
+          <div class="stat-strip__cell">
+            <span class="stat-strip__value"><svg class="stat-strip__icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../icons/sprite.svg#strip-level"/></svg>Ур. 8</span>
+            <span class="stat-strip__label">уровень</span>
+          </div>
+          <div class="stat-strip__cell">
+            <span class="stat-strip__value"><svg class="stat-strip__icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../icons/sprite.svg#strip-streak"/></svg>4<span class="stat-strip__unit"> дня</span></span>
+            <span class="stat-strip__label">серия</span>
+          </div>
+          <div class="stat-strip__cell">
+            <span class="stat-strip__value"><svg class="stat-strip__icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../icons/sprite.svg#strip-target"/></svg>91%</span>
+            <span class="stat-strip__label">точность</span>
+          </div>
+        </div>
+        <div class="prg-series">
+          <div class="prg-series__grid" role="img" aria-label="Серия плана за 14 дней">
+            <span class="prg-series__cell is-neutral" aria-hidden="true">—</span>
+            <span class="prg-series__cell is-done" aria-hidden="true">✓</span>
+            <span class="prg-series__cell is-missed" aria-hidden="true"></span>
+            <span class="prg-series__cell is-done" aria-hidden="true">✓</span>
+            <span class="prg-series__cell is-partial" aria-hidden="true">·</span>
+            <span class="prg-series__cell is-none" aria-hidden="true"></span>
+            <span class="prg-series__cell is-done" aria-hidden="true">✓</span>
+            <span class="prg-series__cell is-done" aria-hidden="true">✓</span>
+            <span class="prg-series__cell is-neutral" aria-hidden="true">—</span>
+            <span class="prg-series__cell is-missed" aria-hidden="true"></span>
+            <span class="prg-series__cell is-done" aria-hidden="true">✓</span>
+            <span class="prg-series__cell is-done" aria-hidden="true">✓</span>
+            <span class="prg-series__cell is-partial" aria-hidden="true">·</span>
+            <span class="prg-series__cell is-done is-today" aria-hidden="true">✓</span>
+          </div>
+          <div class="prg-series__labels"><span>Серия: 4 дня</span><span>Сегодня: 5 из 5</span></div>
+          <div class="prg-series__legend">
+            <span class="prg-series__key"><span class="prg-series__cell is-done" aria-hidden="true">✓</span>план</span>
+            <span class="prg-series__key"><span class="prg-series__cell is-partial" aria-hidden="true">·</span>часть</span>
+            <span class="prg-series__key"><span class="prg-series__cell is-missed" aria-hidden="true"></span>пропуск</span>
+            <span class="prg-series__key"><span class="prg-series__cell is-neutral" aria-hidden="true">—</span>без плана</span>
+          </div>
+        </div>
+        <p class="prg-xp">До уровня 9: 365 XP</p>
+        <div class="plan-sheet__rows">
+          <button class="plan-sheet__row" type="button"><span>Термины · 3</span><span class="plan-sheet__arrow" aria-hidden="true">→</span></button>
+          <button class="plan-sheet__row" type="button"><span>Вопросы · 5</span><span class="plan-sheet__arrow" aria-hidden="true">→</span></button>
+        </div>
+        <p class="plan-sheet__big">5 из 5</p>
+        <p class="plan-sheet__series">серия 4 дня</p>
+      </div>
+    </section>
+
+    <section class="ds-sec">
       <h2>Загрузка</h2>
       <p class="ds-classes">.pending · .spin · .btn[disabled][aria-busy]</p>
       <div class="ds-demo">

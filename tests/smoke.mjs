@@ -185,6 +185,84 @@ try {
   await sleep(1200);
 
   await check("страница отрисована", () => evaluate("!!document.querySelector('.home-hero')"));
+  await check("#47: стрип «Ур. · серия · точность» и карточка дня вместо hero", () =>
+    evaluate(`(() => {
+      const cells = [...document.querySelectorAll('.stat-strip__cell')];
+      const values = cells.map((cell) => cell.querySelector('.stat-strip__value')?.textContent.trim() || '');
+      const card = document.querySelector('.home-plan');
+      const hero = document.querySelector('.home-hero');
+      return {
+        ok: cells.length === 3 && values[0].startsWith('Ур.') && values[1] === '—' && values[2] === '—' &&
+            Boolean(card) && hero.hidden === true && !document.querySelector('[data-action=review][data-topic=review]'),
+        value: values.join(' | ') + ', card=' + Boolean(card) + ', heroHidden=' + hero.hidden,
+      };
+    })()`)
+  );
+  await send("Emulation.setDeviceMetricsOverride", {
+    width: 320,
+    height: 900,
+    deviceScaleFactor: 2,
+    mobile: true,
+  });
+  await sleep(400);
+  await check("#47 320: три ячейки в одну строку, без обрезки, подписи sr-only", () =>
+    evaluate(`(() => {
+      const strip = document.querySelector('.stat-strip');
+      const cells = [...strip.querySelectorAll('.stat-strip__cell')];
+      const tops = new Set(cells.map((cell) => Math.round(cell.getBoundingClientRect().top)));
+      const label = strip.querySelector('.stat-strip__label');
+      const labelStyle = getComputedStyle(label);
+      return {
+        ok: document.documentElement.scrollWidth <= document.documentElement.clientWidth &&
+            tops.size === 1 && strip.scrollWidth <= strip.clientWidth + 1 &&
+            labelStyle.position === 'absolute' && labelStyle.overflow === 'hidden',
+        value: 'tops=' + tops.size + ', strip=' + strip.scrollWidth + '/' + strip.clientWidth +
+          ', label=' + labelStyle.position,
+      };
+    })()`)
+  );
+  await send("Emulation.setDeviceMetricsOverride", {
+    width: 1100,
+    height: 1400,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+  await sleep(300);
+  await evaluate("document.querySelector('[data-action=plan-start]').click()");
+  await sleep(600);
+  await check("#47: CTA плана открывает одноэлементную сессию", async () => {
+    const screen = await evaluate("document.body.dataset.screen");
+    const mode = await evaluate("document.querySelector('[data-action=plan-item]') === null && !!document.querySelector('.quiz-screen, .explanation-srs-session, .explanation-code-session')");
+    const count = await evaluate("document.querySelectorAll('.quiz-seg.is-on, .quiz-seg').length");
+    return { ok: (screen === "quiz" || screen === "explanation-srs-session" || screen === "explanation-code-session") && mode, value: `screen=${screen}, session=${mode}, segs=${count}` };
+  });
+  await evaluate(`(() => {
+    const option = document.querySelector('[data-action=select]:not([disabled])');
+    if (option) option.click();
+  })()`);
+  await sleep(250);
+  await evaluate(`(() => {
+    const checkButton = document.querySelector('[data-action=check]');
+    if (checkButton) checkButton.click();
+  })()`);
+  await sleep(250);
+  await evaluate(`(() => {
+    const nextButton = document.querySelector('[data-action=next]');
+    if (nextButton) nextButton.click();
+  })()`);
+  await sleep(500);
+  await check("#47: после сессии пункт плана закрыт, назад ведёт на план", async () => {
+    const result = await evaluate("!!document.querySelector('.result-screen')");
+    const exit = await evaluate("!!document.querySelector('[data-action=exit]')");
+    if (exit) await evaluate("document.querySelector('[data-action=exit]').click()");
+    await sleep(500);
+    const plan = await evaluate("!!document.querySelector('.plan-screen')");
+    const done = await evaluate("document.querySelectorAll('.plan-screen .route-row.is-done').length");
+    const counter = await evaluate("document.querySelector('.plan-screen__count')?.textContent.trim() || ''");
+    return { ok: result && plan && done >= 1 && /из 5/.test(counter), value: `result=${result}, exit=${exit}, plan=${plan}, done=${done}, ${counter}` };
+  });
+  await evaluate("document.querySelector('[data-action=nav-home]').click()");
+  await sleep(400);
   await check("карточки лекций", async () => {
     const cards = await evaluate("document.querySelectorAll('.route-row[data-lecture]').length");
     const expected = await evaluate("import('/js/data.js').then(m => m.LESSONS.length)");
@@ -281,8 +359,10 @@ try {
   await check("фидбэк с пояснением", () =>
     evaluate("!!document.querySelector('.feedback') && document.querySelector('.feedback__text').textContent.length > 20")
   );
+  /* Выше по сценарию уже мог остаться SRS-ответ из сессии плана (#47):
+     проверяем, что запись появилась, а не ровно одна. */
   await check("SRS записан", () =>
-    evaluate("Object.keys(JSON.parse(localStorage.getItem('java-quiz.srs.v1') || '{}')).length === 1")
+    evaluate("Object.keys(JSON.parse(localStorage.getItem('java-quiz.srs.v1') || '{}')).length >= 1")
   );
 
   await evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))");
@@ -1603,8 +1683,9 @@ try {
     const key = await evaluate("localStorage.getItem('java-quiz.explanation.v1')");
     const codeKey = await evaluate("localStorage.getItem('java-quiz.explanation-code.v1')");
     const phraseKey = await evaluate("localStorage.getItem('java-quiz.explanation-phrase.v2')");
-    const updated = await evaluate("localStorage.getItem('java-quiz.updated.v1')");
-    return { ok: /^Верно \d+ из 7$/.test(summary) && key === null && codeKey === null && phraseKey === null && updated === null, value: `${summary}, keys=${key}/${codeKey}/${phraseKey}, updated=${updated}` };
+    /* updated может быть непустым после главной (план дня пишется один раз за
+       день): проверяем именно ключи «Разбора», а не общий маркер. */
+    return { ok: /^Верно \d+ из 7$/.test(summary) && key === null && codeKey === null && phraseKey === null, value: `${summary}, keys=${key}/${codeKey}/${phraseKey}` };
   });
 
   await evaluate("[...document.querySelectorAll('.explanation-summary__actions .btn')].find((button) => button.textContent.includes('Ещё 5 минут')).click()");
@@ -1614,8 +1695,7 @@ try {
     const state = await evaluate("history.state");
     const key = await evaluate("localStorage.getItem('java-quiz.explanation.v1')");
     const phraseKey = await evaluate("localStorage.getItem('java-quiz.explanation-phrase.v2')");
-    const updated = await evaluate("localStorage.getItem('java-quiz.updated.v1')");
-    return { ok: label === "Шаг 1 из 7" && state.screen === "explanation-mixed-session" && key === null && phraseKey === null && updated === null, value: `${label}, state=${JSON.stringify(state)}, keys=${key}/${phraseKey}` };
+    return { ok: label === "Шаг 1 из 7" && state.screen === "explanation-mixed-session" && key === null && phraseKey === null, value: `${label}, state=${JSON.stringify(state)}, keys=${key}/${phraseKey}` };
   });
 
   await send("Page.navigate", { url: `${BASE}/?preview=code` });
@@ -1629,6 +1709,72 @@ try {
     const phraseKey = await evaluate("localStorage.getItem('java-quiz.explanation-phrase.v2')");
     const dock = await evaluate("document.getElementById('app-nav').hidden === true");
     return { ok: section && note.includes("Режим просмотра") && state.screen === "explanation-section" && state.section === "code" && progress.includes("0 / 15") && key === null && phraseKey === null && dock, value: `state=${JSON.stringify(state)}, ${progress.trim()}, key=${key}` };
+  });
+
+  /* #47: план из термина и кода — одноэлементные сессии и возврат на план. */
+  await send("Page.navigate", { url: `${BASE}/?smoke=plan-items` });
+  await sleep(900);
+  await evaluate(`(() => {
+    const mskDay = new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    localStorage.setItem('java-quiz.exams.v1', JSON.stringify({ 3: 80 }));
+    localStorage.setItem('java-quiz.explanation-srs.v1', JSON.stringify({
+      v: 1,
+      terms: { 'term-001': { streak: 1, due: Date.now() - 1000, seen: 1 } },
+      code: {}, phrases: {}, updatedAt: 1,
+    }));
+    localStorage.setItem('java-quiz.plan.v1', JSON.stringify({
+      v: 1, day: mskDay, generatedAt: 1, total: 2,
+      items: [
+        { id: 'term:term-001', type: 'term', ref: 'term-001', title: 'Объявлять класс', status: 'pending', doneAt: null },
+        { id: 'code:code-01', type: 'code', ref: 'code-01', title: 'Разбор кода · Q1', status: 'pending', doneAt: null },
+      ],
+      seriesCounted: false, celebrated: false, updatedAt: 1,
+    }));
+    localStorage.setItem('java-quiz.series.v1', JSON.stringify({ v: 1, countedDays: 0, days: {}, updatedAt: 1 }));
+  })()`);
+  await evaluate("location.reload()");
+  await sleep(1100);
+  await evaluate("document.querySelector('[data-action=plan-start]').click()");
+  await sleep(600);
+  await check("#47: пункт-термин открывает SRS-сессию из одного термина", async () => {
+    const screen = await evaluate("document.body.dataset.screen");
+    const label = await evaluate("document.querySelector('.quiz-progress__label')?.textContent.trim() || ''");
+    return { ok: screen === "explanation-srs-session" && label === "1 из 1 · Термин", value: `${screen}, ${label}` };
+  });
+  await evaluate("document.querySelector('[data-action=explanation-srs-select]').click()");
+  await sleep(200);
+  await evaluate("document.querySelector('[data-action=explanation-srs-check]').click()");
+  await sleep(300);
+  await evaluate("document.querySelector('[data-action=explanation-srs-next]').click()");
+  await sleep(400);
+  await evaluate("document.querySelector('[data-action=plan-return]').click()");
+  await sleep(500);
+  await check("#47: после термина возврат на план, пункт закрыт", async () => {
+    const plan = await evaluate("!!document.querySelector('.plan-screen')");
+    const done = await evaluate("document.querySelectorAll('.plan-screen .route-row.is-done').length");
+    const counter = await evaluate("document.querySelector('.plan-screen__count')?.textContent.trim() || ''");
+    return { ok: plan && done === 1 && counter === "1 из 2", value: `plan=${plan}, done=${done}, ${counter}` };
+  });
+  await evaluate("document.querySelector('[data-action=plan-item][data-type=code]').click()");
+  await sleep(600);
+  await check("#47: пункт-код открывает сессию «Разбора кода» из одного упражнения", async () => {
+    const screen = await evaluate("document.body.dataset.screen");
+    const label = await evaluate("document.querySelector('.quiz-progress__label')?.textContent.trim() || ''");
+    return { ok: screen === "explanation-code-session" && label.includes("1 из 1"), value: `${screen}, ${label}` };
+  });
+  await evaluate("document.querySelector('[data-action=explanation-code-select]').click()");
+  await sleep(200);
+  await evaluate("document.querySelector('[data-action=explanation-code-check]').click()");
+  await sleep(300);
+  await evaluate("document.querySelector('[data-action=explanation-code-next]').click()");
+  await sleep(400);
+  await evaluate("document.querySelector('[data-action=plan-return]').click()");
+  await sleep(700);
+  await check("#47: после кода возврат на план, 2 из 2 и лист завершения", async () => {
+    const plan = await evaluate("!!document.querySelector('.plan-screen')");
+    const counter = await evaluate("document.querySelector('.plan-screen__count')?.textContent.trim() || ''");
+    const sheet = await evaluate("document.querySelector('.modal__title')?.textContent.trim() || ''");
+    return { ok: plan && counter === "2 из 2" && sheet === "План выполнен", value: `plan=${plan}, ${counter}, sheet=${sheet}` };
   });
 
   await send("Page.navigate", { url: `${BASE}/?start=progress&smoke=3` });

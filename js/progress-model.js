@@ -5,6 +5,8 @@ import { LESSONS, TOPICS } from "./data.js?v=0.258";
 import { PRACTICE_TASKS } from "./practice.js?v=0.258";
 import { GOAL_PERCENT } from "./lecture-state.js?v=0.258";
 import { dayKey } from "./storage.js?v=0.258";
+import { mskDayKey, seriesCalendar } from "./daily-series.js?v=0.258";
+import { levelProgress } from "./xp.js?v=0.258";
 import { plural } from "./util.js?v=0.258";
 
 const WINDOW_DAYS = 14;
@@ -110,6 +112,9 @@ const buildActivity = (daily, quizDaily, now) => {
     height: day.count ? Math.max(BAR_MIN_HEIGHT, Math.round((day.count / max) * BAR_MAX_HEIGHT)) : 0,
   }));
 
+  /* «Серия» больше не про ответы: единственная серия — план (#47 §4.4). */
+  const daysWithAnswers = days.filter((day) => day.count > 0).length;
+
   return {
     days: enriched,
     max,
@@ -117,12 +122,8 @@ const buildActivity = (daily, quizDaily, now) => {
     week,
     today,
     streak,
-    aria: `Активность за 14 дней: ${total} ${plural(total, "ответ", "ответа", "ответов")}, сегодня ${today}, серия ${streak} ${plural(
-      streak,
-      "день",
-      "дня",
-      "дней"
-    )}`,
+    daysWithAnswers,
+    aria: `Активность за 14 дней: ${total} ${plural(total, "ответ", "ответа", "ответов")}, сегодня ${today}`,
   };
 };
 
@@ -245,6 +246,54 @@ const buildBanner = (cloud) => {
   };
 };
 
+/* ---------- серия плана и уровень (#47) ---------- */
+
+const todayLine = (series, plan, today) => {
+  const record = series && series.days ? series.days[today] : null;
+  if (record) {
+    if (record.status === "done") return `Сегодня: ${record.done} из ${record.total}`;
+    if (record.status === "partial") {
+      return `Сегодня: ${record.done} из ${record.total} — день не засчитан`;
+    }
+    if (record.status === "missed") return `Сегодня: 0 из ${record.total} — день не засчитан`;
+    return "Сегодня: плана нет";
+  }
+  if (plan && plan.day === today) {
+    const items = Array.isArray(plan.items) ? plan.items.filter((item) => item.status !== "unavailable") : [];
+    const done = items.filter((item) => item.status === "done").length;
+    if (!items.length) return "Сегодня: плана нет";
+    if (done === items.length) return `Сегодня: ${done} из ${items.length}`;
+    return `Сегодня: ${done} из ${items.length} — день не засчитан`;
+  }
+  return "Сегодня: плана нет";
+};
+
+const buildSeries = ({ series = null, plan = null, today }) => {
+  const calendar = seriesCalendar(series, today, 14);
+  const legend = [
+    { key: "done", mark: "✓", label: "план" },
+    { key: "partial", mark: "·", label: "часть" },
+    { key: "missed", mark: "", label: "пропуск" },
+    { key: "neutral", mark: "—", label: "без плана" },
+  ];
+  return {
+    ...calendar,
+    todayText: todayLine(series, plan, today),
+    legend,
+    hasData: calendar.empty === false,
+  };
+};
+
+const levelLine = (xp) => {
+  const progress = levelProgress(xp);
+  return {
+    xp: progress.xp,
+    level: progress.level,
+    text: `До уровня ${progress.level + 1}: ${progress.toNext} XP`,
+    aria: `Уровень ${progress.level}, до следующего ${progress.toNext} XP`,
+  };
+};
+
 /* ---------- сборка модели ---------- */
 
 const buildProgressModel = ({
@@ -255,6 +304,9 @@ const buildProgressModel = ({
   quizDaily = {},
   due = 0,
   now = Date.now(),
+  plan = null,
+  series = null,
+  xp = 0,
   cloud = { telegram: false, error: "", online: true },
 } = {}) => {
   const attempts = asInt(progress.attempts);
@@ -263,6 +315,8 @@ const buildProgressModel = ({
   const dueTotal = asInt(due);
 
   const activity = buildActivity(daily, quizDaily, now);
+  const ourSeries = buildSeries({ series, plan, today: mskDayKey(now) });
+  const xpLine = levelLine(xp);
   const quizWeek = sumQuiz(activity.days.slice(-WEEK_DAYS), quizDaily);
   const quizPrevWeek = sumQuiz(activity.days.slice(0, WEEK_DAYS), quizDaily);
   const { steps, weakCount, allPassed } = buildSteps(progress);
@@ -281,6 +335,8 @@ const buildProgressModel = ({
       due: dueTotal,
     },
     activity,
+    series: ourSeries,
+    xp: xpLine,
     steps,
     weakCount,
     allPassed,

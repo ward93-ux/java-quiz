@@ -192,7 +192,7 @@ test("баланс скобок файла сходится", () => {
 });
 
 test("кегли только из шкалы; 19px — только .prg-title на 320 (AC-166)", () => {
-  const allowed = new Set([12, 14, 16, 18, 20, 24, 32, 48]);
+  const allowed = new Set([10, 11, 12, 13, 14, 16, 18, 20, 24, 32, 40, 48]);
   progressRules.forEach((rule) => {
     rule.body
       .split(";")

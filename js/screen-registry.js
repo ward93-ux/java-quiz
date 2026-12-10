@@ -4,6 +4,7 @@
 
 export const SCREEN_DEFINITIONS = [
   { id: "home", nav: true, explanation: false, render: "home", restore: "home" },
+  { id: "plan", nav: false, explanation: false, render: "plan", restore: "plan" },
   { id: "lecture", nav: false, explanation: false, render: "lecture", restore: "lecture" },
   { id: "summary", nav: false, explanation: false, render: "summary", restore: "summary" },
   { id: "quiz", nav: false, explanation: false, render: "quiz", restore: null },

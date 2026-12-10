@@ -10,6 +10,7 @@ export const H2_COMPACT_SCREENS = Object.freeze([]);
 /* Экраны без своего хрома: fullscreen есть, шапки нет (ADR-114: практика) */
 export const H2_BARE_SCREENS = Object.freeze([
   "practice",
+  "plan",
   "quiz",
   "summary",
   "block",

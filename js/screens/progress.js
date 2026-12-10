@@ -6,13 +6,17 @@ import { escapeHtml, plural } from "../util.js?v=0.258";
 import {
   dueEntries,
   loadDaily,
+  loadPlan,
   loadPractice,
   loadProgress,
   loadQuizDaily,
+  loadSeries,
   loadSrs,
+  mskDayKey,
 } from "../storage.js?v=0.258";
 import { GOAL_PERCENT } from "../lecture-state.js?v=0.258";
 import { buildProgressModel } from "../progress-model.js?v=0.258";
+import { currentXp } from "../xp.js?v=0.258";
 import { brandlineHtml } from "../h2.js?v=0.258";
 
 /* Раскрытые группы — состояние сессии, без storage (A10). */
@@ -65,12 +69,36 @@ const activityHtml = (activity) => `
       .join("")}
   </div>
   <div class="prg-activity__labels"><span>${escapeHtml(activity.days[0].label)}</span><span>сегодня: ${activity.today}</span></div>
-  <p class="prg-activity__meta">серия: ${activity.streak} ${plural(
-    activity.streak,
-    "день",
-    "дня",
-    "дней"
-  )} · за неделю: ${activity.week}</p>`;
+  <p class="prg-activity__meta">дней с ответами: ${activity.daysWithAnswers} · за неделю: ${activity.week}</p>`;
+
+/* Серия плана (#47 §4.4): 14 ячеек МСК, legend и «Сегодня: …». */
+const seriesHtml = (series) => `
+  <div class="sec-head"><h2>Серия · МСК</h2><span class="sec-head__count">${escapeHtml(series.range)}</span></div>
+  <div class="prg-series">
+    <div class="prg-series__grid" role="img" aria-label="${escapeHtml(series.aria)}">
+      ${series.cells
+        .map(
+          (cell) =>
+            `<span class="prg-series__cell is-${cell.status}${cell.isToday ? " is-today" : ""}" aria-hidden="true">${escapeHtml(
+              cell.mark
+            )}</span>`
+        )
+        .join("")}
+    </div>
+    <div class="prg-series__labels"><span>${escapeHtml(series.currentText)}</span><span>${escapeHtml(
+      series.todayText
+    )}</span></div>
+    <div class="prg-series__legend">
+      ${series.legend
+        .map(
+          (item) =>
+            `<span class="prg-series__key"><span class="prg-series__cell is-${item.key}" aria-hidden="true">${escapeHtml(
+              item.mark
+            )}</span>${escapeHtml(item.label)}</span>`
+        )
+        .join("")}
+    </div>
+  </div>`;
 
 const emptyHtml = () => `
   <div class="prg-empty">
@@ -189,6 +217,9 @@ export const renderProgress = ({ app, telegram, lastCloudError, onRendered }) =>
   const practice = loadPractice();
   const daily = loadDaily();
   const quizDaily = loadQuizDaily();
+  const plan = loadPlan();
+  const series = loadSeries();
+  const xp = currentXp();
   /* F04: due считается один раз здесь и уходит в модель числом. */
   const due = dueEntries().length;
 
@@ -200,6 +231,10 @@ export const renderProgress = ({ app, telegram, lastCloudError, onRendered }) =>
     quizDaily,
     due,
     now: Date.now(),
+    plan,
+    series,
+    xp,
+    today: mskDayKey(Date.now()),
     cloud: {
       telegram: Boolean(telegram),
       error: lastCloudError || "",
@@ -216,7 +251,9 @@ export const renderProgress = ({ app, telegram, lastCloudError, onRendered }) =>
       </div>
       ${cloudHtml(model.banner)}
       ${statsHtml(model.summary)}
-      <div class="sec-head"><h2>Активность</h2><span class="sec-head__count">14 дней</span></div>
+      <p class="prg-xp">${escapeHtml(model.xp.text)}</p>
+      ${seriesHtml(model.series)}
+      <div class="sec-head"><h2>Активность</h2><span class="sec-head__count">ответы</span></div>
       ${model.empty ? emptyHtml() : activityHtml(model.activity)}
       ${stepsHtml(model)}
       ${groupsHtml(model)}

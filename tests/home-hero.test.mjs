@@ -552,13 +552,13 @@ test("AC-43: accepted — focus=optional и строка про необязат
 
 /* ---------- AC-44: тренировка ---------- */
 
-test("AC-44: «Повторение» и «Все темы подряд»", () => {
+test("AC-44/AC-05: отдельной строки «Повторение» нет, «Все темы подряд» осталась", () => {
   const html = renderFor("SEED-MID");
-  assert(html.includes("На сегодня всё повторено — возвращайся завтра."), "нет копии «всё повторено»");
-  assert(html.includes("всё сделано"), "нет статуса «всё сделано»");
-  assert(/class="train-row" data-action="review" data-topic="review"/.test(html), "нет review");
+  /* #47 v0.8: повторение живёт в карточке дня, reviewRow удалён. */
+  assert(!/train-row[^>]*data-action="review"/.test(html), "reviewRow вернулся");
+  assert(!html.includes("На сегодня всё повторено"), "вернулась копия reviewRow");
   assert(/class="train-row" data-action="start" data-topic="all"/.test(html), "нет start/all");
-  assert(html.includes(`${QUESTIONS_TOTAL} вопросов`), "нет «132 вопроса»");
+  assert(html.includes(`${QUESTIONS_TOTAL} вопросов`), "нет «178 вопросов»");
   assert(html.includes("Случайные вопросы из всех лекций — проверка перед зачётом."), "нет копии all");
 
   writeProfile(PROFILES["SEED-MID"]);
@@ -590,18 +590,23 @@ test("AC-47: на главной нет старых карточек и «Об�
   );
 });
 
-test("AC-53: пустой профиль — 0 / 6, 178, «—», «Начать», «всё сделано»", () => {
+test("AC-53: пустой профиль — «Ур. 1», «—», план дня и «Начать»", () => {
   writeProfile(null);
   const app = { innerHTML: "" };
   renderHome({ app });
   const html = app.innerHTML;
-  assert(html.includes(">0 / 6<"), "нет 0 / 6");
-  assert(html.includes(`>${QUESTIONS_TOTAL}<`), "нет 132");
-  assert(html.includes(">—<"), "нет «—»");
-  assert(html.includes(">Начать<"), "нет «Начать»");
-  assert(html.includes("всё сделано"), "нет «всё сделано»");
+  /* #47: старые числа лекций/вопросов со стрипа ушли (AC-23). */
+  assert(!html.includes(">0 / 6<"), "вернулось «0 / 6 лекций»");
+  assert(!html.includes(`>${QUESTIONS_TOTAL}</span><span class="stat-strip__label"`), "вернулись вопросы в стрипе");
+  assert(html.includes("Ур. 1"), "нет «Ур. 1»");
+  assert(html.includes('class="stat-strip stat-strip--r"'), "нет стрипа R");
+  assert(html.includes(">—<"), "нет «—» (серия/точность)");
+  assert(html.includes("План на сегодня"), "нет карточки дня");
+  assert(html.includes("Начать 5 минут"), "нет CTA плана");
+  assert(/<section class="home-hero" hidden>/.test(html), "hero не скрыт при карточке");
+  assert(!html.includes('class="home-hero__title" tabindex="-1" data-screen-focus'), "hero отдаёт фокус");
   assert((html.match(/<h1/g) || []).length === 1, "h1 не один");
-  assert(html.includes('data-screen-focus'), "h1 без data-screen-focus");
+  assert(html.includes('data-screen-focus'), "нет data-screen-focus");
   assert(html.includes('class="meter" aria-hidden="true"'), "meter без aria-hidden");
   assert(html.includes('class="route-row__seg" aria-hidden="true"'), "сегменты без aria-hidden");
 });

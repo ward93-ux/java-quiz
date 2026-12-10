@@ -11,6 +11,7 @@ import {
   saveExamBest,
   saveDraft,
   clearDraft,
+  markPlanDone as markDailyPlanDone,
 } from "../storage.js?v=0.258";
 import { lectureState } from "../lecture-state.js?v=0.258";
 import { toast, showModal, closeModal, isModalOpen } from "../ui.js?v=0.258";
@@ -44,6 +45,7 @@ export const createQuizFlow = ({
   buildReviewQueue,
   EXAM_SIZE,
   EXAM_MINUTES,
+  returnToPlan,
 }) => {
 let timerId = null;
 /* Пауза под модалкой «Прервать экзамен?» (F03): момент первого тика с
@@ -147,14 +149,17 @@ const startExam = (lectureId = state.examLecture) => {
   startQuiz("exam", buildQueue("exam", scope.size, scope.lectureId), scope.title, "exam", scope.minutes);
 };
 
-const startReview = () => {
+/* #47: из плана и из строки «Повторить ещё» можно прийти со своей очередью
+   (один вопрос или остатки) и с возвратом на план/home. */
+const startReview = ({ queue: presetQueue = null, returnTo = null } = {}) => {
   clearDraft();
-  const queue = buildReviewQueue();
+  const queue = Array.isArray(presetQueue) && presetQueue.length ? presetQueue.slice() : buildReviewQueue();
   if (!queue.length) {
     toast("На сегодня повторений нет");
     return;
   }
   startQuiz("review", queue, "Повторение", "practice");
+  state.returnTo = returnTo || null;
 };
 
 const resumeDraft = (draft) => {
@@ -191,6 +196,13 @@ const exitToHome = () => {
   saveDraft(state);
   stopTimer();
   state.mode = "practice";
+
+  /* План-сессия и повтор из карточки возвращаются туда, откуда пришли. */
+  if (state.returnTo === "plan" && typeof returnToPlan === "function") {
+    state.returnTo = null;
+    returnToPlan();
+    return;
+  }
 
   if (history.state && history.state.screen === "quiz") {
     history.back();
@@ -273,6 +285,14 @@ const checkAnswer = () => {
   if (ok) progress.correct += 1;
   saveProgress(progress);
   recordSrs(question.src, ok);
+  /* #47: любой ответ (верный/неверный) закрывает пункт плана; skip сюда
+     не доходит. День сессии важнее текущего МСК-дня (AC-37/AC-41). */
+  markDailyPlanDone(
+    "question",
+    `${question.src.topicId}:${question.src.index}`,
+    Date.now(),
+    state.planSessionDay || null
+  );
   recordActivity(1, ok ? 1 : 0);
   saveDraft(state);
   announce(ok ? "Верно" : "Неверно");

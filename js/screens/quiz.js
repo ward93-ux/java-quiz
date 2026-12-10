@@ -367,6 +367,18 @@ export const renderResult = ({ app, state }) => {
     block: resolveBlock(state),
   });
 
+  /* #47: сессия из плана возвращается на план, а не «К темам». */
+  const planReturn = state.returnTo === "plan";
+  const actions = planReturn
+    ? {
+        primary: model.actions.primary,
+        secondary: model.actions.secondary,
+        row: model.actions.row.map((item) =>
+          item.action === "exit" ? { ...item, label: "К плану" } : item
+        ),
+      }
+    : model.actions;
+
   const protocol = `
       <div><dt>score</dt><dd>${model.score}</dd></div>
       <div><dt>status</dt><dd class="${model.passed ? "is-pass" : "is-fail"}">${model.status}</dd></div>
@@ -401,10 +413,10 @@ export const renderResult = ({ app, state }) => {
       }
       <dl class="result-protocol">${protocol}
       </dl>
-      <div class="result-actions">${actionButton(model.actions.primary, "btn--primary")}${
-        actionButton(model.actions.secondary, "")
+      <div class="result-actions">${actionButton(actions.primary, "btn--primary")}${
+        actionButton(actions.secondary, "")
       }
-        <div class="result-actions__row">${model.actions.row
+        <div class="result-actions__row">${actions.row
           .map((item) => actionButton(item, "btn--secondary"))
           .join("")}</div>
       </div>${renderMistakes(model)}

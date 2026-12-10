@@ -11,7 +11,7 @@ import {
   explanationCodeSummary,
 } from "./explanation-code-state.js?v=0.258";
 import { explanationUnlockedNow, isExplanationPreview } from "./explanation-state.js?v=0.258";
-import { explanationCodeLastSet, explanationCodeRecord, explanationSrsRecord } from "./storage.js?v=0.258";
+import { explanationCodeLastSet, explanationCodeRecord, explanationSrsRecord, markPlanDone } from "./storage.js?v=0.258";
 
 const focusQuestion = () => {
   window.requestAnimationFrame(() => {
@@ -20,7 +20,7 @@ const focusQuestion = () => {
   });
 };
 
-export const createExplanationCodeFlow = ({ state, render, announce }) => {
+export const createExplanationCodeFlow = ({ state, render, announce, returnToPlan }) => {
   const resetSession = () => {
     state.explanationCodeSet = null;
     state.explanationCodeQueue = [];
@@ -43,6 +43,13 @@ export const createExplanationCodeFlow = ({ state, render, announce }) => {
   /* Битый/потерянный набор из history.state или ручного вызова возвращает
      в раздел «Код», а не оставляет пустой экран. */
   const backToSection = () => {
+    /* Сессия из плана возвращает на план (AC-49). */
+    if (state.explanationCodeReturnTo === "plan" && typeof returnToPlan === "function") {
+      resetSession();
+      state.explanationCodeReturnTo = null;
+      returnToPlan();
+      return;
+    }
     if (
       history.state &&
       history.state.screen === "explanation-code-session" &&
@@ -55,7 +62,7 @@ export const createExplanationCodeFlow = ({ state, render, announce }) => {
     gotoSection();
   };
 
-  const startSession = (setId, variant = "output") => {
+  const startSession = (setId, variant = "output", options = {}) => {
     if (!explanationUnlockedNow()) {
       state.screen = "home";
       history.replaceState({ screen: "home" }, "");
@@ -80,15 +87,18 @@ export const createExplanationCodeFlow = ({ state, render, announce }) => {
     state.explanationCodeSet = setId;
     state.explanationCodeVariant = variant === "lines" ? "lines" : "output";
     state.explanationCodeQueue =
-      state.explanationCodeVariant === "lines"
-        ? explanationCodeLineSetQueue(setId)
-        : explanationCodeSetQueue(setId);
+      Array.isArray(options.queue) && options.queue.length
+        ? options.queue.slice()
+        : state.explanationCodeVariant === "lines"
+          ? explanationCodeLineSetQueue(setId)
+          : explanationCodeSetQueue(setId);
     state.explanationCodeIndex = 0;
     state.explanationCodeAnswers = new Array(state.explanationCodeQueue.length).fill(null);
     state.explanationCodeSelected = null;
     state.explanationCodeChecked = false;
     state.explanationCodeSkipped = false;
     state.explanationCodeFinished = false;
+    state.explanationCodeReturnTo = options.returnTo || null;
 
     if (!state.explanationCodeQueue.length) {
       gotoSection();
@@ -132,6 +142,7 @@ export const createExplanationCodeFlow = ({ state, render, announce }) => {
     if (!isExplanationPreview()) {
       explanationCodeRecord(current.exerciseId, ok);
       explanationSrsRecord("code", current.exerciseId, ok);
+      markPlanDone("code", current.exerciseId, Date.now(), state.planSessionDay || null);
     }
     announce(ok ? "Верно" : "Неверно");
     render();

@@ -576,14 +576,144 @@ body.is-telegram.is-tg-fullscreen .topbar {
 .stat-strip__cell + .stat-strip__cell { border-left: 1px solid var(--line); }
 
 .stat-strip__value {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
   font: 600 var(--fs-20)/1.2 var(--font-mono);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
+  white-space: nowrap;
 }
 
 .stat-strip__label {
   font: var(--fs-12)/1.4 var(--font-mono);
   color: var(--text-3);
+}
+
+/* ---------- Стрип R «Строка» (#47): иконка в линии значения ---------- */
+
+.stat-strip__icon { flex: none; width: 18px; height: 18px; color: var(--text-2); }
+.stat-strip__unit { font-size: var(--fs-14); color: var(--text-2); }
+
+.stat-strip--r { grid-template-columns: minmax(0, 1fr) minmax(0, 1.22fr) minmax(0, 1fr); }
+.stat-strip--r .stat-strip__cell { position: relative; padding-top: 9px; padding-bottom: 9px; }
+.stat-strip--r .stat-strip__cell + .stat-strip__cell { border-left: 0; }
+.stat-strip--r .stat-strip__cell + .stat-strip__cell::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 1px;
+  background: var(--line);
+}
+.stat-strip--r .stat-strip__label { margin-top: 3px; }
+.stat-strip--r .stat-strip__cell:nth-child(2) .stat-strip__value:not(.is-idle) .stat-strip__icon {
+  color: var(--accent);
+}
+.stat-strip--r .stat-strip__value.is-idle .stat-strip__icon { color: var(--text-3); }
+.home-hero[hidden] { display: none; }
+
+/* ---------- Карточка плана на главной (#47) ---------- */
+
+.home-plan { margin: var(--sp-3) 0 0; padding: 14px; background: var(--surface);
+  border: 1px solid var(--line-2); border-radius: var(--r-10); }
+.home-plan__kicker { display: flex; justify-content: space-between; gap: var(--sp-2); margin: 0 0 6px;
+  color: var(--text-3); font: var(--fs-10)/1.2 var(--font-mono);
+  letter-spacing: .08em; text-transform: uppercase; }
+.home-plan__head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.home-plan__title { margin: 0; font-size: var(--fs-18); font-weight: 600; line-height: 1.2;
+  letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.home-plan__count { flex: none; white-space: nowrap; font: 600 var(--fs-16)/1.2 var(--font-mono);
+  font-variant-numeric: tabular-nums; }
+.home-plan__meta { margin: 6px 0 0; font: var(--fs-12)/1.4 var(--font-mono); color: var(--text-3);
+  overflow-wrap: anywhere; }
+.home-plan__note { margin: 8px 0 0; font: var(--fs-12)/1.4 var(--font-mono); color: var(--text-3);
+  overflow-wrap: anywhere; }
+.home-plan__banner { display: flex; align-items: center; gap: 6px; margin: var(--sp-2) 0 0;
+  padding: 6px var(--sp-2); border-radius: var(--r-4); background: var(--ok-soft); color: var(--ok);
+  font: 500 var(--fs-12)/1.3 var(--font-mono); overflow-wrap: anywhere; }
+.home-plan__link { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2);
+  width: 100%; min-height: 44px; margin-top: 10px; padding: 10px 0 0;
+  border: 0; border-top: 1px solid var(--line); background: none; color: var(--accent);
+  font: 550 var(--fs-13)/1.2 var(--font-ui); text-align: left; cursor: pointer; }
+.home-plan__link--plain { margin-top: 2px; padding-top: 0; border-top: 0; }
+.home-plan__link > span[aria-hidden] { font: var(--fs-13)/1 var(--font-mono); }
+.home-plan__cta { width: 100%; margin-top: var(--sp-3); }
+.home-plan__sk { display: grid; gap: var(--sp-2); margin-top: 10px; }
+.home-plan__sk i { display: block; height: 10px; border-radius: var(--r-4); background: var(--surface-2); }
+.home-plan__sk i:nth-child(1) { width: 46%; }
+.home-plan__sk i:nth-child(2) { width: 100%; }
+.home-plan__sk i:nth-child(3) { width: 72%; }
+.home-plan__sk i:nth-child(4) { width: 100%; height: 50px; border-radius: var(--r-8); }
+.home-plan .meter { margin-top: 8px; }
+.home-plan .meter-row { margin-top: 5px; }
+
+/* ---------- Экран «План на сегодня» (#47) ---------- */
+
+.plan-screen { padding-top: var(--sp-3); }
+.plan-screen__kicker { display: flex; justify-content: space-between; gap: var(--sp-2); margin: 0 0 6px;
+  color: var(--text-3); font: var(--fs-10)/1.2 var(--font-mono);
+  letter-spacing: .08em; text-transform: uppercase; }
+.plan-screen__head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+  flex-wrap: wrap; margin: var(--sp-2) 0 0; }
+.plan-screen__title { margin: 0; font-size: var(--fs-24); font-weight: 700; line-height: 1.12;
+  letter-spacing: -0.028em; overflow-wrap: anywhere; }
+.plan-screen__count { flex: none; white-space: nowrap; font: 600 var(--fs-16)/1.2 var(--font-mono);
+  font-variant-numeric: tabular-nums; }
+.plan-screen__meta { margin: 6px 0 0; font: var(--fs-12)/1.4 var(--font-mono); color: var(--text-3);
+  overflow-wrap: anywhere; }
+.plan-screen .meter { margin-top: 10px; }
+.plan-screen__rows { margin-top: 14px; }
+.plan-screen__actions { display: grid; gap: var(--sp-2); margin: 20px 0 0; }
+.plan-screen__rows .route-row.is-done .route-row__status { color: var(--ok); }
+.plan-screen__rows .route-row.is-unavailable { color: var(--text-3); }
+.plan-screen .home-plan__link { margin-top: 12px; }
+
+/* ---------- Листы плана (#47): complete / day-missed / repeat-choice ---------- */
+
+.plan-sheet__kicker { margin: 0 0 var(--sp-1); color: var(--text-3);
+  font: var(--fs-10)/1.4 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
+.modal__kicker { margin: 0 0 var(--sp-1); color: var(--text-3);
+  font: var(--fs-10)/1.4 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
+.plan-sheet__big { margin: 2px 0 6px; color: var(--ok);
+  font: 700 var(--fs-32)/1.1 var(--font-mono); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.plan-sheet__series { margin: 0 0 6px; font: 500 var(--fs-14)/1.4 var(--font-mono); color: var(--text-2); }
+.plan-sheet__rows { margin: 12px 0 0; border-top: 1px solid var(--line); }
+.plan-sheet__row { display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  width: 100%; min-height: 44px; padding: 12px 0; border: 0; border-bottom: 1px solid var(--line);
+  background: none; color: var(--text); font: 500 var(--fs-16)/1.2 var(--font-ui);
+  text-align: left; cursor: pointer; }
+.plan-sheet__row:active { background-color: var(--surface-2); }
+.plan-sheet__arrow { font: var(--fs-13)/1 var(--font-mono); color: var(--accent); }
+
+/* ---------- Серия в «Прогрессе» (#47) ---------- */
+
+.progress-screen .prg-series__grid { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 3px; }
+.progress-screen .prg-series__cell { display: grid; place-items: center; aspect-ratio: 1 / 1; min-width: 0;
+  border: 1px solid var(--line); border-radius: var(--r-4); background: none;
+  color: var(--text-3); font: 500 var(--fs-10)/1 var(--font-mono); }
+.progress-screen .prg-series__cell.is-done { background: var(--ok-soft); border-color: rgba(var(--ok-rgb), .45); color: var(--ok); }
+.progress-screen .prg-series__cell.is-partial { background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent); }
+.progress-screen .prg-series__cell.is-missed { background: none; border-color: var(--line); }
+.progress-screen .prg-series__cell.is-neutral { background: var(--surface-2); border-color: var(--line-2); }
+.progress-screen .prg-series__cell.is-none { border-style: dashed; border-color: var(--line-2); }
+.progress-screen .prg-series__cell.is-today { border-color: var(--accent); }
+.progress-screen .prg-series__labels { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--sp-1) 10px;
+  margin-top: var(--sp-2); font: var(--fs-12)/1.4 var(--font-mono); color: var(--text-3); }
+.progress-screen .prg-series__labels > span:last-child { color: var(--text-2); }
+.progress-screen .prg-series__legend { display: flex; flex-wrap: wrap; gap: var(--sp-1) 10px; margin: var(--sp-2) 0 0; }
+.progress-screen .prg-series__key { display: inline-flex; align-items: center; gap: 5px;
+  font: var(--fs-10)/1.4 var(--font-mono); color: var(--text-3); }
+.progress-screen .prg-series__key .prg-series__cell { width: 14px; height: 14px; aspect-ratio: auto; }
+.progress-screen .prg-series__note { margin: var(--sp-2) 0 0; font: var(--fs-12)/1.5 var(--font-mono); color: var(--text-3); }
+.progress-screen .prg-xp { margin: 10px 0 0; font: var(--fs-12)/1.5 var(--font-mono); color: var(--text-3); }
+
+@media (max-width: 359.98px) {
+  .home-plan { padding: var(--sp-3); }
+  .home-plan__title { font-size: var(--fs-16); }
+  .plan-screen__title { font-size: var(--fs-20); }
 }
 
 .sec-head {
@@ -909,14 +1039,29 @@ body.is-telegram.is-tg-fullscreen .topbar {
     padding-inline: 12px;
   }
   .home-hero__title { font-size: var(--fs-20); }
-  .stat-strip { grid-template-columns: 1fr 1fr; }
-  .stat-strip__cell:nth-child(3) {
-    grid-column: 1 / -1;
-    border-left: 0;
-    border-top: 1px solid var(--line);
-    padding-left: 0;
-  }
+  .stat-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .stat-strip--r .stat-strip__cell { padding-left: 10px; }
+  .stat-strip--r .stat-strip__cell:first-child { padding-left: 0; }
+  .stat-strip--r .stat-strip__value { font-size: var(--fs-16); gap: 5px; }
+  .stat-strip--r .stat-strip__icon { width: 16px; height: 16px; }
   .route-row__status { white-space: normal; text-align: right; }
+}
+
+/* 320–389 (#47): подписи и слово «дня/дней» — sr-only, не display:none,
+   чтобы метрики остались в дереве доступности (AC-24/M8). */
+@media (max-width: 389.98px) {
+  .stat-strip__label,
+  .stat-strip__unit {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
 }
 
 /* ---------- Заголовок секции ---------- */

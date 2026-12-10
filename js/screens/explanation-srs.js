@@ -159,7 +159,11 @@ const renderSummary = ({ app, state }) => {
       <ul class="explanation-mixed__breakdown" aria-label="Разбивка по видам">${breakdown}</ul>
       <p class="block-note" role="note">${escapeHtml(nextDueText())}</p>
       <div class="explanation-summary__actions">
-        <button class="btn btn--primary" data-action="explanation-srs-hub" type="button">К разделам</button>
+        ${
+          state.explanationSrsReturnTo === "plan"
+            ? '<button class="btn btn--primary" data-action="plan-return" type="button">К плану</button>'
+            : '<button class="btn btn--primary" data-action="explanation-srs-hub" type="button">К разделам</button>'
+        }
         <button class="btn" data-action="explanation-srs-home" type="button">На главную</button>
       </div>
     </section>`;
