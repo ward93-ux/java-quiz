@@ -32,6 +32,8 @@ jobs:
         run: node tests/quiz-logic.test.mjs
       - name: design-check.mjs
         run: node tools/design-check.mjs
+      - name: audit:design
+        run: npm run audit:design
       - name: cloud.test.mjs
         run: node tests/cloud.test.mjs
       - name: storage.test.mjs
