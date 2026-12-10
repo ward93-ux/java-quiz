@@ -26,6 +26,8 @@ jobs:
         run: node tests/share.test.mjs
       - name: runner.test.mjs
         run: node tests/runner.test.mjs
+      - name: quiz-feed.test.mjs
+        run: node tests/quiz-feed.test.mjs
       - name: cloud.test.mjs
         run: node tests/cloud.test.mjs
       - name: storage.test.mjs
