@@ -473,10 +473,10 @@ await test("health отдаёт build из env", async () => {
 await test("CORS: разрешённый origin", async () => {
   const response = await call(env(), "/api/health", {
     method: "GET",
-    origin: "https://javatime.ru",
+    origin: "https://ward93-ux.github.io",
   });
   assert(
-    response.headers.get("Access-Control-Allow-Origin") === "https://javatime.ru",
+    response.headers.get("Access-Control-Allow-Origin") === "https://ward93-ux.github.io",
     "нет заголовка CORS"
   );
 });
@@ -666,10 +666,10 @@ await test("remind отдаёт CORS-заголовок", async () => {
   const response = await postRemind(
     env(),
     { initData: await signInitData(), mode: "get" },
-    { origin: "https://javatime.ru" }
+    { origin: "https://ward93-ux.github.io" }
   );
   assert(
-    response.headers.get("Access-Control-Allow-Origin") === "https://javatime.ru",
+    response.headers.get("Access-Control-Allow-Origin") === "https://ward93-ux.github.io",
     "нет заголовка CORS"
   );
 });
@@ -1214,7 +1214,7 @@ await test("telegram: send-file отправляет документ владе
     const response = await postAdmin(
       envValue,
       "/api/telegram/send-file",
-      { url: "https://javatime.ru/docs/bot-avatar.png" },
+      { url: "https://ward93-ux.github.io/java-quiz/docs/bot-avatar.png" },
       data.token
     );
     assert(response.status === 200, `статус ${response.status}`);

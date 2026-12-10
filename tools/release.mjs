@@ -7,7 +7,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
-const SITE = "https://javatime.ru/";
+const SITE = "https://ward93-ux.github.io/java-quiz/";
 const REPO = "ward93-ux/java-quiz";
 const TIMEOUT_MS = 8 * 60 * 1000;
 const STEP_MS = 15 * 1000;

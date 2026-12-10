@@ -29,8 +29,8 @@
 
 import { closeStaleQuizzes, handleQuizUpdate, maybeSendDailyQuiz } from "./quiz-runtime.js";
 
-const DEFAULT_ORIGIN = "https://javatime.ru";
-const APP_URL = "https://javatime.ru/";
+const DEFAULT_ORIGIN = "https://ward93-ux.github.io";
+const APP_URL = "https://ward93-ux.github.io/java-quiz/";
 const FULLSCREEN_URL = "https://t.me/java_ur_bot/javatime?mode=fullscreen";
 const MAX_BODY = 64 * 1024;
 const AUTH_TTL = 7 * 24 * 60 * 60;
