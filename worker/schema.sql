@@ -80,3 +80,38 @@ CREATE TABLE IF NOT EXISTS perf_events (
   max_long_task_ms INTEGER,
   error_count INTEGER
 );
+
+-- Квиз в Telegram (#120). Пост — один вопрос в группе; варианты перемешаны и лежат
+-- в снимке, чтобы порядок не менялся после правок банка вопросов.
+CREATE TABLE IF NOT EXISTS quiz_posts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  chat_id INTEGER NOT NULL,
+  day TEXT NOT NULL,              -- YYYY-MM-DD по МСК
+  mode TEXT NOT NULL,             -- 'cron' (ежедневный) | 'command' (/quiz)
+  question_id TEXT NOT NULL,
+  question_json TEXT NOT NULL,    -- снимок: q, code, options (шаффл), correctIndex, explain
+  message_id INTEGER,
+  status TEXT NOT NULL DEFAULT 'pending', -- pending | sent | closed | failed
+  created_at TEXT NOT NULL,
+  sent_at TEXT,
+  closed_at TEXT
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS quiz_posts_cron_day
+  ON quiz_posts(chat_id, day) WHERE mode = 'cron';
+
+CREATE INDEX IF NOT EXISTS quiz_posts_open
+  ON quiz_posts(chat_id, status);
+
+-- Ответы: PK (post_id, user_id) — один ответ на человека за вопрос, повтор не считается.
+CREATE TABLE IF NOT EXISTS quiz_answers (
+  post_id INTEGER NOT NULL,
+  user_id INTEGER NOT NULL,
+  option_index INTEGER NOT NULL,
+  correct INTEGER NOT NULL,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (post_id, user_id)
+);
+
+-- Дедупликация вопросов и флаги квиза живут в meta (ключ-значение).
+

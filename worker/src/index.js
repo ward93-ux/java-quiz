@@ -27,6 +27,8 @@
    Напоминания о просроченных повторениях шлёт Cron Trigger раз в час.
    В 09:00 UTC он же отправляет суточный heartbeat и алерт о деградации. */
 
+import { closeStaleQuizzes, handleQuizUpdate, maybeSendDailyQuiz } from "./quiz-runtime.js";
+
 const DEFAULT_ORIGIN = "https://ward93-ux.github.io";
 const APP_URL = "https://ward93-ux.github.io/java-quiz/";
 const FULLSCREEN_URL = "https://t.me/java_ur_bot/javatime?mode=fullscreen";
@@ -253,6 +255,13 @@ const welcomeKeyboard = {
 };
 
 const handleTelegramUpdate = async (env, update) => {
+  /* Квиз обрабатывает только свои апдейты; остальное уходит дальше. */
+  try {
+    if (await handleQuizUpdate(env, update)) return;
+  } catch (error) {
+    /* сбой квиза не должен ломать напоминания */
+  }
+
   const callback = update && update.callback_query;
   if (callback) {
     const isOn = callback.data === "remind:on";
@@ -1207,6 +1216,14 @@ const scheduled = async (event, env, ctx) => {
 
   /* Cloudflare кладёт в event время срабатывания Cron; в ручном вызове его нет. */
   const scheduledAt = Number(event && event.scheduledTime) || Date.now();
+
+  /* Квиз: дневной пост в 10:00 МСК и закрытие старых. Ошибки не мешают напоминаниям. */
+  try {
+    await maybeSendDailyQuiz(env, scheduledAt);
+    await closeStaleQuizzes(env, APP_URL);
+  } catch (error) {
+    /* ignore */
+  }
   try {
     await runScheduledTelemetry(env, scheduledAt);
   } catch (error) {
