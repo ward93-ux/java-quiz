@@ -65,17 +65,23 @@
     </section>
 
     <section class="ds-sec">
-      <h2>Токены: типографика, отступы, радиусы</h2>
-      <p class="ds-classes">--fs-12…--fs-48 · --fs-xs/sm/md · --sp-1…--sp-7 · --r-4/8/10/full · --tap 44</p>
+      <h2>Токены: типографика — канон #121</h2>
+      <p class="ds-classes">--fs-10 · --fs-11 · --fs-12 · --fs-13 · --fs-14 · --fs-16 · --fs-18 · --fs-20 · --fs-24 · --fs-32 · --fs-40 · --fs-48</p>
       <div class="ds-stack">
-        <span style="font-size: var(--fs-32); letter-spacing: -0.02em">32 · объявленная шкала</span>
-        <span style="font-size: var(--fs-20); font-weight: 600">20 · объявленная шкала</span>
-        <span style="font-size: var(--fs-16)">16 · объявленная шкала</span>
-        <span style="font-size: var(--fs-xs); font-family: var(--font-mono); color: var(--text-3); letter-spacing: 0.08em; text-transform: uppercase">11.5 · рабочая подпись (--fs-xs)</span>
-        <span style="font-size: var(--fs-sm); color: var(--text-2)">13.5 · вторичный текст (--fs-sm)</span>
-        <span style="font-size: var(--fs-md)">15.5 · основной текст (--fs-md)</span>
+        <span style="font-size: 10px; font-family: var(--font-mono); color: var(--text-3); letter-spacing: 0.08em; text-transform: uppercase">10 · micro — бейдж, служебная подпись</span>
+        <span style="font-size: 11px; font-family: var(--font-mono); color: var(--text-3)">11 · mono-мета — док, прогресс</span>
+        <span style="font-size: 12px; color: var(--text-2)">12 · caption — мета, ключ варианта</span>
+        <span style="font-size: 13px; font-family: var(--font-mono); color: var(--text-2)">13 · small — код и мелкий UI</span>
+        <span style="font-size: 14px; color: var(--text-2)">14 · secondary — вторичный текст</span>
+        <span style="font-size: 16px">16 · body — основной текст, кнопки</span>
+        <span style="font-size: 18px; font-weight: 600">18 · heading-sm — заголовок блока</span>
+        <span style="font-size: 20px; font-weight: 600; letter-spacing: -0.02em">20 · heading — заголовок экрана</span>
+        <span style="font-size: 24px; font-weight: 700; letter-spacing: -0.02em">24 · heading-lg — H1 экрана</span>
+        <span style="font-size: 32px; font-weight: 700; letter-spacing: -0.03em; overflow-wrap: anywhere">32 · display-sm</span>
+        <span style="font-size: 40px; font-weight: 700; letter-spacing: -0.04em; overflow-wrap: anywhere">40 · display-md</span>
+        <span style="font-size: 48px; font-weight: 700; letter-spacing: -0.04em; overflow-wrap: anywhere">48 · display-lg</span>
       </div>
-      <p class="ds-classes" style="margin-top: 12px">Факт по коду: шкал три. --fs-xs/sm/md (11.5/13.5/15.5) — 17 применений; --fs-12…48 — 1 применение (--fs-16) из 8 токенов; --fs-lg/xl/2xl (18/22/30) — 0. Ещё 53 объявления font-size меньше 12 px — на них держатся мелкие метки.</p>
+      <p class="ds-classes" style="margin-top: 12px">Канон #121 (ТЗ, в styles.css ещё не внедрён): 12 ступеней вместо 32 значений. Всего 339 явных размеров — 195 font-size + 144 font:-шортката; 116 меняют кегль. До миграции --fs-10/11/13/40 не объявлены, образцы набраны целевым px. Полная таблица 32→12 — в ТЗ #121.</p>
     </section>
 
     <section class="ds-sec">
@@ -518,13 +524,13 @@ System.out.println(a / b);</code></pre>
       <h2>Правила</h2>
       <div class="ds-stack">
         <span class="ds-label">1. Новые цвета не вводим: только токены --bg/--surface/--text/--accent/--ok/--bad.</span>
-        <span class="ds-label">2. Текст: для нового — --fs-xs/sm/md (11.5/13.5/15.5). Меньше 12 px уже есть (53 объявления), новые не добавляем.</span>
+        <span class="ds-label">2. Текст — только канон --fs-10…--fs-48 (12 ступеней); меньше 10 px нет. Новый кегль вне канона — ошибка ревью.</span>
         <span class="ds-label">3. Отступы: цель 4/8/12/16/24/32/48; в коде есть 9/10/11/13 — это долг, новый код по шкале.</span>
         <span class="ds-label">4. Тап-зона ≥ 44 px: .btn, .ins__k, .theme-btn; статичные .task-chip (26 px) — не тап.</span>
         <span class="ds-label">5. Состояния — is-* и aria-*/data-* там, где уже так: .switch[aria-checked], .route-row[data-state].</span>
         <span class="ds-label">6. Радиусы — --r-4/8/10/full; сырые 11/12/14/16 — legacy, новый код по токенам.</span>
       </div>
-      <p class="ds-classes" style="margin-top: 12px">Факт: --sp-1…--sp-7 не используются ни разу; радиусы — 16 px-значений (1–18, без 13), 999 и 5 составных; токены покрывают 4/8/10/999. Полос прогресса — 7 (+3 сегментных). Полный инвентарь — в локальном DESIGN.md §19.</p>
+      <p class="ds-classes" style="margin-top: 12px">Факт: --sp-1…--sp-7 не используются ни разу; радиусы — 16 px-значений (1–18, без 13), 999 и 5 составных; токены покрывают 4/8/10/999. Полос прогресса — 7 (+3 сегментных). До внедрения #121 в styles.css 32 значения кегля; канон — в DESIGN.md §20.</p>
     </section>
   </main>
 

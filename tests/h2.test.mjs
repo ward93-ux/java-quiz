@@ -40,7 +40,12 @@ const {
 } = await import("../js/h2.js");
 const { shouldAutoExit } = await import("../js/task-editor.js");
 
-const css = readFileSync(join(ROOT, "css/styles.css"), "utf8");
+/* #121: канон типографики живёт в токенах --fs-N. Разворачиваем их обратно
+   в пиксели, чтобы ожидания ниже продолжали читаться как раньше. */
+const css = readFileSync(join(ROOT, "css/styles.css"), "utf8").replace(
+  /var\(--fs-(\d+)\)/g,
+  (_match, size) => `${size}px`
+);
 const home = readFileSync(join(ROOT, "js/screens/home.js"), "utf8");
 const lecture = readFileSync(join(ROOT, "js/screens/lecture.js"), "utf8");
 const progress = readFileSync(join(ROOT, "js/screens/progress.js"), "utf8");
@@ -225,7 +230,7 @@ test("is-h2 скрывает topbar и задаёт content top", () => {
   assert(app && has(app, "padding-top", /^var\(--h2-content-top, 0px\)$/), "app padding-top");
 });
 
-test("brandline: 32, mark 24, wordmark 9/.16em; 320 — 8/.1em", () => {
+test("brandline: 32, mark 24, wordmark 10/.16em; 320 — 10/.1em", () => {
   const brand = ruleFor(".h2-brandline");
   assert(brand && has(brand, "height", /^32px$/), "height 32");
   assert(brand && has(brand, "gap", /^8px$/), "gap 8");
@@ -235,10 +240,10 @@ test("brandline: 32, mark 24, wordmark 9/.16em; 320 — 8/.1em", () => {
   const mark = ruleFor(".h2-brandline__mark");
   assert(mark && has(mark, "width", /^24px$/) && has(mark, "height", /^24px$/), "mark 24");
   const word = ruleFor(".h2-brandline__word");
-  assert(word && has(word, "font", /^600 9px\/1 var\(--font-mono\)$/), "word 9/600");
+  assert(word && has(word, "font", /^600 10px\/1 var\(--font-mono\)$/), "word 10/600");
   assert(word && has(word, "letter-spacing", /^\.16em$/), "word .16");
   const small = narrow(".h2-brandline__word");
-  assert(small && has(small, "font-size", /^8px$/) && has(small, "letter-spacing", /^\.1em$/), "320 word");
+  assert(small && has(small, "font-size", /^10px$/) && has(small, "letter-spacing", /^\.1em$/), "320 word");
 });
 
 test("brandline controls: 32 visual, 44 hit, theme/cloud right", () => {
@@ -304,12 +309,12 @@ test("theme/cloud в brandline: 5 состояний, cross-fade 150, без т�
   assert(!css.includes(".cloud-dot"), "cloud-dot");
 });
 
-test("home H2: 25/650/1.1, meta 10, meter 4, padding 14; 320 — 11/21", () => {
+test("home H2: 24/650/1.1, meta 10, meter 4, padding 14; 320 — 11/20", () => {
   const hero = ruleFor("html.is-h2 .home-hero");
   assert(hero && has(hero, "padding", /^14px$/), "padding 14");
   assert(hero && has(hero, "border-radius", /^var\(--r-10\)$/), "radius");
   const title = ruleFor("html.is-h2 .home-hero__title");
-  assert(title && has(title, "font-size", /^25px$/), "25");
+  assert(title && has(title, "font-size", /^24px$/), "24");
   assert(title && has(title, "font-weight", /^650$/), "650");
   assert(title && has(title, "line-height", /^1\.1$/), "1.1");
   assert(title && has(title, "letter-spacing", /^-\.035em$/), "-.035");
@@ -318,7 +323,7 @@ test("home H2: 25/650/1.1, meta 10, meter 4, padding 14; 320 — 11/21", () => {
   const smallHero = narrow("html.is-h2 .home-hero");
   assert(smallHero && has(smallHero, "padding", /^11px$/), "320 padding 11");
   const smallTitle = narrow("html.is-h2 .home-hero__title");
-  assert(smallTitle && has(smallTitle, "font-size", /^21px$/), "320 title 21");
+  assert(smallTitle && has(smallTitle, "font-size", /^20px$/), "320 title 20");
 });
 
 test("entry: 44 hit/32 visual/17 icon, скрыт по умолчанию, перед theme", () => {

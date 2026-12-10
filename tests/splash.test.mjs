@@ -33,7 +33,12 @@ const {
   SPLASH_MIN_MS,
 } = await import("../js/splash.js");
 
-const css = readFileSync(join(ROOT, "css/styles.css"), "utf8");
+/* #121: канон типографики живёт в токенах --fs-N. Разворачиваем их обратно
+   в пиксели, чтобы ожидания ниже продолжали читаться как раньше. */
+const css = readFileSync(join(ROOT, "css/styles.css"), "utf8").replace(
+  /var\(--fs-(\d+)\)/g,
+  (_match, size) => `${size}px`
+);
 const html = readFileSync(join(ROOT, "index.html"), "utf8");
 const app = readFileSync(join(ROOT, "js/app.js"), "utf8");
 const splashSource = readFileSync(join(ROOT, "js/splash.js"), "utf8");
@@ -171,7 +176,7 @@ test("CSS: fixed z90, top 105/0/env, bottom max(...34)", () => {
   assert(has(ruleFor("body.is-splash-lock"), "overflow", /^hidden$/), "lock");
 });
 
-test("CSS: mark 96/92/80, axis, title 54/50/38, meta/foot", () => {
+test("CSS: mark 96/92/80, axis, title 48/48/40, meta/foot", () => {
   const hero = rules.find((rule) => rule.selectors.includes(".sp-hero") && /--mk/.test(rule.body));
   assert(hero && has(hero, "height", /^var\(--mk, 96px\)$/) && has(hero, "--mk", /^96px$/), "mk96");
   assert(narrow(".sp-hero", "410") && has(narrow(".sp-hero", "410"), "--mk", /^92px$/), "mk92");
@@ -181,12 +186,12 @@ test("CSS: mark 96/92/80, axis, title 54/50/38, meta/foot", () => {
   assert(axis && has(axis, "height", /^1\.5px$/), "axis 1.5");
   assert(axis && has(axis, "right", /^var\(--sp-pad\)$/), "axis to tick gap");
   assert(has(ruleFor(".sp-endtick"), "height", /^11px$/), "end tick");
-  assert(has(ruleFor(".sp-endver"), "font", /8\.5px\/1 var\(--font-mono\)/), "end version");
+  assert(has(ruleFor(".sp-endver"), "font", /10px\/1 var\(--font-mono\)/), "end version");
   const title = ruleFor(".sp-title");
-  assert(title && has(title, "font", /650 54px\/\.94 var\(--font-ui\)/), "title 54");
-  assert(narrow(".sp-title", "410") && has(narrow(".sp-title", "410"), "font-size", /^50px$/), "50");
-  assert(narrow(".sp-title", "340") && has(narrow(".sp-title", "340"), "font-size", /^38px$/), "38");
-  assert(has(ruleFor(".sp-meta"), "font", /9\.5px\/1\.5 var\(--font-mono\)/), "meta");
+  assert(title && has(title, "font", /650 48px\/\.94 var\(--font-ui\)/), "title 48");
+  assert(narrow(".sp-title", "410") && has(narrow(".sp-title", "410"), "font-size", /^48px$/), "48");
+  assert(narrow(".sp-title", "340") && has(narrow(".sp-title", "340"), "font-size", /^40px$/), "40");
+  assert(has(ruleFor(".sp-meta"), "font", /10px\/1\.5 var\(--font-mono\)/), "meta");
   assert(!css.includes(".sp-name"), "no splash name CSS");
   const foot = rules.find((rule) => rule.selectors.includes(".sp-foot") && /display/.test(rule.body));
   assert(foot && has(foot, "display", /^flex$/), "foot");

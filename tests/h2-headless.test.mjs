@@ -301,7 +301,7 @@ const main = async () => {
     return {
       ok: brand && brand.h === 32 && brand.x === 16 && brand.y === 105 &&
         mark && mark.w === 24 && mark.h === 24 && mark.x === 16 && mark.y === 109 &&
-        word === "9px" && tone === "105px",
+        word === "10px" && tone === "105px",
       value: `brand=${JSON.stringify(brand)}, mark=${JSON.stringify(mark)}, word=${word}, T=${tone}`,
     };
   });

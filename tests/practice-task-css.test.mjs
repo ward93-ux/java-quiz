@@ -7,7 +7,12 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
-const css = readFileSync(join(ROOT, "css/styles.css"), "utf8");
+/* #121: канон типографики живёт в токенах --fs-N. Разворачиваем их обратно
+   в пиксели, чтобы ожидания ниже продолжали читаться как раньше. */
+const css = readFileSync(join(ROOT, "css/styles.css"), "utf8").replace(
+  /var\(--fs-(\d+)\)/g,
+  (_match, size) => `${size}px`
+);
 
 let passed = 0;
 let failed = 0;
@@ -293,12 +298,12 @@ test("AC-01: kicker 12 mono uppercase .08em text-3", () => {
   eq("color", decl(".task-view .task-kicker", "color"), "var(--text-3)");
 });
 
-test("AC-01: h1 22/1.12/-.028em/700, на 320 — 21", () => {
-  eq("size", decl(".task-view .task-title", "font-size"), "22px");
+test("AC-01: h1 20/1.12/-.028em/700, на 320 — 20", () => {
+  eq("size", decl(".task-view .task-title", "font-size"), "20px");
   eq("line", decl(".task-view .task-title", "line-height"), "1.12");
   eq("tracking", decl(".task-view .task-title", "letter-spacing"), "-.028em");
   eq("weight", decl(".task-view .task-title", "font-weight"), "700");
-  eq("320", decl(".task-view .task-title", "font-size", media340), "21px");
+  eq("320", decl(".task-view .task-title", "font-size", media340), "20px");
 });
 
 test("AC-01: условие 16/1.55 text-2, code 13 mono surface-2", () => {

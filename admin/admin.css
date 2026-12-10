@@ -141,7 +141,7 @@ body.admin-body {
   justify-content: space-between;
   gap: 8px;
   margin: 0 0 8px;
-  font-size: var(--fs-xs);
+  font-size: var(--fs-12);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);

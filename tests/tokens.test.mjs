@@ -197,14 +197,22 @@ test("AC-04: алиасы 0.170 → A, --faint, --accent-bright, --tint-soft/str
     "--radius",
     "--shadow",
     "--dim-opacity",
-    "--fs-xs",
-    "--fs-sm",
-    "--fs-md",
-    "--fs-lg",
-    "--fs-xl",
-    "--fs-2xl",
+    "--fs-10",
+    "--fs-11",
+    "--fs-12",
+    "--fs-13",
+    "--fs-14",
+    "--fs-16",
+    "--fs-18",
+    "--fs-20",
+    "--fs-24",
+    "--fs-32",
+    "--fs-40",
+    "--fs-48",
   ];
   aliases.forEach((name) => assert(dark.has(name), `dark: нет алиаса ${name}`));
+  const fsTokens = [...dark.keys()].filter((key) => /^--fs-/.test(key));
+  assert(fsTokens.length === 12, `канон типографики: ${fsTokens.length} токенов, ждали 12`);
   assert(norm(dark.get("--faint")) === norm("var(--text-3)"), "--faint не указывает на --text-3");
   assert(dark.get("--accent-bright").trim() !== "", "--accent-bright пуст");
   assert(norm(dark.get("--tint-soft")) === "var(--tint-soft)", "тёмный --tint-soft потерян");

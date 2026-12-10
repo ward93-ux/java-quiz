@@ -26,7 +26,12 @@ const assert = (condition, message) => {
   if (!condition) throw new Error(message);
 };
 
-const css = readFileSync(join(ROOT, "css/styles.css"), "utf8");
+/* #121: канон типографики живёт в токенах --fs-N. Разворачиваем их обратно
+   в пиксели, чтобы ожидания ниже продолжали читаться как раньше. */
+const css = readFileSync(join(ROOT, "css/styles.css"), "utf8").replace(
+  /var\(--fs-(\d+)\)/g,
+  (_match, size) => `${size}px`
+);
 
 const parseRules = (source) => {
   const stripped = source.replace(/\/\*[\s\S]*?\*\//g, "");
@@ -201,20 +206,13 @@ test("кегли только из шкалы; 19px — только .prg-title 
         const value = part.slice(colon + 1);
         const matches = [...value.matchAll(/(\d+(?:\.\d+)?)px/g)].map((match) => Number(match[1]));
         matches.forEach((size) => {
-          if (size === 19) {
-            assert(
-              rule.media.some((media) => media.includes("359.98")) && rule.selector.includes("prg-title"),
-              `19px вне 320/.prg-title: ${rule.selector}`
-            );
-            return;
-          }
           assert(allowed.has(size), `${size}px вне шкалы: ${rule.selector}`);
         });
       });
   });
 });
 
-test(".prg-title: 20/700, −0.022em, 1.12; на 320 — 19px", () => {
+test(".prg-title: 20/700, −0.022em, 1.12; на 320 — 20px", () => {
   const title = ruleFor(".progress-screen .prg-title");
   assert(title, "нет .prg-title");
   assert(hasDeclaration(title, "font-size", /^20px$/), "font-size не 20");
@@ -224,7 +222,7 @@ test(".prg-title: 20/700, −0.022em, 1.12; на 320 — 19px", () => {
   const small = rulesFor(".progress-screen .prg-title").find((rule) =>
     rule.media.some((media) => media.includes("359.98"))
   );
-  assert(small && hasDeclaration(small, "font-size", /^19px$/), "нет 19px на 320");
+  assert(small && hasDeclaration(small, "font-size", /^20px$/), "нет 20px на 320");
 });
 
 test("сводка: матрица 2×2, gap 0, швы --line-2/--line, карточки погашены", () => {

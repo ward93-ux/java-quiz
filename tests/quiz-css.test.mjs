@@ -8,7 +8,12 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
-const css = readFileSync(join(ROOT, "css/styles.css"), "utf8");
+/* #121: канон типографики живёт в токенах --fs-N. Разворачиваем их обратно
+   в пиксели, чтобы ожидания ниже продолжали читаться как раньше. */
+const css = readFileSync(join(ROOT, "css/styles.css"), "utf8").replace(
+  /var\(--fs-(\d+)\)/g,
+  (_match, size) => `${size}px`
+);
 
 let passed = 0;
 let failed = 0;
@@ -174,8 +179,8 @@ test("#70: база «Разбора» в шкале 16/14/11, код 12", () =>
 test("AC-02: базовый .option «Разбора» цел и объявлен до scoped-правил", () => {
   const base = mustRule(".option");
   assert(
-    declarations(base.body, "font-size").includes("var(--fs-16)"),
-    "старый .option потерял font-size: var(--fs-16) (16 px)"
+    declarations(base.body, "font-size").includes("16px"),
+    "старый .option потерял font-size: 16px"
   );
   assert(
     declarations(base.body, "border-radius").includes("12px"),
@@ -318,18 +323,11 @@ test("AC-05: 13 px — только у .code-block (роль «чтение»)",
   });
 });
 
-test("AC-05: 19 px — только внутри @media (max-width: 359.98px) для .question__text", () => {
-  let found = 0;
-  scopedRules.forEach((rule) => {
-    if (!fontSizes(rule).includes(19)) return;
-    found += 1;
-    const inMedia = rule.media.some((query) =>
-      query.replace(/\s+/g, " ").includes("@media (max-width: 359.98px)")
-    );
-    assert(inMedia, `19 px вне media 359.98: «${rule.selector}»`);
-    assert(rule.selector.includes(".question__text"), `19 px не у заголовка: «${rule.selector}»`);
-  });
-  assert(found === 1, `объявлений 19 px: ${found}`);
+test("AC-05: вопрос квиза — канон 20 px на всех ширинах, 19 px не осталось", () => {
+  const base = mustRule(".quiz-screen .question__text");
+  assert(fontSizes(base).includes(20), "вопрос квиза не 20 px");
+  const legacy = rules.filter((rule) => fontSizes(rule).includes(19));
+  assert(legacy.length === 0, `19 px остались: ${legacy.map((rule) => rule.selector).join(", ")}`);
 });
 
 /* ---------- AC-32: reduced motion ---------- */

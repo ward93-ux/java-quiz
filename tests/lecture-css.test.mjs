@@ -25,7 +25,12 @@ const assert = (condition, message) => {
   if (!condition) throw new Error(message);
 };
 
-const css = readFileSync(join(ROOT, "css/styles.css"), "utf8");
+/* #121: канон типографики живёт в токенах --fs-N. Разворачиваем их обратно
+   в пиксели, чтобы ожидания ниже продолжали читаться как раньше. */
+const css = readFileSync(join(ROOT, "css/styles.css"), "utf8").replace(
+  /var\(--fs-(\d+)\)/g,
+  (_match, size) => `${size}px`
+);
 const screenSource = readFileSync(join(ROOT, "js/screens/lecture.js"), "utf8");
 const uiSource = readFileSync(join(ROOT, "js/ui.js"), "utf8");
 
@@ -202,8 +207,8 @@ test("баланс скобок файла сходится", () => {
 });
 
 test("кегли: базовая шкала + 10,5/11,5/13,5/15,5 для лекции и листа (H8/M3)", () => {
-  const allowed = new Set([12, 13, 14, 16, 18, 20, 24, 32, 48]);
-  const extended = new Set([10.5, 11.5, 13.5, 15.5]);
+  const allowed = new Set([10, 11, 12, 13, 14, 16, 18, 20, 24, 32, 40, 48]);
+  const extended = new Set();
   const extendedSelector = (selector) =>
     selector.startsWith(".lecture-screen") ||
     selector.startsWith(".modal--sheet .lec-sheet") ||
@@ -221,17 +226,6 @@ test("кегли: базовая шкала + 10,5/11,5/13,5/15,5 для лек�
         const value = part.slice(colon + 1);
         const matches = [...value.matchAll(/(\d+(?:\.\d+)?)px/g)].map((match) => Number(match[1]));
         matches.forEach((size) => {
-          if (size === 21) {
-            assert(
-              rule.media.some((media) => media.includes("359.98")) && rule.selector.includes("lec-title"),
-              `21px вне 320/lec-title: ${rule.selector}`
-            );
-            return;
-          }
-          if (size === 13) {
-            assert(rule.selector.includes("sum-code"), `13px вне sum-code: ${rule.selector}`);
-            return;
-          }
           if (extended.has(size)) {
             assert(extendedSelector(rule.selector), `${size}px вне лекции/листа: ${rule.selector}`);
             return;
@@ -249,12 +243,12 @@ test("шапка: .lec-head 14px сверху, kicker 10,5 mono uppercase", () =
   assert(hasDeclaration(head, "padding", /^14px 0 0$/), "padding не 14px 0 0");
   const kicker = ruleFor(".lecture-screen .lec-kicker");
   assert(kicker, "нет .lec-kicker");
-  assert(hasDeclaration(kicker, "font", /10\.5px\/1\.4 var\(--font-mono\)/), "kicker не 10,5 mono");
+  assert(hasDeclaration(kicker, "font", /11px\/1\.4 var\(--font-mono\)/), "kicker не 11 mono");
   assert(hasDeclaration(kicker, "text-transform", /^uppercase$/), "kicker не uppercase");
   assert(hasDeclaration(kicker, "letter-spacing", /^\.08em$/), "kicker letter-spacing");
 });
 
-test(".lec-title: 24/700, −0.028em, 1.12; на 320 — 21px", () => {
+test(".lec-title: 24/700, −0.028em, 1.12; на 320 — 20px", () => {
   const title = ruleFor(".lecture-screen .lec-title");
   assert(title, "нет .lec-title");
   assert(hasDeclaration(title, "font-size", /^24px$/), "font-size не 24");
@@ -263,7 +257,7 @@ test(".lec-title: 24/700, −0.028em, 1.12; на 320 — 21px", () => {
   assert(hasDeclaration(title, "letter-spacing", /^-\.028em$/), "letter-spacing");
   assert(hasDeclaration(title, "overflow-wrap", /^anywhere$/), "overflow-wrap");
   const small = narrowRules().find((rule) => rule.selectors.includes(".lecture-screen .lec-title"));
-  assert(small && hasDeclaration(small, "font-size", /^21px$/), "нет 21px на 320");
+  assert(small && hasDeclaration(small, "font-size", /^20px$/), "нет 20px на 320");
 });
 
 test("маршрут: 4 сегмента, шов 2px, done/now/locked без маркеров", () => {
@@ -300,19 +294,19 @@ test("карточки: поверхность, border, radius 10, padding 14, �
 
 test("статусы карточки: kicker 10,5, статус 11,5 mono, ✓ — --ok", () => {
   const kicker = ruleFor(".lecture-screen .lec-card__kicker");
-  assert(kicker && hasDeclaration(kicker, "font", /10\.5px\/1\.4 var\(--font-mono\)/), "kicker не 10,5");
+  assert(kicker && hasDeclaration(kicker, "font", /11px\/1\.4 var\(--font-mono\)/), "kicker не 11");
   const status = ruleFor(".lecture-screen .lec-card__status");
-  assert(status && hasDeclaration(status, "font", /11\.5px\/1\.4 var\(--font-mono\)/), "статус не 11,5 mono");
+  assert(status && hasDeclaration(status, "font", /12px\/1\.4 var\(--font-mono\)/), "статус не 12 mono");
   assert(hasDeclaration(status, "font-variant-numeric", /^tabular-nums$/), "статус без tabular-nums");
   assert(hasDeclaration(ruleFor(".lecture-screen .lec-card__status.is-ok"), "color", /^var\(--ok\)$/), "✓ не --ok");
 });
 
 test("текст карточки: title 15,5/600, text/note 13,5", () => {
   const title = ruleFor(".lecture-screen .lec-card__title");
-  assert(title && hasDeclaration(title, "font-size", /^15\.5px$/), "title не 15,5");
+  assert(title && hasDeclaration(title, "font-size", /^16px$/), "title не 16");
   assert(hasDeclaration(title, "font-weight", /^600$/), "title не 600");
-  assert(hasDeclaration(ruleFor(".lecture-screen .lec-card__text"), "font-size", /^13\.5px$/), "text не 13,5");
-  assert(hasDeclaration(ruleFor(".lecture-screen .lec-card__note"), "font-size", /^13\.5px$/), "note не 13,5");
+  assert(hasDeclaration(ruleFor(".lecture-screen .lec-card__text"), "font-size", /^13px$/), "text не 13");
+  assert(hasDeclaration(ruleFor(".lecture-screen .lec-card__note"), "font-size", /^13px$/), "note не 13");
 });
 
 test("действия карточек: 44 px, без fill, primary accent, neutral text-2", () => {
@@ -321,7 +315,7 @@ test("действия карточек: 44 px, без fill, primary accent, neu
   assert(hasDeclaration(action, "min-height", /^44px$/), "действие < 44");
   assert(hasDeclaration(action, "border", /^0$/), "у действия рамка");
   assert(hasDeclaration(action, "background", /^none$/), "у действия заливка");
-  assert(hasDeclaration(action, "font", /^600 15\.5px\/1\.3 var\(--font-ui\)$/), "действие не 15,5/600");
+  assert(hasDeclaration(action, "font", /^600 16px\/1\.3 var\(--font-ui\)$/), "действие не 16/600");
   assert(hasDeclaration(ruleFor(".lecture-screen .lec-card__action.is-primary"), "color", /^var\(--accent\)$/), "primary не accent");
   assert(hasDeclaration(ruleFor(".lecture-screen .lec-card__action.is-neutral"), "color", /^var\(--text-2\)$/), "neutral не text-2");
   assert(hasDeclaration(ruleFor(".lecture-screen .lec-card__action.is-secondary"), "color", /^var\(--text-2\)$/), "secondary не text-2");
@@ -337,8 +331,8 @@ test("строки тем: grid, 58 px, mark 18, right 13,5", () => {
   const mark = ruleFor(".lecture-screen .lec-topic__mark");
   assert(mark && hasDeclaration(mark, "border-radius", /^50%$/), "mark не круг");
   assert(hasDeclaration(ruleFor(".lecture-screen .lec-topic__mark.is-done"), "border-color", /^var\(--ok\)$/), "done mark");
-  assert(hasDeclaration(ruleFor(".lecture-screen .lec-topic__title"), "font-size", /^15\.5px$/), "title темы");
-  assert(hasDeclaration(ruleFor(".lecture-screen .lec-topic__right"), "font-size", /^13\.5px$/), "right темы");
+  assert(hasDeclaration(ruleFor(".lecture-screen .lec-topic__title"), "font-size", /^16px$/), "title темы");
+  assert(hasDeclaration(ruleFor(".lecture-screen .lec-topic__right"), "font-size", /^13px$/), "right темы");
   assert(hasDeclaration(ruleFor(".lecture-screen .lec-topic__right.is-primary"), "color", /^var\(--accent\)$/), "primary темы");
 });
 
@@ -469,9 +463,9 @@ test("лист: .modal--sheet снизу, context 11,5, строки 9px, tabula
   assert(hasDeclaration(card, "border-top", /^1px solid var\(--line-2\)$/), "верхний шов");
   assert(hasDeclaration(card, "border-radius", /^var\(--r-10\) var\(--r-10\) 0 0$/), "радиус листа");
   assert(hasDeclaration(ruleFor(".modal--sheet .modal__title"), "font-size", /^18px$/), "заголовок листа");
-  assert(hasDeclaration(ruleFor(".modal--sheet .modal__text"), "font-size", /^13\.5px$/), "текст листа");
+  assert(hasDeclaration(ruleFor(".modal--sheet .modal__text"), "font-size", /^13px$/), "текст листа");
   assert(ruleFor(".modal--sheet .lec-sheet__lead"), "нет .lec-sheet__lead");
-  assert(hasDeclaration(ruleFor(".modal--sheet .lec-sheet__context"), "font", /11\.5px\/1\.4 var\(--font-mono\)/), "context не 11,5 mono");
+  assert(hasDeclaration(ruleFor(".modal--sheet .lec-sheet__context"), "font", /12px\/1\.4 var\(--font-mono\)/), "context не 12 mono");
   assert(ruleFor(".modal--sheet .lec-sheet__list"), "нет .lec-sheet__list");
   const row = ruleFor(".modal--sheet .lec-sheet__row");
   assert(row, "нет .lec-sheet__row");
@@ -507,14 +501,14 @@ test("один data-primary в разметке: атрибут только у 
   assert((screenSource.match(/data-primary="true"/g) || []).length === 1, "data-primary задаётся не только в primaryAttr");
 });
 
-test("320: title 21, маршрут 10,5 gap 6, карточки 12, bleed листа", () => {
+test("320: title 20, маршрут 11 gap 6, карточки 12, bleed листа", () => {
   const narrow = narrowRules();
   const title = narrow.find((rule) => rule.selectors.includes(".lecture-screen .lec-title"));
-  assert(title && hasDeclaration(title, "font-size", /^21px$/), "title не 21px");
+  assert(title && hasDeclaration(title, "font-size", /^20px$/), "title не 20px");
   const route = narrow.find((rule) => rule.selectors.includes(".lecture-screen .lec-route"));
   assert(route && hasDeclaration(route, "gap", /^6px$/), "маршрут: gap не 6");
   const segment = narrow.find((rule) => rule.selectors.includes(".lecture-screen .lec-route__i"));
-  assert(segment && hasDeclaration(segment, "font-size", /^10\.5px$/), "маршрут не 10,5");
+  assert(segment && hasDeclaration(segment, "font-size", /^11px$/), "маршрут не 11");
   const card = narrow.find((rule) => rule.selectors.includes(".lecture-screen .lec-card"));
   assert(card && hasDeclaration(card, "padding", /^12px$/), "карточка без padding 12");
   const readline = narrow.find((rule) => rule.selectors.includes(".summary-screen .sum-readline"));

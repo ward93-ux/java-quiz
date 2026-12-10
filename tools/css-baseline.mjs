@@ -301,6 +301,8 @@ const parseArgs = () => {
     base: value("--base") || process.env.CSS_BASELINE_BASE || DEFAULT_BASE,
     baseExplicit: Boolean(value("--base") || process.env.CSS_BASELINE_BASE),
     baseline: value("--baseline") || DEFAULT_BASELINE,
+    /* --shots DIR: сохранить PNG каждого состояния (для сравнения «до/после») */
+    shots: value("--shots") || "",
     chrome: value("--chrome") || process.env.CHROME,
   };
 };
@@ -740,6 +742,15 @@ const openTaskWithDiff = async (cdp) => {
   }
 };
 
+let shotsDir = "";
+
+const captureScreenshot = async (cdp, screen, width, theme) => {
+  if (!shotsDir) return;
+  const shot = await cdp.send("Page.captureScreenshot", { format: "png" });
+  mkdirSync(shotsDir, { recursive: true });
+  writeFileSync(join(shotsDir, `${screen}-${width}-${theme}.png`), Buffer.from(shot.data, "base64"));
+};
+
 const captureScreen = async (cdp, screen, selectors, verbose = false) => {
   const result = {};
   for (const width of WIDTHS) {
@@ -748,6 +759,7 @@ const captureScreen = async (cdp, screen, selectors, verbose = false) => {
       await setViewport(cdp, width);
       await setTheme(cdp, theme);
       await settle(cdp);
+      await captureScreenshot(cdp, screen, width, theme);
       result[String(width)][theme] = await readState(cdp, selectors);
     }
   }
@@ -965,6 +977,7 @@ const printDiffs = (diffs) => {
 
 const main = async () => {
   const options = parseArgs();
+  shotsDir = options.shots;
   let server = null;
   let chrome = null;
 
