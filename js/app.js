@@ -1756,7 +1756,16 @@ import {
   try {
     const mode = new URLSearchParams(location.search).get("mode");
     if ((mode === "fullscreen" || mode === "fs") && isFullscreenSupported() && !isFullscreen()) {
+      /* iOS не даёт уйти в fullscreen без касания: пробуем сразу, а если
+         не вышло — на первом тапе в любом месте приложения. */
       requestFullscreen();
+      let entered = isFullscreen();
+      const enterOnTap = () => {
+        if (entered || isFullscreen()) return;
+        entered = requestFullscreen();
+      };
+      document.addEventListener("pointerdown", enterOnTap, { capture: true, once: true });
+      document.addEventListener("touchend", enterOnTap, { capture: true, once: true });
     }
   } catch (error) {
     /* не в Telegram или API недоступен — остаёмся в обычном режиме */
