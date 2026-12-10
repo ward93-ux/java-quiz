@@ -109,8 +109,9 @@ test("L-07: callback_data влезает в 64 байта и парсится", 
   post.id = 123456;
   const keypad = quizKeypad(post);
   assert(keypad.inline_keyboard.length === 2, "должно быть два ряда");
-  keypad.inline_keyboard.flat().forEach((button) => {
+  keypad.inline_keyboard.flat().forEach((button, index) => {
     assert(Buffer.byteLength(button.callback_data, "utf8") <= 64, `длинный callback ${button.callback_data}`);
+    assert(button.text === String.fromCharCode(65 + index), `на кнопке не буква: ${button.text}`);
     const parsed = parseQuizCallback(button.callback_data);
     assert(parsed && parsed.kind === "answer", `не парсится ${button.callback_data}`);
   });
@@ -123,6 +124,7 @@ test("L-08: тексты экранируют HTML и влезают в лими
   const post = { ...base, id: 1, q: "Что выведет <script>alert(1)</script>?", code: "if (a < b && c > d) {&#x27;}" };
   const text = assertTextFits(renderQuestionText(post));
   assert(text.includes("&lt;script&gt;"), "вопрос не экранирован");
+  assert(text.includes("A) "), "варианты не попали в текст");
   assert(text.includes("a &lt; b &amp;&amp; c &gt; d"), "код не экранирован");
   assert(!text.includes("<script"), "опасный тег прошёл");
   assert(escapeHtml("a & b < c") === "a &amp; b &lt; c", "escapeHtml");

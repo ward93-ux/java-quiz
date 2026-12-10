@@ -87,15 +87,17 @@ export const optionLabel = (index, text) => {
   return `${prefix}${trimmed}`;
 };
 
+/* Полные варианты живут в тексте сообщения: подписи кнопок Telegram обрезает,
+   и «Данные, которые…» выбрать невозможно. Кнопки — только буквы. */
 export const quizKeypad = (post) => ({
   inline_keyboard: [
-    post.options.slice(0, 2).map((text, index) => ({
-      text: optionLabel(index, text),
+    [0, 1].map((index) => ({
+      text: String.fromCharCode(65 + index),
       callback_data: `qz:${post.callbackTag ?? post.id}:${index}`,
     })),
-    post.options.slice(2, 4).map((text, index) => ({
-      text: optionLabel(index + 2, text),
-      callback_data: `qz:${post.callbackTag ?? post.id}:${index + 2}`,
+    [2, 3].map((index) => ({
+      text: String.fromCharCode(65 + index),
+      callback_data: `qz:${post.callbackTag ?? post.id}:${index}`,
     })),
   ],
 });
@@ -122,6 +124,10 @@ export const renderQuestionText = (post) => {
   lines.push("");
   lines.push(`<b>${escapeHtml(post.q)}</b>`);
   if (post.code) lines.push("", `<pre>${escapeHtml(post.code)}</pre>`);
+  lines.push("");
+  post.options.forEach((text, index) => {
+    lines.push(`${String.fromCharCode(65 + index)}) ${escapeHtml(text)}`);
+  });
   return lines.join("\n");
 };
 
