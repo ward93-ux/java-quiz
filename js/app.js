@@ -1750,6 +1750,18 @@ import {
   storageProbe();
   setupShell({ state, render });
 
+  /* Кнопка меню открывает Mini App без параметров, а полный экран — только
+     по ссылке с ?mode=fullscreen. Читаем параметр, чтобы вход из меню и из
+     deep link «старт» давал одинаковый fullscreen. */
+  try {
+    const mode = new URLSearchParams(location.search).get("mode");
+    if ((mode === "fullscreen" || mode === "fs") && isFullscreenSupported() && !isFullscreen()) {
+      requestFullscreen();
+    }
+  } catch (error) {
+    /* не в Telegram или API недоступен — остаёмся в обычном режиме */
+  }
+
   state.lecture = loadLectureFilter();
 
   /* Порядок §4.4: ?preview → start_param (?start=) → хаб из history.state →
