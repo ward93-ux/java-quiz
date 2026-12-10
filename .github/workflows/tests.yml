@@ -30,6 +30,8 @@ jobs:
         run: node tests/quiz-feed.test.mjs
       - name: quiz-logic.test.mjs
         run: node tests/quiz-logic.test.mjs
+      - name: design-check.mjs
+        run: node tools/design-check.mjs
       - name: cloud.test.mjs
         run: node tests/cloud.test.mjs
       - name: storage.test.mjs

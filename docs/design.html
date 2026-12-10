@@ -14,8 +14,8 @@
   .ds-head h1 { margin: 0; font-size: 24px; letter-spacing: -0.02em; }
   .ds-note { margin: 0 0 28px; color: var(--text-2); font-size: 14px; max-width: 68ch; line-height: 1.5; }
   .ds-sec { border-top: 1px solid var(--line); padding: 24px 0; }
-  .ds-sec h2 { margin: 0 0 4px; font-size: 16px; letter-spacing: -0.01em; }
-  .ds-sec p { margin: 0 0 16px; color: var(--text-3); font-size: 12px; font-family: var(--font-mono); }
+  .ds-sec > h2 { margin: 0 0 4px; font-size: 16px; letter-spacing: -0.01em; }
+  .ds-classes { margin: 0 0 16px; color: var(--text-3); font-size: 12px; font-family: var(--font-mono); }
   .ds-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
   .ds-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
   .ds-swatch { border: 1px solid var(--line); border-radius: var(--r-8); overflow: hidden; }
@@ -23,6 +23,21 @@
   .ds-swatch span { display: block; padding: 6px 8px; font: 11px/1.4 var(--font-mono); color: var(--text-2); }
   .ds-stack { display: grid; gap: 10px; }
   .ds-label { font: 11px/1.4 var(--font-mono); color: var(--text-3); }
+  /* рамка образца: снимает fixed/sticky и 100dvh у scoped-контейнеров,
+     сам компонент не переопределяет */
+  .ds-demo { border: 1px dashed var(--line); border-radius: var(--r-8); padding: 12px; }
+  .ds-demo > * { min-width: 0; }
+  .ds-demo .topbar,
+  .ds-demo .app-nav { position: static; }
+  .ds-demo .app-nav { max-width: 100%; }
+  .ds-demo .quiz-screen,
+  .ds-demo .task-view,
+  .ds-demo .progress-screen,
+  .ds-demo .result-screen { min-height: 0; }
+  .ds-demo .task-view { --task-bleed-l: 0px; --task-bleed-r: 0px; }
+  .ds-demo .task-dock { position: static; }
+  .ds-demo .modal { position: static; }
+  .ds-demo .modal > .modal__backdrop { display: none; }
 </style>
 </head>
 <body>
@@ -31,11 +46,11 @@
       <h1>Дизайн-система Java Time</h1>
       <button class="btn btn--secondary" type="button" id="ds-theme">Сменить тему</button>
     </header>
-    <p class="ds-note">Каталог деталей интерфейса. Только реальные классы из <code>css/styles.css</code>: если компонента здесь нет — его не должно быть и на экранах. Тёмная тема — эталон, светлая — производная.</p>
+    <p class="ds-note">Каталог деталей интерфейса. Только реальные классы из <code>css/styles.css</code> и та разметка, которая есть в <code>js/screens</code>. Компоненты со scoped-стилями показаны внутри своего контейнера; рамка галереи снимает у него <code>position: fixed</code> и <code>min-height: 100dvh</code>. Если компонента здесь нет — его нет и на экранах. Тёмная тема — эталон, светлая — производная. Каталог не исчерпывающий: вне него остались <code>.splash</code>, <code>.h2-compact</code>, <code>.practice-chip</code> — полный перечень в локальном <code>DESIGN.md</code> §19.2.</p>
 
     <section class="ds-sec">
       <h2>Токены: цвет</h2>
-      <p>--bg · --surface · --surface-2 · --line · --accent · --ok · --bad</p>
+      <p class="ds-classes">--bg · --surface · --surface-2 · --line · --accent · --accent-on-soft · --ok · --bad · --code-bg</p>
       <div class="ds-swatches">
         <div class="ds-swatch"><i style="background: var(--bg)"></i><span>--bg</span></div>
         <div class="ds-swatch"><i style="background: var(--surface)"></i><span>--surface</span></div>
@@ -45,106 +60,471 @@
         <div class="ds-swatch"><i style="background: var(--ok)"></i><span>--ok</span></div>
         <div class="ds-swatch"><i style="background: var(--bad)"></i><span>--bad</span></div>
         <div class="ds-swatch"><i style="background: var(--code-bg)"></i><span>--code-bg</span></div>
+        <div class="ds-swatch"><i style="background: var(--accent-on-soft)"></i><span>--accent-on-soft</span></div>
       </div>
     </section>
 
     <section class="ds-sec">
       <h2>Токены: типографика, отступы, радиусы</h2>
-      <p>--fs-12…--fs-48 · --sp-1…--sp-7 · --r-4/8/10/full · --tap 44</p>
+      <p class="ds-classes">--fs-12…--fs-48 · --fs-xs/sm/md · --sp-1…--sp-7 · --r-4/8/10/full · --tap 44</p>
       <div class="ds-stack">
-        <span style="font-size: var(--fs-32); letter-spacing: -0.02em">32 · заголовок экрана</span>
-        <span style="font-size: var(--fs-20); font-weight: 600">20 · заголовок блока</span>
-        <span style="font-size: var(--fs-16)">16 · основной текст</span>
-        <span style="font-size: var(--fs-14); color: var(--text-2)">14 · вторичный текст</span>
-        <span style="font-size: var(--fs-12); font-family: var(--font-mono); color: var(--text-3); letter-spacing: 0.08em; text-transform: uppercase">12 · подпись моно</span>
+        <span style="font-size: var(--fs-32); letter-spacing: -0.02em">32 · объявленная шкала</span>
+        <span style="font-size: var(--fs-20); font-weight: 600">20 · объявленная шкала</span>
+        <span style="font-size: var(--fs-16)">16 · объявленная шкала</span>
+        <span style="font-size: var(--fs-xs); font-family: var(--font-mono); color: var(--text-3); letter-spacing: 0.08em; text-transform: uppercase">11.5 · рабочая подпись (--fs-xs)</span>
+        <span style="font-size: var(--fs-sm); color: var(--text-2)">13.5 · вторичный текст (--fs-sm)</span>
+        <span style="font-size: var(--fs-md)">15.5 · основной текст (--fs-md)</span>
       </div>
+      <p class="ds-classes" style="margin-top: 12px">Факт по коду: шкал три. --fs-xs/sm/md (11.5/13.5/15.5) — 17 применений; --fs-12…48 — 1 применение (--fs-16) из 8 токенов; --fs-lg/xl/2xl (18/22/30) — 0. Ещё 53 объявления font-size меньше 12 px — на них держатся мелкие метки.</p>
     </section>
 
     <section class="ds-sec">
       <h2>Кнопки</h2>
-      <p>.btn · .btn--primary · .btn--secondary · .btn--ghost · .btn--danger · [disabled]</p>
+      <p class="ds-classes">.btn · .btn--primary · .btn--secondary · .btn--danger · :hover · :active · :disabled</p>
       <div class="ds-row">
+        <button class="btn" type="button">Обычная</button>
         <button class="btn btn--primary" type="button">Начать</button>
         <button class="btn btn--secondary" type="button">Проверить</button>
-        <button class="btn btn--ghost" type="button">Пропустить</button>
-        <button class="btn btn--danger" type="button">Сбросить прогресс</button>
+        <button class="btn btn--danger" type="button">Сбросить</button>
         <button class="btn btn--primary" type="button" disabled>Недоступно</button>
       </div>
+      <p class="ds-classes" style="margin-top: 12px">.btn--danger используется только в confirm-модалке (js/events.js). .btn--ghost объявлен, но нигде не применяется — из галереи убран. Фокус даёт глобальный <code>:focus-visible</code>: у <code>.btn</code> радиус 8→6, у <code>.section-card</code> 11 сохраняется (её правило ниже по файлу).</p>
+    </section>
+
+    <section class="ds-sec">
+      <h2>Вопрос</h2>
+      <p class="ds-classes">.question · .question__tag · .question__text (карточка «Разбора»)</p>
+      <div class="ds-stack">
+        <section class="question">
+          <div class="question__tag">Термин</div>
+          <h2 class="question__text">Шаблон, по которому создаются объекты</h2>
+        </section>
+      </div>
+      <p class="ds-classes" style="margin-top: 12px">На экране квиза .quiz-screen снимает у .question карточку: фон, рамку и padding (css/styles.css:1224).</p>
     </section>
 
     <section class="ds-sec">
       <h2>Варианты ответа</h2>
-      <p>.options · .option · .is-selected · .is-correct · .is-wrong</p>
+      <p class="ds-classes">.options · .option · .option__key · .option__text · .is-selected · .is-correct · .is-wrong · .is-dimmed · :disabled</p>
       <div class="ds-stack">
         <div class="options">
-          <div class="option"><span class="option__key">A</span><span class="option__text">Обычный вариант</span></div>
-          <div class="option is-selected"><span class="option__key">B</span><span class="option__text">Выбранный</span></div>
-          <div class="option is-correct"><span class="option__key">C</span><span class="option__text">Верный</span></div>
-          <div class="option is-wrong"><span class="option__key">D</span><span class="option__text">Неверный</span></div>
+          <button class="option" type="button"><span class="option__key"><span>A</span></span><span class="option__text">Обычный вариант</span></button>
+          <button class="option is-selected" type="button" aria-pressed="true"><span class="option__key"><span>B</span></span><span class="option__text">Выбранный</span></button>
+          <button class="option is-correct" type="button"><span class="option__key"><span>C</span></span><span class="option__text">Верный</span></button>
+          <button class="option is-wrong" type="button"><span class="option__key"><span>D</span></span><span class="option__text">Неверный</span></button>
+          <button class="option" type="button" disabled><span class="option__key"><span>E</span></span><span class="option__text">Недоступный</span></button>
+          <button class="option is-dimmed" type="button" disabled><span class="option__key"><span>F</span></span><span class="option__text">Приглушённый после ответа</span></button>
+        </div>
+      </div>
+      <p class="ds-classes" style="margin-top: 12px">Буква живёт во вложенном span: при .is-correct / .is-wrong CSS скрывает её и рисует ✓ / ✕ через ::after. Плоский текст в .option__key даёт «C✓». Базовый .option без :active; в квизе он есть (translateY(1px)), как и .option__badge.</p>
+      <p class="ds-classes">Проверенное состояние квиза: .quiz-screen .option.is-correct/.is-wrong + .option__badge</p>
+      <div class="ds-demo">
+        <div class="quiz-screen">
+          <section class="question"><h2 class="question__text">Что такое инкапсуляция?</h2></section>
+          <div class="options">
+            <button class="option is-wrong" type="button" disabled aria-pressed="true"><span class="option__key"><span>A</span></span><span class="option__text">Наследование<span class="option__badge">твой выбор</span></span></button>
+            <button class="option is-correct" type="button" disabled aria-pressed="false"><span class="option__key"><span>B</span></span><span class="option__text">Скрытие деталей реализации<span class="option__badge">верный</span></span></button>
+          </div>
         </div>
       </div>
     </section>
 
     <section class="ds-sec">
-      <h2>Вопрос, чипы и прогресс</h2>
-      <p>.question · .question__tag · .pill · .progress · .progress__fill</p>
-      <div class="ds-stack">
-        <span class="question__tag">Термин</span>
-        <div class="question__text">Шаблон, по которому создаются объекты</div>
-        <div class="ds-row">
-          <span class="pill">открыта</span>
-          <span class="pill">пройдена</span>
-          <span class="pill">закрыта</span>
+      <h2>Квиз: шапка и сегменты</h2>
+      <p class="ds-classes">.quiz-screen · .quiz-head · .quiz-head__topic · .quiz-head__count · .quiz-seg i.is-done/is-now · .quiz-progress__label</p>
+      <div class="ds-demo">
+        <div class="quiz-screen">
+          <div class="quiz-head">
+            <span class="quiz-head__topic">Термины</span>
+            <span class="quiz-head__count">3 / 10</span>
+          </div>
+          <div class="quiz-progress">
+            <div class="quiz-seg" aria-hidden="true"><i class="is-done"></i><i class="is-done"></i><i class="is-now"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <span class="quiz-progress__label">вопрос 3 из 10</span>
+          </div>
         </div>
+      </div>
+    </section>
+
+    <section class="ds-sec">
+      <h2>Прогресс</h2>
+      <p class="ds-classes">.progress · .progress__fill (--w)</p>
+      <div class="ds-stack">
         <div class="progress"><div class="progress__fill" style="--w: 43%"></div></div>
         <span class="ds-label">прогресс: 43% — --w управляет шириной</span>
       </div>
+      <p class="ds-classes" style="margin-top: 12px">У квиза свой прогресс: .quiz-seg (4 px, заливка --accent / --accent-line). В карточке — .section-card__bar, в практике — .block-progress__bar.</p>
     </section>
 
     <section class="ds-sec">
       <h2>Код</h2>
-      <p>.code-block · токены --code-keyword / --code-type / --code-string / --code-comment / --code-number</p>
-      <pre class="code-block"><code><span style="color: var(--code-comment)">// сколько будет</span>
-<span style="color: var(--code-keyword)">int</span> a = <span style="color: var(--code-number)">10</span>;
-<span style="color: var(--code-type)">double</span> b = <span style="color: var(--code-number)">4.0</span>;
+      <p class="ds-classes">.code-block · .code-block code</p>
+      <pre class="code-block"><code>int a = 10;
+double b = 4.0;
 System.out.println(a / b);</code></pre>
+      <p class="ds-classes">Второй вид: .code-block--lines + .code-line-mark (режим «По строкам» в «Разборе кода»)</p>
+      <pre class="code-block code-block--lines"><code>int a = 10;
+<mark class="code-line-mark">int b = a + 1;</mark>
+System.out.println(a / b);</code></pre>
+      <p class="ds-classes" style="margin-top: 12px">В .code-block подсветки токенов нет: quiz.js и explanation-* экранируют код целиком. Цветные .tok--* — только в редакторе задачи под .task-view (см. «Задача: редактор»).</p>
     </section>
 
     <section class="ds-sec">
-      <h2>Карточка</h2>
-      <p>.section-card · .is-done · .is-locked · .is-active</p>
-      <div class="ds-stack">
-        <div class="section-card">
-          <span class="ds-label">01 · текущая</span>
-          <strong>Как выбрать язык</strong>
-          <span class="ds-label">3 темы · 27 вопросов</span>
-        </div>
-        <div class="section-card">
-          <span class="ds-label">02 · пройдена</span>
-          <strong>Java и её характеристики</strong>
+      <h2>Чипы</h2>
+      <p class="ds-classes">.task-chip · .task-chip--req · .task-chip--optional · .task-chip--done</p>
+      <div class="ds-demo">
+        <div class="task-view">
+          <div class="ds-row">
+            <span class="task-chip">средне</span>
+            <span class="task-chip">~8 мин</span>
+            <span class="task-chip task-chip--req">обязательная</span>
+            <span class="task-chip task-chip--optional">по желанию</span>
+            <span class="task-chip task-chip--done">решено</span>
+          </div>
         </div>
       </div>
+      <p class="ds-classes" style="margin-top: 12px">.pill в приложении не используется ни одного раза (только в старых макетах design/specs), на ≤560 px он скрыт. Фильтр хаба практики — отдельный .practice-chip.is-on.</p>
+    </section>
+
+    <section class="ds-sec">
+      <h2>Карточки</h2>
+      <p class="ds-classes">.section-card (+__icon/__body/__title/__meta/__bar/__arrow) · .route-row (+is-now/is-locked/__seg)</p>
+      <div class="ds-stack">
+        <button class="section-card" type="button">
+          <span class="section-card__icon" aria-hidden="true">A</span>
+          <span class="section-card__body">
+            <span class="section-card__title">Термины</span>
+            <span class="section-card__meta">12 из 28 · 4 набора</span>
+            <span class="section-card__bar" aria-hidden="true"><span style="--w: 43%"></span></span>
+          </span>
+          <span class="section-card__arrow" aria-hidden="true">→</span>
+        </button>
+        <button class="route-row is-now" type="button">
+          <span class="route-row__num">01</span>
+          <span class="route-row__body">
+            <span class="route-row__title">Как выбрать язык</span>
+            <span class="route-row__meta">3 темы · 27 вопросов</span>
+            <span class="route-row__seg" aria-hidden="true"><i class="is-done"></i><i class="is-now"></i><i></i></span>
+          </span>
+          <span class="route-row__status">в процессе</span>
+        </button>
+        <button class="route-row is-locked" type="button">
+          <span class="route-row__num">02</span>
+          <span class="route-row__body">
+            <span class="route-row__title">Java и её характеристики</span>
+            <span class="route-row__meta">3 темы · 27 вопросов</span>
+          </span>
+          <span class="route-row__status">закрыта</span>
+        </button>
+      </div>
+      <p class="ds-classes" style="margin-top: 12px">.section-card — карточка хаба «Разбора», у неё только :hover и :focus-visible; .is-done/.is-locked/.is-active к ней не применяются.</p>
     </section>
 
     <section class="ds-sec">
       <h2>Пустое состояние</h2>
-      <p>Текст без карточки: заголовок + пояснение + действие</p>
-      <div class="ds-stack">
-        <strong>Ошибок пока нет</strong>
-        <span class="ds-label">Ответь на вопросы, чтобы увидеть разбор.</span>
-        <button class="btn btn--primary" type="button">Начать лекцию</button>
+      <p class="ds-classes">.prg-empty · .prg-empty__title · .prg-empty__text (внутри .progress-screen)</p>
+      <div class="ds-demo">
+        <div class="progress-screen">
+          <div class="prg-empty">
+            <b class="prg-empty__title">Пока нет отметок</b>
+            <p class="prg-empty__text">Здесь появятся дни занятий</p>
+            <button class="btn btn--primary" type="button">Начать первую тему</button>
+          </div>
+        </div>
       </div>
+      <p class="ds-classes" style="margin-top: 12px">Второе пустое состояние — .practice-empty (хаб практики), третье — .mistakes__empty («ошибок нет»).</p>
+    </section>
+
+    <section class="ds-sec">
+      <h2>Шапка</h2>
+      <p class="ds-classes">.topbar · .topbar__inner · .brand · .brand__logo · .brand__title · .theme-btn · .theme-btn__text</p>
+      <div class="ds-demo">
+        <header class="topbar">
+          <div class="topbar__inner">
+            <a class="brand" href="#" aria-label="Java Time — на главную">
+              <span class="brand__logo" aria-hidden="true">
+                <svg viewBox="0 0 64 64" fill="none" focusable="false" aria-hidden="true">
+                  <g fill="none" stroke="currentColor" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M11.5 15L30.5 32L11.5 49"/>
+                    <path d="M40.5 49H52.5"/>
+                  </g>
+                </svg>
+              </span>
+              <span class="brand__title">Java Time</span>
+            </a>
+            <div class="topbar__right">
+              <button class="theme-btn" type="button" data-pref="auto" title="Тема: Авто" aria-label="Тема: Авто. Переключить тему">
+                <span data-theme-icon="auto"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><use href="../icons/sprite.svg#theme-auto"/></svg></span>
+                <span data-theme-icon="light"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><use href="../icons/sprite.svg#theme-light"/></svg></span>
+                <span data-theme-icon="dark"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><use href="../icons/sprite.svg#theme-dark"/></svg></span>
+                <span class="theme-btn__text">авто</span>
+              </button>
+            </div>
+          </div>
+        </header>
+      </div>
+      <p class="ds-classes" style="margin-top: 12px">В покое кнопка темы — только иконка; .is-reveal раздвигает её под подпись на 1 с. Компактная шапка H2 (.h2-compact, .h2-brandline) включается классом html.is-h2-compact и в статичной галерее не показывается.</p>
+    </section>
+
+    <section class="ds-sec">
+      <h2>Нижний док</h2>
+      <p class="ds-classes">.app-nav · .app-nav__item · .app-nav__icon · .app-nav__text · .app-nav__label · .app-nav__new · .app-nav__dot · .is-active</p>
+      <div class="ds-demo">
+        <nav class="app-nav" aria-label="Разделы">
+          <button class="app-nav__item is-active" type="button">
+            <svg class="app-nav__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../icons/sprite.svg#nav-themes"/></svg>
+            <span class="app-nav__text">Курс</span>
+          </button>
+          <button class="app-nav__item" type="button">
+            <svg class="app-nav__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../icons/sprite.svg#nav-practice"/></svg>
+            <span class="app-nav__text">Практика</span>
+          </button>
+          <button class="app-nav__item" type="button">
+            <svg class="app-nav__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../icons/sprite.svg#nav-progress"/></svg>
+            <span class="app-nav__text">Прогресс</span>
+          </button>
+          <button class="app-nav__item" type="button" data-action="nav-explanation">
+            <svg class="app-nav__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../icons/sprite.svg#nav-explanation"/></svg>
+            <span class="app-nav__label"><span class="app-nav__text">Разбор</span><span class="app-nav__new"><span class="app-nav__dot" aria-hidden="true"></span><span class="sr-only">новое</span></span></span>
+          </button>
+        </nav>
+      </div>
+      <p class="ds-classes" style="margin-top: 12px">В приложении док фиксирован снизу (position: fixed), в галерее — статичный. .is-active ставит js/app.js по экрану. Четвёртая вкладка «Разбор» вставляется app.js после экзамена лекции 4; точка .app-nav__new видна, пока в «Разборе» нет прогресса.</p>
+    </section>
+
+    <section class="ds-sec">
+      <h2>Тост и офлайн</h2>
+      <p class="ds-classes">.toast-root · .toast · .offline-bar · .offline-bar__icon · .offline-bar__title · .offline-bar__text · .offline-bar__action</p>
+      <div class="ds-stack">
+        <div class="ds-row"><div class="toast">Вывод скопирован</div></div>
+        <div class="offline-bar" role="status">
+          <svg class="offline-bar__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../icons/sprite.svg#cloud-offline"/></svg>
+          <span class="offline-bar__body">
+            <b class="offline-bar__title">Нет сети</b>
+            <span class="offline-bar__text">Прогресс сохраняется на устройстве. Проверка кода — когда вернётся сеть.</span>
+          </span>
+        </div>
+        <div class="offline-bar offline-bar--storage" role="alert">
+          <svg class="offline-bar__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../icons/sprite.svg#cloud-error"/></svg>
+          <span class="offline-bar__body">
+            <b class="offline-bar__title">Хранилище недоступно</b>
+            <span class="offline-bar__text">Прогресс не сохраняется на устройстве</span>
+          </span>
+          <button class="btn offline-bar__action" type="button">Повторить</button>
+        </div>
+      </div>
+      <p class="ds-classes" style="margin-top: 12px">Позиционирует .toast-root (position: fixed, снизу); в галерее корень не показан, чтобы тост не перекрывал страницу.</p>
+    </section>
+
+    <section class="ds-sec">
+      <h2>Разбор ответа</h2>
+      <p class="ds-classes">.feedback · .is-ok · .is-bad · .feedback__status · .feedback__label · .feedback__quote · .feedback__text · .feedback__div</p>
+      <div class="ds-demo">
+        <div class="quiz-screen">
+          <div class="feedback is-ok">
+            <p class="feedback__status"><span aria-hidden="true">✓</span> Верно</p>
+            <span class="feedback__label">Правильный ответ</span>
+            <p class="feedback__quote">Класс — шаблон, по которому создаются объекты</p>
+            <p class="feedback__text">Объект получает состояние и поведение, описанные в классе.</p>
+          </div>
+          <div class="feedback is-bad">
+            <p class="feedback__status"><span aria-hidden="true">✕</span> Неверно</p>
+            <span class="feedback__label">Правильный ответ</span>
+            <p class="feedback__quote">Класс — шаблон, по которому создаются объекты</p>
+            <div class="feedback__div"></div>
+            <span class="feedback__label">Почему твой вариант не подошёл</span>
+            <p class="feedback__text">Экземпляр — это уже созданный объект, а не шаблон.</p>
+          </div>
+        </div>
+      </div>
+      <p class="ds-classes" style="margin-top: 12px">.feedback__quote — вариант квиза (scoped .quiz-screen). В «Разборе» те же состояния собираются из .feedback__answer и .feedback__pre.</p>
+    </section>
+
+    <section class="ds-sec">
+      <h2>Результат и ошибки</h2>
+      <p class="ds-classes">.result-screen · .result-big · .result-stat · .result-gap · .result-protocol · .mistakes · .mistake.is-open · .mistake__row · .mistake__body · .mline · .mtext</p>
+      <div class="ds-demo">
+        <div class="result-screen">
+          <p class="result-kicker">Лекция 1 · вопросы</p>
+          <span class="result-big is-pass">80<small>%</small></span>
+          <p class="result-stat"><span>8 из 10 вопросов</span><span>·</span><span>порог 75%</span></p>
+          <p class="result-gap is-pass">запас 1 верный</p>
+          <dl class="result-protocol">
+            <div><dt>score</dt><dd>80% (8/10)</dd></div>
+            <div><dt>status</dt><dd class="is-pass">PASS</dd></div>
+            <div><dt>threshold</dt><dd>75%</dd></div>
+            <div><dt>questions</dt><dd>10</dd></div>
+          </dl>
+          <section class="mistakes" aria-labelledby="ds-mistakes-title">
+            <div class="mistakes__head">
+              <h2 id="ds-mistakes-title">Разбор ошибок</h2>
+              <span class="mistakes__count">2 из 10</span>
+              <button class="mistakes__toggle" type="button" aria-expanded="true">свернуть <span aria-hidden="true">⌃</span></button>
+            </div>
+            <div class="mistake is-open">
+              <button class="mistake__row" type="button" aria-expanded="true" aria-controls="ds-mistake-body">
+                <span class="mistake__x" aria-hidden="true">✕</span>
+                <span>
+                  <span class="mistake__q">Что такое инкапсуляция</span>
+                  <span class="mistake__sum"><span class="is-bad">наследование</span> → <span class="is-ok">скрытие деталей реализации</span></span>
+                </span>
+                <span class="mistake__chev" aria-hidden="true">⌃</span>
+              </button>
+              <div class="mistake__body" id="ds-mistake-body">
+                <div class="mline"><span class="mlabel">твой ответ</span><p class="mtext mtext--bad">наследование</p></div>
+                <div class="mline"><span class="mlabel">верный ответ</span><p class="mtext mtext--ok">скрытие деталей реализации</p></div>
+                <p class="mexplain">Инкапсуляция прячет состояние за методами класса.</p>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+      <p class="ds-classes" style="margin-top: 12px">Порог PASS_PERCENT = 75 (js/lecture-state.js). .mistake__row без :hover — это кнопка-раскрывашка, hover не задан. В демо показана одна строка из двух — сокращение, не потеря данных.</p>
+    </section>
+
+    <section class="ds-sec">
+      <h2>Задача: редактор и панель вставки</h2>
+      <p class="ds-classes">.task-view · .task-head · .task-chip · .task-editor · .edhead · .task-link · .switch/.sw · .code-editor · .ed-line · .ed-fade · .edge__arrow · .tok--* · .task-dock · .ins · .ins__k · .ins__more · .actionbar</p>
+      <div class="ds-demo">
+        <div class="task-view is-code-mode">
+          <header class="task-head">
+            <div class="task-head__row">
+              <h2 class="task-title">Сумма двух чисел</h2>
+              <div class="task-head__chips">
+                <span class="task-chip task-chip--req">обязательная</span>
+                <span class="task-chip task-chip--done">решено</span>
+              </div>
+            </div>
+            <div class="task-meta"><span class="task-chip">просто</span><span class="task-chip">~8 мин</span></div>
+          </header>
+          <section class="task-editor">
+            <div class="edhead">
+              <span>Код</span>
+              <button class="task-link" type="button">Сбросить код</button>
+              <button class="switch" type="button" role="switch" aria-checked="true">
+                <span class="sw" aria-hidden="true"><i></i></span>Перенос строк
+              </button>
+            </div>
+            <div class="code-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Код решения" spellcheck="false" tabindex="0">
+              <div class="ed-line" data-line="1"><span class="tok tok--keyword">int</span> a = <span class="tok tok--number">10</span>;</div>
+              <div class="ed-line" data-line="2"><span class="tok tok--keyword">int</span> b = <span class="tok tok--number">32</span>; <span class="tok tok--comment">// второе число</span></div>
+              <div class="ed-line" data-line="3"><span class="tok tok--type">System</span>.out.println(a + b);</div>
+              <div class="ed-line" data-line="4"><span class="tok tok--type">String</span> s = <span class="tok tok--string">"сумма: "</span> + (a + b);</div>
+            </div>
+            <div class="ed-fade" aria-hidden="true"></div>
+            <span class="edge__arrow" aria-hidden="true">→</span>
+          </section>
+          <div class="task-dock">
+            <div class="ins is-scroll" role="toolbar" aria-label="Вставка символов">
+              <button class="ins__k ins__k--tab" type="button" data-ins="tab">Tab</button>
+              <button class="ins__k" type="button" data-ins="{">{</button>
+              <button class="ins__k" type="button" data-ins="}">}</button>
+              <button class="ins__k" type="button" data-ins="(">(</button>
+              <button class="ins__k" type="button" data-ins=")">)</button>
+              <button class="ins__k" type="button" data-ins="&quot;">"</button>
+              <button class="ins__k" type="button" data-ins=";">;</button>
+              <button class="ins__k" type="button" data-ins="eol">→|</button>
+              <span class="ins__more" aria-hidden="true">→</span>
+            </div>
+            <div class="actionbar">
+              <button class="btn btn--primary" type="button">Проверить</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="ds-classes" style="margin-top: 12px">.ins виден только в состоянии .is-code-mode (редактор в фокусе); .is-scroll показывает .ins__more. .code-editor — contenteditable, каретка вместо обводки; .ed-fade и .edge__arrow — затухание и стрелка у края.</p>
+      <p class="ds-classes">.actionbar: idle → после ошибки → после верного</p>
+      <div class="ds-demo">
+        <div class="task-view">
+          <div class="ds-label">idle / stale — одна primary</div>
+          <div class="actionbar"><button class="btn btn--primary" type="button">Проверить</button></div>
+          <div class="ds-label">после ошибки — primary «К строке N →» + secondary «Проверить»</div>
+          <div class="actionbar"><button class="btn btn--primary" type="button">К строке 3 →</button><button class="btn btn--secondary" type="button">Проверить</button></div>
+          <div class="ds-label">после верного — primary «Дальше →» + secondary «Проверить»</div>
+          <div class="actionbar"><button class="btn btn--primary" type="button">Дальше →</button><button class="btn btn--secondary" type="button">Проверить</button></div>
+        </div>
+      </div>
+      <p class="ds-classes" style="margin-top: 12px">Подсказки в панели не живут: «Следующая подсказка» — .hints__more внутри details.hints (см. «Спойлеры»). Если следующей задачи нет, вместо «Дальше →» — «К практике →» или «К лекции →» (task-session.js:545-550).</p>
+    </section>
+
+    <section class="ds-sec">
+      <h2>Спойлеры</h2>
+      <p class="ds-classes">.block-refresh (+__summary/__body/__item/__term/__text) · .hints (+__summary/__body/.hint/__more)</p>
+      <div class="ds-stack">
+        <details class="block-refresh" open>
+          <summary class="block-refresh__summary">
+            <span>Освежить память · 2 правила</span>
+            <svg class="block-refresh__chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../icons/sprite.svg#chevron"/></svg>
+          </summary>
+          <div class="block-refresh__body">
+            <div class="block-refresh__item">
+              <div class="block-refresh__term">Класс и объект</div>
+              <div class="block-refresh__text">Класс — описание, объект — экземпляр с собственным состоянием.</div>
+            </div>
+            <div class="block-refresh__item">
+              <div class="block-refresh__term">Инкапсуляция</div>
+              <div class="block-refresh__text">Состояние прячется за методами, доступ — через публичный интерфейс.</div>
+            </div>
+          </div>
+        </details>
+        <details class="hints" open>
+          <summary class="hints__summary"><span>Подсказки (1/2)</span><svg class="hints__chevron" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="../icons/sprite.svg#chevron"/></svg></summary>
+          <div class="hints__body">
+            <div class="hint">Сначала прочитай оба числа, потом складывай.</div>
+            <button class="btn hints__more" type="button">Следующая подсказка</button>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <section class="ds-sec">
+      <h2>Таблица</h2>
+      <p class="ds-classes">.modal · .modal__backdrop · .modal__card · .modal__title · .modal__text · .modal--sheet · .lec-sheet__lead · .lec-sheet__context · .lec-sheet__list · .lec-sheet__row (.is-done) · .lec-sheet__mark/__label/__value</p>
+      <div class="ds-demo">
+        <div class="modal modal--sheet">
+          <div class="modal__backdrop"></div>
+          <div class="modal__card" role="dialog" aria-modal="true" aria-labelledby="ds-sheet-title">
+            <h2 class="modal__title" id="ds-sheet-title">Что открывает экзамен</h2>
+            <div class="modal__text">
+              <p class="lec-sheet__lead">Что открывает экзамен лекции 1</p>
+              <p class="lec-sheet__context">ЛЕКЦИЯ 1 · ВОПРОСЫ</p>
+              <ul class="lec-sheet__list">
+            <li class="lec-sheet__row is-done"><span class="lec-sheet__mark" aria-hidden="true">✓</span><span class="lec-sheet__label">Конспект</span><span class="lec-sheet__value">прочитан</span></li>
+            <li class="lec-sheet__row is-done"><span class="lec-sheet__mark" aria-hidden="true">✓</span><span class="lec-sheet__label">Темы</span><span class="lec-sheet__value">3 / 3</span></li>
+                <li class="lec-sheet__row"><span class="lec-sheet__mark" aria-hidden="true">—</span><span class="lec-sheet__label">Экзамен</span><span class="lec-sheet__value">порог 75%</span></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="ds-classes" style="margin-top: 12px">Настоящих &lt;table&gt; в приложении нет: «таблица» — это .lec-sheet__* внутри .modal--sheet .modal__card. В галерее .modal статичен, а .modal__backdrop скрыт, чтобы лист не перекрывал страницу.</p>
+    </section>
+
+    <section class="ds-sec">
+      <h2>Загрузка</h2>
+      <p class="ds-classes">.pending · .spin · .btn[disabled][aria-busy]</p>
+      <div class="ds-demo">
+        <div class="task-view">
+          <div class="pending" role="status" aria-busy="true"><span class="spin" aria-hidden="true"></span>Компилирую и запускаю…</div>
+          <div class="ds-row" style="margin-top: 10px">
+            <button class="btn btn--primary" type="button" disabled aria-busy="true"><span class="spin" aria-hidden="true"></span>Запускаю…</button>
+          </div>
+        </div>
+      </div>
+      <p class="ds-classes" style="margin-top: 12px">Сплэш (.splash, .sp-*) — отдельный полноэкранный сценарий (SPLASH_MIN_MS = 1300); в статичной галерее не показывается, чтобы не имитировать загрузку.</p>
     </section>
 
     <section class="ds-sec">
       <h2>Правила</h2>
       <div class="ds-stack">
-        <span class="ds-label">1. Новые цвета не вводим: только токены.</span>
-        <span class="ds-label">2. Новые размеры — из шкалы 12/14/16/18/20/24/32/48.</span>
-        <span class="ds-label">3. Отступы — 4/8/12/16/24/32/48, не произвольные px.</span>
-        <span class="ds-label">4. Тап-зона ≥ 44 px (.btn это уже соблюдает).</span>
-        <span class="ds-label">5. Состояния — классами is-*, не инлайновыми стилями.</span>
+        <span class="ds-label">1. Новые цвета не вводим: только токены --bg/--surface/--text/--accent/--ok/--bad.</span>
+        <span class="ds-label">2. Текст: для нового — --fs-xs/sm/md (11.5/13.5/15.5). Меньше 12 px уже есть (53 объявления), новые не добавляем.</span>
+        <span class="ds-label">3. Отступы: цель 4/8/12/16/24/32/48; в коде есть 9/10/11/13 — это долг, новый код по шкале.</span>
+        <span class="ds-label">4. Тап-зона ≥ 44 px: .btn, .ins__k, .theme-btn; статичные .task-chip (26 px) — не тап.</span>
+        <span class="ds-label">5. Состояния — is-* и aria-*/data-* там, где уже так: .switch[aria-checked], .route-row[data-state].</span>
+        <span class="ds-label">6. Радиусы — --r-4/8/10/full; сырые 11/12/14/16 — legacy, новый код по токенам.</span>
       </div>
+      <p class="ds-classes" style="margin-top: 12px">Факт: --sp-1…--sp-7 не используются ни разу; радиусы — 16 px-значений (1–18, без 13), 999 и 5 составных; токены покрывают 4/8/10/999. Полос прогресса — 7 (+3 сегментных). Полный инвентарь — в локальном DESIGN.md §19.</p>
     </section>
   </main>
 
