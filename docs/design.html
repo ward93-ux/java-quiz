@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<title>Java Time · дизайн-система</title>
+<link rel="icon" href="../icons/icon-32.png" sizes="32x32" type="image/png" />
+<link rel="stylesheet" href="../css/styles.css" />
+<style>
+  /* Только каркас галереи: сами компоненты берутся из styles.css */
+  .ds { max-width: 980px; margin: 0 auto; padding: 24px 16px 64px; }
+  .ds-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 8px; }
+  .ds-head h1 { margin: 0; font-size: 24px; letter-spacing: -0.02em; }
+  .ds-note { margin: 0 0 28px; color: var(--text-2); font-size: 14px; max-width: 68ch; line-height: 1.5; }
+  .ds-sec { border-top: 1px solid var(--line); padding: 24px 0; }
+  .ds-sec h2 { margin: 0 0 4px; font-size: 16px; letter-spacing: -0.01em; }
+  .ds-sec p { margin: 0 0 16px; color: var(--text-3); font-size: 12px; font-family: var(--font-mono); }
+  .ds-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .ds-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+  .ds-swatch { border: 1px solid var(--line); border-radius: var(--r-8); overflow: hidden; }
+  .ds-swatch i { display: block; height: 44px; }
+  .ds-swatch span { display: block; padding: 6px 8px; font: 11px/1.4 var(--font-mono); color: var(--text-2); }
+  .ds-stack { display: grid; gap: 10px; }
+  .ds-label { font: 11px/1.4 var(--font-mono); color: var(--text-3); }
+</style>
+</head>
+<body>
+  <main class="ds">
+    <header class="ds-head">
+      <h1>Дизайн-система Java Time</h1>
+      <button class="btn btn--secondary" type="button" id="ds-theme">Сменить тему</button>
+    </header>
+    <p class="ds-note">Каталог деталей интерфейса. Только реальные классы из <code>css/styles.css</code>: если компонента здесь нет — его не должно быть и на экранах. Тёмная тема — эталон, светлая — производная.</p>
+
+    <section class="ds-sec">
+      <h2>Токены: цвет</h2>
+      <p>--bg · --surface · --surface-2 · --line · --accent · --ok · --bad</p>
+      <div class="ds-swatches">
+        <div class="ds-swatch"><i style="background: var(--bg)"></i><span>--bg</span></div>
+        <div class="ds-swatch"><i style="background: var(--surface)"></i><span>--surface</span></div>
+        <div class="ds-swatch"><i style="background: var(--surface-2)"></i><span>--surface-2</span></div>
+        <div class="ds-swatch"><i style="background: var(--line)"></i><span>--line</span></div>
+        <div class="ds-swatch"><i style="background: var(--accent)"></i><span>--accent</span></div>
+        <div class="ds-swatch"><i style="background: var(--ok)"></i><span>--ok</span></div>
+        <div class="ds-swatch"><i style="background: var(--bad)"></i><span>--bad</span></div>
+        <div class="ds-swatch"><i style="background: var(--code-bg)"></i><span>--code-bg</span></div>
+      </div>
+    </section>
+
+    <section class="ds-sec">
+      <h2>Токены: типографика, отступы, радиусы</h2>
+      <p>--fs-12…--fs-48 · --sp-1…--sp-7 · --r-4/8/10/full · --tap 44</p>
+      <div class="ds-stack">
+        <span style="font-size: var(--fs-32); letter-spacing: -0.02em">32 · заголовок экрана</span>
+        <span style="font-size: var(--fs-20); font-weight: 600">20 · заголовок блока</span>
+        <span style="font-size: var(--fs-16)">16 · основной текст</span>
+        <span style="font-size: var(--fs-14); color: var(--text-2)">14 · вторичный текст</span>
+        <span style="font-size: var(--fs-12); font-family: var(--font-mono); color: var(--text-3); letter-spacing: 0.08em; text-transform: uppercase">12 · подпись моно</span>
+      </div>
+    </section>
+
+    <section class="ds-sec">
+      <h2>Кнопки</h2>
+      <p>.btn · .btn--primary · .btn--secondary · .btn--ghost · .btn--danger · [disabled]</p>
+      <div class="ds-row">
+        <button class="btn btn--primary" type="button">Начать</button>
+        <button class="btn btn--secondary" type="button">Проверить</button>
+        <button class="btn btn--ghost" type="button">Пропустить</button>
+        <button class="btn btn--danger" type="button">Сбросить прогресс</button>
+        <button class="btn btn--primary" type="button" disabled>Недоступно</button>
+      </div>
+    </section>
+
+    <section class="ds-sec">
+      <h2>Варианты ответа</h2>
+      <p>.options · .option · .is-selected · .is-correct · .is-wrong</p>
+      <div class="ds-stack">
+        <div class="options">
+          <div class="option"><span class="option__key">A</span><span class="option__text">Обычный вариант</span></div>
+          <div class="option is-selected"><span class="option__key">B</span><span class="option__text">Выбранный</span></div>
+          <div class="option is-correct"><span class="option__key">C</span><span class="option__text">Верный</span></div>
+          <div class="option is-wrong"><span class="option__key">D</span><span class="option__text">Неверный</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="ds-sec">
+      <h2>Вопрос, чипы и прогресс</h2>
+      <p>.question · .question__tag · .pill · .progress · .progress__fill</p>
+      <div class="ds-stack">
+        <span class="question__tag">Термин</span>
+        <div class="question__text">Шаблон, по которому создаются объекты</div>
+        <div class="ds-row">
+          <span class="pill">открыта</span>
+          <span class="pill">пройдена</span>
+          <span class="pill">закрыта</span>
+        </div>
+        <div class="progress"><div class="progress__fill" style="--w: 43%"></div></div>
+        <span class="ds-label">прогресс: 43% — --w управляет шириной</span>
+      </div>
+    </section>
+
+    <section class="ds-sec">
+      <h2>Код</h2>
+      <p>.code-block · токены --code-keyword / --code-type / --code-string / --code-comment / --code-number</p>
+      <pre class="code-block"><code><span style="color: var(--code-comment)">// сколько будет</span>
+<span style="color: var(--code-keyword)">int</span> a = <span style="color: var(--code-number)">10</span>;
+<span style="color: var(--code-type)">double</span> b = <span style="color: var(--code-number)">4.0</span>;
+System.out.println(a / b);</code></pre>
+    </section>
+
+    <section class="ds-sec">
+      <h2>Карточка</h2>
+      <p>.section-card · .is-done · .is-locked · .is-active</p>
+      <div class="ds-stack">
+        <div class="section-card">
+          <span class="ds-label">01 · текущая</span>
+          <strong>Как выбрать язык</strong>
+          <span class="ds-label">3 темы · 27 вопросов</span>
+        </div>
+        <div class="section-card">
+          <span class="ds-label">02 · пройдена</span>
+          <strong>Java и её характеристики</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="ds-sec">
+      <h2>Пустое состояние</h2>
+      <p>Текст без карточки: заголовок + пояснение + действие</p>
+      <div class="ds-stack">
+        <strong>Ошибок пока нет</strong>
+        <span class="ds-label">Ответь на вопросы, чтобы увидеть разбор.</span>
+        <button class="btn btn--primary" type="button">Начать лекцию</button>
+      </div>
+    </section>
+
+    <section class="ds-sec">
+      <h2>Правила</h2>
+      <div class="ds-stack">
+        <span class="ds-label">1. Новые цвета не вводим: только токены.</span>
+        <span class="ds-label">2. Новые размеры — из шкалы 12/14/16/18/20/24/32/48.</span>
+        <span class="ds-label">3. Отступы — 4/8/12/16/24/32/48, не произвольные px.</span>
+        <span class="ds-label">4. Тап-зона ≥ 44 px (.btn это уже соблюдает).</span>
+        <span class="ds-label">5. Состояния — классами is-*, не инлайновыми стилями.</span>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var KEY = "java-quiz.gallery.theme.v1";
+      var root = document.documentElement;
+      try {
+        var query = new URLSearchParams(location.search).get("theme");
+        if (query === "dark" || query === "light") root.dataset.theme = query;
+        else {
+          var saved = localStorage.getItem(KEY);
+          if (saved) root.dataset.theme = saved;
+        }
+      } catch (error) {}
+      var button = document.getElementById("ds-theme");
+      if (!button) return;
+      button.addEventListener("click", function () {
+        var next = root.dataset.theme === "light" ? "dark" : "light";
+        root.dataset.theme = next;
+        try {
+          localStorage.setItem(KEY, next);
+        } catch (error) {}
+      });
+    })();
+  </script>
+</body>
+</html>
