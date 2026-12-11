@@ -28,6 +28,7 @@ globalThis.localStorage = {
 
 const { TOPICS } = await import("../js/data.js");
 const { LECTURES } = await import("../js/lectures.js");
+const { THEORY } = await import("../js/theory-cards.js");
 const { LECTURES_TOTAL } = await import("./counts.mjs");
 const { PRACTICE_TASKS } = await import("../js/practice.js");
 const {
@@ -36,6 +37,7 @@ const {
   markLectureRead,
   saveExamBest,
   markTasksSolved,
+  recordTheoryCard,
 } = await import("../js/storage.js");
 const {
   PASS_PERCENT,
@@ -43,6 +45,24 @@ const {
   lectureState,
   practiceForLecture,
 } = await import("../js/lecture-state.js");
+
+/* Лекция с теорией закрывается только когда все карточки done. */
+const seedTheory = (lectureId) => {
+  THEORY[lectureId].cards.forEach((card) => {
+    recordTheoryCard(
+      card.id,
+      {
+        done: true,
+        ok: card.check ? 1 : 0,
+        bad: 0,
+        hint: 0,
+        revealed: false,
+        readOnly: !card.check,
+      },
+      1000
+    );
+  });
+};
 
 const seedTopics = (lesson, best) => {
   const progress = loadProgress();
@@ -71,6 +91,7 @@ test("конспекты: 6 лекций с блоками", () => {
 test("лекция 0 завершается чтением, темами и экзаменом", () => {
   local.clear();
   seedTopics(0, 100);
+  seedTheory(0);
   markLectureRead(0);
   assert(lectureState(0).complete === false, "завершилась без экзамена");
   saveExamBest(0, 75);

@@ -65,6 +65,13 @@ test("контекст: битый id не даёт NaN", () => {
   assert(!context.aria.includes("NaN"), context.aria);
 });
 
+test("контекст: лекция 1 (id 0) — «Теория · Лекция 1»", () => {
+  const context = navigationContext({ screen: "theory", theoryLectureId: 0 });
+  assert(context.text === "Теория · Лекция 1", context.text);
+  assert(context.aria === "Вернуться к лекции 1", context.aria);
+  assert(backDestination({ screen: "theory" }) === "lecture", "backDestination");
+});
+
 test("app: openTheory, exitTheory, restoreTheory и preview", () => {
   [
     "const openTheory =",

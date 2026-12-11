@@ -821,11 +821,18 @@ import {
       goHome();
       return;
     }
-    if (history.state && history.state.screen === "summary" && history.length > 1) {
+    /* #126: у лекции с теорией «К лекции» должна вести в лекцию, а не
+       возвращать на карточку теории через history.back(). */
+    if (!THEORY[id] && history.state && history.state.screen === "summary" && history.length > 1) {
       history.back();
       return;
     }
     state.screen = "lecture";
+    state.practiceLecture = null;
+    state.returnLecture = null;
+    if (history.state && history.state.screen === "summary") {
+      history.replaceState({ screen: "lecture", lecture: id }, "");
+    }
     render();
   };
 

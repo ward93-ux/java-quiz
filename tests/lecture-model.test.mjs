@@ -170,7 +170,7 @@ test("маршрут: 4 пункта, практика none при total=0, aria
   const model = buildLectureModel({ lecture: makeLecture({ read: true }), content });
   assert(model.route.items.length === 4, `пунктов: ${model.route.items.length}`);
   assert(
-    model.route.items.map((item) => item.label).join("|") === "конспект|темы 0 / 3|практика|экзамен",
+    model.route.items.map((item) => item.label).join("|") === "теория|темы 0 / 3|практика|экзамен",
     model.route.items.map((item) => item.label).join("|")
   );
   assert(
@@ -178,7 +178,7 @@ test("маршрут: 4 пункта, практика none при total=0, aria
     model.route.items.map((item) => item.state).join("|")
   );
   assert(
-    model.route.aria === "Маршрут: конспект прочитан · темы 0 из 3 · практика не предусмотрена · экзамен закрыт",
+    model.route.aria === "Маршрут: теория пройдена · темы 0 из 3 · практика не предусмотрена · экзамен закрыт",
     model.route.aria
   );
 });
@@ -189,7 +189,7 @@ test("маршрут: свежая открытая — now/next/none/locked", (
     model.route.items.map((item) => item.state).join("|") === "now|next|none|locked",
     model.route.items.map((item) => item.state).join("|")
   );
-  assert(model.route.aria.includes("конспект не прочитан"), model.route.aria);
+  assert(model.route.aria.includes("теория не пройдена"), model.route.aria);
 });
 
 test("маршрут: темы 2/2 без практики — экзамен now", () => {
@@ -232,7 +232,7 @@ test("маршрут: complete — все done, экзамен сдан", () => 
   );
   assert(model.route.items[2].label === "практика 6 / 6", model.route.items[2].label);
   assert(
-    model.route.aria === "Маршрут: конспект прочитан · темы 3 из 3 · практика пройдена · экзамен сдан",
+    model.route.aria === "Маршрут: теория пройдена · темы 3 из 3 · практика пройдена · экзамен сдан",
     model.route.aria
   );
 });
@@ -417,7 +417,7 @@ test("конспект: закрыт — title с N−1, без действия
 
 test("темы: note — приоритет !read", () => {
   const model = buildLectureModel({ lecture: makeLecture(), content });
-  assert(model.topics.note === "Сначала прочитай конспект — темы идут следующим шагом.", model.topics.note);
+  assert(model.topics.note === "Сначала пройди теорию — темы идут следующим шагом.", model.topics.note);
 });
 
 test("темы: note — все пройдены, экзамен открыт/сдан", () => {
@@ -618,7 +618,7 @@ test("экзамен locked-by-data: «Как открыть экзамен →�
   assert(model.exam.cta === "Как открыть экзамен →", model.exam.cta);
   assert(model.exam.action === "lecture-lock" && model.exam.lock === "exam", JSON.stringify(model.exam));
   assert(
-    model.exam.now === "Сейчас: конспект прочитан, темы 1 из 2 на пороге.",
+    model.exam.now === "Сейчас: теория пройдена, темы 1 из 2 на пороге.",
     model.exam.now
   );
   assert(!JSON.stringify(model.exam).includes("20 вопросов"), "кикер 20 вопросов остался");
@@ -715,7 +715,7 @@ test("CTA: блок закрыт или лекция не complete → null", ()
 /* ---------- lockStep (AC-04) ---------- */
 
 test("lockStep: конспект", () => {
-  assert(JSON.stringify(lockStep(makeLecture())) === JSON.stringify({ kind: "read", text: "осталось прочитать конспект" }), "read");
+  assert(JSON.stringify(lockStep(makeLecture())) === JSON.stringify({ kind: "read", text: "осталось пройти теорию" }), "read");
 });
 
 test("lockStep: темы 2 из 3", () => {
@@ -815,13 +815,13 @@ test("лист лекции: порядок read → topics → practice → exa
   assert(sheet.secondary.label === "Понятно", sheet.secondary.label);
 });
 
-test("лист лекции: без практики — 3 строки, конспект не прочитан", () => {
+test("лист лекции: без практики — 3 строки, теория не пройдена", () => {
   const prev = makeLecture();
   const lecture = makeLecture({ id: 1, unlocked: false });
   const sheet = lectureLockSheet({ model: { lecture, prev } });
   assert(sheet.rows.length === 3, `строк: ${sheet.rows.length}`);
-  assert(sheet.rows.map((row) => row.label).join("|") === "конспект|темы|экзамен", "порядок");
-  assert(sheet.rows[0].value === "не прочитан", sheet.rows[0].value);
+  assert(sheet.rows.map((row) => row.label).join("|") === "теория|темы|экзамен", "порядок");
+  assert(sheet.rows[0].value === "не пройдена", sheet.rows[0].value);
   assert(sheet.rows[1].value === "0 из 3", sheet.rows[1].value);
   assert(sheet.rows[2].value === "не сдан", sheet.rows[2].value);
   assert(sheet.contextLabel === "ЛЕКЦИЯ 1", sheet.contextLabel);
@@ -852,11 +852,11 @@ test("лист экзамена: 2 строки, primary «К темам лек�
   });
   const sheet = examLockSheet({ model: { lecture } });
   assert(sheet.rows.length === 2, `строк: ${sheet.rows.length}`);
-  assert(sheet.rows[0].value === "не прочитан", sheet.rows[0].value);
+  assert(sheet.rows[0].value === "не пройдена", sheet.rows[0].value);
   assert(sheet.rows[1].value === "0 из 6", sheet.rows[1].value);
   assert(sheet.primary.label === "К темам лекции", sheet.primary.label);
   assert(
-    sheet.lead === "Откроется, когда все темы будут на 75% и конспект прочитан.",
+    sheet.lead === "Откроется, когда все карточки теории пройдены и все темы на 75%.",
     sheet.lead
   );
 });

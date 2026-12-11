@@ -383,17 +383,29 @@ try {
   await check("шапка: возврат на месте", () =>
     evaluate("document.querySelector('.topbar').classList.contains('is-context') && document.getElementById('topbar-back').textContent.includes('Лекция 1')")
   );
-  await evaluate("document.querySelector('[data-action=open-summary]').click()");
-  await sleep(300);
-  await check("конспект открывается карточкой", () => evaluate("!!document.querySelector('.summary-screen')"));
-  await evaluate("document.querySelector('[data-action=mark-lecture-read]').click()");
-  await sleep(300);
-  await check("прочтение сохраняется", () =>
-    evaluate("JSON.parse(localStorage.getItem('java-quiz.lectures.v1') || '{}')['0']?.readAt > 0")
+  await check("лекция 1: карточка теории вместо конспекта", () =>
+    evaluate(`(() => {
+      const card = document.querySelector('.lec-card--summary');
+      const kicker = card?.querySelector('.lec-card__kicker')?.textContent.trim() || '';
+      const cta = card?.querySelector('[data-action=open-theory]')?.textContent.trim() || '';
+      const readAll = card?.querySelector('[data-action=open-summary]')?.textContent.trim() || '';
+      return { ok: kicker === 'теория' && cta === 'Начать теорию →' && readAll.includes('Читать всю теорию'), value: \`\${kicker} · \${cta} · \${readAll}\` };
+    })()`)
   );
-  await check("после прочтения есть возврат", () => evaluate("document.querySelector('.summary-actions')?.textContent.includes('Вернуться к лекции') === true"));
-  await evaluate("document.getElementById('topbar-back').click()");
+  await evaluate("document.querySelector('.lec-card--summary [data-action=open-summary]').click()");
   await sleep(300);
+  await check("справка теории: карточка, без «Я прочитал», «К теории»", () =>
+    evaluate(`(() => {
+      const summary = Boolean(document.querySelector('.summary-screen'));
+      const toTheory = document.querySelector('[data-action=open-theory]')?.textContent.trim() || '';
+      const mark = Boolean(document.querySelector('[data-action=mark-lecture-read]'));
+      const read = localStorage.getItem('java-quiz.lectures.v1');
+      return { ok: summary && toTheory === 'К теории' && !mark && !read, value: \`summary=\${summary}, cta=\${toTheory}, mark=\${mark}, read=\${read}\` };
+    })()`)
+  );
+  await evaluate("document.querySelector('[data-action=summary-back]').click()");
+  await sleep(300);
+  await check("справка возвращает на лекцию", () => evaluate("!!document.querySelector('.lecture-screen')"));
   await evaluate("window.scrollTo(0, document.body.scrollHeight)");
   const beforeTopic = await evaluate("window.scrollY");
   await evaluate("document.querySelector('[data-topic=computer]').click()");
@@ -445,6 +457,9 @@ try {
       p.topics[topic.id] = { best: 100, attempts: 1 };
     });
     localStorage.setItem('java-quiz.v1', JSON.stringify(p));
+    const read = JSON.parse(localStorage.getItem('java-quiz.lectures.v1') || '{}');
+    read['0'] = { readAt: 1 };
+    localStorage.setItem('java-quiz.lectures.v1', JSON.stringify(read));
     location.reload();
   })()`);
   await sleep(1500);
@@ -1842,6 +1857,60 @@ try {
           !document.querySelector('.home-hero'),
       value: \`screen=\${document.body.dataset.screen}, home=\${Boolean(document.querySelector('.home-hero'))}\`
     }))()`)
+  );
+
+  /* #126: лекция 1 (id 0) — второй контентный блок теории, 8 карточек. */
+  await send("Page.navigate", { url: `${BASE}/?preview=theory&lecture=0&smoke=theory-l1` });
+  await sleep(1000);
+  await evaluate("localStorage.clear(); location.reload()");
+  await sleep(1100);
+  await check("теория: лекция 1 (id 0) открывается с 8 делениями", () =>
+    evaluate(`(() => {
+      const kicker = document.querySelector('.theory-head__kicker')?.textContent.trim() || '';
+      const count = document.querySelector('.theory-head__count')?.textContent.trim() || '';
+      const steps = document.querySelectorAll('.theory-steps i').length;
+      const title = document.querySelector('.theory-card__title')?.textContent.trim() || '';
+      const options = document.querySelectorAll('.theory-option').length;
+      const check = document.querySelector('[data-action=theory-check]');
+      return {
+        ok: kicker === 'Теория · лекция 1' && count === '1 / 8' && steps === 8 &&
+            title === 'Процесс и программа' && options === 4 && check && check.disabled === true,
+        value: \`\${kicker} · \${count} · \${steps} · \${title} · options=\${options}\`
+      };
+    })()`)
+  );
+
+  /* #126: bug-механика в лекции 1 — единственная карточка «найди ошибку». */
+  await send("Page.navigate", { url: `${BASE}/?preview=theory&lecture=0&card=syntax&smoke=bug` });
+  await sleep(1000);
+  await evaluate("localStorage.clear(); location.reload()");
+  await sleep(1100);
+  await check("#126 bug: 5 строк, неверная строка → верная, «Дальше» появляется", () =>
+    evaluate(`(async () => {
+      const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+      const lines = () => [...document.querySelectorAll('.theory-line')];
+      const pick = (n) => document.querySelector('[data-action=theory-pick][data-pick="' + n + '"]');
+      const checkBtn = () => document.querySelector('[data-action=theory-check]');
+      const initial = lines().length;
+      pick(2).click();
+      await wait(80);
+      const enabledAfterPick = Boolean(checkBtn() && !checkBtn().disabled);
+      checkBtn().click();
+      await wait(220);
+      const nextAfterWrong = Boolean(document.querySelector('[data-action=theory-next]'));
+      pick(3).click();
+      await wait(120);
+      const canRetry = Boolean(checkBtn() && !checkBtn().disabled);
+      if (canRetry) checkBtn().click();
+      await wait(260);
+      const next = document.querySelector('[data-action=theory-next]');
+      const locked = lines().every((line) => line.disabled);
+      return {
+        ok: initial === 5 && enabledAfterPick && !nextAfterWrong && canRetry && Boolean(next) && locked,
+        value: 'lines=' + initial + ', check=' + enabledAfterPick + ', retry=' + canRetry +
+          ', next=' + Boolean(next) + ', locked=' + locked,
+      };
+    })()`)
   );
 
   /* #126: теория — превью-хук, обязательная проверка, лестница, read-гейт,

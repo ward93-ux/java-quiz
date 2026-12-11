@@ -1,5 +1,5 @@
 /* Контент теории (#126): 55 стабильных id, ссылки карточек на блоки,
-   форма check, read-only и распределение механик лекции 1. */
+   форма check, read-only и распределение механик лекций 1–2. */
 
 import { LECTURES } from "../js/lectures.js";
 import { THEORY, allTheoryCardIds } from "../js/theory-cards.js";
@@ -56,10 +56,8 @@ test("каждая карточка ссылается на блок своей 
 });
 
 test("check: валидная форма или check:null с role/reason", () => {
-  let readOnly = 0;
   ALL_CARDS.forEach((card) => {
     if (card.check === null) {
-      readOnly += 1;
       assert(["reference", "intro"].includes(card.role), `${card.id}: role=${card.role}`);
       assert(
         typeof card.reason === "string" && card.reason.trim().length >= 10,
@@ -73,16 +71,15 @@ test("check: валидная форма или check:null с role/reason", () =
     const errors = mechanic.validate(card.check);
     assert(errors.length === 0, `${card.id}: ${errors.join("; ")}`);
   });
-  assert(readOnly === 2, `read-only на лекции 1: ${readOnly}`);
 });
 
-test("read-only: не больше 2 на лекцию и 3 на весь контент", () => {
+test("read-only: не больше 2 на лекцию", () => {
   Object.entries(THEORY).forEach(([lectureId, deck]) => {
     const count = deck.cards.filter((card) => card.check === null).length;
     assert(count <= 2, `лекция ${lectureId}: read-only ${count}`);
   });
   const total = ALL_CARDS.filter((card) => card.check === null).length;
-  assert(total <= 3, `read-only всего ${total}`);
+  assert(total <= 2 * Object.keys(THEORY).length, `read-only всего ${total}`);
 });
 
 test("эмодзи нет в prompt/options/explain/hints (✓/✕ разрешены)", () => {
@@ -97,33 +94,71 @@ test("эмодзи нет в prompt/options/explain/hints (✓/✕ разреш�
   assert(!hasEmoji("✓") && !hasEmoji("✕"), "✓/✕ не должны считаться эмодзи");
 });
 
-test("распределение лекции 1: 5 choice + gap + output + 2 read-only", () => {
-  const cards = THEORY[1].cards;
+const typeCounts = (cards) => {
   const types = {};
   cards.forEach((card) => {
     const type = card.check ? card.check.type : "read-only";
     types[type] = (types[type] || 0) + 1;
   });
+  return types;
+};
+
+const printTypes = (label, cards, types) =>
   console.log(
-    `      факт: всего ${cards.length}, choice ${types.choice || 0}, gap ${types.gap || 0}, ` +
+    `      ${label}: всего ${cards.length}, choice ${types.choice || 0}, gap ${types.gap || 0}, ` +
       `output ${types.output || 0}, bug ${types.bug || 0}, read-only ${types["read-only"] || 0}`
   );
-  assert(cards.length === 9, `карточек лекции 1: ${cards.length}`);
-  assert(types.choice === 5, `choice: ${types.choice}`);
-  assert(types.gap === 1, `gap: ${types.gap}`);
-  assert(types.output === 1, `output: ${types.output}`);
-  assert((types.bug || 0) === 0, `bug: ${types.bug || 0}`);
-  assert(types["read-only"] === 2, `read-only: ${types["read-only"]}`);
+
+test("распределение лекций 1–2: choice + код + 2 read-only", () => {
+  const l0 = THEORY[0].cards;
+  const l0Types = typeCounts(l0);
+  printTypes("лекция 1 (id 0)", l0, l0Types);
+  assert(l0.length === 8, `карточек лекции 1: ${l0.length}`);
+  assert(l0Types.choice === 5, `choice: ${l0Types.choice}`);
+  assert((l0Types.gap || 0) === 0, `gap: ${l0Types.gap || 0}`);
+  assert((l0Types.output || 0) === 0, `output: ${l0Types.output || 0}`);
+  assert(l0Types.bug === 1, `bug: ${l0Types.bug}`);
+  assert(l0Types["read-only"] === 2, `read-only: ${l0Types["read-only"]}`);
+
+  const l1 = THEORY[1].cards;
+  const l1Types = typeCounts(l1);
+  printTypes("лекция 2 (id 1)", l1, l1Types);
+  assert(l1.length === 9, `карточек лекции 2: ${l1.length}`);
+  assert(l1Types.choice === 5, `choice: ${l1Types.choice}`);
+  assert(l1Types.gap === 1, `gap: ${l1Types.gap}`);
+  assert(l1Types.output === 1, `output: ${l1Types.output}`);
+  assert((l1Types.bug || 0) === 0, `bug: ${l1Types.bug || 0}`);
+  assert(l1Types["read-only"] === 2, `read-only: ${l1Types["read-only"]}`);
+
+  const blockIds = (lectureId) =>
+    LECTURES.find((lecture) => Number(lecture.id) === Number(lectureId)).summary.map((block) => block.id);
+  [0, 1].forEach((lectureId) => {
+    const deckBlocks = THEORY[lectureId].cards.map((card) => card.block);
+    assert(new Set(deckBlocks).size === deckBlocks.length, `лекция ${lectureId}: блок повторён`);
+    assert(deckBlocks.length === blockIds(lectureId).length, `лекция ${lectureId}: не все блоки покрыты`);
+    blockIds(lectureId).forEach((block) => assert(deckBlocks.includes(block), `лекция ${lectureId}: нет ${block}`));
+  });
 });
 
-test("кодовые проверки: gap с одним {{}}, output с ответом 0", () => {
-  const gap = ALL_CARDS.find((card) => card.check && card.check.type === "gap");
-  const output = ALL_CARDS.find((card) => card.check && card.check.type === "output");
-  assert(gap, "нет gap");
-  assert((gap.check.code.match(/\{\{\}\}/g) || []).length === 1, "gap: не один {{}}");
-  assert(output, "нет output");
-  assert(output.check.answer === 0, `output answer=${output.check.answer}`);
-  assert(output.check.options[output.check.answer] === "55", "output: ожидался 55");
+test("кодовые проверки: gap, output и bug валидны", () => {
+  const gaps = ALL_CARDS.filter((card) => card.check && card.check.type === "gap");
+  assert(gaps.length === 1, `gap: ${gaps.length}`);
+  assert((gaps[0].check.code.match(/\{\{\}\}/g) || []).length === 1, "gap: не один {{}}");
+
+  const outputs = ALL_CARDS.filter((card) => card.check && card.check.type === "output");
+  assert(outputs.length === 1, `output: ${outputs.length}`);
+  assert(outputs[0].check.answer === 0, `${outputs[0].id}: answer=${outputs[0].check.answer}`);
+  assert(outputs[0].check.options[0] === "55", "output: ожидался 55");
+
+  const bugs = ALL_CARDS.filter((card) => card.check && card.check.type === "bug");
+  assert(bugs.length === 1, `bug: ${bugs.length}`);
+  assert(bugs[0].id === "syntax", bugs[0].id);
+  assert(bugs[0].check.answer === 3, `bug answer=${bugs[0].check.answer}`);
+  assert(bugs[0].check.code.split("\n").length === 5, "bug: ожидалось 5 строк");
+  assert(
+    !bugs[0].check.code.split("\n")[2].trim().endsWith(";"),
+    "bug: в строке 3 не должно быть ;"
+  );
 });
 
 test("у каждой проверки ровно 2 подсказки и explain ≥20", () => {
@@ -131,7 +166,16 @@ test("у каждой проверки ровно 2 подсказки и explai
     if (!card.check) return;
     assert(Array.isArray(card.check.hints) && card.check.hints.length === 2, `${card.id}: hints`);
     assert(card.check.explain.trim().length >= 20, `${card.id}: explain`);
+    assert(card.check.explain.length <= 220, `${card.id}: explain > 220`);
+    assert(card.check.hints[0].length <= 100, `${card.id}: hint1 > 100`);
+    assert(card.check.hints[1].length <= 140, `${card.id}: hint2 > 140`);
     assert(card.check.prompt.trim().length <= 180, `${card.id}: prompt > 180`);
+    if (card.check.type === "bug") {
+      assert(
+        /строк[аеу]?\s*\d+/i.test(card.check.explain),
+        `${card.id}: bug explain без «строка N»`
+      );
+    }
   });
 });
 

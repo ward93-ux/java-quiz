@@ -114,7 +114,8 @@ const routeWord = ({ lecture, unlocked, passed, total, practice, exam }) => {
     else practiceWord = "практика не начата";
   }
   const examWord = exam.passed ? "экзамен сдан" : unlocked && examReady(lecture) ? "экзамен не сдан" : "экзамен закрыт";
-  return `Маршрут: конспект ${read} · ${topics} · ${practiceWord} · ${examWord}`;
+  const summaryWord = hasTheory ? "теория" : "конспект";
+  return `Маршрут: ${summaryWord} ${read} · ${topics} · ${practiceWord} · ${examWord}`;
 };
 
 /* 4 шага: конспект, темы X / Y, практика, экзамен. Маркеров нет —
@@ -579,16 +580,25 @@ export const examLockSheet = ({ model } = {}) => {
   const lecture = model.lecture;
   const topics = topicsOf(lecture);
   const passed = topics.filter((topic) => topic.passed).length;
+  const hasTheory = Boolean(THEORY[lecture.id]);
   return {
     kind: "exam",
     title: "Экзамен закрыт",
-    lead: `Откроется, когда все темы будут на ${PASS_PERCENT}% и конспект прочитан.`,
+    lead: hasTheory
+      ? `Откроется, когда все карточки теории пройдены и все темы на ${PASS_PERCENT}%.`
+      : `Откроется, когда все темы будут на ${PASS_PERCENT}% и конспект прочитан.`,
     contextLabel: `ЛЕКЦИЯ ${lectureNumber(lecture)}`,
     rows: [
       {
         done: Boolean(lecture.read),
-        label: "конспект",
-        value: lecture.read ? "прочитан" : "не прочитан",
+        label: hasTheory ? "теория" : "конспект",
+        value: hasTheory
+          ? lecture.read
+            ? "пройдена"
+            : "не пройдена"
+          : lecture.read
+            ? "прочитан"
+            : "не прочитан",
       },
       { done: Boolean(lecture.allTopics), label: "темы", value: `${passed} из ${topics.length}` },
     ],
