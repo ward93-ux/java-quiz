@@ -2,7 +2,7 @@
    системная кнопка «назад», подтверждение закрытия, вибрация.
    В браузере все функции — пустышки. Ядро fullscreen (H2): версия не поднята. */
 
-import { themeColor } from "./theme.js?v=0.277";
+import { themeColor } from "./theme.js?v=0.278";
 
 const webApp = () => (typeof window !== "undefined" && window.Telegram && window.Telegram.WebApp) || null;
 
