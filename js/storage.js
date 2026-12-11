@@ -1,29 +1,29 @@
 /* Хранилище: прогресс, расписание SRS, черновики, фильтр лекций. */
-import { TOPICS, LESSONS } from "./data.js?v=0.268";
-import { EXPLANATION_SETS, EXPLANATION_TERMS } from "./explanation-content.js?v=0.268";
+import { TOPICS, LESSONS } from "./data.js?v=0.269";
+import { EXPLANATION_SETS, EXPLANATION_TERMS } from "./explanation-content.js?v=0.269";
 import {
   EXPLANATION_CODE_EXERCISES,
   EXPLANATION_CODE_SETS,
-} from "./explanation-code-content.js?v=0.268";
+} from "./explanation-code-content.js?v=0.269";
 import {
   EXPLANATION_PHRASES,
   EXPLANATION_PHRASE_SETS,
-} from "./explanation-phrase-content.js?v=0.268";
-import { PRACTICE_TASKS } from "./practice.js?v=0.268";
-import { BLOCK_TASKS } from "./practice-blocks.js?v=0.268";
-import { backfillSrs, isValidSrs, next as nextPracticeSrs } from "./practice-srs.js?v=0.268";
+} from "./explanation-phrase-content.js?v=0.269";
+import { PRACTICE_TASKS } from "./practice.js?v=0.269";
+import { BLOCK_TASKS } from "./practice-blocks.js?v=0.269";
+import { backfillSrs, isValidSrs, next as nextPracticeSrs } from "./practice-srs.js?v=0.269";
 import {
   isPlanComplete,
   markItemDone,
   mskDayKey,
   normalizePlan,
-} from "./daily-plan.js?v=0.268";
+} from "./daily-plan.js?v=0.269";
 import {
   emptySeries,
   normalizeSeries,
   pruneSeries,
   recordDay,
-} from "./daily-series.js?v=0.268";
+} from "./daily-series.js?v=0.269";
 
 const UPDATED_KEY = "java-quiz.updated.v1";
 const SCHEMA_KEY = "java-quiz.schema.v1";

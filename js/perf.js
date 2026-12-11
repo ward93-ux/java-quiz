@@ -1,7 +1,7 @@
 /* #111 RUM: один анонимный замер на загрузку. Без кода, ответов и профиля.
    Отправка после load/idle; ошибка сети не влияет на приложение. */
 
-import { API } from "./config.js?v=0.268";
+import { API } from "./config.js?v=0.269";
 
 const ENDPOINT = API.perf;
 const SESSION_KEY = "java-quiz.perf.sent.v1";
