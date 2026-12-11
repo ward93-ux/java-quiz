@@ -2,17 +2,17 @@
    проверка под разделителем, липкая панель и финал. Механики приходят из
    theory-mechanics.js; экран не знает их типов. */
 
-import { LECTURES } from "../lectures.js?v=0.281";
-import { escapeHtml } from "../util.js?v=0.281";
-import { lectureState } from "../lecture-state.js?v=0.281";
-import { practiceForLecture } from "../lecture-state.js?v=0.281";
+import { LECTURES } from "../lectures.js?v=0.282";
+import { escapeHtml } from "../util.js?v=0.282";
+import { lectureState } from "../lecture-state.js?v=0.282";
+import { practiceForLecture } from "../lecture-state.js?v=0.282";
 import {
   theoryCards,
   theoryCardPosition,
   theoryStats
-} from "../theory-state.js?v=0.281";
-import { loadTheory } from "../storage.js?v=0.281";
-import { mechanicFor, isUsableCheck } from "../theory-mechanics.js?v=0.281";
+} from "../theory-state.js?v=0.282";
+import { loadTheory } from "../storage.js?v=0.282";
+import { mechanicFor, isUsableCheck } from "../theory-mechanics.js?v=0.282";
 
 const lectureNumber = (id) => Number(id) + 1;
 

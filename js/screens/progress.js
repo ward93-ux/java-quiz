@@ -1,8 +1,8 @@
 /* Экран «Мой прогресс»: сводка → активность → шаги → темы → «Ещё».
    Разметка — по ТЗ v1.0 (волна 2c); раскрытие групп живёт только в сессии. */
 
-import { TOPICS } from "../data.js?v=0.281";
-import { escapeHtml, plural } from "../util.js?v=0.281";
+import { TOPICS } from "../data.js?v=0.282";
+import { escapeHtml, plural } from "../util.js?v=0.282";
 import {
   dueEntries,
   loadDaily,
@@ -13,11 +13,11 @@ import {
   loadSeries,
   loadSrs,
   mskDayKey,
-} from "../storage.js?v=0.281";
-import { GOAL_PERCENT } from "../lecture-state.js?v=0.281";
-import { buildProgressModel } from "../progress-model.js?v=0.281";
-import { currentXp } from "../xp.js?v=0.281";
-import { brandlineHtml } from "../h2.js?v=0.281";
+} from "../storage.js?v=0.282";
+import { GOAL_PERCENT } from "../lecture-state.js?v=0.282";
+import { buildProgressModel } from "../progress-model.js?v=0.282";
+import { currentXp } from "../xp.js?v=0.282";
+import { brandlineHtml } from "../h2.js?v=0.282";
 
 /* Раскрытые группы — состояние сессии, без storage (A10). */
 const expandedLessons = new Set();

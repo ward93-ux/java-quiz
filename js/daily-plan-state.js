@@ -1,10 +1,10 @@
 /* Состояния карточки дня (#47): 3 plan + 3 fallback + наложения O1/O2 +
    переходы T1–T4. Чистая модель без DOM и storage: всё приходит аргументами. */
 
-import { isPlanComplete, planComposition, planTotals } from "./daily-plan.js?v=0.281";
-import { computeCurrent, dayLabel } from "./daily-series.js?v=0.281";
-import { fallbackMode, leftovers, repeatRowModel } from "./repeat-choice.js?v=0.281";
-import { plural } from "./util.js?v=0.281";
+import { isPlanComplete, planComposition, planTotals } from "./daily-plan.js?v=0.282";
+import { computeCurrent, dayLabel } from "./daily-series.js?v=0.282";
+import { fallbackMode, leftovers, repeatRowModel } from "./repeat-choice.js?v=0.282";
+import { plural } from "./util.js?v=0.282";
 
 export const PLAN_CARD_STATES = [
   "plan-idle",
