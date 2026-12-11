@@ -1,20 +1,20 @@
 /* Проверка задачи: pending → запуск → результат/ошибка.
    Состояние running/sequence остаётся в practice.js, сюда передаётся API. */
 
-import { blockForTask } from "../practice-blocks.js?v=0.275";
-import { blockState, taskAssistFlags } from "../practice-state.js?v=0.275";
+import { blockForTask } from "../practice-blocks.js?v=0.276";
+import { blockState, taskAssistFlags } from "../practice-state.js?v=0.276";
 import {
   loadPractice,
   saveTaskCode,
   markTaskSolved,
   markTaskRepeatFailed,
   recordActivity,
-} from "../storage.js?v=0.275";
-import { runJava, checkOutput, RunnerError } from "../runner.js?v=0.275";
-import { diffOutput } from "../task-diff.js?v=0.275";
-import { humanizeCompileError } from "../compile-hints.js?v=0.275";
-import { escapeHtml } from "../util.js?v=0.275";
-import { hapticError, hapticSuccess } from "../telegram.js?v=0.275";
+} from "../storage.js?v=0.276";
+import { runJava, checkOutput, RunnerError } from "../runner.js?v=0.276";
+import { diffOutput } from "../task-diff.js?v=0.276";
+import { humanizeCompileError } from "../compile-hints.js?v=0.276";
+import { escapeHtml } from "../util.js?v=0.276";
+import { hapticError, hapticSuccess } from "../telegram.js?v=0.276";
 import {
   compileErrHtml,
   containsAllHtml,
@@ -22,8 +22,8 @@ import {
   errHtml,
   feedbackBad,
   networkErrHtml,
-} from "./task-result.js?v=0.275";
-import { outputBlock } from "./task-output.js?v=0.275";
+} from "./task-result.js?v=0.276";
+import { outputBlock } from "./task-output.js?v=0.276";
 
 export const createTaskCheck = ({
   taskById,

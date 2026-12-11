@@ -1,20 +1,20 @@
 /* Главный экран: «Сейчас» + маршрут 01–04 + практика и тренировка строками.
    Числа экрана считает одна чистая модель buildHomeModel. */
 
-import { TOPICS, ALL_QUESTIONS } from "../data.js?v=0.275";
-import { escapeHtml, plural } from "../util.js?v=0.275";
-import { loadProgress, loadDraft, dueEntries } from "../storage.js?v=0.275";
-import { lectureStates, PASS_PERCENT } from "../lecture-state.js?v=0.275";
-import { LECTURE_STATUS, lectureStatusKey } from "../lecture-model.js?v=0.275";
-import { blockStates } from "../practice-state.js?v=0.275";
-import { THEORY } from "../theory-cards.js?v=0.275";
-import { theoryStats } from "../theory-state.js?v=0.275";
-import { loadTheory } from "../storage.js?v=0.275";
-import { brandlineHtml } from "../h2.js?v=0.275";
-import { planCardModel } from "../daily-plan-service.js?v=0.275";
-import { stripModel } from "../home-strip.js?v=0.275";
-import { xpFrom, xpInputs } from "../xp.js?v=0.275";
-import { maybePlanSheets, planCardHtml } from "./plan.js?v=0.275";
+import { TOPICS, ALL_QUESTIONS } from "../data.js?v=0.276";
+import { escapeHtml, plural } from "../util.js?v=0.276";
+import { loadProgress, loadDraft, dueEntries } from "../storage.js?v=0.276";
+import { lectureStates, PASS_PERCENT } from "../lecture-state.js?v=0.276";
+import { LECTURE_STATUS, lectureStatusKey } from "../lecture-model.js?v=0.276";
+import { blockStates } from "../practice-state.js?v=0.276";
+import { THEORY } from "../theory-cards.js?v=0.276";
+import { theoryStats } from "../theory-state.js?v=0.276";
+import { loadTheory } from "../storage.js?v=0.276";
+import { brandlineHtml } from "../h2.js?v=0.276";
+import { planCardModel } from "../daily-plan-service.js?v=0.276";
+import { stripModel } from "../home-strip.js?v=0.276";
+import { xpFrom, xpInputs } from "../xp.js?v=0.276";
+import { maybePlanSheets, planCardHtml } from "./plan.js?v=0.276";
 
 const BLOCK_STATUS = {
   locked: "закрыта",
