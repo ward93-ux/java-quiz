@@ -374,13 +374,20 @@ import {
         clearTimeout(timer);
       }
     };
+    let initData = "";
+    try {
+      initData = (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData) || "";
+    } catch (error) {
+      initData = "";
+    }
     const lines = [];
+    lines.push(`initData: ${initData.length} символов`);
     lines.push(await measure("GET health", `${API_ORIGIN}/api/health`));
     lines.push(
       await measure("POST progress", `${API_ORIGIN}/api/progress`, {
         method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ mode: "load", initData: "" }),
+        headers: { "content-type": "text/plain;charset=UTF-8" },
+        body: JSON.stringify({ mode: "load", initData }),
       })
     );
     const safe = lines
