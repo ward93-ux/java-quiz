@@ -399,6 +399,7 @@ import {
     );
     const badge = document.querySelector(".cloud-badge");
     lines.push(`badge: ${badge ? badge.dataset.state || "нет state" : "не найден"}`);
+    lines.push(`lastError: ${window.__cloudError || "нет"}`);
     const safe = lines
       .map((line) => line.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"))
       .join("<br>");

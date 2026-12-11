@@ -151,6 +151,7 @@ const setupCloud = () => {
       .catch((error) => {
         loadState = "failed";
         lastCloudError = `${error.message || String(error)} · ${location.host}`;
+        window.__cloudError = lastCloudError;
         setCloudBadge("error", `Загрузка не удалась: ${lastCloudError}`);
         scheduleLoadRetry();
       });
