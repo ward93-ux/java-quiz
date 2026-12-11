@@ -1544,6 +1544,33 @@ await test("/api/run: Wandbox лёг → Paiza", async () => {
   }
 });
 
+await test("/api/run: Wandbox и Paiza легли → Judge0 отвечает", async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = async (url, options) => {
+    const target = String(url);
+    if (target.includes("wandbox")) throw new Error("down");
+    if (target.includes("runners/create")) throw new Error("down");
+    if (target.includes("ce.judge0.com/submissions") && String(options && options.method) === "POST") {
+      return new Response(JSON.stringify({ token: "j1" }), { status: 200 });
+    }
+    if (target.includes("ce.judge0.com/submissions/j1")) {
+      return new Response(
+        JSON.stringify({ status: { id: 3, description: "Accepted" }, stdout: "judge\n" }),
+        { status: 200 }
+      );
+    }
+    throw new Error("unexpected " + target);
+  };
+  try {
+    const response = await worker.fetch(runRequest("class Main {}"), env());
+    const data = await response.json();
+    assert(data.ok === true, "нет ok");
+    assert(data.output === "judge\n", data.output);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
 await test("/api/run: оба легли → 503 busy", async () => {
   const original = globalThis.fetch;
   globalThis.fetch = async (url) => {
