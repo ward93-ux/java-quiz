@@ -4,7 +4,7 @@
    Прямые адреса Judge0 остаются в `js/runner.js`: они нужны, чтобы обходить
    очередь нашего прокси. Здесь только то, что принадлежит нам. */
 
-export const API_ORIGIN = "https://java-quiz-sync.u-vouba.workers.dev";
+export const API_ORIGIN = "https://api.javatime.ru";
 
 export const API = Object.freeze({
   run: `${API_ORIGIN}/api/run`,

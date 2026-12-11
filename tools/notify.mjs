@@ -17,7 +17,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const KEY_FILE = resolve(ROOT, ".chrome-tmp/notify.key");
-const ENDPOINT = process.env.NOTIFY_URL || "https://java-quiz-sync.u-vouba.workers.dev/api/telegram/notify";
+const ENDPOINT = process.env.NOTIFY_URL || "https://api.javatime.ru/api/telegram/notify";
 
 const readKey = () => {
   if (process.env.NOTIFY_KEY) return process.env.NOTIFY_KEY.trim();

@@ -778,7 +778,7 @@ const collect = async (cdp, base, verbose = false) => {
   await cdp.send("Fetch.enable", {
     patterns: [
       { urlPattern: "https://ce.judge0.com/*", requestStage: "Request" },
-      { urlPattern: "https://java-quiz-sync.u-vouba.workers.dev/api/run", requestStage: "Request" },
+      { urlPattern: "https://api.javatime.ru/api/run", requestStage: "Request" },
     ],
   });
   attachRunMock(cdp);

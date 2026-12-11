@@ -1,6 +1,6 @@
 /* Админка бэклога Java Time: вход по паролю, GitHub Issues через Worker. */
 
-const API_BASE = "https://java-quiz-sync.u-vouba.workers.dev";
+const API_BASE = "https://api.javatime.ru";
 const TOKEN_KEY = "java-time.admin.token";
 const CACHE_KEY = "java-time.admin.cache.v2";
 const ARCHIVE_CACHE_KEY = "java-time.admin.archive.v1";
