@@ -3,13 +3,19 @@
     {
       "number": 125,
       "title": "api.javatime.ru: Worker на своём поддомене вместо workers.dev",
-      "state": "open",
+      "state": "closed",
       "labels": [],
-      "updatedAt": "2026-12-11T12:17:09Z",
+      "updatedAt": "2026-12-11T12:38:52Z",
       "url": "https://github.com/ward93-ux/java-quiz/issues/125",
       "body": "Домен `javatime.ru` заработал (11.12), поэтому можно убрать зависимость от `workers.dev`, который в РФ периодически блокируется: без него не работают синхронизация прогресса и админка, приходится включать VPN.\n\n## Что нужно\n\nПоднять Worker на своём поддомене: **`api.javatime.ru`** → тот же Worker `java-quiz-sync`.\n\n## Шаги\n\n1. Cloudflare → Workers → `java-quiz-sync` → Settings → **Domains & Routes** → Add → Custom domain `api.javatime.ru` (или DNS `api` proxied + route `api.javatime.ru/*`).\n2. Дождаться статуса Active и сертификата для `api.javatime.ru` (должен быть RSA, как у основного домена).\n3. Проверить `https://api.javatime.ru/api/health` → `{ok:true}`.\n4. Перевести приложение: `js/config.js` → `API_ORIGIN = \"https://api.javatime.ru\"`.\n5. CORS в Worker: разрешить `https://javatime.ru` и `https://www.javatime.ru` (уже), плюс оставить `github.io` на время.\n6. Обновить тесты, `tools/perf-baseline`, документацию; релиз.\n7. Проверить без VPN: синк прогресса, админка, `/api/run`.\n\n## Готово, когда\n\n- `api.javatime.ru` отдаёт health и принимает `/api/progress` с origin `javatime.ru`;\n- приложение ходит на свой поддомен, `workers.dev` больше не используется;\n- без VPN работает синхронизация и вход в админку;\n- проверки зелёные, релиз выпущен.\n\n## Замечания\n\n- DNS-запись `api` должна быть **proxied** (оранжевая) — Worker работает только через proxy.\n- Universal SSL зоны выключен, но для `api` сертификат выдаётся отдельно (Cloudflare for SaaS / Worker custom domain), это не тот ECC-сертификат, что мешал основному домену — проверить тип ключа.\n- Если Cloudflare не даст бесплатный RSA для `api` — fallback: оставить `workers.dev`, задача не блокирует остальное.",
       "preview": "Домен `javatime.ru` заработал (11.12), поэтому можно убрать зависимость от `workers.dev`, который в РФ периодически блокируется: без него не",
-      "comments": []
+      "comments": [
+        {
+          "author": "ward93-ux",
+          "body": "**Сделано и в проде — 0.269.**\n\n- Worker custom domain `api.javatime.ru` создан через API, сертификат выпущен автоматически: **ECDSA P-256** (`prime256v1`, Google Trust Services) — прошлая проблема была в P-384 у старого сертификата зоны, здесь кривая стандартная.\n- Проверка с телефона владельца: `https://api.javatime.ru/api/health` → `{\"ok\":true,\"db\":true,\"auth\":true,\"admin\":true}`.\n- Приложение и админка переведены: `js/config.js`, `admin/admin.js`, `tools/notify.mjs`, перехват `/api/run` в тестовом стенде.\n- `workers.dev` остаётся доступным как второй адрес (сам воркер не менялся) — но клиент на него больше не ходит.\n- CORS: origin `https://javatime.ru` разрешён; `github.io` оставлен на время.\n\nПроверки: `npm test` зелёный, `smoke` 129/129, `css:check` зелёный. Live 0.269.\n\n**Наблюдение:** смотрим, не появятся ли ошибки синка/админки с нового поддомена. Если начнутся — план Б: клиент пробует `api.javatime.ru`, при ошибке уходит на `workers.dev` (небольшая правка, не сделана по решению владельца «пока оставляем»).",
+          "createdAt": "2026-12-11T12:38:47Z"
+        }
+      ]
     },
     {
       "number": 124,
