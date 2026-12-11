@@ -142,8 +142,7 @@ test("P3 plan-complete: минимальная карточка — назван
   const plan = markMany(makePlan(), 5);
   const card = planState({ plan, series: seriesWith(4), today: DAY });
   assert(card.state === "plan-complete", card.state);
-  assert(card.count === null, `count=${card.count}`);
-  assert(card.composition === null, "состав остался");
+  assert(card.count === "5 из 5", card.count);
   assert(card.banner === "✓ План выполнен", card.banner);
   assert(card.primary === null, "в выполненном плане не должно быть CTA");
   assert(card.percent === 100, "полоса не 100");
@@ -308,7 +307,7 @@ test("C18/C37: done>total не ломает проценты (clamp)", () => {
   plan.items.push({ id: "term:extra", type: "term", ref: "extra", title: "X", status: "done", doneAt: 1 });
   const card = planState({ plan, series: seriesWith(1), today: DAY });
   assert(card.percent === 100, `percent=${card.percent}`);
-  assert(card.count === null, `count=${card.count}`);
+  assert(card.count === "6 из 6", card.count);
   assert(card.state === "plan-complete", card.state);
 });
 

@@ -13,7 +13,7 @@ import { showModal } from "../ui.js?v=0.261";
 
 const seriesLineText = (card) => (card.seriesText ? escapeHtml(card.seriesText) : "");
 
-export const planCardHtml = (card) => {
+export const planCardHtml = (card, { compact = false } = {}) => {
   if (!card || !card.visible) return "";
 
   const review = card.mode === "review-questions" || card.mode === "review-terms";
@@ -26,9 +26,6 @@ export const planCardHtml = (card) => {
       ? `<div class="meter-row"><span>${seriesLineText(card)}</span><span>${escapeHtml(card.remaining)}</span></div>`
       : "";
   const banner = card.banner ? `<p class="home-plan__banner">${escapeHtml(card.banner)}</p>` : "";
-  const composition = card.composition
-    ? `<p class="home-plan__meta">${escapeHtml(card.composition)}</p>`
-    : "";
   const meta = card.meta ? `<p class="home-plan__meta">${escapeHtml(card.meta)}</p>` : "";
   const note = card.note ? `<p class="home-plan__note">${escapeHtml(card.note)}</p>` : "";
   /* #47: остатки после выполненного плана — отдельный блок с заголовком,
@@ -61,8 +58,13 @@ export const planCardHtml = (card) => {
         card.primary.label
       )}</button>`
     : "";
-  const count = card.count
+  /* compact — главная: у выполненного плана только название, полоса и
+     зелёная галочка; на экране плана счётчик и состав остаются. */
+  const count = card.count && !compact
     ? `<span class="home-plan__count">${escapeHtml(card.count)}</span>`
+    : "";
+  const composition = !compact && card.composition
+    ? `<p class="home-plan__meta">${escapeHtml(card.composition)}</p>`
     : "";
 
   return `

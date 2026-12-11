@@ -456,7 +456,7 @@ export const renderHome = ({ app }) => {
   app.innerHTML = `
     ${brandlineHtml()}
     ${heroBlock(hero, !model.heroVisible)}
-    ${planCardHtml(card)}
+    ${planCardHtml(card, { compact: card.state === "plan-complete" })}
     ${stripHtml(strip)}
 
     <div class="sec-head"><h2>Обучение</h2><span class="sec-head__count">порог ${PASS_PERCENT}%</span></div>

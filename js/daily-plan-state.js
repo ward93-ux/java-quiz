@@ -63,8 +63,6 @@ const planCard = ({ plan, series, today, current, extra }) => {
        Повторение выносится отдельным блоком ниже (источник — extra). */
     return {
       ...base,
-      count: null,
-      composition: null,
       meta: null,
       remaining: null,
       banner: "✓ План выполнен",
