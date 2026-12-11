@@ -28,19 +28,17 @@ export const planCardHtml = (card, { compact = false } = {}) => {
   const banner = card.banner ? `<p class="home-plan__banner">${escapeHtml(card.banner)}</p>` : "";
   const meta = card.meta ? `<p class="home-plan__meta">${escapeHtml(card.meta)}</p>` : "";
   const note = card.note ? `<p class="home-plan__note">${escapeHtml(card.note)}</p>` : "";
-  /* #47: остатки после выполненного плана — отдельный блок с заголовком,
-     а не строчка внутри карточки. */
+  /* #47, вариант B: без заголовка — одна фактическая строка остатков и
+     залитая кнопка на всю ширину. */
   const extra = card.extra
     ? (() => {
         const terms = Math.max(0, Number(card.extra.terms) || 0);
         const questions = Math.max(0, Number(card.extra.questions) || 0);
-        const heading =
-          terms && questions ? "Вспомни термины и вопросы" : terms ? "Вспомни термины" : "Вспомни вопросы";
         const counts = [
           terms ? `${terms} ${plural(terms, "термин", "термина", "терминов")}` : "",
           questions ? `${questions} ${plural(questions, "вопрос", "вопроса", "вопросов")}` : "",
         ].filter(Boolean).join(" и ");
-        return `<section class="home-repeat" aria-label="Повторить"><h2 class="home-repeat__title">${heading}</h2><p class="home-repeat__meta">${counts}</p><button class="btn btn--primary home-repeat__cta" data-action="plan-extra" type="button">Повторить</button></section>`;
+        return `<section class="home-repeat" aria-label="Повторить"><p class="home-repeat__meta">Ещё ${counts}</p><button class="btn btn--primary home-repeat__cta" data-action="plan-extra" type="button">Повторить</button></section>`;
       })()
     : "";
   const link = card.link

@@ -651,7 +651,6 @@ body.is-telegram.is-tg-fullscreen .topbar {
    одна карточка, закруглённый низ, разделитель вместо второй рамки. */
 .home-repeat { margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--line);
   display: grid; gap: 8px; }
-.home-repeat__title { margin: 0; font-size: var(--fs-16); font-weight: 600; color: var(--text); }
 .home-repeat__meta { margin: 0; font-size: var(--fs-13); color: var(--text-2); }
 .home-repeat__cta { width: 100%; margin-top: 2px; }
 .home-plan .meter { margin-top: 8px; }

@@ -401,7 +401,7 @@ test("интеграция: plan-complete + O2 — строка «Повтори
   });
   const html = renderHomeHtml();
   assert(html.includes("План выполнен"), "нет баннера");
-  assert(html.includes("Вспомни термины и вопросы"), "нет заголовка блока повторения");
+  assert(html.includes("Ещё 3 термина и 2 вопроса"), "нет строки остатков");
   assert(html.includes("3 термина и 2 вопроса"), "состав блока не тот");
   assert(/data-action="plan-extra"/.test(html), "нет кнопки повтора");
   assert(html.includes(">Повторить<"), "нет кнопки «Повторить»");
@@ -421,7 +421,7 @@ test("интеграция: один тип остатков — строка б
     },
   });
   const html = renderHomeHtml();
-  assert(html.includes("Вспомни термины"), "нет заголовка для терминов");
+  assert(html.includes("Ещё 1 термин"), "нет строки остатков для терминов");
   assert(html.includes("1 термин"), "остатки терминов не те");
   assert(!html.includes("и 0 вопросов"), "в блоке нулевой вопрос");
   assert(!html.includes("и вопросы"), "блок склеил два типа");
