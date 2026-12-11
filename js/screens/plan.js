@@ -80,10 +80,11 @@ export const planCardHtml = (card, { compact = false } = {}) => {
       ${composition}
       ${meta}
       ${note}
+      ${extra}
       ${link}
       ${primary}
       ${secondary}
-    </section>${extra}`;
+    </section>`;
 };
 
 /* ---------- листы ---------- */
