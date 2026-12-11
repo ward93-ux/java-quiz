@@ -377,6 +377,10 @@ const WANDBOX_RUNTIME =
   "-Dfile.encoding=UTF-8 -Dsun.stdout.encoding=UTF-8 -Dsun.stderr.encoding=UTF-8";
 const PAIZA_CREATE = "https://api.paiza.io/runners/create";
 const PAIZA_DETAILS = "https://api.paiza.io/runners/get_details";
+/* Judge0 CE: третья попытка — не в основном забеге, а с задержкой, чтобы
+   не жечь бесплатную квоту, когда Wandbox/Paiza и так отвечают. */
+const JUDGE0_ENDPOINT = "https://ce.judge0.com";
+const JUDGE0_LANGUAGE = 91; /* Java (JDK 17.0.6) */
 const RUN_MAX_SOURCE = 20000;
 
 /* Лимиты /api/run. Окна фиксированные, привязаны к UTC, чтобы не зависеть
@@ -462,7 +466,7 @@ const recordRunStat = async (env, { provider, ok, ms, at }) => {
 
 /* ---------- Наблюдаемость (#94): состояние провайдеров и срезы run_stats ---------- */
 
-const PROVIDER_NAMES = ["wandbox", "paiza"];
+const PROVIDER_NAMES = ["wandbox", "paiza", "judge0"];
 const GATE_PROVIDER = "gate";
 const BUSY_PROVIDER = "busy";
 
@@ -723,6 +727,45 @@ const runOnPaiza = async (source) => {
   throw new Error("timeout");
 };
 
+const runOnJudge0 = async (source) => {
+  const created = await fetchJson(
+    `${JUDGE0_ENDPOINT}/submissions?base64_encoded=false&wait=false`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ source_code: source, language_id: JUDGE0_LANGUAGE, stdin: "" }),
+    },
+    15000
+  );
+
+  const token = created && created.token;
+  if (!token) throw new Error("no-token");
+
+  const startedAt = Date.now();
+  while (Date.now() - startedAt < 20000) {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    const data = await fetchJson(
+      `${JUDGE0_ENDPOINT}/submissions/${encodeURIComponent(token)}?base64_encoded=false`,
+      {},
+      8000
+    );
+    const status = data && data.status && Number(data.status.id);
+    if (!status || status <= 2) continue; /* 1 в очереди, 2 выполняется */
+    if (status === 3) return { ok: true, output: data.stdout || "" };
+    if (status === 6) {
+      return { ok: false, kind: "compile", message: data.compile_output || "Ошибка компиляции", output: "" };
+    }
+    return {
+      ok: false,
+      kind: "runtime",
+      message: data.stderr || data.message || "Ошибка выполнения",
+      output: data.stdout || "",
+    };
+  }
+
+  throw new Error("timeout");
+};
+
 /* Два провайдера одновременно: Wandbox бывает холодным (20+ с),
    Paiza отвечает быстро. Ждём первый успешный, ошибку отдаём, если оба упали.
    В результат добавляем имя выигравшего провайдера — только для лога. */
@@ -881,6 +924,15 @@ const handleRun = async (request, env, ctx) => {
       {
         name: "paiza",
         run: () => trackProvider(env, ctx, "paiza", () => runOnPaiza(source)),
+      },
+      {
+        /* Стартует чуть позже: если первые два уже ответили, запрос не нужен. */
+        name: "judge0",
+        run: () =>
+          trackProvider(env, ctx, "judge0", async () => {
+            await new Promise((resolve) => setTimeout(resolve, 1200));
+            return runOnJudge0(source);
+          }),
       },
     ]);
     const { provider, ...result } = raced;
