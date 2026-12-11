@@ -2,13 +2,13 @@
    LECTURES — источник порядка и названий лекций; practice-state — правила
    номера практики. Манифест не хранит прогресс и не меняет storage. */
 
-import { LECTURES } from "./lectures.js?v=0.272";
-import { PRACTICE_TASKS } from "./practice.js?v=0.272";
-import { PRACTICE_BLOCKS } from "./practice-blocks.js?v=0.272";
+import { LECTURES } from "./lectures.js?v=0.273";
+import { PRACTICE_TASKS } from "./practice.js?v=0.273";
+import { PRACTICE_BLOCKS } from "./practice-blocks.js?v=0.273";
 import {
   practiceLectureUi,
   practiceTaskLecture,
-} from "./practice-state.js?v=0.272";
+} from "./practice-state.js?v=0.273";
 
 export const COURSE_LECTURES = LECTURES.map((lecture) => ({
   id: Number(lecture.id),
