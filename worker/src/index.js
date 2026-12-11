@@ -936,11 +936,17 @@ const handleTelegramNotify = async (request, env) => {
   const chatId = await ownerChatId(env, body.chatId);
   if (!chatId) return json({ error: "no-chat" }, 409);
 
-  await telegramApi(env, "sendMessage", {
+  /* Необязательные кнопки — чтобы можно было проверить разметку через Worker
+     (локальная сеть периодически не пускает api.telegram.org). */
+  const payload = {
     chat_id: chatId,
     text,
     disable_web_page_preview: true,
-  });
+  };
+  if (body.reply_markup && typeof body.reply_markup === "object") {
+    payload.reply_markup = body.reply_markup;
+  }
+  await telegramApi(env, "sendMessage", payload);
 
   return json({ ok: true, chatId });
 };
