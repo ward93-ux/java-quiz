@@ -1,18 +1,18 @@
 /* Синхронизация прогресса через Cloudflare Worker + D1.
    Работает только внутри Telegram: Worker проверяет подпись initData. */
 
-import { TOPICS } from "./data.js?v=0.272";
-import { API } from "./config.js?v=0.272";
-import { isTelegram } from "./telegram.js?v=0.272";
+import { TOPICS } from "./data.js?v=0.271";
+import { API } from "./config.js?v=0.271";
+import { isTelegram } from "./telegram.js?v=0.271";
 import {
   isStorageWriteFailed,
   isStorageCorrupted,
   isAllowEmptyPush,
   consumeAllowEmptyPush,
   mergeTheory,
-} from "./storage.js?v=0.272";
-import { mergePlan } from "./daily-plan.js?v=0.272";
-import { mergeSeries, normalizeSeries } from "./daily-series.js?v=0.272";
+} from "./storage.js?v=0.271";
+import { mergePlan } from "./daily-plan.js?v=0.271";
+import { mergeSeries, normalizeSeries } from "./daily-series.js?v=0.271";
 
 export { isTelegram };
 
@@ -31,8 +31,17 @@ const initData = () => {
   }
 };
 
+const requestHost = () => {
+  try {
+    return new URL(API_URL).host;
+  } catch (error) {
+    return "unknown";
+  }
+};
+
 const request = async (payload) => {
   const controller = new AbortController();
+  const startedAt = Date.now();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT);
 
   try {
@@ -50,7 +59,9 @@ const request = async (payload) => {
     }
     return await response.json();
   } catch (error) {
-    if (error.name === "AbortError") throw new Error("timeout");
+    if (error.name === "AbortError") {
+      throw new Error(`timeout ${requestHost()} ${Date.now() - startedAt}ms`);
+    }
     throw error;
   } finally {
     clearTimeout(timer);
