@@ -453,6 +453,16 @@ export const renderHome = ({ app }) => {
     width: typeof window !== "undefined" ? Number(window.innerWidth) || 390 : 390,
   });
 
+  /* #47: план закрыт и повторять нечего — hero скрыт, поэтому даём
+     продолжить курс из самой карточки. */
+  if (daily.card && daily.card.state === "plan-complete" && !daily.card.extra && hero && hero.action) {
+    daily.card.primary = {
+      label: "Продолжить лекцию",
+      action: hero.action,
+      actionData: hero.actionData,
+    };
+  }
+
   app.innerHTML = `
     ${brandlineHtml()}
     ${heroBlock(hero, !model.heroVisible)}

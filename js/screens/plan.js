@@ -51,10 +51,18 @@ export const planCardHtml = (card, { compact = false } = {}) => {
         card.secondary.label
       )}</span><span aria-hidden="true">→</span></button>`
     : "";
+  const actionAttrs = (data = {}) => {
+    let attrs = "";
+    if (data.lecture !== undefined) attrs += ` data-lecture="${escapeHtml(data.lecture)}"`;
+    if (data.block !== undefined) attrs += ` data-block="${escapeHtml(data.block)}"`;
+    if (data.state !== undefined) attrs += ` data-state="${escapeHtml(data.state)}"`;
+    if (data.topic !== undefined) attrs += ` data-topic="${escapeHtml(data.topic)}"`;
+    return attrs;
+  };
   const primary = card.primary
-    ? `<button class="btn btn--primary home-plan__cta" data-action="${card.primary.action}" type="button">${escapeHtml(
-        card.primary.label
-      )}</button>`
+    ? `<button class="btn btn--primary home-plan__cta" data-action="${card.primary.action}"${actionAttrs(
+        card.primary.actionData
+      )} type="button">${escapeHtml(card.primary.label)}</button>`
     : "";
   /* compact — главная: у выполненного плана только название, полоса и
      зелёная галочка; на экране плана счётчик и состав остаются. */
