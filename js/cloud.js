@@ -47,7 +47,7 @@ const request = async (payload) => {
   try {
     const response = await fetch(API_URL, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "text/plain;charset=UTF-8" },
       body: JSON.stringify({ ...payload, initData: initData() }),
       signal: controller.signal,
     });
@@ -75,7 +75,7 @@ const remindRequest = async (payload) => {
   try {
     const response = await fetch(REMIND_URL, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "text/plain;charset=UTF-8" },
       body: JSON.stringify({ ...payload, initData: initData() }),
       signal: controller.signal,
     });
