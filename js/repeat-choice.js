@@ -1,7 +1,7 @@
 /* Остатки после плана (#47): строка «Повторить ещё», лист «Что повторить?»
    и fallback-режимы без плана. Чистый модуль: только числа на входе. */
 
-import { plural } from "./util.js?v=0.264";
+import { plural } from "./util.js?v=0.265";
 
 export const pluralTerm = (n) => plural(n, "термин", "термина", "терминов");
 export const pluralQuestion = (n) => plural(n, "вопрос", "вопроса", "вопросов");
