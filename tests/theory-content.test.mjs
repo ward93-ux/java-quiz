@@ -109,56 +109,69 @@ const printTypes = (label, cards, types) =>
       `output ${types.output || 0}, bug ${types.bug || 0}, read-only ${types["read-only"] || 0}`
   );
 
-test("распределение лекций 1–2: choice + код + 2 read-only", () => {
-  const l0 = THEORY[0].cards;
-  const l0Types = typeCounts(l0);
-  printTypes("лекция 1 (id 0)", l0, l0Types);
-  assert(l0.length === 8, `карточек лекции 1: ${l0.length}`);
-  assert(l0Types.choice === 5, `choice: ${l0Types.choice}`);
-  assert((l0Types.gap || 0) === 0, `gap: ${l0Types.gap || 0}`);
-  assert((l0Types.output || 0) === 0, `output: ${l0Types.output || 0}`);
-  assert(l0Types.bug === 1, `bug: ${l0Types.bug}`);
-  assert(l0Types["read-only"] === 2, `read-only: ${l0Types["read-only"]}`);
-
-  const l1 = THEORY[1].cards;
-  const l1Types = typeCounts(l1);
-  printTypes("лекция 2 (id 1)", l1, l1Types);
-  assert(l1.length === 9, `карточек лекции 2: ${l1.length}`);
-  assert(l1Types.choice === 5, `choice: ${l1Types.choice}`);
-  assert(l1Types.gap === 1, `gap: ${l1Types.gap}`);
-  assert(l1Types.output === 1, `output: ${l1Types.output}`);
-  assert((l1Types.bug || 0) === 0, `bug: ${l1Types.bug || 0}`);
-  assert(l1Types["read-only"] === 2, `read-only: ${l1Types["read-only"]}`);
+test("распределение лекций 1–4: индивидуальный состав", () => {
+  const plans = [
+    { id: 0, total: 8, choice: 5, gap: 0, output: 0, bug: 1, readOnly: 2 },
+    { id: 1, total: 9, choice: 5, gap: 1, output: 1, bug: 0, readOnly: 2 },
+    { id: 2, total: 7, choice: 4, gap: 1, output: 0, bug: 1, readOnly: 1 },
+    { id: 3, total: 8, choice: 3, gap: 1, output: 1, bug: 2, readOnly: 1 },
+  ];
+  plans.forEach((plan) => {
+    const cards = THEORY[plan.id].cards;
+    const types = typeCounts(cards);
+    printTypes(`лекция ${plan.id + 1} (id ${plan.id})`, cards, types);
+    assert(cards.length === plan.total, `лекция ${plan.id}: карточек ${cards.length}`);
+    assert(types.choice === plan.choice, `лекция ${plan.id}: choice ${types.choice}`);
+    assert((types.gap || 0) === plan.gap, `лекция ${plan.id}: gap ${types.gap || 0}`);
+    assert((types.output || 0) === plan.output, `лекция ${plan.id}: output ${types.output || 0}`);
+    assert((types.bug || 0) === plan.bug, `лекция ${plan.id}: bug ${types.bug || 0}`);
+    assert(types["read-only"] === plan.readOnly, `лекция ${plan.id}: read-only ${types["read-only"]}`);
+  });
 
   const blockIds = (lectureId) =>
     LECTURES.find((lecture) => Number(lecture.id) === Number(lectureId)).summary.map((block) => block.id);
-  [0, 1].forEach((lectureId) => {
-    const deckBlocks = THEORY[lectureId].cards.map((card) => card.block);
-    assert(new Set(deckBlocks).size === deckBlocks.length, `лекция ${lectureId}: блок повторён`);
-    assert(deckBlocks.length === blockIds(lectureId).length, `лекция ${lectureId}: не все блоки покрыты`);
-    blockIds(lectureId).forEach((block) => assert(deckBlocks.includes(block), `лекция ${lectureId}: нет ${block}`));
+  plans.forEach((plan) => {
+    const deckBlocks = THEORY[plan.id].cards.map((card) => card.block);
+    assert(new Set(deckBlocks).size === deckBlocks.length, `лекция ${plan.id}: блок повторён`);
+    assert(deckBlocks.length === blockIds(plan.id).length, `лекция ${plan.id}: не все блоки покрыты`);
+    blockIds(plan.id).forEach((block) =>
+      assert(deckBlocks.includes(block), `лекция ${plan.id}: нет ${block}`)
+    );
   });
 });
 
+const significantLines = (code) =>
+  code.split("\n").filter((line) => line.trim() && !/^[\s{}]*$/.test(line)).length;
+
 test("кодовые проверки: gap, output и bug валидны", () => {
-  const gaps = ALL_CARDS.filter((card) => card.check && card.check.type === "gap");
-  assert(gaps.length === 1, `gap: ${gaps.length}`);
-  assert((gaps[0].check.code.match(/\{\{\}\}/g) || []).length === 1, "gap: не один {{}}");
-
-  const outputs = ALL_CARDS.filter((card) => card.check && card.check.type === "output");
-  assert(outputs.length === 1, `output: ${outputs.length}`);
-  assert(outputs[0].check.answer === 0, `${outputs[0].id}: answer=${outputs[0].check.answer}`);
-  assert(outputs[0].check.options[0] === "55", "output: ожидался 55");
-
-  const bugs = ALL_CARDS.filter((card) => card.check && card.check.type === "bug");
-  assert(bugs.length === 1, `bug: ${bugs.length}`);
-  assert(bugs[0].id === "syntax", bugs[0].id);
-  assert(bugs[0].check.answer === 3, `bug answer=${bugs[0].check.answer}`);
-  assert(bugs[0].check.code.split("\n").length === 5, "bug: ожидалось 5 строк");
-  assert(
-    !bugs[0].check.code.split("\n")[2].trim().endsWith(";"),
-    "bug: в строке 3 не должно быть ;"
+  const codeCards = ALL_CARDS.filter(
+    (card) => card.check && ["gap", "output", "bug"].includes(card.check.type)
   );
+  codeCards.forEach((card) => {
+    const lines = significantLines(card.check.code);
+    assert(lines >= 2 && lines <= 5, `${card.id}: значимых строк ${lines}`);
+  });
+
+  const gaps = codeCards.filter((card) => card.check.type === "gap");
+  assert(gaps.length === 3, `gap: ${gaps.length}`);
+  gaps.forEach((card) => {
+    assert((card.check.code.match(/\{\{\}\}/g) || []).length === 1, `${card.id}: не один {{}}`);
+  });
+
+  const outputs = codeCards.filter((card) => card.check.type === "output");
+  assert(outputs.length === 2, `output: ${outputs.length}`);
+  outputs.forEach((card) => assert(card.check.answer === 0, `${card.id}: answer=${card.check.answer}`));
+  const outputAnswers = Object.fromEntries(outputs.map((card) => [card.id, card.check.options[0]]));
+  assert(outputAnswers["strong-typing"] === "55", "lecture 2 output: 55");
+  assert(outputAnswers.methods === "8", "lecture 4 output: 8");
+
+  const bugs = codeCards.filter((card) => card.check.type === "bug");
+  assert(bugs.length === 4, `bug: ${bugs.length}`);
+  const bugAnswers = Object.fromEntries(bugs.map((card) => [card.id, card.check.answer]));
+  assert(bugAnswers.syntax === 3, `syntax answer=${bugAnswers.syntax}`);
+  assert(bugAnswers["declaration-init"] === 4, `declaration-init answer=${bugAnswers["declaration-init"]}`);
+  assert(bugAnswers.scope === 6, `scope answer=${bugAnswers.scope}`);
+  assert(bugAnswers["method-calls"] === 4, `method-calls answer=${bugAnswers["method-calls"]}`);
 });
 
 test("у каждой проверки ровно 2 подсказки и explain ≥20", () => {

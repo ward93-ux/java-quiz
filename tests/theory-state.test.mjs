@@ -70,20 +70,27 @@ test("THEORY_MODES содержат session/single/due/replay", () => {
   assert(THEORY_MODES.join(",") === "session,single,due,replay", THEORY_MODES.join(","));
 });
 
-test("theoryCards/record/done: 8 и 9 карточек лекций 1–2", () => {
+test("theoryCards/record/done: 8, 9, 7 и 8 карточек лекций 1–4", () => {
   assert(theoryCards(0).length === 8, theoryCards(0).length);
   assert(theoryCards(1).length === 9, theoryCards(1).length);
-  assert(theoryCards(2).length === 0, "у лекции 3 ещё нет теории");
+  assert(theoryCards(2).length === 7, theoryCards(2).length);
+  assert(theoryCards(3).length === 8, theoryCards(3).length);
+  assert(theoryCards(4).length === 0, "у лекции 5 ещё нет теории");
   assert(theoryRecord(PARTIAL, IDS[0]).done === true, "record");
   assert(isTheoryCardDone(PARTIAL, IDS[0]) === true, "done");
   assert(isTheoryCardDone(PARTIAL, IDS[3]) === false, "не done");
 });
 
-test("buildTheorySession: лекция 1 (id 0) стартует с process-program", () => {
-  const session = buildTheorySession({ lectureId: 0, progress: {} });
-  assert(session.queue.length === 8, session.queue.length);
-  assert(session.queue[0] === "process-program", session.queue[0]);
-  assert(session.index === 0 && session.finished === false, "старт");
+test("buildTheorySession: лекции 1 и 3 стартуют с первого блока", () => {
+  const first = buildTheorySession({ lectureId: 0, progress: {} });
+  assert(first.queue.length === 8, first.queue.length);
+  assert(first.queue[0] === "process-program", first.queue[0]);
+  assert(first.index === 0 && first.finished === false, "старт лекции 1");
+
+  const third = buildTheorySession({ lectureId: 2, progress: {} });
+  assert(third.queue.length === 7, third.queue.length);
+  assert(third.queue[0] === "variable-cell", third.queue[0]);
+  assert(third.index === 0 && third.finished === false, "старт лекции 3");
 });
 
 test("buildTheorySession: первая незакрытая и вся лекция в очереди", () => {

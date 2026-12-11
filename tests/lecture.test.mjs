@@ -102,7 +102,7 @@ test("лекция 0 завершается чтением, темами и эк
 
 test("практика обязательна там, где есть задачи", () => {
   local.clear();
-  const lectureId = 2;
+  const lectureId = 4;
   seedTopics(lectureId, 100);
   markLectureRead(lectureId);
   saveExamBest(lectureId, 100);

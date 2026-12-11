@@ -2,7 +2,7 @@
    Карточка — один блок LECTURES[lectureId].summary по стабильному id.
    Текст, heading и code блока здесь не дублируются: источник — lectures.js.
    Наличие THEORY[lecture] — флаг выкатки: лекция без записи живёт старым
-   конспектом. В v1 контент есть у лекций 0 и 1 (человеческие 1 и 2). */
+   конспектом. В v1 контент есть у лекций 0–3 (человеческие 1–4). */
 
 export const THEORY_VERSION = 1;
 
@@ -313,6 +313,292 @@ export const THEORY = {
         role: "reference",
         reason:
           "Обзорный блок про стили: код в конспекте корректен, отдельная проверка дублировала бы его"
+      }
+    ]
+  },
+  2: {
+    v: 1,
+    cards: [
+      {
+        id: "variable-cell",
+        block: "variable-cell",
+        check: {
+          type: "choice",
+          prompt: "Что такое переменная?",
+          options: [
+            "Именованная область памяти для хранения данных",
+            "Тип, который задаёт размер и диапазон значения",
+            "Место на диске, где хранится программа",
+            "Значение, которое хранится только в регистре процессора"
+          ],
+          answer: 0,
+          explain:
+            "Переменная — именованная область памяти; при объявлении под неё выделяют место, а при присваивании записывают значение.",
+          hints: [
+            "Она нужна, чтобы сохранить значение и позже к нему обратиться.",
+            "У неё есть имя и место в памяти; это не тип и не команда."
+          ],
+          narrow: 1
+        }
+      },
+      {
+        id: "binary-data",
+        block: "binary-data",
+        check: {
+          type: "choice",
+          prompt: "Как данные хранятся в памяти компьютера?",
+          options: [
+            "В виде чисел в двоичной системе",
+            "Только в виде текста",
+            "В виде изображений и звука без преобразования",
+            "В виде десятичных дробей"
+          ],
+          answer: 0,
+          explain:
+            "Любые данные — числа, текст, изображения, звук — в памяти представлены числами в двоичной системе из нулей и единиц.",
+          hints: [
+            "Память работает с числами, а не с готовыми картинками.",
+            "Даже изображение и звук в памяти сначала становятся числами."
+          ],
+          narrow: 1
+        }
+      },
+      {
+        id: "declaration-init",
+        block: "declaration-init",
+        check: {
+          type: "bug",
+          prompt: "В какой строке ошибка компиляции?",
+          code:
+            "class Main {\n    public static void main(String[] args) {\n        int count;\n        System.out.println(count);\n    }\n}",
+          answer: 4,
+          explain:
+            "Строка 4: count объявлен, но не инициализирован. Локальную переменную нужно задать до первого чтения.",
+          hints: [
+            "Ошибка там, где переменную читают.",
+            "Объявление выделило память, но значение в неё не записали."
+          ],
+          narrow: [3, 4, 5]
+        }
+      },
+      {
+        id: "integer-types",
+        block: "integer-types",
+        check: {
+          type: "gap",
+          prompt: "Какой суффикс нужен, чтобы литерал поместился в long?",
+          code:
+            "class Main {\n    public static void main(String[] args) {\n        long views = 9_000_000_000{{}};\n    }\n}",
+          options: ["L", "f", "d"],
+          answer: 0,
+          explain:
+            "Литерал 9_000_000_000 не помещается в int; суффикс L делает его long. С f или d тип будет float/double, и присваивание long не скомпилируется.",
+          hints: [
+            "По умолчанию целый литерал имеет тип int.",
+            "Какой суффикс помечает целый литерал, который не влезает в int?"
+          ],
+          narrow: 2
+        }
+      },
+      {
+        id: "float-types",
+        block: "float-types",
+        check: {
+          type: "choice",
+          prompt: "Какой тип обычно предпочитают для дробных чисел в Java?",
+          options: [
+            "double — шире диапазон и выше точность",
+            "float — он точнее double",
+            "float — 8 байт, поэтому точнее",
+            "int — 4 байта, хранит дробную часть"
+          ],
+          answer: 0,
+          explain:
+            "float занимает 4 байта, double — 8. double обычно предпочтительнее из-за более широкого диапазона и точности; литералы помечают f и d.",
+          hints: [
+            "Сравни 4 и 8 байт по точности.",
+            "Для дробных чисел важнее диапазон и точность, а не экономия памяти."
+          ],
+          narrow: 1
+        }
+      },
+      {
+        id: "char-boolean",
+        block: "char-boolean",
+        check: {
+          type: "choice",
+          prompt: "Что хранит char и сколько он занимает?",
+          options: [
+            "Один символ, 2 байта",
+            "Строку любой длины, 4 байта",
+            "Только true или false, 1 байт",
+            "Одно число, 8 байт"
+          ],
+          answer: 0,
+          explain:
+            "char занимает 2 байта и хранит один символ в диапазоне 0…65535. boolean принимает только true или false, а его размер зависит от JVM.",
+          hints: [
+            "Строка — это не char; char — отдельный примитив.",
+            "Размер char меньше, чем у int, и фиксирован."
+          ],
+          narrow: 1
+        }
+      },
+      {
+        id: "type-behavior",
+        block: "type-behavior",
+        check: null,
+        role: "reference",
+        reason:
+          "Итоговая связка о роли типа: проверка дублировала бы предыдущие карточки"
+      }
+    ]
+  },
+  3: {
+    v: 1,
+    cards: [
+      {
+        id: "class-template",
+        block: "class-template",
+        check: {
+          type: "choice",
+          prompt: "Что такое объект в Java?",
+          options: [
+            "Экземпляр класса, созданный по его шаблону",
+            "Файл, в котором объявлен класс",
+            "Файл с методом main",
+            "Копия файла класса на диске"
+          ],
+          answer: 0,
+          explain:
+            "Класс описывает данные и действия, а объект — его экземпляр, созданный по этому шаблону.",
+          hints: [
+            "Класс — это шаблон, а вопрос про то, что по нему создают.",
+            "Объект — не файл и не метод; он существует в памяти."
+          ],
+          narrow: 1
+        }
+      },
+      {
+        id: "files-names",
+        block: "files-names",
+        check: {
+          type: "choice",
+          prompt: "Как должен называться файл с классом BankAccount?",
+          options: ["BankAccount.java", "bank_account.java", "BankAccount.txt", "BankAccount.class"],
+          answer: 0,
+          explain:
+            "Класс хранят в файле .java, и имя файла должно совпадать с именем класса; классы пишут в PascalCase.",
+          hints: [
+            "Имя класса и файла совпадают",
+            "Расширение исходника — не .class"
+          ],
+          narrow: 1
+        }
+      },
+      {
+        id: "scope",
+        block: "scope",
+        check: {
+          type: "bug",
+          prompt: "В какой строке ошибка компиляции?",
+          code:
+            "class Main {\n    public static void main(String[] args) {\n        {\n            int next = 1;\n        }\n        System.out.println(next);\n    }\n}",
+          answer: 6,
+          explain:
+            "Строка 6: next объявлен внутри блока строк 3–5 и вне его не виден; компилятор не находит переменную.",
+          hints: [
+            "Ошибка там, где переменную читают вне блока.",
+            "Переменная живёт только внутри фигурных скобок, где объявлена."
+          ],
+          narrow: [4, 5, 6]
+        }
+      },
+      {
+        id: "class-fields",
+        block: "class-fields",
+        check: {
+          type: "gap",
+          prompt: "Какое значение можно присвоить полю age типа int?",
+          code:
+            "class Main {\n    String name;\n    int age = {{}};\n    public static void main(String[] args) {\n        System.out.println(new Main().age);\n    }\n}",
+          options: ["20", "\"20\"", "20.0"],
+          answer: 0,
+          explain:
+            "Поле age имеет тип int, поэтому подходит целое 20. Строка \"20\" и дробь 20.0 не преобразуются в int без явного приведения.",
+          hints: [
+            "Поле объявлено как int.",
+            "Проверь, какой литерал даёт int без приведения типа"
+          ],
+          narrow: 2
+        }
+      },
+      {
+        id: "methods",
+        block: "methods",
+        check: {
+          type: "output",
+          prompt: "Что выведет код?",
+          code:
+            "class Main {\n    static int sum(int a, int b) { return a + b; }\n    public static void main(String[] args) {\n        System.out.println(Main.sum(5, 3));\n    }\n}",
+          options: ["8", "53", "Ошибка компиляции"],
+          answer: 0,
+          explain:
+            "Метод sum возвращает a + b; 5 + 3 = 8, println выводит результат.",
+          hints: [
+            "sum возвращает сумму аргументов; println печатает результат",
+            "return отдаёт сумму; вывод — число, а не текст."
+          ],
+          narrow: 1
+        }
+      },
+      {
+        id: "main-method",
+        block: "main-method",
+        check: {
+          type: "choice",
+          prompt: "Какая сигнатура main позволит JVM запустить программу?",
+          options: [
+            "public static void main(String[] args)",
+            "public void main(String[] args)",
+            "static void main(String args)",
+            "public static int main(String[] args)"
+          ],
+          answer: 0,
+          explain:
+            "JVM ищет public static void main(String[] args): public — доступ, static — без объекта, void — без возврата.",
+          hints: [
+            "JVM вызывает без объекта и не ждёт возврата.",
+            "Сверь сигнатуру с тем, как JVM ищет точку входа."
+          ],
+          narrow: 1
+        }
+      },
+      {
+        id: "method-calls",
+        block: "method-calls",
+        check: {
+          type: "bug",
+          prompt: "В какой строке ошибка компиляции?",
+          code:
+            "class Main {\n    int sum(int a, int b) { return a + b; }\n    public static void main(String[] args) {\n        System.out.println(sum(5, 3));\n    }\n}",
+          answer: 4,
+          explain:
+            "Строка 4: sum — обычный метод, его нельзя вызвать из static без объекта. Нужно new Main().sum(5, 3) или сделать sum static.",
+          hints: [
+            "Ошибка там, где вызывают обычный метод.",
+            "В static-методе нет this; обычный метод требует объект."
+          ],
+          narrow: [2, 3, 4]
+        }
+      },
+      {
+        id: "variable-lifetime",
+        block: "variable-lifetime",
+        check: null,
+        role: "reference",
+        reason:
+          "Итоговый блок о времени жизни и сборке мусора: справочная связка, проверка дублировала бы область видимости"
       }
     ]
   }

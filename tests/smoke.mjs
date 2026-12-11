@@ -858,9 +858,13 @@ try {
     location.reload();
   })()`);
   await sleep(1500);
-  await evaluate("document.querySelector(\".route-row[data-lecture='2']\").click()");
+  const l2Started = Date.now();
+  while (!(await evaluate("!!document.querySelector(\".route-row[data-lecture='2']\")")) && Date.now() - l2Started < 3000) {
+    await sleep(100);
+  }
+  await evaluate("document.querySelector(\".route-row[data-lecture='2']\")?.click()");
   await sleep(500);
-  await evaluate("document.querySelector('[data-action=open-lecture-practice]').click()");
+  await evaluate("document.querySelector('[data-action=open-lecture-practice]')?.click()");
   await sleep(500);
   await check("практика лекции: хаб лекции", async () => {
     const lecture3 = await evaluate(
@@ -1891,25 +1895,110 @@ try {
       const lines = () => [...document.querySelectorAll('.theory-line')];
       const pick = (n) => document.querySelector('[data-action=theory-pick][data-pick="' + n + '"]');
       const checkBtn = () => document.querySelector('[data-action=theory-check]');
+      const status = () => document.querySelector('.theory-feedback__status')?.textContent.trim() || '';
+      const until = async (predicate, timeout = 2500) => {
+        const started = Date.now();
+        while (!predicate() && Date.now() - started < timeout) await wait(50);
+        return predicate();
+      };
       const initial = lines().length;
       pick(2).click();
-      await wait(80);
-      const enabledAfterPick = Boolean(checkBtn() && !checkBtn().disabled);
+      const enabledAfterPick = await until(() => checkBtn() && !checkBtn().disabled);
       checkBtn().click();
-      await wait(220);
+      const wrongShown = await until(() => status() === 'Пока нет');
       const nextAfterWrong = Boolean(document.querySelector('[data-action=theory-next]'));
+      await wait(400);
       pick(3).click();
-      await wait(120);
-      const canRetry = Boolean(checkBtn() && !checkBtn().disabled);
+      const selected3 = await until(() => pick(3)?.classList.contains('is-selected'));
+      const canRetry = await until(() => checkBtn() && !checkBtn().disabled);
       if (canRetry) checkBtn().click();
-      await wait(260);
+      const nextShown = await until(() => Boolean(document.querySelector('[data-action=theory-next]')));
       const next = document.querySelector('[data-action=theory-next]');
       const locked = lines().every((line) => line.disabled);
       return {
-        ok: initial === 5 && enabledAfterPick && !nextAfterWrong && canRetry && Boolean(next) && locked,
-        value: 'lines=' + initial + ', check=' + enabledAfterPick + ', retry=' + canRetry +
-          ', next=' + Boolean(next) + ', locked=' + locked,
+        ok: initial === 5 && enabledAfterPick && wrongShown && !nextAfterWrong &&
+            selected3 && canRetry && nextShown && Boolean(next) && locked,
+        value: 'lines=' + initial + ', check=' + enabledAfterPick + ', wrong=' + wrongShown +
+          ', selected=' + selected3 + ', retry=' + canRetry + ', next=' + Boolean(next) +
+          ', locked=' + locked,
       };
+    })()`)
+  );
+
+  /* #126 пакет лекций 3–4: первые карточки и gap/bug E2E. */
+  await send("Page.navigate", { url: `${BASE}/?preview=theory&lecture=2&smoke=theory-l3` });
+  await sleep(1500);
+  await evaluate("localStorage.clear(); location.reload()");
+  await sleep(1500);
+  await check("теория: лекция 3 (id 2) — 7 делений и первая карточка", () =>
+    evaluate(`(() => {
+      const kicker = document.querySelector('.theory-head__kicker')?.textContent.trim() || '';
+      const count = document.querySelector('.theory-head__count')?.textContent.trim() || '';
+      const steps = document.querySelectorAll('.theory-steps i').length;
+      const title = document.querySelector('.theory-card__title')?.textContent.trim() || '';
+      const options = document.querySelectorAll('.theory-option').length;
+      const check = document.querySelector('[data-action=theory-check]');
+      return {
+        ok: kicker === 'Теория · лекция 3' && count === '1 / 7' && steps === 7 &&
+            title === 'Переменная как ячейка памяти' && options === 4 && check && check.disabled === true,
+        value: \`\${kicker} · \${count} · \${steps} · \${title} · options=\${options}\`
+      };
+    })()`)
+  );
+
+  await send("Page.navigate", { url: `${BASE}/?preview=theory&lecture=2&card=integer-types&smoke=gap` });
+  await sleep(1500);
+  await evaluate("localStorage.clear(); location.reload()");
+  await sleep(1500);
+  await evaluate("document.querySelector('.theory-option[data-pick=\"0\"]')?.click()");
+  await sleep(120);
+  await evaluate("document.querySelector('[data-action=theory-check]')?.click()");
+  await sleep(300);
+  await check("#126 gap E2E: integer-types — L, «Верно», вставка в код", () =>
+    evaluate(`(() => {
+      const status = document.querySelector('.theory-feedback__status')?.textContent.trim() || '';
+      const gap = document.querySelector('.theory-gap')?.textContent.trim() || '';
+      const filled = document.querySelector('.theory-gap')?.classList.contains('is-filled');
+      const next = document.querySelector('[data-action=theory-next]');
+      return { ok: status === 'Верно' && gap === 'L' && filled && Boolean(next), value: \`\${status} · \${gap} · filled=\${filled}\` };
+    })()`)
+  );
+
+  await send("Page.navigate", { url: `${BASE}/?preview=theory&lecture=3&smoke=theory-l4` });
+  await sleep(1500);
+  await evaluate("localStorage.clear(); location.reload()");
+  await sleep(1500);
+  await check("теория: лекция 4 (id 3) — 8 делений и первая карточка", () =>
+    evaluate(`(() => {
+      const kicker = document.querySelector('.theory-head__kicker')?.textContent.trim() || '';
+      const count = document.querySelector('.theory-head__count')?.textContent.trim() || '';
+      const steps = document.querySelectorAll('.theory-steps i').length;
+      const title = document.querySelector('.theory-card__title')?.textContent.trim() || '';
+      const options = document.querySelectorAll('.theory-option').length;
+      const check = document.querySelector('[data-action=theory-check]');
+      return {
+        ok: kicker === 'Теория · лекция 4' && count === '1 / 8' && steps === 8 &&
+            title === 'Класс как шаблон' && options === 4 && check && check.disabled === true,
+        value: \`\${kicker} · \${count} · \${steps} · \${title} · options=\${options}\`
+      };
+    })()`)
+  );
+
+  await send("Page.navigate", { url: `${BASE}/?preview=theory&lecture=3&card=scope&smoke=bug2` });
+  await sleep(1500);
+  await evaluate("localStorage.clear(); location.reload()");
+  await sleep(1500);
+  await evaluate("document.querySelector('.theory-line[data-pick=\"6\"]')?.click()");
+  await sleep(120);
+  await evaluate("document.querySelector('[data-action=theory-check]')?.click()");
+  await sleep(300);
+  await check("#126 bug E2E: scope — 8 строк, строка 6 верная", () =>
+    evaluate(`(() => {
+      const lines = document.querySelectorAll('.theory-line').length;
+      const status = document.querySelector('.theory-feedback__status')?.textContent.trim() || '';
+      const correct = document.querySelectorAll('.theory-line.is-correct').length;
+      const next = document.querySelector('[data-action=theory-next]');
+      return { ok: lines === 8 && status === 'Верно' && correct === 1 && Boolean(next), value: \`lines=\${lines}, \${status}, correct=\${correct}\` };
     })()`)
   );
 

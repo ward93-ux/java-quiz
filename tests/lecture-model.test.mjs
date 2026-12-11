@@ -798,13 +798,13 @@ const closedPrev = () =>
     practice: { total: 12, solved: 0, done: false },
   });
 
-test("лист лекции: порядок read → topics → practice → exam, 4 строки", () => {
+test("лист лекции: порядок теория → topics → practice → exam, 4 строки", () => {
   const lecture = makeLecture({ id: 3, unlocked: false });
   const model = buildLectureModel({ lecture, prev: closedPrev(), content: { ...content, id: 3 } });
   const sheet = lectureLockSheet({ model });
   assert(sheet.rows.length === 4, `строк: ${sheet.rows.length}`);
-  assert(sheet.rows.map((row) => row.label).join("|") === "конспект|темы|практика|экзамен", "порядок");
-  assert(sheet.rows[0].value === "прочитан", sheet.rows[0].value);
+  assert(sheet.rows.map((row) => row.label).join("|") === "теория|темы|практика|экзамен", "порядок");
+  assert(sheet.rows[0].value === "пройдена", sheet.rows[0].value);
   assert(sheet.rows[1].value === "2 из 3", sheet.rows[1].value);
   assert(sheet.rows[2].value === "0 из 12", sheet.rows[2].value);
   assert(sheet.rows[3].value === "11%", sheet.rows[3].value);
