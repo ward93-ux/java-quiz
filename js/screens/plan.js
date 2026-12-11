@@ -1,16 +1,16 @@
 /* Экран «План на сегодня» (#47) и листы complete / day-missed / repeat-choice.
    Одна карточка-композиция используется и на главной, и на экране плана. */
 
-import { escapeHtml, plural } from "../util.js?v=0.283";
-import { dayLabel } from "../daily-series.js?v=0.283";
-import { planTotals } from "../daily-plan.js?v=0.283";
-import { planItemMeta, planItemStatus } from "../daily-plan-service.js?v=0.283";
-import { repeatSheetModel } from "../repeat-choice.js?v=0.283";
-import { markPlanCelebrated, markSeriesDayNotified, loadTheory } from "../storage.js?v=0.283";
-import { lectureStates } from "../lecture-state.js?v=0.283";
-import { THEORY } from "../theory-cards.js?v=0.283";
-import { theoryStats } from "../theory-state.js?v=0.283";
-import { showModal } from "../ui.js?v=0.283";
+import { escapeHtml, plural } from "../util.js?v=0.284";
+import { dayLabel } from "../daily-series.js?v=0.284";
+import { planTotals } from "../daily-plan.js?v=0.284";
+import { planItemMeta, planItemStatus } from "../daily-plan-service.js?v=0.284";
+import { repeatSheetModel } from "../repeat-choice.js?v=0.284";
+import { markPlanCelebrated, markSeriesDayNotified, loadTheory } from "../storage.js?v=0.284";
+import { lectureStates } from "../lecture-state.js?v=0.284";
+import { THEORY } from "../theory-cards.js?v=0.284";
+import { theoryStats } from "../theory-state.js?v=0.284";
+import { showModal } from "../ui.js?v=0.284";
 
 /* ---------- карточка ---------- */
 
