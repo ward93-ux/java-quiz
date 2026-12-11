@@ -264,6 +264,50 @@ test("AC-28: S3 — конспект, не экзамен", () => {
   assert(model.hero.action !== "lecture-exam", "S3 не должен вести в экзамен");
 });
 
+/* ---------- #126: S3 с теорией ---------- */
+
+test("#126: S3 с теорией — «Открыть теорию», а не конспект", () => {
+  const lecture = {
+    id: 1,
+    title: "Java и её характеристики",
+    read: false,
+    unlocked: true,
+    complete: false,
+    allTopics: true,
+    topics: [{ id: "tools", title: "JVM, JRE и JDK", best: 80, passed: true }],
+    practice: { total: 0, solved: 0, done: true },
+    exam: { best: null, passed: false },
+  };
+  const model = buildHomeModel({
+    lectures: [lecture],
+    blocks: [],
+    due: 0,
+    draft: null,
+    progress: loadProgress(),
+    questionsByLecture: { 1: 51 },
+    questionsTotal: 51,
+    theory: { 1: { total: 9, done: 0, firstTry: 0, withHelp: 0, readOnly: 2, finished: false } },
+  });
+  assert(model.hero.mode === "theory", `mode=${model.hero.mode}`);
+  assert(model.hero.cta === "Открыть теорию", `cta=${model.hero.cta}`);
+  assert(model.hero.action === "open-theory", `action=${model.hero.action}`);
+  assert(model.hero.actionData.lecture === "1", `lecture=${model.hero.actionData.lecture}`);
+  assert(model.hero.actionData.mode === undefined, "mode до финала");
+
+  const replay = buildHomeModel({
+    lectures: [lecture],
+    blocks: [],
+    due: 0,
+    draft: null,
+    progress: loadProgress(),
+    questionsByLecture: { 1: 51 },
+    questionsTotal: 51,
+    theory: { 1: { total: 9, done: 9, firstTry: 6, withHelp: 1, readOnly: 2, finished: true } },
+  });
+  assert(replay.hero.cta === "Повторить теорию", `cta=${replay.hero.cta}`);
+  assert(replay.hero.actionData.mode === "replay", "нет replay");
+});
+
 /* ---------- AC-29: S4 ---------- */
 
 test("AC-29: S4 — экзамен лекции 1", () => {
@@ -429,6 +473,7 @@ test("AC-36: все action героя из контракта, тост не п�
   const allowed = new Set([
     "open-lecture",
     "open-summary",
+    "open-theory",
     "lecture-exam",
     "open-lecture-practice",
     "open-practice-block",

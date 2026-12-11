@@ -7,6 +7,9 @@ import { loadProgress, loadDraft, dueEntries } from "../storage.js?v=0.269";
 import { lectureStates, PASS_PERCENT } from "../lecture-state.js?v=0.269";
 import { LECTURE_STATUS, lectureStatusKey } from "../lecture-model.js?v=0.269";
 import { blockStates } from "../practice-state.js?v=0.269";
+import { THEORY } from "../theory-cards.js?v=0.269";
+import { theoryStats } from "../theory-state.js?v=0.269";
+import { loadTheory } from "../storage.js?v=0.269";
 import { brandlineHtml } from "../h2.js?v=0.269";
 import { planCardModel } from "../daily-plan-service.js?v=0.269";
 import { stripModel } from "../home-strip.js?v=0.269";
@@ -48,7 +51,7 @@ const blockOptionalLine = (block) => {
   )}`;
 };
 
-const normalizeLecture = (lecture, questionsByLecture) => {
+const normalizeLecture = (lecture, questionsByLecture, theoryMap = null) => {
   const topicsTotal = lecture.topics.length;
   const topicsPassed = lecture.topics.filter((topic) => topic.passed).length;
   const practiceTotal = Number(lecture.practice && lecture.practice.total) || 0;
@@ -65,6 +68,7 @@ const normalizeLecture = (lecture, questionsByLecture) => {
   const questions = Number(questionsByLecture[lecture.id]) || 0;
   const steps = [read, allTopics, examPassed];
   if (practiceTotal > 0) steps.push(practiceDone);
+  const theory = theoryMap && theoryMap[lecture.id] ? theoryMap[lecture.id] : null;
 
   return {
     id: lecture.id,
@@ -84,6 +88,7 @@ const normalizeLecture = (lecture, questionsByLecture) => {
     topicsTotal,
     questions,
     steps,
+    theory,
   };
 };
 
@@ -150,6 +155,22 @@ const heroFor = ({ lectures, blocks, blockDone, due, draft, questionsTotal }) =>
   }
 
   if (L && L.allTopics && !L.read) {
+    if (L.theory) {
+      return {
+        ...base,
+        mode: "theory",
+        title: L.title,
+        meta: `темы ${L.topicsTotal} / ${L.topicsTotal} · ${L.questions} ${pluralQuestion(L.questions)}`,
+        meter: { value: 100 },
+        meterRow: meterRow(`темы ${L.topicsPassed} / ${L.topicsTotal}`),
+        cta: L.theory.finished ? "Повторить теорию" : "Открыть теорию",
+        action: "open-theory",
+        actionData: {
+          lecture: String(L.id),
+          ...(L.theory.finished ? { mode: "replay" } : {}),
+        },
+      };
+    }
     return {
       ...base,
       mode: "summary",
@@ -240,8 +261,11 @@ export const buildHomeModel = ({
   questionsByLecture = {},
   questionsTotal = 0,
   card = null,
+  theory = null,
 } = {}) => {
-  const normalizedLectures = lectures.map((lecture) => normalizeLecture(lecture, questionsByLecture));
+  const normalizedLectures = lectures.map((lecture) =>
+    normalizeLecture(lecture, questionsByLecture, theory)
+  );
   const normalizedBlocks = blocks.map(normalizeBlock);
   const blockDone = normalizedBlocks.find((block) => block.status === "done") || null;
   const currentLecture =
@@ -285,6 +309,7 @@ const heroAttrs = (hero) => {
   if (data.block !== undefined) attrs += ` data-block="${data.block}"`;
   if (data.state !== undefined) attrs += ` data-state="${data.state}"`;
   if (data.topic !== undefined) attrs += ` data-topic="${data.topic}"`;
+  if (data.mode !== undefined) attrs += ` data-mode="${data.mode}"`;
   return attrs;
 };
 
@@ -438,6 +463,11 @@ export const renderHome = ({ app }) => {
   const due = dueEntries().length;
   const draft = loadDraft();
   const progress = loadProgress();
+  const theoryProgress = loadTheory();
+  const theory = {};
+  Object.keys(THEORY).forEach((lectureId) => {
+    theory[Number(lectureId)] = theoryStats(Number(lectureId), theoryProgress);
+  });
   const questionsByLecture = {};
   TOPICS.forEach((topic) => {
     questionsByLecture[topic.lesson] = (questionsByLecture[topic.lesson] || 0) + topic.questions.length;
@@ -458,6 +488,7 @@ export const renderHome = ({ app }) => {
     questionsByLecture,
     questionsTotal: ALL_QUESTIONS.length,
     card,
+    theory,
   });
   const { hero, stats } = model;
   const accuracy = stats.accuracy === null ? "—" : `${stats.accuracy}%`;

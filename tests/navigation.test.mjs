@@ -77,6 +77,17 @@ test("backDestination: главная и квиз → null", () => {
   assert(backDestination({ screen: "quiz" }) === null, "quiz");
 });
 
+test("#126: теория — контекст, back и подпись на 320", () => {
+  const context = navigationContext({ screen: "theory", theoryLectureId: 1 });
+  assert(context.kind === "theory", context.kind);
+  assert(context.text === "Теория · Лекция 2", context.text);
+  assert(context.shortText === "Теория · Лекция 2", context.shortText);
+  assert(context.aria === "Вернуться к лекции 2", context.aria);
+  assert(backDestination({ screen: "theory" }) === "lecture", "back");
+  const broken = navigationContext({ screen: "theory", theoryLectureId: "x" });
+  assert(!broken.text.includes("NaN"), broken.text);
+});
+
 test("конспект ведёт к лекции", () => {
   const context = navigationContext({ screen: "summary", lectureId: 1 });
   assert(context.kind === "summary", context.kind);

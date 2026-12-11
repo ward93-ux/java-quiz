@@ -110,6 +110,17 @@ export const navigationContext = (state) => {
     };
   }
 
+  if (state.screen === "theory") {
+    const lectureId = Number(state.theoryLectureId ?? state.lectureId);
+    const valid = Number.isInteger(lectureId);
+    return {
+      kind: "theory",
+      text: valid ? `Теория · Лекция ${lectureId + 1}` : "Теория",
+      shortText: valid ? `Теория · Лекция ${lectureId + 1}` : "Теория",
+      aria: valid ? `Вернуться к лекции ${lectureId + 1}` : "Вернуться к лекции",
+    };
+  }
+
   if (state.screen === "summary") {
     return {
       kind: "summary",
@@ -272,5 +283,6 @@ export const backDestination = (state) => {
   if (!state) return null;
   if (state.screen === "lecture") return "home";
   if (state.screen === "summary") return "lecture";
+  if (state.screen === "theory") return "lecture";
   return null;
 };

@@ -9,6 +9,9 @@ import { blockForLecture } from "../practice-blocks.js?v=0.269";
 import { nextLectureId } from "../course-manifest.js?v=0.269";
 import { blockState } from "../practice-state.js?v=0.269";
 import { buildLectureModel, buildLockSheet } from "../lecture-model.js?v=0.269";
+import { THEORY } from "../theory-cards.js?v=0.269";
+import { theoryStats } from "../theory-state.js?v=0.269";
+import { loadTheory, ensureLectureRead } from "../storage.js?v=0.269";
 import { showModal } from "../ui.js?v=0.269";
 import { brandlineHtml } from "../h2.js?v=0.269";
 
@@ -85,7 +88,7 @@ export const showLectureLockSheet = ({
 const summaryCard = ({ lecture, summary }) => `
   <section class="lec-card lec-card--summary" aria-labelledby="lec-card-summary">
     <div class="lec-card__head">
-      <p class="lec-card__kicker" id="lec-card-summary">конспект</p>
+      <p class="lec-card__kicker" id="lec-card-summary">${escapeHtml(summary.kicker || "конспект")}</p>
       <span class="lec-card__status${summary.tone === "ok" ? " is-ok" : ""}">${escapeHtml(summary.status)}</span>
     </div>
     <p class="lec-card__title">${escapeHtml(summary.title)}</p>
@@ -93,8 +96,13 @@ const summaryCard = ({ lecture, summary }) => `
     ${
       summary.action
         ? `<div class="lec-card__actions">
-             <button class="${actionClass(summary.variant)}" type="button" data-action="${summary.action}" data-lecture="${lecture.id}"${primaryAttr(summary.variant)}>${escapeHtml(summary.cta)}</button>
+             <button class="${actionClass(summary.variant)}" type="button" data-action="${summary.action}" data-lecture="${lecture.id}"${summary.mode ? ` data-mode="${summary.mode}"` : ""}${primaryAttr(summary.variant)}>${escapeHtml(summary.cta)}</button>
            </div>`
+        : ""
+    }
+    ${
+      summary.readAll
+        ? `<button class="theory-link" type="button" data-action="${summary.readAll.action}" data-lecture="${summary.readAll.lecture}"><span>${escapeHtml(summary.readAll.label)}</span><span class="theory-link__arrow" aria-hidden="true">→</span></button>`
         : ""
     }
   </section>`;
@@ -174,8 +182,11 @@ const examCard = ({ lecture, exam }) => `
   </section>`;
 
 export const renderLecture = ({ app, state }) => {
-  const lectures = lectureStates();
   const id = Number(state.lectureId);
+  /* #126: если все карточки уже done, read восстанавливается идемпотентно
+     (страховка от сбоя записи/старого кэша); лоадер этого не делает. */
+  ensureLectureRead(id);
+  const lectures = lectureStates();
   const lecture = lectures.find((item) => item.id === id) || lectureState(state.lectureId);
   const prev =
     Number.isInteger(lecture.id) && lecture.id > 0
@@ -191,7 +202,8 @@ export const renderLecture = ({ app, state }) => {
     ? { id: block.id, title: block.title, unlocked: Boolean(blockStat && blockStat.unlocked) }
     : null;
 
-  const model = buildLectureModel({ lecture, prev, content, block: blockNext, next });
+  const theory = THEORY[lecture.id] ? theoryStats(lecture.id, loadTheory()) : null;
+  const model = buildLectureModel({ lecture, prev, content, block: blockNext, next, theory });
   const { summary, topics, practice, exam } = model;
 
   /* Закрытая лекция: мета без времени чтения (AC-06). */

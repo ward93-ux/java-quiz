@@ -28,7 +28,19 @@ import {
 import { PRACTICE_TASKS } from "./practice.js?v=0.269";
 import { ALL_PRACTICE_TASKS, BLOCK_TASKS, blockById } from "./practice-blocks.js?v=0.269";
 import { blockState, resetTaskAssist } from "./practice-state.js?v=0.269";
-import { lectureState } from "./lecture-state.js?v=0.269";
+import { lectureState, practiceForLecture } from "./lecture-state.js?v=0.269";
+import { THEORY } from "./theory-cards.js?v=0.269";
+import {
+  buildTheorySession,
+  newTheoryAttempt,
+  pickTheoryAnswer,
+  applyTheoryVerdict,
+  theoryAttemptRecord,
+  theoryStats,
+  allTheoryCardsDone
+} from "./theory-state.js?v=0.269";
+import { mechanicFor, isUsableCheck } from "./theory-mechanics.js?v=0.269";
+import { loadTheory, recordTheoryCard, ensureLectureRead } from "./storage.js?v=0.269";
 import {
   showModal,
   toast,
@@ -61,6 +73,7 @@ import { renderPlan as renderPlanScreen, maybePlanSheets, openRepeatChoice } fro
 import { renderBlock as renderBlockScreen } from "./screens/block.js?v=0.269";
 import { renderLecture as renderLectureScreen, showLectureLockSheet } from "./screens/lecture.js?v=0.269";
 import { renderSummary as renderSummaryScreen } from "./screens/summary.js?v=0.269";
+import { renderTheory as renderTheoryScreen } from "./screens/theory.js?v=0.269";
 import { renderQuiz as renderQuizScreen, renderResult as renderResultScreen } from "./screens/quiz.js?v=0.269";
 import { createQuizFlow } from "./screens/quiz-flow.js?v=0.269";
 import { setupShell } from "./app-shell.js?v=0.269";
@@ -168,6 +181,14 @@ import {
     lecture: "all",
     lectureId: null,
     lectureScrollY: null,
+    /* #126: сессия теории; карточки не пишут историю, позиция — в state. */
+    theoryLectureId: null,
+    theoryQueue: [],
+    theoryIndex: 0,
+    theoryMode: "session",
+    theoryReturnTo: null,
+    theoryFinished: false,
+    theoryAttempt: null,
     examLecture: null,
     quizLecture: null,
     practiceLecture: null,
@@ -433,6 +454,8 @@ import {
   const renderLecture = () => renderLectureScreen({ app, state });
 
   const renderSummary = () => renderSummaryScreen({ app, state });
+
+  const renderTheory = () => renderTheoryScreen({ app, state });
 
   /* ---------- Дневной план (#47) ---------- */
 
@@ -764,12 +787,19 @@ import {
     }
     if (state.screen === "lecture") state.lectureScrollY = window.scrollY;
     else state.lectureScrollY = null;
-    /* Запись истории родителя описывает экран, с которого уходим: после
-       reload/перехода с другого экрана history.state может быть старым. */
+    /* H-2: родитель конспекта — теория, лекция или главная. Запись теории
+       не заменяем: иначе back из справки уведёт на главную. */
     const parentState =
-      state.screen === "lecture"
-        ? { screen: "lecture", lecture: Number(state.lectureId) }
-        : { screen: "home" };
+      state.screen === "theory"
+        ? {
+            screen: "theory",
+            lecture: Number(state.theoryLectureId),
+            card: state.theoryQueue[state.theoryIndex] || null,
+            returnTo: state.theoryReturnTo,
+          }
+        : state.screen === "lecture"
+          ? { screen: "lecture", lecture: Number(state.lectureId) }
+          : { screen: "home" };
     if (!history.state || history.state.screen !== parentState.screen) {
       history.replaceState(parentState, "");
     }
@@ -777,7 +807,8 @@ import {
     state.returnLecture = null;
     resetBlockState();
     state.lectureId = id;
-    history.pushState({ screen: "summary", lecture: id }, "");
+    const fromTheory = state.theoryLectureId === id && history.state && history.state.screen === "theory";
+    history.pushState({ screen: "summary", lecture: id, backTo: fromTheory ? "theory" : null }, "");
     render();
   };
 
@@ -795,6 +826,291 @@ import {
       return;
     }
     state.screen = "lecture";
+    render();
+  };
+
+  /* ---------- Теория (#126) ---------- */
+
+  const theoryLectureValid = (id) =>
+    Number.isInteger(id) && LECTURES.some((content) => Number(content.id) === id);
+
+  const theoryCurrentCard = () => {
+    const deck = THEORY[state.theoryLectureId];
+    const cardId = state.theoryQueue[state.theoryIndex];
+    if (!deck || !cardId) return null;
+    return deck.cards.find((card) => card.id === cardId) || null;
+  };
+
+  const setTheorySession = ({ lectureId, cardId = null, mode = "session", returnTo = null }) => {
+    const session = buildTheorySession({
+      lectureId,
+      progress: loadTheory(),
+      cardId,
+      mode,
+      now: Date.now(),
+    });
+    state.theoryLectureId = lectureId;
+    state.theoryMode = session.mode;
+    state.theoryQueue = session.queue;
+    state.theoryIndex = session.index;
+    state.theoryFinished = Boolean(session.finished);
+    state.theoryReturnTo = returnTo === "plan" ? "plan" : null;
+    state.theoryAttempt = newTheoryAttempt(session.queue[session.index] || null);
+    return session;
+  };
+
+  const resetTheorySession = () => {
+    state.theoryLectureId = null;
+    state.theoryQueue = [];
+    state.theoryIndex = 0;
+    state.theoryMode = "session";
+    state.theoryReturnTo = null;
+    state.theoryFinished = false;
+    state.theoryAttempt = null;
+  };
+
+  /* openTheory(rawLecture, { cardId, returnTo, mode, replace }):
+     locked → лекция (без записи теории); иначе одна запись истории на сессию. */
+  const openTheory = (rawLecture, options = {}) => {
+    const id = Number(rawLecture);
+    if (!theoryLectureValid(id)) {
+      goHome();
+      return;
+    }
+    /* Из справки, открытой из теории, «К теории» — это возврат, а не новый
+       вход: сессия и выбранный ответ остаются в state. */
+    if (state.screen === "summary" && history.state && history.state.backTo === "theory") {
+      history.back();
+      return;
+    }
+    /* ?preview=theory — тестовый хук: открывает лекцию без разблокировки
+       соседней, но прогресс карточек пишется как обычно. */
+    const preview = Boolean(options.preview);
+    if (!preview && !lectureState(id).unlocked) {
+      openLecture(id);
+      history.replaceState({ screen: "lecture", lecture: id }, "");
+      render();
+      return;
+    }
+    const cardId = options.cardId || null;
+    const mode = options.mode || "session";
+    const returnTo = options.returnTo || null;
+    if (state.screen === "lecture") state.lectureScrollY = window.scrollY;
+    else state.lectureScrollY = null;
+    /* Страховка от сбоя записи: все карточки done → read восстанавливается. */
+    ensureLectureRead(id);
+    setTheorySession({ lectureId: id, cardId, mode, returnTo });
+    const entry = {
+      screen: "theory",
+      lecture: id,
+      card: cardId,
+      returnTo: state.theoryReturnTo,
+      preview,
+    };
+    if (options.replace || state.screen === "theory") history.replaceState(entry, "");
+    else history.pushState(entry, "");
+    state.screen = "theory";
+    render();
+  };
+
+  const openTheorySummary = () => {
+    const id = Number(state.theoryLectureId);
+    if (!theoryLectureValid(id)) return;
+    openSummary(id);
+  };
+
+  const theoryPick = (raw) => {
+    const card = theoryCurrentCard();
+    if (!card || !card.check || !isUsableCheck(card.check)) return;
+    if (!state.theoryAttempt || state.theoryAttempt.done) return;
+    const mechanic = mechanicFor(card.check.type);
+    const answer = mechanic.parseAnswer(raw);
+    if (answer === null) return;
+    state.theoryAttempt = pickTheoryAnswer(state.theoryAttempt, answer);
+    render();
+  };
+
+  const theoryCheck = () => {
+    const card = theoryCurrentCard();
+    if (!card || !card.check || !isUsableCheck(card.check)) return;
+    const attempt = state.theoryAttempt;
+    if (!attempt || attempt.done || attempt.answer === null) return;
+    const mechanic = mechanicFor(card.check.type);
+    const verdict = mechanic.check(card.check, attempt.answer);
+    state.theoryAttempt = applyTheoryVerdict(attempt, verdict.ok);
+    render();
+    window.requestAnimationFrame(() => {
+      const button =
+        app.querySelector('[data-action="theory-next"]') ||
+        app.querySelector('[data-action="theory-check"]:not([disabled])');
+      if (button && typeof button.focus === "function") button.focus({ preventScroll: true });
+    });
+  };
+
+  const theoryNext = () => {
+    const card = theoryCurrentCard();
+    if (!card) {
+      exitTheory();
+      return;
+    }
+    const readOnly = !card.check || !isUsableCheck(card.check);
+    const attempt = state.theoryAttempt;
+    if (!readOnly && (!attempt || !attempt.done)) return;
+
+    const record = readOnly
+      ? { done: true, ok: 0, bad: 0, hint: 0, revealed: false, readOnly: true }
+      : theoryAttemptRecord(attempt);
+    recordTheoryCard(card.id, record);
+    ensureLectureRead(state.theoryLectureId);
+
+    const progress = loadTheory();
+    const finished = allTheoryCardsDone(state.theoryLectureId, progress);
+    const atEnd = state.theoryIndex >= state.theoryQueue.length - 1;
+
+    const showFinish = () => {
+      state.theoryFinished = true;
+      render();
+      window.requestAnimationFrame(() => {
+        const heading = app.querySelector("[data-screen-focus]");
+        if (heading && typeof heading.focus === "function") heading.focus({ preventScroll: true });
+      });
+    };
+
+    /* single: одна карточка из плана/SRS — после неё выход, не финал. */
+    if (state.theoryMode === "single") {
+      if (finished) showFinish();
+      else exitTheory();
+      return;
+    }
+
+    if (atEnd && finished) {
+      showFinish();
+      return;
+    }
+
+    /* due: после последней должной карточки выходим, а не показываем финал
+       всей лекции, если остальные карточки ещё не закрыты. */
+    if (atEnd && state.theoryMode === "due") {
+      exitTheory();
+      return;
+    }
+
+    if (!atEnd) {
+      state.theoryIndex += 1;
+      const nextId = state.theoryQueue[state.theoryIndex];
+      state.theoryAttempt = newTheoryAttempt(nextId || null);
+      render();
+      window.scrollTo(0, 0);
+      window.requestAnimationFrame(() => {
+        const heading = app.querySelector("[data-screen-focus]");
+        if (heading && typeof heading.focus === "function") heading.focus({ preventScroll: true });
+      });
+      return;
+    }
+
+    /* session/replay на последней карточке, но не всё закрыто: следующая
+       незакрытая, а не пустой экран. */
+    setTheorySession({
+      lectureId: state.theoryLectureId,
+      mode: state.theoryMode === "replay" ? "replay" : "session",
+    });
+    render();
+    window.scrollTo(0, 0);
+  };
+
+  /* S4: выход из теории — только через лист с сохранённым прогрессом. */
+  const requestTheoryExit = () => {
+    const stats = theoryStats(state.theoryLectureId, loadTheory());
+    showModal({
+      title: "Выйти из теории?",
+      body: `<p>Прогресс сохранён: ${stats.done} из ${stats.total} карточек.</p>`,
+      actions: [
+        { label: "Продолжить", variant: "secondary", onClick: closeModal },
+        { label: "Выйти", variant: "primary", onClick: () => exitTheory() },
+      ],
+      sheet: true,
+      text: true,
+      returnFocus: document.activeElement,
+    });
+  };
+
+  const exitTheory = () => {
+    const lectureId = Number(state.theoryLectureId);
+    const returnTo = state.theoryReturnTo;
+    resetTheorySession();
+    if (returnTo === "plan") {
+      state.theoryReturnTo = null;
+      planReturn({ advance: false });
+      return;
+    }
+    if (history.state && history.state.screen === "theory" && history.length > 1) {
+      history.back();
+      return;
+    }
+    if (theoryLectureValid(lectureId)) {
+      state.screen = "lecture";
+      state.lectureId = lectureId;
+      history.replaceState({ screen: "lecture", lecture: lectureId }, "");
+      render();
+      return;
+    }
+    goHome();
+  };
+
+  const leaveTheoryToLecture = () => {
+    const lectureId = Number(state.theoryLectureId);
+    resetTheorySession();
+    state.screen = "lecture";
+    state.lectureId = lectureId;
+    history.replaceState({ screen: "lecture", lecture: lectureId }, "");
+  };
+
+  const theoryPractice = () => {
+    const lectureId = Number(state.theoryLectureId);
+    if (practiceForLecture(lectureId).length === 0) return;
+    leaveTheoryToLecture();
+    openLecturePractice(lectureId, "lecture");
+  };
+
+  const theoryNextLecture = (rawId) => {
+    const id = Number(rawId);
+    if (!theoryLectureValid(id)) return;
+    leaveTheoryToLecture();
+    openLecture(id);
+  };
+
+  const restoreTheory = (historyState = {}) => {
+    const id = Number(historyState.lecture);
+    const preview = Boolean(historyState.preview);
+    if (!theoryLectureValid(id) || (!preview && !lectureState(id).unlocked)) {
+      state.screen = theoryLectureValid(id) ? "lecture" : "home";
+      if (state.screen === "lecture") state.lectureId = id;
+      history.replaceState(
+        state.screen === "lecture" ? { screen: "lecture", lecture: id } : { screen: "home" },
+        ""
+      );
+      render();
+      return;
+    }
+    /* Возврат из конспекта: сессия жива — не пересоздаём её и не теряем ответ. */
+    if (
+      state.theoryLectureId === id &&
+      Array.isArray(state.theoryQueue) &&
+      state.theoryQueue.length > 0
+    ) {
+      state.screen = "theory";
+      render();
+      return;
+    }
+    ensureLectureRead(id);
+    const cardId = historyState.card || null;
+    setTheorySession({
+      lectureId: id,
+      cardId,
+      mode: cardId ? "single" : historyState.mode || "session",
+      returnTo: historyState.returnTo || null,
+    });
+    state.screen = "theory";
     render();
   };
 
@@ -1141,6 +1457,7 @@ import {
   const topbarActions = {
     lecture: () => goHome(),
     summary: () => returnFromSummary(),
+    theory: () => requestTheoryExit(),
     "task-lecture": () => leaveTask(() => {
       if (history.state && history.state.screen === "task") history.back();
       else {
@@ -1281,6 +1598,7 @@ import {
     plan: renderPlanView,
     lecture: renderLecture,
     summary: renderSummary,
+    theory: renderTheory,
     quiz: renderQuiz,
     result: renderResult,
     progress: renderProgress,
@@ -1626,6 +1944,10 @@ import {
       render();
       return;
     }
+    if (key === "theory") {
+      restoreTheory(historyState);
+      return;
+    }
     if (key === "plan") {
       state.screen = "plan";
       state.practiceId = null;
@@ -1695,6 +2017,10 @@ import {
   const handleShellBack = () => {
     if (isModalOpen()) {
       closeModal();
+      return;
+    }
+    if (state.screen === "theory") {
+      requestTheoryExit();
       return;
     }
     if (state.screen === "summary") {
@@ -1773,6 +2099,15 @@ import {
     openLecture,
     openSummary,
     returnFromSummary,
+    openTheory,
+    openTheorySummary,
+    theoryPick,
+    theoryCheck,
+    theoryNext,
+    requestTheoryExit,
+    exitTheory,
+    theoryPractice,
+    theoryNextLecture,
     openLectureLock,
     openPractice,
     openLecturePractice,
@@ -1863,6 +2198,21 @@ import {
       state.screen = "block";
       state.practiceBlock = preview;
       history.replaceState({ screen: "block", block: preview }, "");
+    } else if (preview === "theory") {
+      previewScreen = "theory";
+      const params = new URLSearchParams(location.search);
+      const lecture = Number(params.get("lecture") ?? 1);
+      const card = params.get("card") || null;
+      const mode = params.get("mode") === "replay" ? "replay" : "session";
+      if (theoryLectureValid(lecture) && THEORY[lecture]) {
+        ensureLectureRead(lecture);
+        setTheorySession({ lectureId: lecture, cardId: card, mode, returnTo: null });
+        state.screen = "theory";
+        history.replaceState(
+          { screen: "theory", lecture, card, returnTo: null, preview: true },
+          ""
+        );
+      }
     } else if (preview === "razbor" || preview === "code" || preview === "phrases") {
       setExplanationPreview(true);
       previewScreen = preview === "razbor" ? "explanation" : "explanation-section";
@@ -1949,6 +2299,7 @@ import {
   if (startScreen && IS_EXPLANATION_SCREEN(startScreen)) {
     restoreExplanation(startScreen, history.state);
   }
+  if (startScreen === "theory") restoreTheory(history.state);
 
   setupCloud();
 

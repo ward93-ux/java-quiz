@@ -3,6 +3,9 @@
 import { LECTURES } from "../lectures.js?v=0.269";
 import { escapeHtml, plural } from "../util.js?v=0.269";
 import { lectureState } from "../lecture-state.js?v=0.269";
+import { THEORY } from "../theory-cards.js?v=0.269";
+import { theoryStats } from "../theory-state.js?v=0.269";
+import { loadTheory } from "../storage.js?v=0.269";
 
 const pluralBlock = (n) => plural(n, "блок", "блока", "блоков");
 
@@ -102,6 +105,8 @@ export const renderSummary = ({ app, state }) => {
 
   const read = Boolean(lecture.read);
   const readMinutes = Number(content.readMinutes) || 0;
+  const hasTheory = Boolean(THEORY[lecture.id]);
+  const theory = hasTheory ? theoryStats(lecture.id, loadTheory()) : null;
 
   app.innerHTML = `
     <section class="lecture-screen summary-screen">
@@ -122,9 +127,14 @@ export const renderSummary = ({ app, state }) => {
 
       <div class="summary-actions">
         ${
-          read
-            ? `<button class="btn btn--primary" type="button" data-action="summary-back">Вернуться к лекции →</button>`
-            : `<button class="btn btn--primary" type="button" data-action="mark-lecture-read" data-lecture="${lecture.id}">Я прочитал</button>
+          hasTheory
+            ? `<button class="btn btn--primary" type="button" data-action="open-theory" data-lecture="${lecture.id}">${
+                theory && theory.finished ? "Вернуться к теории" : "К теории"
+              }</button>
+               <button class="btn" type="button" data-action="summary-back">К лекции</button>`
+            : read
+              ? `<button class="btn btn--primary" type="button" data-action="summary-back">Вернуться к лекции →</button>`
+              : `<button class="btn btn--primary" type="button" data-action="mark-lecture-read" data-lecture="${lecture.id}">Я прочитал</button>
                <button class="btn" type="button" data-action="summary-back">К лекции</button>`
         }
       </div>

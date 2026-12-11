@@ -9,6 +9,7 @@ import {
   isStorageCorrupted,
   isAllowEmptyPush,
   consumeAllowEmptyPush,
+  mergeTheory,
 } from "./storage.js?v=0.269";
 import { mergePlan } from "./daily-plan.js?v=0.269";
 import { mergeSeries, normalizeSeries } from "./daily-series.js?v=0.269";
@@ -330,8 +331,14 @@ export const mergeSnapshots = (local, remote) => {
   if (explanationCode) result.explanationCode = explanationCode;
   if (explanationPhrase) result.explanationPhrase = explanationPhrase;
   if (explanationSrs) result.explanationSrs = explanationSrs;
+  /* #126: отсутствующее поле старого снимка не стирает локальную теорию;
+     при наличии обеих сторон — max/OR и лидер по srs (см. mergeTheory). */
+  const theory = mergeTheory(local.theory, remote.theory);
+  if (theory) result.theory = theory;
   return result;
 };
+
+export { mergeTheory };
 
 /* ---------- API ---------- */
 
@@ -354,7 +361,13 @@ export const isSnapshotEmpty = (snap) => {
   const hasSrs = snap.srs && typeof snap.srs === "object" && Object.keys(snap.srs).length > 0;
   const hasPractice =
     snap.practice && typeof snap.practice === "object" && Object.keys(snap.practice).length > 0;
-  return !hasTopics && !hasSrs && !hasPractice;
+  /* #126: пользователь, прошедший только теорию, тоже должен синкаться. */
+  const hasTheory =
+    snap.theory &&
+    snap.theory.cards &&
+    typeof snap.theory.cards === "object" &&
+    Object.values(snap.theory.cards).some((record) => record && record.done === true);
+  return !hasTopics && !hasSrs && !hasPractice && !hasTheory;
 };
 
 /* Причина, по которой снимок нельзя отправлять. Код используется и как

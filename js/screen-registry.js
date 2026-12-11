@@ -7,6 +7,7 @@ export const SCREEN_DEFINITIONS = [
   { id: "plan", nav: false, explanation: false, render: "plan", restore: "plan" },
   { id: "lecture", nav: false, explanation: false, render: "lecture", restore: "lecture" },
   { id: "summary", nav: false, explanation: false, render: "summary", restore: "summary" },
+  { id: "theory", nav: false, explanation: false, render: "theory", restore: "theory" },
   { id: "quiz", nav: false, explanation: false, render: "quiz", restore: null },
   { id: "result", nav: false, explanation: false, render: "result", restore: null },
   { id: "practice", nav: true, explanation: false, render: "practice", restore: "practice" },

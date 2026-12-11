@@ -2905,6 +2905,141 @@ body[data-screen="progress"] .footer__version::before { content: "Версия "
   .topbar__back-label.has-short .topbar__back-short { display: inline; }
 }
 
+/* ---------- Теория как мини-игра (#126) ---------- */
+
+.theory-screen { display: flex; flex: 1 1 auto; flex-direction: column; gap: 12px;
+  padding: 10px 0 0; }
+.theory-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.theory-head__kicker { margin: 0; font: var(--fs-11)/1.4 var(--font-mono); letter-spacing: .08em;
+  text-transform: uppercase; color: var(--text-3); }
+.theory-head__count { font: var(--fs-12)/1.4 var(--font-mono); color: var(--text-2);
+  font-variant-numeric: tabular-nums; }
+.theory-steps { display: flex; gap: 3px; margin-top: -4px; }
+.theory-steps i { flex: 1 1 0; height: 3px; border-radius: 2px; background: var(--line-2); }
+.theory-steps i.is-done { background: var(--accent); }
+.theory-steps i.is-now { background: var(--accent-line); }
+
+.theory-card { padding: 16px; border: 1px solid var(--line); border-radius: var(--r-10);
+  background: var(--surface); }
+.theory-card__kicker { margin: 0 0 6px; font: var(--fs-11)/1.4 var(--font-mono); letter-spacing: .08em;
+  text-transform: uppercase; color: var(--text-3); }
+.theory-card__title { margin: 0 0 8px; font-size: var(--fs-20); font-weight: 600; line-height: 1.25;
+  letter-spacing: -.02em; color: var(--text); overflow-wrap: anywhere; }
+.theory-card__body p { margin: 0 0 8px; font-size: var(--fs-16); line-height: 1.55; color: var(--text-2); }
+.theory-card__body p:last-child { margin-bottom: 0; }
+.theory-card__text { margin: 0 0 6px; font-size: var(--fs-16); line-height: 1.55; color: var(--text-2); }
+
+.theory-link { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px;
+  min-height: 44px; margin-top: 4px; padding: 0; border: 0; background: none;
+  color: var(--text-2); font: 600 var(--fs-14)/1.3 var(--font-ui); cursor: pointer; }
+.theory-link__arrow { color: var(--accent); }
+
+.theory-code { margin: 12px 0 0; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-8);
+  background: var(--code-bg); color: var(--code-fg);
+  font: var(--fs-13)/1.65 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2; }
+.theory-code code { font: inherit; color: inherit; background: none; }
+.theory-code--lines { padding: 6px 0; }
+.theory-line { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 8px; align-items: baseline;
+  width: 100%; min-height: 44px; padding: 2px 10px; border: 0; background: none;
+  color: var(--code-fg); font: var(--fs-13)/1.5 var(--font-mono); text-align: left; cursor: pointer; }
+.theory-line__n { color: var(--text-3); text-align: right; font-variant-numeric: tabular-nums; }
+.theory-line__code { min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.theory-line.is-picked { background: var(--accent-soft); box-shadow: inset 2px 0 0 var(--accent); }
+.theory-line.is-correct { background: var(--ok-fill); box-shadow: inset 3px 0 0 var(--ok); }
+.theory-line.is-wrong { background: var(--bad-fill); box-shadow: inset 3px 0 0 var(--bad); }
+.theory-line.is-dimmed { opacity: var(--dim-opacity); }
+
+.theory-check { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.theory-check__prompt { margin: 0 0 10px; font-size: var(--fs-16); font-weight: 600; line-height: 1.35;
+  letter-spacing: -.01em; color: var(--text); }
+.theory-tag { display: inline-block; margin-right: 6px; padding: 2px 6px; border: 1px dashed var(--line-2);
+  border-radius: 3px; font: var(--fs-10)/1.4 var(--font-mono); letter-spacing: .06em;
+  text-transform: uppercase; color: var(--text-2); }
+
+.theory-options { display: grid; gap: 8px; }
+.theory-option { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 12px; align-items: start;
+  width: 100%; min-height: 56px; padding: 14px 12px; background: var(--surface-2);
+  border: 1px solid var(--control); border-radius: var(--r-8); color: var(--text);
+  font: var(--fs-16)/1.4 var(--font-ui); text-align: left; cursor: pointer; }
+.theory-option__key { width: 26px; height: 26px; display: grid; place-items: center;
+  border: 1px solid var(--control); border-radius: var(--r-4); background: none;
+  font: var(--fs-12)/1 var(--font-mono); color: var(--text-2); }
+.theory-option__text { min-width: 0; overflow-wrap: anywhere; }
+.theory-option__text.is-mono { font-family: var(--font-mono); font-size: var(--fs-14); }
+.theory-option.is-selected { border-color: var(--accent); background: var(--accent-soft);
+  box-shadow: inset 2px 0 0 var(--accent); }
+.theory-option.is-selected .theory-option__key { background: var(--accent); border-color: var(--accent);
+  color: var(--accent-ink); }
+.theory-option.is-correct { border: 2px solid var(--ok); background: var(--ok-fill);
+  box-shadow: inset 4px 0 0 var(--ok); }
+.theory-option.is-wrong { border: 2px solid var(--bad); background: var(--bad-fill);
+  box-shadow: inset 4px 0 0 var(--bad); }
+.theory-option.is-correct .theory-option__key { background: var(--ok); border-color: var(--ok);
+  color: var(--accent-ink); }
+.theory-option.is-wrong .theory-option__key { background: var(--bad); border-color: var(--bad);
+  color: var(--accent-ink); }
+.theory-option.is-dimmed { opacity: var(--dim-opacity); }
+.theory-option:disabled { cursor: default; }
+
+.theory-feedback { margin: 14px 0 0; padding: 2px 0 0 12px; border-left: 2px solid var(--bad); }
+.theory-feedback.is-ok { border-left-color: var(--ok); }
+.theory-feedback.is-reveal { border-left-color: var(--bad); }
+.theory-feedback__status { margin: 0 0 6px; font-size: var(--fs-14); font-weight: 700; color: var(--bad); }
+.theory-feedback.is-ok .theory-feedback__status { color: var(--ok); }
+.theory-feedback__label { margin: 0 0 2px; font: var(--fs-11)/1.4 var(--font-mono);
+  letter-spacing: .08em; text-transform: uppercase; color: var(--text-2); }
+.theory-feedback__quote { margin: 0 0 6px; font-size: var(--fs-16); font-weight: 600; line-height: 1.4;
+  color: var(--text); overflow-wrap: anywhere; }
+.theory-feedback__text { margin: 0; font-size: var(--fs-14); line-height: 1.5; color: var(--text); }
+.theory-hint { margin: 12px 0 0; padding: 10px 12px; border: 1px dashed var(--line-2);
+  border-radius: var(--r-8); }
+.theory-hint__label { margin: 0; font: var(--fs-10)/1.4 var(--font-mono); letter-spacing: .08em;
+  text-transform: uppercase; color: var(--text-3); }
+.theory-hint__text { margin: 4px 0 0; font-size: var(--fs-14); line-height: 1.45; color: var(--text-2); }
+
+.theory-gap { display: inline-block; min-width: 56px; padding: 1px 8px; border: 1px dashed var(--accent-line);
+  border-radius: var(--r-4); color: var(--accent); text-align: center; }
+.theory-gap.is-filled { border-style: solid; border-color: var(--ok); color: var(--ok); }
+
+.theory-fade { position: sticky; bottom: 64px; height: 40px; margin-top: -40px; pointer-events: none;
+  background: linear-gradient(to top, var(--bg), transparent); z-index: 2; }
+.theory-bar { position: sticky; bottom: 0; z-index: var(--z-dock); margin-top: auto;
+  padding: 10px 0 calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line-2);
+  background: var(--surface); }
+.theory-bar .btn { width: 100%; }
+
+.theory-screen--finish { justify-content: center; padding-top: 32px; min-height: 620px; }
+.theory-finish__kicker { margin: 0 0 8px; font: var(--fs-11)/1.4 var(--font-mono); letter-spacing: .08em;
+  text-transform: uppercase; color: var(--text-3); }
+.theory-finish__title { margin: 0 0 10px; font-size: var(--fs-24); font-weight: 700; letter-spacing: -.025em; }
+.theory-finish__text { margin: 0 0 18px; font-size: var(--fs-14); line-height: 1.55; color: var(--text-2); }
+.theory-finish__stats { display: flex; gap: 8px; margin: 0 0 20px; }
+.theory-finish__stat { flex: 1 1 0; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-8);
+  background: var(--surface); }
+.theory-finish__stat b { display: block; font: 700 var(--fs-20)/1.2 var(--font-mono); color: var(--text);
+  font-variant-numeric: tabular-nums; }
+.theory-finish__stat span { display: block; margin-top: 2px; font: var(--fs-11)/1.3 var(--font-mono);
+  color: var(--text-3); }
+.theory-finish__actions { display: grid; gap: 8px; }
+
+.theory-option:focus-visible, .theory-line:focus-visible, .theory-link:focus-visible {
+  outline: 2px solid var(--focus); outline-offset: 2px; }
+
+@media (hover: hover) and (pointer: fine) {
+  .theory-option:not(:disabled):hover { border-color: var(--text-2); }
+  .theory-line:not(:disabled):hover { background: var(--surface-2); }
+  .theory-link:hover { color: var(--text); }
+}
+
+@media (max-width: 359.98px) {
+  .theory-card { padding: 14px; }
+  .theory-code { padding: 10px 8px; }
+  .theory-line { padding: 2px 6px; gap: 6px; grid-template-columns: 20px minmax(0, 1fr); }
+  .theory-option { padding: 12px 10px; }
+  .theory-finish__stats { gap: 6px; }
+  .theory-finish__stat { padding: 10px; }
+}
+
 /* ---------- Практика — хаб (#85) ----------
 
    Хаб — отдельный экран практики. Все его правила скоупятся .practice-hub:

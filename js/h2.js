@@ -13,6 +13,7 @@ export const H2_BARE_SCREENS = Object.freeze([
   "plan",
   "quiz",
   "summary",
+  "theory",
   "block",
   "task",
   "result",

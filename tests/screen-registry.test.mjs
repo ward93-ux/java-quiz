@@ -33,6 +33,15 @@ test("explanation-гейт покрывает хаб, раздел и все с�
   assert(!isExplanationScreen("practice"), "практика под гейтом");
 });
 
+test("#126: экран теории — nav:false, restore:theory, render:theory", () => {
+  const theory = SCREEN_REGISTRY.theory;
+  assert(theory, "нет theory");
+  equal(theory.nav, false, "nav");
+  equal(theory.restore, "theory", "restore");
+  equal(theory.render, "theory", "render");
+  assert(!NAV_SCREENS.includes("theory"), "теория в нижнем доке");
+});
+
 test("у каждого экрана есть render-ключ", () => {
   SCREEN_DEFINITIONS.forEach((screen) => assert(screen.render, `${screen.id}: нет render`));
 });

@@ -419,6 +419,50 @@ await test("вне Telegram облако недоступно", async () => {
   assert(threw, "loadCloud не отказал вне Telegram");
 });
 
+await test("#126: снимок с theory.done не пуст", async () => {
+  const snap = {
+    ...emptySnapshot(),
+    theory: { v: 1, cards: { "java-wora": { done: true } }, updatedAt: 1 },
+  };
+  assert(isSnapshotEmpty(snap) === false, "theory.done не учитывается");
+});
+
+await test("#126: mergeSnapshots несёт theory, max/OR и srs", async () => {
+  const local = {
+    ...emptySnapshot(),
+    theory: {
+      v: 1,
+      cards: {
+        "java-wora": {
+          done: true, ok: 1, bad: 0, hint: 0, revealed: false,
+          readOnly: false, lastAt: 1, srs: { step: 1, due: 2 },
+        },
+      },
+      updatedAt: 1,
+    },
+  };
+  const remote = {
+    ...emptySnapshot(),
+    theory: {
+      v: 1,
+      cards: {
+        "java-wora": {
+          done: false, ok: 0, bad: 2, hint: 2, revealed: true,
+          readOnly: false, lastAt: 2,
+        },
+        jit: { done: true, readOnly: true },
+      },
+      updatedAt: 2,
+    },
+  };
+  const merged = mergeSnapshots(local, remote);
+  assert(merged.theory, "theory потеряна");
+  assert(merged.theory.cards["java-wora"].done === true, "done не OR");
+  assert(merged.theory.cards["java-wora"].bad === 2, "bad не max");
+  assert(merged.theory.cards["java-wora"].srs.step === 1, "srs потерян");
+  assert(merged.theory.cards.jit.readOnly === true, "read-only потерян");
+});
+
 await test("пустой снимок не пушится, пока это не осознанный сброс", async () => {
   await settle();
   removeTelegram();

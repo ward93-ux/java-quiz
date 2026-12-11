@@ -366,6 +366,43 @@ test("конспект: unread → «читать», primary на summary", () =
   assert(model.summary.variant === "primary", model.summary.variant);
 });
 
+test("#126: карточка теории — статус N / M, CTA и ссылка на справку", () => {
+  const theoryLecture = makeLecture({ id: 1, title: "Java и её характеристики" });
+  const base = {
+    total: 9,
+    done: 0,
+    firstTry: 0,
+    withHelp: 0,
+    readOnly: 2,
+    finished: false,
+  };
+  const model = buildLectureModel({ lecture: theoryLecture, prev: makeLecture(), theory: base });
+  assert(model.summary.kicker === "теория", model.summary.kicker);
+  assert(model.summary.status === "0 / 9", model.summary.status);
+  assert(model.summary.cta === "Начать теорию →", model.summary.cta);
+  assert(model.summary.action === "open-theory", model.summary.action);
+  assert(model.summary.mode === "session", model.summary.mode);
+  assert(model.summary.readAll.action === "open-summary", "readAll");
+  assert(model.route.items[0].label === "теория", model.route.items[0].label);
+
+  const done = buildLectureModel({
+    lecture: { ...theoryLecture, read: true },
+    prev: makeLecture(),
+    theory: { ...base, done: 9, firstTry: 6, withHelp: 1, finished: true },
+  });
+  assert(done.summary.status === "✓ пройдена", done.summary.status);
+  assert(done.summary.cta === "Повторить теорию →", done.summary.cta);
+  assert(done.summary.mode === "replay", done.summary.mode);
+});
+
+test("#126: lockStep и экзамен говорят «теория», а не «конспект»", () => {
+  const theoryLecture = makeLecture({ id: 1, read: false });
+  assert(lockStep(theoryLecture).text === "осталось пройти теорию", lockStep(theoryLecture).text);
+  const model = buildLectureModel({ lecture: theoryLecture, prev: makeLecture() });
+  assert(model.exam.text.includes("карточки теории"), model.exam.text);
+  assert(model.topics.note.includes("Сначала пройди теорию"), model.topics.note);
+});
+
 test("конспект: закрыт — title с N−1, без действия и sub", () => {
   const lecture = makeLecture({ id: 4, title: "Объекты", unlocked: false });
   const model = buildLectureModel({ lecture, prev: makeLecture({ id: 3 }), content: { ...content, id: 4 } });

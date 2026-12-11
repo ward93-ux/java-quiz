@@ -5,6 +5,7 @@
 
 import { PASS_PERCENT } from "./lecture-state.js?v=0.269";
 import { plural } from "./util.js?v=0.269";
+import { THEORY } from "./theory-cards.js?v=0.269";
 
 export const LECTURE_STATUS = {
   locked: "закрыта",
@@ -49,7 +50,12 @@ const examReady = (lecture) => Boolean(lecture.read) && Boolean(lecture.allTopic
    read → topics → practice → exam (AC-04). */
 export const lockStep = (prev) => {
   if (!prev || prev.complete) return null;
-  if (!prev.read) return { kind: "read", text: "осталось прочитать конспект" };
+  if (!prev.read) {
+    return {
+      kind: "read",
+      text: THEORY[prev.id] ? "осталось пройти теорию" : "осталось прочитать конспект",
+    };
+  }
   const topics = topicsOf(prev);
   const passed = topics.filter((topic) => topic.passed).length;
   if (!prev.allTopics) {
@@ -89,7 +95,16 @@ export const lectureNowStep = ({ lecture, unlocked } = {}) => {
 /* ---------- Маршрут ---------- */
 
 const routeWord = ({ lecture, unlocked, passed, total, practice, exam }) => {
-  const read = !unlocked ? "закрыт" : lecture.read ? "прочитан" : "не прочитан";
+  const hasTheory = Boolean(THEORY[lecture.id]);
+  const read = !unlocked
+    ? "закрыт"
+    : lecture.read
+      ? hasTheory
+        ? "пройдена"
+        : "прочитан"
+      : hasTheory
+        ? "не пройдена"
+        : "не прочитан";
   const topics = unlocked ? `темы ${passed} из ${total}` : `темы ${passed} из ${total} закрыты`;
   let practiceWord = "практика не предусмотрена";
   if (Number(practice.total) > 0) {
@@ -105,6 +120,7 @@ const routeWord = ({ lecture, unlocked, passed, total, practice, exam }) => {
 /* 4 шага: конспект, темы X / Y, практика, экзамен. Маркеров нет —
    состояние передаётся классом, словами и aria (AC-01/AC-03). */
 const buildRoute = ({ lecture, unlocked, passed, total, practice, exam, nowStep }) => {
+  const hasTheory = Boolean(THEORY[lecture.id]);
   const readDone = Boolean(lecture.read);
   const topicsDone = Boolean(lecture.allTopics);
   const practiceTotal = Number(practice.total) || 0;
@@ -130,7 +146,7 @@ const buildRoute = ({ lecture, unlocked, passed, total, practice, exam, nowStep 
           ? "now"
           : "next";
   const items = [
-    { key: "summary", label: "конспект", state: stateAt(readDone, "summary") },
+    { key: "summary", label: hasTheory ? "теория" : "конспект", state: stateAt(readDone, "summary") },
     { key: "topics", label: `темы ${passed} / ${total}`, state: stateAt(topicsDone, "topics") },
     {
       key: "practice",
@@ -151,7 +167,7 @@ const buildRoute = ({ lecture, unlocked, passed, total, practice, exam, nowStep 
 
 /* ---------- Конспект ---------- */
 
-const buildSummaryRow = ({ lecture, prev, content, nowStep, unlocked }) => {
+const buildSummaryRow = ({ lecture, prev, content, nowStep, unlocked, theory }) => {
   const read = Boolean(lecture.read);
   const prevNumber = lockNumber(lecture, prev);
   const first = content && Array.isArray(content.summary) ? content.summary[0] : null;
@@ -168,8 +184,29 @@ const buildSummaryRow = ({ lecture, prev, content, nowStep, unlocked }) => {
       variant: null,
     };
   }
+  if (theory && theory.total > 0) {
+    const finished = Boolean(theory.finished);
+    return {
+      read,
+      kicker: "теория",
+      status: finished ? "✓ пройдена" : `${theory.done} / ${theory.total}`,
+      tone: finished ? "ok" : "muted",
+      title: "Карточки с проверкой",
+      sub: "Одна мысль — один вопрос. Прогресс сохраняется.",
+      cta: finished
+        ? "Повторить теорию →"
+        : theory.done > 0
+          ? "Продолжить теорию →"
+          : "Начать теорию →",
+      action: "open-theory",
+      mode: finished ? "replay" : "session",
+      variant: nowStep === "summary" ? "primary" : "neutral",
+      readAll: { label: "Читать всю теорию", action: "open-summary", lecture: lecture.id },
+    };
+  }
   return {
     read,
+    kicker: "конспект",
     status: read ? "✓ прочитан" : "читать",
     tone: read ? "ok" : "muted",
     title: "Коротко о главном",
@@ -189,7 +226,11 @@ const lockedTopicsNote = (total, prevNumber) => {
 };
 
 const topicsNote = ({ lecture, topics, exam, nowStep }) => {
-  if (!lecture.read) return "Сначала прочитай конспект — темы идут следующим шагом.";
+  if (!lecture.read) {
+    return THEORY[lecture.id]
+      ? "Сначала пройди теорию — темы идут следующим шагом."
+      : "Сначала прочитай конспект — темы идут следующим шагом.";
+  }
   const missing = topics.filter((topic) => !topic.passed);
   if (!missing.length) {
     return exam.passed ? "Все темы пройдены — экзамен сдан." : "Все темы пройдены — экзамен открыт.";
@@ -365,11 +406,16 @@ const buildExam = ({ lecture, unlocked, passed, total, prev, nowStep }) => {
     };
   }
   if (!examReady(lecture)) {
+    const hasTheory = Boolean(THEORY[lecture.id]);
     return {
       mode: "locked-by-data",
       status: "закрыт",
-      text: `Откроется, когда все темы будут на ${PASS_PERCENT}% и конспект прочитан.`,
-      now: `Сейчас: конспект ${lecture.read ? "прочитан" : "не прочитан"}, темы ${passed} из ${total} на пороге.`,
+      text: hasTheory
+        ? `Откроется, когда все карточки теории пройдены и все темы на ${PASS_PERCENT}%.`
+        : `Откроется, когда все темы будут на ${PASS_PERCENT}% и конспект прочитан.`,
+      now: hasTheory
+        ? `Сейчас: теория ${lecture.read ? "пройдена" : "не пройдена"}, темы ${passed} из ${total} на пороге.`
+        : `Сейчас: конспект ${lecture.read ? "прочитан" : "не прочитан"}, темы ${passed} из ${total} на пороге.`,
       cta: "Как открыть экзамен →",
       action: "lecture-lock",
       lock: "exam",
@@ -433,6 +479,7 @@ export const buildLectureModel = ({
   content = null,
   block = null,
   next = null,
+  theory = null,
 } = {}) => {
   if (!lecture) return null;
   const topics = topicsOf(lecture);
@@ -471,7 +518,8 @@ export const buildLectureModel = ({
     },
     route: buildRoute({ lecture, unlocked, passed, total: topics.length, practice, exam, nowStep }),
     lock,
-    summary: buildSummaryRow({ lecture, prev, content, nowStep, unlocked }),
+    summary: buildSummaryRow({ lecture, prev, content, nowStep, unlocked, theory }),
+    theory,
     topics: buildTopics({ lecture, prev, unlocked, nowStep }),
     practice: buildPractice({ lecture, prev, unlocked, nowStep }),
     exam: buildExam({ lecture, prev, unlocked, passed, total: topics.length, nowStep }),
@@ -492,8 +540,14 @@ export const lectureLockSheet = ({ model } = {}) => {
   const rows = [
     {
       done: Boolean(prev.read),
-      label: "конспект",
-      value: prev.read ? "прочитан" : "не прочитан",
+      label: THEORY[prev.id] ? "теория" : "конспект",
+      value: prev.read
+        ? THEORY[prev.id]
+          ? "пройдена"
+          : "прочитан"
+        : THEORY[prev.id]
+          ? "не пройдена"
+          : "не прочитан",
     },
     { done: Boolean(prev.allTopics), label: "темы", value: `${passed} из ${topics.length}` },
   ];

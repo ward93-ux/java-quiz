@@ -46,6 +46,7 @@ const NAV_GUARD_ACTIONS = new Set([
   "open-lecture",
   "open-lecture-practice",
   "open-summary",
+  "open-theory",
   "open-practice-block",
   "open-task",
   "next-task",
@@ -57,6 +58,9 @@ const NAV_GUARD_ACTIONS = new Set([
      (AC-64); последовательные check → next не блокируются: ключи разные. */
   "check",
   "next",
+  /* #126: теория — те же правила двойного тапа. */
+  "theory-check",
+  "theory-next",
   /* #47: план — те же правила двойного тапа, что и у остальных переходов. */
   "open-plan",
   "plan-start",
@@ -129,6 +133,15 @@ export const setupEvents = (deps) => {
     openLecture,
     openSummary,
     returnFromSummary,
+    openTheory,
+    openTheorySummary,
+    theoryPick,
+    theoryCheck,
+    theoryNext,
+    requestTheoryExit,
+    exitTheory,
+    theoryPractice,
+    theoryNextLecture,
     openLectureLock,
     openPractice,
     openLecturePractice,
@@ -265,6 +278,37 @@ document.addEventListener("click", (event) => {
       break;
     case "open-summary":
       openSummary(target.dataset.lecture);
+      break;
+    case "open-theory":
+      openTheory(target.dataset.lecture, {
+        cardId: target.dataset.card || null,
+        returnTo: target.dataset.returnTo || null,
+        mode: target.dataset.mode || "session",
+      });
+      break;
+    case "theory-read":
+      openTheorySummary();
+      break;
+    case "theory-pick":
+      theoryPick(target.dataset.pick);
+      break;
+    case "theory-check":
+      theoryCheck();
+      break;
+    case "theory-next":
+      theoryNext();
+      break;
+    case "theory-exit":
+      requestTheoryExit();
+      break;
+    case "theory-back":
+      exitTheory();
+      break;
+    case "theory-practice":
+      theoryPractice();
+      break;
+    case "theory-next-lecture":
+      theoryNextLecture(target.dataset.lecture);
       break;
     case "lecture-lock":
       openLectureLock(Number(target.dataset.lecture), target.dataset.lock || "lecture");
@@ -790,6 +834,11 @@ document.addEventListener("keydown", (event) => {
     if (state.screen === "explanation") {
       event.preventDefault();
       goHome();
+      return;
+    }
+    if (state.screen === "theory") {
+      event.preventDefault();
+      requestTheoryExit();
       return;
     }
     if (state.screen === "summary") {

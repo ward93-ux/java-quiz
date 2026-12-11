@@ -6,7 +6,10 @@ import { dayLabel } from "../daily-series.js?v=0.269";
 import { planTotals } from "../daily-plan.js?v=0.269";
 import { planItemMeta, planItemStatus } from "../daily-plan-service.js?v=0.269";
 import { repeatSheetModel } from "../repeat-choice.js?v=0.269";
-import { markPlanCelebrated, markSeriesDayNotified } from "../storage.js?v=0.269";
+import { markPlanCelebrated, markSeriesDayNotified, loadTheory } from "../storage.js?v=0.269";
+import { lectureStates } from "../lecture-state.js?v=0.269";
+import { THEORY } from "../theory-cards.js?v=0.269";
+import { theoryStats } from "../theory-state.js?v=0.269";
 import { showModal } from "../ui.js?v=0.269";
 
 /* ---------- карточка ---------- */
@@ -232,6 +235,15 @@ export const renderPlan = ({ app, card, view, onHome }) => {
   const meter = planMode
     ? `<div class="meter" aria-hidden="true"><span class="meter__fill" style="--w:${card.percent || 0}%"></span></div>`
     : "";
+  /* #126: тихая ссылка на теорию, не пункт плана и не влияет на серию. */
+  const theoryLink = (() => {
+    const lecture = lectureStates().find(
+      (item) => item.unlocked && THEORY[item.id]
+    );
+    if (!lecture) return "";
+    const stats = theoryStats(lecture.id, loadTheory());
+    return `<button class="home-plan__link home-plan__link--plain" type="button" data-action="open-theory" data-lecture="${lecture.id}" data-return-to="plan"><span>Теория · ${stats.done} / ${stats.total}</span><span aria-hidden="true">→</span></button>`;
+  })();
 
   app.innerHTML = `
     <div class="plan-screen">
@@ -242,6 +254,7 @@ export const renderPlan = ({ app, card, view, onHome }) => {
       </div>
       ${meter}
       <p class="plan-screen__meta">${escapeHtml(meta || "")}</p>
+      ${theoryLink}
       ${card.banner ? `<p class="home-plan__banner">${escapeHtml(card.banner)}</p>` : ""}
       ${card.note ? `<p class="home-plan__note">${escapeHtml(card.note)}</p>` : ""}
       <div class="rows plan-screen__rows">${rows || '<p class="prg-done">В плане нет пунктов.</p>'}</div>

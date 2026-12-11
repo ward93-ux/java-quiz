@@ -86,6 +86,18 @@ jobs:
         run: node tests/home-hero.test.mjs
       - name: practice-task-css.test.mjs
         run: node tests/practice-task-css.test.mjs
+      - name: theory-content.test.mjs
+        run: node tests/theory-content.test.mjs
+      - name: theory-mechanics.test.mjs
+        run: node tests/theory-mechanics.test.mjs
+      - name: theory-state.test.mjs
+        run: node tests/theory-state.test.mjs
+      - name: theory-storage.test.mjs
+        run: node tests/theory-storage.test.mjs
+      - name: theory-navigation.test.mjs
+        run: node tests/theory-navigation.test.mjs
+      - name: theory-css.test.mjs
+        run: node tests/theory-css.test.mjs
 
   tasks:
     name: Задачи практики (javac)

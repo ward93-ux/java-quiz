@@ -24,6 +24,8 @@ import {
   pruneSeries,
   recordDay,
 } from "./daily-series.js?v=0.269";
+import { THEORY, allTheoryCardIds } from "./theory-cards.js?v=0.269";
+import { allTheoryCardsDone } from "./theory-state.js?v=0.269";
 
 const UPDATED_KEY = "java-quiz.updated.v1";
 const SCHEMA_KEY = "java-quiz.schema.v1";
@@ -47,6 +49,9 @@ const QUIZ_DAILY_KEY = "java-quiz.quizdaily.v1";
    старые клиенты их игнорируют, XP-ключа нет вообще. */
 const PLAN_KEY = "java-quiz.plan.v1";
 const SERIES_KEY = "java-quiz.series.v1";
+/* #126: опциональный ключ теории. Не входит в SCHEMA_VERSION. */
+const THEORY_KEY = "java-quiz.theory.v1";
+const THEORY_CARD_IDS = new Set(allTheoryCardIds());
 const PLAN_HISTORY_DAYS = 30;
 const LECTURE_READ_KEY = "java-quiz.lectures.v1";
 const EXAM_BEST_KEY = "java-quiz.exams.v1";
@@ -883,14 +888,190 @@ const loadLectureRead = () => {
   }
 };
 
+/* ---------- Теория (#126): отдельный ключ, снимок и merge ---------- */
+
+const theoryCount = (value) => {
+  const number = Math.floor(Number(value));
+  if (!Number.isFinite(number) || number <= 0) return 0;
+  return Math.min(number, 1000);
+};
+
+const emptyTheory = () => ({ v: 1, cards: {}, updatedAt: 0 });
+
+/* Неизвестные карточки, мусор и битые поля выбрасываются; пустые записи
+   не сохраняются. Ключ опциональный: нет ключа — нет прогресса теории. */
+const sanitizeTheory = (data) => {
+  const source = data && typeof data === "object" && !Array.isArray(data) ? data : {};
+  const cards = {};
+  const input = source.cards && typeof source.cards === "object" ? source.cards : {};
+
+  for (const [cardId, record] of Object.entries(input)) {
+    if (!THEORY_CARD_IDS.has(cardId)) continue;
+    if (!record || typeof record !== "object" || Array.isArray(record)) continue;
+
+    const done = record.done === true;
+    const ok = theoryCount(record.ok);
+    const bad = theoryCount(record.bad);
+    const hint = Math.min(2, theoryCount(record.hint));
+    const revealed = Boolean(record.revealed);
+    const readOnly = Boolean(record.readOnly);
+    const srs = isValidSrs(record.srs)
+      ? { step: Math.max(0, Math.floor(record.srs.step)), due: Math.max(1, Math.floor(record.srs.due)) }
+      : null;
+
+    if (!done && !ok && !bad && !hint && !readOnly && !srs) continue;
+
+    const clean = {
+      done,
+      doneAt: Math.max(0, Math.floor(Number(record.doneAt) || 0)),
+      ok,
+      bad,
+      hint,
+      revealed,
+      readOnly,
+      lastAt: Math.max(0, Math.floor(Number(record.lastAt) || 0)),
+    };
+    if (srs) clean.srs = srs;
+    cards[cardId] = clean;
+  }
+
+  return {
+    v: 1,
+    cards,
+    updatedAt: Math.max(0, Math.floor(Number(source.updatedAt) || 0)),
+  };
+};
+
+const loadTheory = () => {
+  try {
+    const raw = localStorage.getItem(THEORY_KEY);
+    if (!raw) return emptyTheory();
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || parsed.v !== 1) return emptyTheory();
+    return sanitizeTheory(parsed);
+  } catch (error) {
+    return emptyTheory();
+  }
+};
+
+const saveTheory = (data) => {
+  const clean = sanitizeTheory(data);
+  return writeKey(THEORY_KEY, JSON.stringify(clean));
+};
+
+const srsLeader = (a, b) => {
+  const left = isValidSrs(a) ? a : null;
+  const right = isValidSrs(b) ? b : null;
+  if (!left) return right;
+  if (!right) return left;
+  if (left.step !== right.step) return left.step > right.step ? left : right;
+  return (left.due || 0) >= (right.due || 0) ? left : right;
+};
+
+const mergeTheoryRecord = (a, b) => {
+  if (!a) return b;
+  if (!b) return a;
+  const srs = srsLeader(a.srs, b.srs);
+  const record = {
+    done: Boolean(a.done || b.done),
+    doneAt: Math.max(Number(a.doneAt) || 0, Number(b.doneAt) || 0),
+    ok: Math.max(Number(a.ok) || 0, Number(b.ok) || 0),
+    bad: Math.max(Number(a.bad) || 0, Number(b.bad) || 0),
+    hint: Math.max(Number(a.hint) || 0, Number(b.hint) || 0),
+    revealed: Boolean(a.revealed || b.revealed),
+    /* readOnly — свойство контента: старый false не «оживляет» карточку. */
+    readOnly: Boolean(a.readOnly || b.readOnly),
+    lastAt: Math.max(Number(a.lastAt) || 0, Number(b.lastAt) || 0),
+  };
+  if (srs) record.srs = srs;
+  return record;
+};
+
+/* Коммутативный и идемпотентный merge; отсутствующая сторона не стирает
+   локальное, как у dailyPlan. */
+const mergeTheory = (a, b) => {
+  if (!a && !b) return undefined;
+  const left = sanitizeTheory(a);
+  const right = sanitizeTheory(b);
+  const cards = {};
+  const ids = new Set([...Object.keys(left.cards), ...Object.keys(right.cards)]);
+  ids.forEach((id) => {
+    const merged = mergeTheoryRecord(left.cards[id], right.cards[id]);
+    if (!merged) return;
+    const record = { ...merged };
+    if (!isValidSrs(record.srs)) delete record.srs;
+    cards[id] = record;
+  });
+  return {
+    v: 1,
+    cards,
+    updatedAt: Math.max(left.updatedAt, right.updatedAt),
+  };
+};
+
+/* Запись закрытой карточки. ok/bad/hint — max-агрегаты, а не сумма:
+   один и тот же ответ может прийти с двух устройств. */
+const recordTheoryCard = (cardId, patch = {}, now = Date.now()) => {
+  if (!THEORY_CARD_IDS.has(cardId)) return false;
+  const at = Math.max(0, Math.floor(Number(now) || 0)) || Date.now();
+  const theory = loadTheory();
+  const previous = theory.cards[cardId] || null;
+  const readOnly = Boolean((previous && previous.readOnly) || patch.readOnly);
+  const record = {
+    done: Boolean((previous && previous.done) || patch.done),
+    doneAt: Math.max(
+      Number(previous && previous.doneAt) || 0,
+      patch.done ? at : 0
+    ),
+    ok: Math.max(Number(previous && previous.ok) || 0, theoryCount(patch.ok)),
+    bad: Math.max(Number(previous && previous.bad) || 0, theoryCount(patch.bad)),
+    hint: Math.max(Number(previous && previous.hint) || 0, Math.min(2, theoryCount(patch.hint))),
+    revealed: Boolean((previous && previous.revealed) || patch.revealed),
+    readOnly,
+    lastAt: at,
+  };
+
+  if (readOnly) {
+    delete record.srs;
+  } else if (patch.srsOk !== undefined) {
+    record.srs = nextPracticeSrs(previous && previous.srs, Boolean(patch.srsOk), at);
+  } else if (previous && isValidSrs(previous.srs)) {
+    record.srs = previous.srs;
+  }
+
+  theory.cards[cardId] = record;
+  const saved = writeKey(
+    THEORY_KEY,
+    JSON.stringify({ v: 1, cards: theory.cards, updatedAt: at })
+  );
+  if (saved) notifyChange();
+  return saved;
+};
+
 const markLectureRead = (id) => {
   const key = String(id);
+  /* #126: для лекции с теорией read ставится только когда закрыты все
+     карточки — страховка от старого кэша и deep link. */
+  if (THEORY[key] && !allTheoryCardsDone(Number(id), loadTheory())) return false;
   const data = loadLectureRead();
   if (!data[key] || !data[key].readAt) {
     data[key] = { ...(data[key] || {}), readAt: Date.now() };
     writeKey(LECTURE_READ_KEY, JSON.stringify(data));
     notifyChange();
+    return true;
   }
+  return false;
+};
+
+/* Идемпотентное восстановление read для лекции, все карточки которой done:
+   вызывается из openTheory/рендера лекции, не из лоадера. */
+const ensureLectureRead = (lectureId) => {
+  const id = Number(lectureId);
+  if (!THEORY[id]) return false;
+  if (!allTheoryCardsDone(id, loadTheory())) return false;
+  const data = loadLectureRead();
+  if (data[String(id)] && data[String(id)].readAt) return false;
+  return markLectureRead(id) === true;
 };
 
 const loadExamBest = () => {
@@ -1328,6 +1509,8 @@ const snapshot = () => ({
   /* #47: план текущего дня и журнал серии. XP не едет — его нет. */
   dailyPlan: loadPlan(),
   series: loadSeries(),
+  /* #126: карточки теории; пустой объект тоже едет, чтобы клиент знал поле. */
+  theory: loadTheory(),
   resetAt: resetTimestamp(),
   updatedAt: loadUpdated(),
 });
@@ -1414,6 +1597,13 @@ const applySnapshot = (data) => {
     }
     writeKey(EXAM_BEST_KEY, JSON.stringify(merged));
   }
+  /* #126: поле отсутствует — локальная теория не стирается. Валидное поле
+     сливается по max/OR, а не заменяет локальное: старый клиент не теряет
+     прогресс, а пустой снимок не обнуляет карточки. */
+  if (data.theory) {
+    const merged = mergeTheory(loadTheory(), data.theory);
+    if (merged) writeKey(THEORY_KEY, JSON.stringify(merged));
+  }
 
   /* снимок с облака: сохраняем его отметки, чтобы сравнение было честным */
   setUpdated(data.updatedAt);
@@ -1469,6 +1659,7 @@ const clearAll = () => {
     EXPLANATION_SRS_KEY,
     PLAN_KEY,
     SERIES_KEY,
+    THEORY_KEY,
     UPDATED_KEY,
   ].forEach((key) => removeKey(key));
 
@@ -1575,6 +1766,12 @@ export {
   applySnapshot,
   loadLectureRead,
   markLectureRead,
+  ensureLectureRead,
+  THEORY_KEY,
+  loadTheory,
+  saveTheory,
+  mergeTheory,
+  recordTheoryCard,
   loadExamBest,
   saveExamBest,
   loadExplanation,

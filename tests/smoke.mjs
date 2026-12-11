@@ -1844,6 +1844,295 @@ try {
     }))()`)
   );
 
+  /* #126: теория — превью-хук, обязательная проверка, лестница, read-гейт,
+     справка, reload в середине и 320. */
+  await send("Page.navigate", { url: `${BASE}/?preview=theory&lecture=1&smoke=theory` });
+  await sleep(1200);
+  await evaluate(`(() => {
+    localStorage.clear();
+    localStorage.setItem('java-quiz.schema.v1', '4');
+    localStorage.setItem('java-quiz.v1', JSON.stringify({ topics: { tools: { best: 80, attempts: 1 } }, attempts: 1, correct: 1 }));
+    location.reload();
+  })()`);
+  await sleep(1200);
+
+  await check("теория: композиция B, 9 делений и выбор без проверки", () =>
+    evaluate(`(() => {
+      const screen = document.querySelector('.theory-screen');
+      const kicker = document.querySelector('.theory-head__kicker')?.textContent.trim() || '';
+      const count = document.querySelector('.theory-head__count')?.textContent.trim() || '';
+      const steps = document.querySelectorAll('.theory-steps i').length;
+      const title = document.querySelector('.theory-card__title')?.textContent.trim() || '';
+      const options = document.querySelectorAll('.theory-option').length;
+      const check = document.querySelector('[data-action=theory-check]');
+      const next = document.querySelector('[data-action=theory-next]');
+      const readAll = document.querySelector('.theory-card [data-action=theory-read]')?.textContent.trim() || '';
+      return {
+        ok: Boolean(screen) && kicker === 'Теория · лекция 2' && count === '1 / 9' && steps === 9 &&
+            title === 'Появление и цель' && options === 3 && check && check.disabled === true && !next &&
+            readAll.includes('Читать всю теорию'),
+        value: \`\${kicker} · \${count} · \${steps} · \${title} · options=\${options} · check=\${Boolean(check)} · next=\${Boolean(next)} · \${readAll}\`
+      };
+    })()`)
+  );
+
+  await evaluate("document.querySelector('.theory-option[data-pick=\"0\"]')?.click()");
+  await sleep(150);
+  await evaluate("document.querySelector('[data-action=theory-check]')?.click()");
+  await sleep(300);
+  await check("теория: верный ответ на первой карточке — «Верно» и «Дальше»", () =>
+    evaluate(`(() => {
+      const status = document.querySelector('.theory-feedback__status')?.textContent.trim() || '';
+      const next = document.querySelector('[data-action=theory-next]');
+      return { ok: status === 'Верно' && Boolean(next), value: \`\${status}, next=\${Boolean(next)}\` };
+    })()`)
+  );
+  await evaluate("document.querySelector('[data-action=theory-next]')?.click()");
+  await sleep(300);
+
+  await check("теория: до ответа «Проверить» disabled", () =>
+    evaluate(`(() => {
+      const count = document.querySelector('.theory-head__count')?.textContent.trim() || '';
+      const title = document.querySelector('.theory-card__title')?.textContent.trim() || '';
+      const button = document.querySelector('[data-action=theory-check]');
+      const done = document.querySelectorAll('.theory-steps i.is-done').length;
+      return {
+        ok: count === '2 / 9' && title === 'Принцип WORA' && button && button.disabled === true && done === 1,
+        value: \`\${count}, \${title}, disabled=\${button ? button.disabled : '—'}, done=\${done}\`
+      };
+    })()`)
+  );
+
+  await evaluate("document.querySelector('.theory-option[data-pick=\"1\"]')?.click()");
+  await sleep(150);
+  await check("теория: выбор варианта включает «Проверить»", () =>
+    evaluate(`(() => {
+      const button = document.querySelector('[data-action=theory-check]');
+      const picked = document.querySelector('.theory-option.is-selected');
+      return { ok: Boolean(button) && button.disabled === false && Boolean(picked), value: \`disabled=\${button ? button.disabled : '—'}, picked=\${Boolean(picked)}\` };
+    })()`)
+  );
+  await evaluate("document.querySelector('[data-action=theory-check]')?.click()");
+  await sleep(300);
+  await check("теория: 1-я ошибка — «Пока нет», подсказка 1 из 2", () =>
+    evaluate(`(() => {
+      const status = document.querySelector('.theory-feedback__status')?.textContent.trim() || '';
+      const hint = document.querySelector('.theory-hint__label')?.textContent.trim() || '';
+      const check = document.querySelector('[data-action=theory-check]')?.textContent.trim() || '';
+      return { ok: status === 'Пока нет' && hint === 'подсказка 1 из 2' && check === 'Проверить ещё', value: \`\${status} · \${hint} · \${check}\` };
+    })()`)
+  );
+
+  await evaluate("document.querySelector('.theory-option[data-pick=\"1\"]')?.click()");
+  await sleep(120);
+  await evaluate("document.querySelector('[data-action=theory-check]')?.click()");
+  await sleep(300);
+  await check("теория: 2-я ошибка — подсказка 2 из 2 и сужение", () =>
+    evaluate(`(() => {
+      const hint = document.querySelector('.theory-hint__label')?.textContent.trim() || '';
+      const dimmed = document.querySelectorAll('.theory-option.is-dimmed').length;
+      const note = document.querySelector('.theory-feedback')?.textContent || '';
+      return { ok: hint === 'подсказка 2 из 2' && dimmed >= 1 && note.includes('Сузили выбор'), value: \`\${hint}, dimmed=\${dimmed}\` };
+    })()`)
+  );
+
+  await evaluate("document.querySelector('.theory-option[data-pick=\"1\"]')?.click()");
+  await sleep(120);
+  await evaluate("document.querySelector('[data-action=theory-check]')?.click()");
+  await sleep(300);
+  await check("теория: 3-я ошибка — «Разбор», верный ответ, «Дальше»", () =>
+    evaluate(`(() => {
+      const status = document.querySelector('.theory-feedback__status')?.textContent.trim() || '';
+      const quote = document.querySelector('.theory-feedback__quote')?.textContent.trim() || '';
+      const next = document.querySelector('[data-action=theory-next]')?.textContent.trim() || '';
+      const disabled = [...document.querySelectorAll('.theory-option')].every((button) => button.disabled);
+      return { ok: status === 'Разбор' && quote.includes('Один байт-код') && next === 'Дальше' && disabled, value: \`\${status} · \${quote.slice(0, 32)} · \${next} · disabled=\${disabled}\` };
+    })()`)
+  );
+  await evaluate("document.querySelector('[data-action=theory-next]')?.click()");
+  await sleep(300);
+
+  await evaluate("document.querySelector('.theory-option[data-pick=\"0\"]')?.click()");
+  await sleep(120);
+  await evaluate("document.querySelector('[data-action=theory-check]')?.click()");
+  await sleep(300);
+  await check("теория: код-пропуск void — верный ответ и вставка в код", () =>
+    evaluate(`(() => {
+      const title = document.querySelector('.theory-card__title')?.textContent.trim() || '';
+      const status = document.querySelector('.theory-feedback__status')?.textContent.trim() || '';
+      const gap = document.querySelector('.theory-gap')?.textContent.trim() || '';
+      const filled = document.querySelector('.theory-gap')?.classList.contains('is-filled');
+      return { ok: title === 'Путь к байт-коду' && status === 'Верно' && gap === 'void' && filled, value: \`\${title} · \${status} · gap=\${gap} · filled=\${filled}\` };
+    })()`)
+  );
+  await evaluate("document.querySelector('[data-action=theory-next]')?.click()");
+  await sleep(450);
+
+  await check("теория: read-only карточка — маркер, «Дальше», без проверки", () =>
+    evaluate(`(() => {
+      const title = document.querySelector('.theory-card__title')?.textContent.trim() || '';
+      const tag = document.querySelector('.theory-tag')?.textContent.trim().toLowerCase() || '';
+      const next = document.querySelector('[data-action=theory-next]')?.textContent.trim() || '';
+      const check = document.querySelector('[data-action=theory-check]');
+      return { ok: title === 'Интерпретация и JIT' && tag === 'без проверки' && next === 'Дальше' && !check, value: \`\${title} · \${tag} · \${next}\` };
+    })()`)
+  );
+  await evaluate("document.querySelector('[data-action=theory-next]')?.click()");
+  await sleep(300);
+
+  const theoryAnswer = async (pick) => {
+    await evaluate(`document.querySelector('.theory-option[data-pick="${pick}"]')?.click()`);
+    await sleep(120);
+    await evaluate("document.querySelector('[data-action=theory-check]')?.click()");
+    await sleep(300);
+    await evaluate("document.querySelector('[data-action=theory-next]')?.click()");
+    await sleep(300);
+  };
+  await theoryAnswer(0); // JVM, JRE и JDK
+  await theoryAnswer(1); // Статическая типизация
+  await theoryAnswer(0); // Строгая типизация: output 53
+  await theoryAnswer(0); // Память и безопасность
+
+  await check("теория: перед финалом read ещё не стоит, read-only идёт последней", () =>
+    evaluate(`(() => {
+      const read = localStorage.getItem('java-quiz.lectures.v1');
+      const title = document.querySelector('.theory-card__title')?.textContent.trim() || '';
+      const next = document.querySelector('[data-action=theory-next]')?.textContent.trim() || '';
+      return { ok: !read && title === 'Стили программирования' && next === 'Завершить', value: \`read=\${read}, \${title}, \${next}\` };
+    })()`)
+  );
+
+  await sleep(400);
+  await evaluate("document.querySelector('[data-action=theory-next]')?.click()");
+  await sleep(400);
+  await check("теория: финал — 9/9, 6 с первой попытки, 1 с разбором, read поставлен", () =>
+    evaluate(`(() => {
+      const read = localStorage.getItem('java-quiz.lectures.v1');
+      const stats = [...document.querySelectorAll('.theory-finish__stat b')].map((b) => b.textContent.trim());
+      const title = document.querySelector('.theory-finish__title')?.textContent.trim() || '';
+      const theory = JSON.parse(localStorage.getItem('java-quiz.theory.v1') || '{}');
+      const origin = theory.cards && theory.cards['java-origin'];
+      const styles = theory.cards && theory.cards['java-styles'];
+      const wora = theory.cards && theory.cards['java-wora'];
+      return {
+        ok: read && JSON.parse(read)['1'] && title === 'Теория пройдена' && stats[0] === '9 / 9' && stats[1] === '6' && stats[2] === '1' &&
+            origin && origin.ok === 1 && styles && styles.readOnly === true && wora && wora.revealed === true && wora.bad === 3,
+        value: \`read=\${Boolean(read && JSON.parse(read)['1'])}, \${title}, stats=\${stats.join('/')}\`
+      };
+    })()`)
+  );
+
+  await evaluate("document.querySelector('[data-action=theory-read]')?.click()");
+  await sleep(400);
+  await check("теория: «Читать всю теорию» — summary без «Я прочитал», с «К теории»", () =>
+    evaluate(`(() => {
+      const summary = Boolean(document.querySelector('.summary-screen'));
+      const toTheory = document.querySelector('[data-action=open-theory]')?.textContent.trim() || '';
+      const mark = Boolean(document.querySelector('[data-action=mark-lecture-read]'));
+      return { ok: summary && toTheory === 'Вернуться к теории' && !mark, value: \`summary=\${summary}, cta=\${toTheory}, mark=\${mark}\` };
+    })()`)
+  );
+  await evaluate("document.querySelector('[data-action=open-theory]')?.click()");
+  await sleep(450);
+  await check("теория: справка возвращает в финал с сохранённой позицией", () =>
+    evaluate(`(() => {
+      const finish = Boolean(document.querySelector('.theory-screen--finish'));
+      const title = document.querySelector('.theory-finish__title')?.textContent.trim() || '';
+      return { ok: finish && title === 'Теория пройдена', value: \`finish=\${finish}, title=\${title}\` };
+    })()`)
+  );
+
+  /* Reload в середине: done сохранён, незавершённая попытка — нет. */
+  await send("Page.navigate", { url: `${BASE}/?preview=theory&lecture=1&smoke=reload` });
+  await sleep(900);
+  await evaluate(`(() => {
+    localStorage.clear();
+    localStorage.setItem('java-quiz.schema.v1', '4');
+    localStorage.setItem('java-quiz.v1', JSON.stringify({ topics: { tools: { best: 80, attempts: 1 } }, attempts: 1, correct: 1 }));
+    location.reload();
+  })()`);
+  await sleep(1100);
+  await evaluate("document.querySelector('.theory-option[data-pick=\"0\"]')?.click()");
+  await sleep(120);
+  await evaluate("document.querySelector('[data-action=theory-check]')?.click()");
+  await sleep(250);
+  await evaluate("document.querySelector('[data-action=theory-next]')?.click()");
+  await sleep(300);
+  await evaluate("document.querySelector('.theory-option[data-pick=\"2\"]')?.click()");
+  await sleep(150);
+  await evaluate("location.reload()");
+  await sleep(1100);
+  await check("теория: reload в середине — та же карточка, ответ не сохранён", () =>
+    evaluate(`(() => {
+      const title = document.querySelector('.theory-card__title')?.textContent.trim() || '';
+      const count = document.querySelector('.theory-head__count')?.textContent.trim() || '';
+      const selected = document.querySelector('.theory-option.is-selected');
+      const button = document.querySelector('[data-action=theory-check]');
+      const read = localStorage.getItem('java-quiz.lectures.v1');
+      return {
+        ok: title === 'Принцип WORA' && count === '2 / 9' && !selected && button && button.disabled === true && !read,
+        value: \`\${title}, \${count}, selected=\${Boolean(selected)}, read=\${read}\`
+      };
+    })()`)
+  );
+
+  await evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
+  await sleep(300);
+  await check("теория: выход — S4 «Прогресс сохранён: 1 из 9», «Продолжить»", () =>
+    evaluate(`(() => {
+      const title = document.querySelector('.modal__title')?.textContent.trim() || '';
+      const text = document.querySelector('.modal__text')?.textContent.trim() || '';
+      const actions = [...document.querySelectorAll('.modal__action')].map((b) => b.textContent.trim());
+      return { ok: title === 'Выйти из теории?' && text.includes('1 из 9') && actions.includes('Продолжить') && actions.includes('Выйти'), value: \`\${title} · \${text} · \${actions.join('/')}\` };
+    })()`)
+  );
+  await evaluate("[...document.querySelectorAll('.modal__action')].find((b) => b.textContent.trim() === 'Продолжить')?.click()");
+  await sleep(250);
+  await check("теория: «Продолжить» закрывает S4 и оставляет карточку", () =>
+    evaluate(`(() => ({ ok: !document.querySelector('.modal__title') && document.body.dataset.screen === 'theory' && (document.querySelector('.theory-card__title')?.textContent.trim() || '') === 'Принцип WORA', value: \`modal=\${Boolean(document.querySelector('.modal__title'))}, screen=\${document.body.dataset.screen}\` }))()`)
+  );
+
+  /* Вход с лекции: карточка «Теория» вместо «Конспект». */
+  await send("Page.navigate", { url: `${BASE}/?smoke=theory-entry` });
+  await sleep(900);
+  await evaluate("document.querySelector('.route-row[data-lecture=\"1\"]')?.click()");
+  await sleep(400);
+  await check("теория: вход с лекции — карточка «теория», N / M и «Продолжить»", () =>
+    evaluate(`(() => {
+      const card = document.querySelector('.lec-card--summary');
+      const kicker = card?.querySelector('.lec-card__kicker')?.textContent.trim() || '';
+      const status = card?.querySelector('.lec-card__status')?.textContent.trim() || '';
+      const cta = card?.querySelector('[data-action=open-theory]')?.textContent.trim() || '';
+      const readAll = card?.querySelector('[data-action=open-summary]')?.textContent.trim() || '';
+      return { ok: Boolean(card) && kicker === 'теория' && status === '1 / 9' && cta === 'Продолжить теорию →' && readAll.includes('Читать всю теорию'), value: \`\${kicker} · \${status} · \${cta}\` };
+    })()`)
+  );
+  await evaluate("document.querySelector('.lec-card--summary [data-action=open-theory]')?.click()");
+  await sleep(450);
+  await check("теория: CTA лекции продолжает с первой незакрытой", () =>
+    evaluate(`(() => {
+      const count = document.querySelector('.theory-head__count')?.textContent.trim() || '';
+      const title = document.querySelector('.theory-card__title')?.textContent.trim() || '';
+      return { ok: count === '2 / 9' && title === 'Принцип WORA', value: \`\${count} · \${title}\` };
+    })()`)
+  );
+
+  /* 320: код-пропуск без горизонтального скролла. */
+  await send("Emulation.setDeviceMetricsOverride", { width: 320, height: 900, deviceScaleFactor: 2, mobile: true });
+  await send("Page.navigate", { url: `${BASE}/?preview=theory&lecture=1&card=bytecode-path&smoke=320` });
+  await sleep(1000);
+  await check("теория 320: нет горизонтального скролла, варианты 56 px, код переносится", () =>
+    evaluate(`(() => {
+      const overflow = document.documentElement.scrollWidth - window.innerWidth;
+      const option = document.querySelector('.theory-option');
+      const code = document.querySelector('.theory-code');
+      const optionH = option ? Math.round(option.getBoundingClientRect().height) : 0;
+      const white = code ? getComputedStyle(code).whiteSpace : '';
+      return { ok: overflow <= 1 && optionH >= 56 && white === 'pre-wrap', value: \`overflow=\${overflow}, option=\${optionH}, white=\${white}\` };
+    })()`)
+  );
+  await send("Emulation.setDeviceMetricsOverride", { width: 1100, height: 1400, deviceScaleFactor: 1, mobile: false });
+
   await send("Page.navigate", { url: `${BASE}/admin/` });
   await sleep(1200);
   await check("админка: форма входа", () =>

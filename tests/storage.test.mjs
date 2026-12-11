@@ -410,15 +410,15 @@ test("прочитанная лекция и экзамен попадают в 
 
 test("снимок не откатывает прочтение и лучший экзамен", () => {
   reset();
-  markLectureRead(1);
-  saveExamBest(1, 80);
+  markLectureRead(0);
+  saveExamBest(0, 80);
   applySnapshot({
-    lectures: { "1": { readAt: 1 } },
-    exams: { "1": 60 },
+    lectures: { "0": { readAt: 1 } },
+    exams: { "0": 60 },
     updatedAt: 1,
   });
-  assert(loadLectureRead()["1"].readAt > 1000, "прочтение откатилось");
-  assert(loadExamBest()["1"] === 80, "лучший экзамен откатился");
+  assert(loadLectureRead()["0"].readAt > 1000, "прочтение откатилось");
+  assert(loadExamBest()["0"] === 80, "лучший экзамен откатился");
 });
 
 test("прогресс «Разбора» попадает в облачный снимок", () => {

@@ -144,7 +144,7 @@ test("H2 Scope B: brandline 3, compact только задача в коде, о
   /* 0.248: у практики в fullscreen своего хрома нет (ADR-114, этап 1) */
   assert(!isCompactScreen("practice"), "practice без compact");
   /* 0.249: quiz/summary/block тоже без шапки (ADR-114, этап 2) */
-  ["quiz", "summary", "block"].forEach((screen) => {
+  ["quiz", "summary", "block", "theory"].forEach((screen) => {
     assert(!isCompactScreen(screen), `${screen} без compact`);
     assert(isBareScreen(screen), `${screen} в bare-списке`);
   });
@@ -153,7 +153,7 @@ test("H2 Scope B: brandline 3, compact только задача в коде, о
   assert(!isCompactScreen("task"), "task не в базовом compact");
   assert(isBareScreen("task"), "task в bare-списке");
   assert(isH2Screen("practice"), "practice остаётся H2-экраном");
-  assert(H2_SCREENS.length === 17, `всего: ${H2_SCREENS.length}`);
+  assert(H2_SCREENS.length === 18, `всего: ${H2_SCREENS.length}`);
   /* #47: экран «План на сегодня» — bare, контекст и «На главную» в контенте */
   assert(isBareScreen("plan"), "plan в bare-списке");
   assert(isH2Screen("home") && isH2Screen("summary") && isH2Screen("quiz"), "Scope B");
