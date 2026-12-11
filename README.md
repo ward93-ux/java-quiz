@@ -7,7 +7,7 @@
 локально, в Telegram синхронизируется через Cloudflare Worker. Статический сайт
 без сборки: HTML + CSS + ES-модули.
 
-**Сайт:** https://ward93-ux.github.io/java-quiz/
+**Сайт:** https://javatime.ru/
 **Репозиторий:** https://github.com/ward93-ux/java-quiz
 **Все фичи и их статус:** [доска проекта](admin/)
 

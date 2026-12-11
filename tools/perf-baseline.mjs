@@ -7,7 +7,7 @@ import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const URL_TO_TEST = process.argv[2] || process.env.PERF_URL || "https://ward93-ux.github.io/java-quiz/";
+const URL_TO_TEST = process.argv[2] || process.env.PERF_URL || "https://javatime.ru/";
 const CHROME = process.env.CHROME || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const PORT = Number(process.env.PERF_PORT || 9223);
 const NETWORK = {
