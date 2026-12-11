@@ -79,6 +79,7 @@ import { createQuizFlow } from "./screens/quiz-flow.js?v=0.274";
 import { setupShell } from "./app-shell.js?v=0.274";
 import { createCloudSetup } from "./cloud-setup.js?v=0.274";
 import { setupEvents } from "./events.js?v=0.274";
+import { API_ORIGIN } from "./config.js?v=0.274";
 import { NAV_SCREENS, isExplanationScreen as IS_EXPLANATION_SCREEN, SCREEN_REGISTRY } from "./screen-registry.js?v=0.274";
 import { createTopbar } from "./topbar.js?v=0.274";
 import {
@@ -354,6 +355,35 @@ import {
     } finally {
       button.disabled = false;
     }
+  };
+
+  /* Диагностика облака: GET health и POST progress с таймаутом 8 с.
+     Нужна, чтобы ловить разницу между Safari и WebView мини-приложения. */
+  const cloudProbe = async () => {
+    const measure = async (label, url, options) => {
+      const started = Date.now();
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 8000);
+      try {
+        const response = await fetch(url, { ...options, signal: controller.signal });
+        return `${label}: ${response.status} за ${Date.now() - started} мс`;
+      } catch (error) {
+        const name = error && error.name === "AbortError" ? "timeout" : String(error && error.message);
+        return `${label}: ${name} за ${Date.now() - started} мс`;
+      } finally {
+        clearTimeout(timer);
+      }
+    };
+    const lines = [];
+    lines.push(await measure("GET health", `${API_ORIGIN}/api/health`));
+    lines.push(
+      await measure("POST progress", `${API_ORIGIN}/api/progress`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ mode: "load", initData: "" }),
+      })
+    );
+    showModal({ title: "Проверка облака", text: lines.join("\n") });
   };
 
   const shareLink = () => {
@@ -2135,6 +2165,7 @@ import {
     taskById,
     stopTimer,
     shareLink,
+    cloudProbe,
     toggleReminders,
     toggleLessonGroup,
     resetLessonGroups,

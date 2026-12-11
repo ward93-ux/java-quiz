@@ -185,6 +185,14 @@ const moreHtml = (model, telegram) => `
     </button>
     ${
       telegram
+        ? `<button class="prg-row" data-action="cloud-probe">
+      <span class="prg-row__body"><span class="prg-row__title">Проверить облако</span><span class="prg-row__note">покажет, отвечает ли API</span></span>
+      <span class="prg-row__right" aria-hidden="true">›</span>
+    </button>`
+        : ""
+    }
+    ${
+      telegram
         ? `<div class="prg-remind">
       <button class="btn remind-toggle" data-action="toggle-reminders" aria-pressed="false" disabled>Проверяю…</button>
       <p class="remind-note">Бот пришлёт сообщение, когда накопятся просроченные вопросы. Нужно нажать Start у бота <b>@java_ur_bot</b>.</p>
