@@ -140,7 +140,7 @@ const reminderText = (due) => `Пора повторить: ${due} ${questionsWo
 const reminderKeyboard = {
   inline_keyboard: [
     [{ text: "Повторить сейчас", web_app: { url: `${APP_URL}?start=review` } }],
-    [{ text: "Выключить напоминания", callback_data: "remind:off" }],
+    [{ text: "Открыть приложение", web_app: { url: APP_URL } }],
   ],
 };
 
