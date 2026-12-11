@@ -229,6 +229,32 @@
       } catch (error) {}
     })();
   </script>
+  <script>
+    /* Доставка версии: старый HTML не должен держать старое приложение.
+       Сверяем номер в подвале с version.json и один раз перезагружаемся. */
+    (function () {
+      try {
+        var el = document.querySelector(".footer__version");
+        var current = (el ? el.textContent : "").trim();
+        if (!current) return;
+        fetch("version.json?t=" + Date.now(), { cache: "no-store" })
+          .then(function (response) {
+            return response.ok ? response.json() : null;
+          })
+          .then(function (data) {
+            var latest = data && data.version;
+            if (!latest || latest === current) return;
+            var key = "java-quiz.reloaded." + latest;
+            if (sessionStorage.getItem(key)) return;
+            sessionStorage.setItem(key, "1");
+            var url = new URL(location.href);
+            url.searchParams.set("v", latest);
+            location.replace(url.toString());
+          })
+          .catch(function () {});
+      } catch (error) {}
+    })();
+  </script>
   <script type="module" src="js/app.js?v=0.284"></script>
 </body>
 </html>

@@ -99,4 +99,8 @@ if (updatedFooter !== footer) {
   console.log("html: версия в подвале");
 }
 
+/* машинная версия для проверки при запуске */
+writeFileSync(join(ROOT, "version.json"), `${JSON.stringify({ version }, null, 0)}\n`);
+console.log("json: version.json");
+
 console.log(`Готово: версия ${version}`);

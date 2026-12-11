@@ -107,7 +107,9 @@ const putInCache = async (request, response) => {
 /* Свежий код важнее скорости: сначала сеть, при офлайне — кэш. */
 const networkFirst = async (request) => {
   try {
-    const response = await fetch(request);
+    /* Навигацию берём мимо HTTP-кэша: иначе HTML живёт до 10 минут и
+       фикс не доезжает до устройства. */
+    const response = await fetch(request, isNavigation(request) ? { cache: "no-store" } : undefined);
     await putInCache(request, response);
     return response;
   } catch (error) {
