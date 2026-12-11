@@ -302,10 +302,14 @@ const segments = (lecture) => {
 };
 
 const routeRow = (lecture, currentLectureId) => {
+  const done = lecture.complete === true;
   const classes = [
     "route-row",
     lecture.id === currentLectureId ? "is-now" : "",
     lecture.unlocked ? "" : "is-locked",
+    done ? "is-done" : "",
+    /* #124: закрытые приглушаем, чтобы иерархия читалась без цвета. */
+    lecture.unlocked ? "" : "route-row--dim-3",
   ]
     .filter(Boolean)
     .join(" ");
@@ -322,9 +326,17 @@ const routeRow = (lecture, currentLectureId) => {
         <span class="route-row__title">${escapeHtml(lecture.title)}</span>
         <span class="route-row__meta">${meta}</span>
         ${lecture.reason ? `<span class="route-row__reason">${escapeHtml(lecture.reason)}</span>` : ""}
-        ${lecture.unlocked ? segments(lecture) : ""}
+        ${
+          /* #124 вариант C: у пройденной — короткая линия-печать вместо сегментов;
+             у закрытой полос нет вовсе. */
+          done
+            ? '<span class="route-row__line route-row__line--seal" aria-hidden="true"></span>'
+            : lecture.unlocked
+            ? segments(lecture)
+            : ""
+        }
       </span>
-      <span class="route-row__status">${lecture.status}</span>
+      <span class="route-row__status${done ? " route-row__status--done" : ""}">${lecture.status}</span>
     </button>`;
 };
 

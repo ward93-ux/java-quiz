@@ -746,6 +746,19 @@ body.is-telegram.is-tg-fullscreen .topbar {
 
 .rows { margin: 0 -16px; }
 
+
+/* #124: пройденная лекция — сплошная линия-печать, закрытая — приглушена. */
+.route-row.is-done .route-row__seg { display: none; }
+.route-row .route-row__status--done { display: inline-flex; align-items: center; gap: 5px; color: var(--ok); }
+.route-row__line { display: block; height: 2px; margin-top: 10px; border-radius: 1px; background: var(--ok); }
+.route-row__line--seal { height: 4px; width: 96px; }
+.route-row--dim-3 .route-row__title { color: var(--text-3); }
+.route-row--dim-3 .route-row__meta,
+.route-row--dim-3 .route-row__reason { opacity: var(--dim-opacity); }
+
+@media (max-width: 359.98px) {
+  .route-row__line--seal { width: 84px; }
+}
 .route-row {
   position: relative;
   display: grid;

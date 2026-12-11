@@ -483,7 +483,7 @@ test("AC-38: 6 строк 01–06, мета по plural, статусы, min-hei
   assert(rows.length === 6, `строк: ${rows.length}`);
   const nums = [...html.matchAll(/<span class="route-row__num">(\d\d)<\/span>/g)].map((m) => m[1]);
   assert(nums.join(",") === "01,02,03,04,05,06", `номера: ${nums.join(",")}`);
-  const statuses = [...html.matchAll(/<span class="route-row__status">([^<]+)<\/span>/g)].map((m) =>
+  const statuses = [...html.matchAll(/<span class="route-row__status[^"]*">([^<]+)<\/span>/g)].map((m) =>
     m[1].trim()
   );
   assert(statuses.join(",") === "пройдена,начать,закрыта,закрыта,закрыта,закрыта", `статусы: ${statuses.join(",")}`);
@@ -513,19 +513,24 @@ test("AC-39: причины у закрытых строк, у открытых 
 
 /* ---------- AC-41: сегменты ---------- */
 
-test("AC-41: число сегментов = steps.length, закрытые без сегментов", () => {
+test("AC-41: сегменты у открытых, линия-печать у пройденных, у закрытых ничего", () => {
   const gate = renderFor("SEED-GATE");
   const segs = [...gate.matchAll(/<span class="route-row__seg" aria-hidden="true">([\s\S]*?)<\/span>/g)].map(
     (m) => (m[1].match(/<i/g) || []).length
   );
-  assert(segs.join(",") === "3,3,4,4,4,4", `сегменты GATE: ${segs.join(",")}`);
+  /* #124 вариант C: у пройденных вместо сегментов одна линия-печать. */
+  const seals = (gate.match(/route-row__line--seal/g) || []).length;
+  assert(seals === 4, `линий-печатей: ${seals}`);
+  assert(segs.join(",") === "4,4", `сегменты GATE: ${segs.join(",")}`);
 
   const lecture1 = renderFor("SEED-LECTURE1");
   const segs2 = [...lecture1.matchAll(/<span class="route-row__seg" aria-hidden="true">([\s\S]*?)<\/span>/g)].map(
     (m) => (m[1].match(/<i/g) || []).length
   );
-  assert(segs2.join(",") === "3,3", `сегменты LECTURE1: ${segs2.join(",")}`);
-  assert(lecture1.includes('class="is-done"'), "нет выполненного сегмента");
+  /* Первая лекция пройдена — у неё линия-печать, сегменты остались у второй. */
+  assert((lecture1.match(/route-row__line--seal/g) || []).length === 1, "нет линии-печати у пройденной");
+  assert(segs2.join(",") === "3", `сегменты LECTURE1: ${segs2.join(",")}`);
+  assert(/class="route-row[^"]*is-done/.test(lecture1), "у пройденной строки нет класса is-done");
   assert(lecture1.includes('class="is-now"'), "нет первого невыполненного сегмента");
 });
 
