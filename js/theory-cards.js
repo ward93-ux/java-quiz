@@ -601,6 +601,412 @@ export const THEORY = {
           "Итоговый блок о времени жизни и сборке мусора: справочная связка, проверка дублировала бы область видимости"
       }
     ]
+  },
+  4: {
+    v: 1,
+    cards: [
+      {
+        id: "objects-class",
+        block: "objects-class",
+        check: {
+          type: "choice",
+          prompt: "Что такое объект?",
+          options: [
+            "Экземпляр класса, созданный в памяти",
+            "Шаблон, который описывает поля и методы",
+            "Файл с исходным кодом класса",
+            "Набор конструкторов класса"
+          ],
+          answer: 0,
+          explain:
+            "Класс — шаблон, а объект — конкретный экземпляр, созданный по нему; он хранит собственные значения полей.",
+          hints: [
+            "Класс — шаблон, объект — то, что создано по шаблону.",
+            "Объект хранит свои значения полей, а не является файлом."
+          ],
+          narrow: 1
+        }
+      },
+      {
+        id: "objects-new",
+        block: "objects-new",
+        check: {
+          type: "gap",
+          prompt: "Чем создать объект вместо пропуска?",
+          code:
+            "class Main {\n    Main(int age) { }\n    public static void main(String[] args) {\n        Main petya = {{}} Main(18);\n    }\n}",
+          options: ["new", "this", "static"],
+          answer: 0,
+          explain:
+            "new выделяет память под поля и вызывает конструктор; без new объект не появится.",
+          hints: [
+            "Без этого слова объект не появится.",
+            "Без этого слова объект не создаётся, хотя класс объявлен."
+          ],
+          narrow: 1
+        }
+      },
+      {
+        id: "object-reference",
+        block: "object-reference",
+        check: {
+          type: "choice",
+          prompt: "Что хранит переменная класса (ссылочного типа)?",
+          options: [
+            "Ссылку на объект в памяти",
+            "Сам объект целиком в переменной",
+            "Копию полей объекта",
+            "Только имя класса"
+          ],
+          answer: 0,
+          explain:
+            "Переменная класса хранит ссылку на область памяти, где лежит объект; две переменные могут указывать на один объект.",
+          hints: [
+            "Сравни с примитивом: там значение лежит прямо в переменной.",
+            "Для объекта переменная хранит адрес, а не его поля."
+          ],
+          narrow: 1
+        }
+      },
+      {
+        id: "objects-defaults",
+        block: "objects-defaults",
+        check: null,
+        role: "reference",
+        reason:
+          "Справочная таблица значений по умолчанию: проверка дублировала бы конструктор"
+      },
+      {
+        id: "objects-default-constructor",
+        block: "objects-default-constructor",
+        check: {
+          type: "bug",
+          prompt: "В какой строке ошибка компиляции?",
+          code:
+            "class Main {\n    Main(int x) { }\n    public static void main(String[] args) {\n        new Main();\n    } }",
+          answer: 4,
+          explain:
+            "Строка 4: собственный конструктор Main(int) отменил автоматический, а new Main() ищет конструктор без аргументов.",
+          hints: [
+            "Собственный конструктор отменяет автоматический.",
+            "Проверь, есть ли конструктор без аргументов."
+          ],
+          narrow: [2, 3, 4]
+        }
+      },
+      {
+        id: "objects-constructor",
+        block: "objects-constructor",
+        check: {
+          type: "gap",
+          prompt: "Чем заполнить поле age в конструкторе?",
+          code:
+            "class Main {\n    int age;\n    Main(int someAge) { {{}} = someAge; }\n    public static void main(String[] args) {\n        System.out.println(new Main(7).age);\n    }\n}",
+          options: ["this.age", "someAge", "this"],
+          answer: 0,
+          explain:
+            "В конструкторе параметр someAge и поле age — разные имена; поле текущего объекта задают через this.age. someAge = someAge компилируется, но это самоприсваивание параметра — поле остаётся 0.",
+          hints: [
+            "Поле принадлежит объекту, а параметр — только аргумент.",
+            "Обратись к полю текущего объекта; имя параметра не подходит."
+          ],
+          narrow: 1
+        }
+      },
+      {
+        id: "objects-this",
+        block: "objects-this",
+        check: {
+          type: "gap",
+          prompt: "Какое слово обращается к полю текущего объекта?",
+          code:
+            "class Main {\n    int age;\n    Main(int age) { {{}}.age = age; }\n    public static void main(String[] args) {\n        System.out.println(new Main(7).age);\n    }\n}",
+          options: ["this", "super", "new"],
+          answer: 0,
+          explain:
+            "Параметр age перекрывает поле; this.age означает поле текущего объекта, а age — параметр.",
+          hints: [
+            "Параметр и поле называются одинаково.",
+            "Нужно явно указать текущий объект, а не родителя."
+          ],
+          narrow: 1
+        }
+      },
+      {
+        id: "objects-overload",
+        block: "objects-overload",
+        check: {
+          type: "output",
+          prompt: "Что выведет код?",
+          code:
+            "class Main {\n    Main() { System.out.println(\"A\"); }\n    Main(int x) { System.out.println(\"B\"); }\n    public static void main(String[] args) {\n        new Main(5);\n    }\n}",
+          options: ["B", "A", "AB"],
+          answer: 0,
+          explain:
+            "Java выбирает конструктор по типам аргументов; new Main(5) вызывает Main(int) и печатает B.",
+          hints: [
+            "Java выбирает конструктор по количеству и типам аргументов.",
+            "Выбор идёт по типам аргументов, а не по порядку объявления."
+          ],
+          narrow: 1
+        }
+      },
+      {
+        id: "objects-getters",
+        block: "objects-getters",
+        check: {
+          type: "gap",
+          prompt: "Что вернуть из геттера, чтобы он отдал возраст?",
+          code:
+            "class Main {\n    int age = 7;\n    int getAge() { return {{}}; }\n    public static void main(String[] args) {\n        System.out.println(new Main().getAge());\n    }\n}",
+          options: ["age", "this", "new"],
+          answer: 0,
+          explain:
+            "Геттер возвращает значение поля age; this — объект, его нельзя вернуть из int-метода.",
+          hints: [
+            "Метод возвращает int, а не объект.",
+            "Метод возвращает int; подумай, что именно хранит возраст."
+          ],
+          narrow: 1
+        }
+      },
+      {
+        id: "objects-setters",
+        block: "objects-setters",
+        check: {
+          type: "bug",
+          prompt: "В какой строке ошибка компиляции?",
+          code:
+            "class Person { private int age; }\nclass Main {\n    public static void main(String[] args) {\n        new Person().age = 5;\n    } }",
+          answer: 4,
+          explain:
+            "Строка 4: age объявлен private в Person; снаружи класса поле меняют через сеттер.",
+          hints: [
+            "Поле закрыто модификатором доступа.",
+            "Снаружи класса private-поле недоступно."
+          ],
+          narrow: [2, 3, 4]
+        }
+      },
+      {
+        id: "objects-check",
+        block: "objects-check",
+        check: {
+          type: "gap",
+          prompt: "Какое условие пропустит ноль и положительные значения?",
+          code:
+            "class Main {\n    int age = 3;\n    void setAge(int age) { if ({{}}) this.age = age; }\n    public static void main(String[] args) {\n        Main m = new Main(); m.setAge(0); System.out.println(m.age);\n    }\n}",
+          options: ["age >= 0", "age > 0", "age != 0"],
+          answer: 0,
+          explain:
+            "Условие age >= 0 пропускает ноль и положительные значения; age > 0 отклоняет ноль, age != 0 пропускает отрицательные.",
+          hints: [
+            "Ноль — допустимый возраст.",
+            "Сравни поведение при 0 и при −1."
+          ],
+          narrow: 1
+        }
+      },
+      {
+        id: "objects-work",
+        block: "objects-work",
+        check: null,
+        role: "reference",
+        reason:
+          "Итоговый пример работы с объектом: справочная связка, проверка дублировала бы геттеры и сеттеры"
+      }
+    ]
+  },
+  5: {
+    v: 1,
+    cards: [
+      {
+        id: "static-intro",
+        block: "static-intro",
+        check: {
+          type: "choice",
+          prompt: "На какой вопрос отвечает static?",
+          options: [
+            "Кому принадлежит элемент: классу или объекту",
+            "Кто видит элемент: другие классы или нет",
+            "Можно ли менять значение после инициализации",
+            "В каком файле хранится класс"
+          ],
+          answer: 0,
+          explain:
+            "static отвечает за принадлежность классу; final — за неизменяемость, модификатор доступа — за видимость.",
+          hints: [
+            "Речь о принадлежности, а не о видимости и не об изменяемости.",
+            "static-элемент существует один на класс."
+          ],
+          narrow: 1
+        }
+      },
+      {
+        id: "static-field",
+        block: "static-field",
+        check: {
+          type: "bug",
+          prompt: "В какой строке ошибка компиляции?",
+          code:
+            "class Main {\n    int count = 0;\n    public static void main(String[] args) {\n        new Main().count++; System.out.println(count);\n    } }",
+          answer: 4,
+          explain:
+            "Строка 4: count — обычное поле объекта; из static-метода к нему нельзя обратиться без объекта.",
+          hints: [
+            "Обычное поле принадлежит объекту, а main — static.",
+            "В static-контексте нет this и объекта."
+          ],
+          narrow: [2, 3, 4]
+        }
+      },
+      {
+        id: "static-counter",
+        block: "static-counter",
+        check: {
+          type: "output",
+          prompt: "Что выведет код?",
+          code:
+            "class Main {\n    static int count;\n    Main() { count++; }\n    public static void main(String[] args) {\n        new Main(); new Main(); System.out.println(count);\n    }\n}",
+          options: ["2", "1", "0"],
+          answer: 0,
+          explain:
+            "static-поле одно на класс; каждый конструктор увеличивает count, после двух new — 2.",
+          hints: [
+            "static-поле общее для всех объектов.",
+            "static-поле одно на класс; посчитай вызовы конструктора."
+          ],
+          narrow: 1
+        }
+      },
+      {
+        id: "static-method",
+        block: "static-method",
+        check: {
+          type: "output",
+          prompt: "Что выведет код?",
+          code:
+            "class Main {\n    static int sum(int a, int b) { return a + b; }\n    public static void main(String[] args) {\n        System.out.println(Main.sum(4, 6));\n    }\n}",
+          options: ["10", "46", "Ошибка компиляции"],
+          answer: 0,
+          explain:
+            "Статический метод вызывают по имени класса; sum(4, 6) возвращает 10.",
+          hints: [
+            "sum возвращает результат; вызов идёт через класс.",
+            "Вызов идёт через имя класса, объект не нужен."
+          ],
+          narrow: 1
+        }
+      },
+      {
+        id: "static-block",
+        block: "static-block",
+        check: {
+          type: "output",
+          prompt: "Что выведет код?",
+          code:
+            "class Main {\n    static int count;\n    static { count = 3; }\n    public static void main(String[] args) {\n        System.out.println(count);\n    }\n}",
+          options: ["3", "0", "Ошибка компиляции"],
+          answer: 0,
+          explain:
+            "static-блок выполняется при загрузке класса и задаёт count = 3 до main.",
+          hints: [
+            "static-блок выполняется раньше main.",
+            "Он выполняется один раз при загрузке класса и задаёт значение."
+          ],
+          narrow: 1
+        }
+      },
+      {
+        id: "static-nested",
+        block: "static-nested",
+        check: {
+          type: "gap",
+          prompt: "Как обратиться к value вложенного static-класса?",
+          code:
+            "class Outer {\n    static class Nested { static int value = 7; }\n}\nclass Main {\n    public static void main(String[] args) {\n        System.out.println({{}});\n    }\n}",
+          options: ["Outer.Nested.value", "new Outer().Nested.value", "Outer.Nested().value"],
+          answer: 0,
+          explain:
+            "К static-полю вложенного static-класса обращаются через имена классов: Outer.Nested.value.",
+          hints: [
+            "Вложенный класс объявлен static, объект Outer не нужен.",
+            "Вложенный static-класс не требует объекта Outer; к value ведёт путь из имён классов."
+          ],
+          narrow: 1
+        }
+      },
+      {
+        id: "static-limits",
+        block: "static-limits",
+        check: null,
+        role: "reference",
+        reason:
+          "Сводка ограничений static: справочная связка, проверка дублировала бы static-метод"
+      },
+      {
+        id: "final-variable",
+        block: "final-variable",
+        check: {
+          type: "bug",
+          prompt: "В какой строке ошибка компиляции?",
+          code:
+            "class Main {\n    final int x = 10;\n    public static void main(String[] args) {\n        new Main().x = 20;\n    } }",
+          answer: 4,
+          explain:
+            "Строка 4: поле x объявлено final, повторное присваивание после инициализации запрещено.",
+          hints: [
+            "final запрещает менять значение после инициализации.",
+            "Ошибку поймает компилятор при присваивании."
+          ],
+          narrow: [2, 3, 4]
+        }
+      },
+      {
+        id: "final-method",
+        block: "final-method",
+        check: {
+          type: "bug",
+          prompt: "В какой строке ошибка компиляции?",
+          code:
+            "class Parent {\n    final void show() { }\n}\nclass Child extends Parent {\n    void show() { } }",
+          answer: 5,
+          explain:
+            "Строка 5: show() в Parent объявлен final, поэтому Child не может его переопределить.",
+          hints: [
+            "final-метод нельзя переопределять в наследнике.",
+            "Ошибка там, где наследник объявляет свой show."
+          ],
+          narrow: [3, 4, 5]
+        }
+      },
+      {
+        id: "access-modifiers",
+        block: "access-modifiers",
+        check: {
+          type: "bug",
+          prompt: "В какой строке ошибка компиляции?",
+          code:
+            "class Secret { private int x = 1; }\nclass Main {\n    public static void main(String[] args) {\n        new Secret().x = 2;\n    } }",
+          answer: 4,
+          explain:
+            "Строка 4: x объявлен private в Secret; снаружи класса поле доступно только через метод.",
+          hints: [
+            "private закрывает поле от других классов.",
+            "Обращаться к x напрямую из Main нельзя."
+          ],
+          narrow: [2, 3, 4]
+        }
+      },
+      {
+        id: "modifiers-choice",
+        block: "modifiers-choice",
+        check: null,
+        role: "reference",
+        reason:
+          "Итоговая памятка по выбору модификатора: справочная, проверка дублировала бы предыдущие карточки"
+      }
+    ]
   }
 };
 

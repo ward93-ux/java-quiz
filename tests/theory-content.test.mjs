@@ -109,12 +109,14 @@ const printTypes = (label, cards, types) =>
       `output ${types.output || 0}, bug ${types.bug || 0}, read-only ${types["read-only"] || 0}`
   );
 
-test("распределение лекций 1–4: индивидуальный состав", () => {
+test("распределение лекций 1–6: индивидуальный состав", () => {
   const plans = [
     { id: 0, total: 8, choice: 5, gap: 0, output: 0, bug: 1, readOnly: 2 },
     { id: 1, total: 9, choice: 5, gap: 1, output: 1, bug: 0, readOnly: 2 },
     { id: 2, total: 7, choice: 4, gap: 1, output: 0, bug: 1, readOnly: 1 },
     { id: 3, total: 8, choice: 3, gap: 1, output: 1, bug: 2, readOnly: 1 },
+    { id: 4, total: 12, choice: 2, gap: 5, output: 1, bug: 2, readOnly: 2 },
+    { id: 5, total: 11, choice: 1, gap: 1, output: 3, bug: 4, readOnly: 2 },
   ];
   plans.forEach((plan) => {
     const cards = THEORY[plan.id].cards;
@@ -153,25 +155,43 @@ test("кодовые проверки: gap, output и bug валидны", () =>
   });
 
   const gaps = codeCards.filter((card) => card.check.type === "gap");
-  assert(gaps.length === 3, `gap: ${gaps.length}`);
+  assert(gaps.length === 9, `gap: ${gaps.length}`);
   gaps.forEach((card) => {
     assert((card.check.code.match(/\{\{\}\}/g) || []).length === 1, `${card.id}: не один {{}}`);
   });
 
   const outputs = codeCards.filter((card) => card.check.type === "output");
-  assert(outputs.length === 2, `output: ${outputs.length}`);
+  assert(outputs.length === 6, `output: ${outputs.length}`);
   outputs.forEach((card) => assert(card.check.answer === 0, `${card.id}: answer=${card.check.answer}`));
   const outputAnswers = Object.fromEntries(outputs.map((card) => [card.id, card.check.options[0]]));
   assert(outputAnswers["strong-typing"] === "55", "lecture 2 output: 55");
   assert(outputAnswers.methods === "8", "lecture 4 output: 8");
+  assert(outputAnswers["objects-overload"] === "B", "lecture 5 overload: B");
+  assert(outputAnswers["static-counter"] === "2", "lecture 6 counter: 2");
+  assert(outputAnswers["static-method"] === "10", "lecture 6 method: 10");
+  assert(outputAnswers["static-block"] === "3", "lecture 6 block: 3");
 
   const bugs = codeCards.filter((card) => card.check.type === "bug");
-  assert(bugs.length === 4, `bug: ${bugs.length}`);
+  assert(bugs.length === 10, `bug: ${bugs.length}`);
   const bugAnswers = Object.fromEntries(bugs.map((card) => [card.id, card.check.answer]));
   assert(bugAnswers.syntax === 3, `syntax answer=${bugAnswers.syntax}`);
   assert(bugAnswers["declaration-init"] === 4, `declaration-init answer=${bugAnswers["declaration-init"]}`);
   assert(bugAnswers.scope === 6, `scope answer=${bugAnswers.scope}`);
   assert(bugAnswers["method-calls"] === 4, `method-calls answer=${bugAnswers["method-calls"]}`);
+  assert(bugAnswers["objects-default-constructor"] === 4, "objects-default-constructor: 4");
+  assert(bugAnswers["objects-setters"] === 4, "objects-setters: 4");
+  assert(bugAnswers["static-field"] === 4, "static-field: 4");
+  assert(bugAnswers["final-variable"] === 4, "final-variable: 4");
+  assert(bugAnswers["final-method"] === 5, "final-method: 5");
+  assert(bugAnswers["access-modifiers"] === 4, "access-modifiers: 4");
+
+  bugs
+    .filter((card) =>
+      ["objects-default-constructor", "objects-setters", "static-field", "final-variable", "final-method", "access-modifiers"].includes(card.id)
+    )
+    .forEach((card) =>
+      assert(card.check.code.split("\n").length === 5, `${card.id}: bug не 5 строк`)
+    );
 });
 
 test("у каждой проверки ровно 2 подсказки и explain ≥20", () => {

@@ -70,12 +70,14 @@ test("THEORY_MODES содержат session/single/due/replay", () => {
   assert(THEORY_MODES.join(",") === "session,single,due,replay", THEORY_MODES.join(","));
 });
 
-test("theoryCards/record/done: 8, 9, 7 и 8 карточек лекций 1–4", () => {
+test("theoryCards/record/done: 8, 9, 7, 8, 12 и 11 карточек лекций 1–6", () => {
   assert(theoryCards(0).length === 8, theoryCards(0).length);
   assert(theoryCards(1).length === 9, theoryCards(1).length);
   assert(theoryCards(2).length === 7, theoryCards(2).length);
   assert(theoryCards(3).length === 8, theoryCards(3).length);
-  assert(theoryCards(4).length === 0, "у лекции 5 ещё нет теории");
+  assert(theoryCards(4).length === 12, theoryCards(4).length);
+  assert(theoryCards(5).length === 11, theoryCards(5).length);
+  assert(theoryCards(6).length === 0, "у лекции 7 ещё нет теории");
   assert(theoryRecord(PARTIAL, IDS[0]).done === true, "record");
   assert(isTheoryCardDone(PARTIAL, IDS[0]) === true, "done");
   assert(isTheoryCardDone(PARTIAL, IDS[3]) === false, "не done");
@@ -91,6 +93,16 @@ test("buildTheorySession: лекции 1 и 3 стартуют с первого
   assert(third.queue.length === 7, third.queue.length);
   assert(third.queue[0] === "variable-cell", third.queue[0]);
   assert(third.index === 0 && third.finished === false, "старт лекции 3");
+
+  const fifth = buildTheorySession({ lectureId: 4, progress: {} });
+  assert(fifth.queue.length === 12, fifth.queue.length);
+  assert(fifth.queue[0] === "objects-class", fifth.queue[0]);
+  assert(fifth.index === 0 && fifth.finished === false, "старт лекции 5");
+
+  const sixth = buildTheorySession({ lectureId: 5, progress: {} });
+  assert(sixth.queue.length === 11, sixth.queue.length);
+  assert(sixth.queue[0] === "static-intro", sixth.queue[0]);
+  assert(sixth.index === 0 && sixth.finished === false, "старт лекции 6");
 });
 
 test("buildTheorySession: первая незакрытая и вся лекция в очереди", () => {
@@ -135,7 +147,7 @@ test("buildTheorySession: due → только должные в порядке 
 });
 
 test("теория без карточек: пустая сессия не падает", () => {
-  const session = buildTheorySession({ lectureId: 5, progress: {} });
+  const session = buildTheorySession({ lectureId: 6, progress: {} });
   assert(session.queue.length === 0 && session.finished === true, "пустая");
 });
 

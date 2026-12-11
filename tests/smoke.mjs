@@ -2002,6 +2002,65 @@ try {
     })()`)
   );
 
+  /* #126 пакет лекций 5–6: первые карточки и gap E2E. */
+  await send("Page.navigate", { url: `${BASE}/?preview=theory&lecture=4&smoke=theory-l5` });
+  await sleep(1500);
+  await evaluate("localStorage.clear(); location.reload()");
+  await sleep(1500);
+  await check("теория: лекция 5 (id 4) — 12 делений и первая карточка", () =>
+    evaluate(`(() => {
+      const kicker = document.querySelector('.theory-head__kicker')?.textContent.trim() || '';
+      const count = document.querySelector('.theory-head__count')?.textContent.trim() || '';
+      const steps = document.querySelectorAll('.theory-steps i').length;
+      const title = document.querySelector('.theory-card__title')?.textContent.trim() || '';
+      const options = document.querySelectorAll('.theory-option').length;
+      const check = document.querySelector('[data-action=theory-check]');
+      return {
+        ok: kicker === 'Теория · лекция 5' && count === '1 / 12' && steps === 12 &&
+            title === 'Класс и объект' && options === 4 && check && check.disabled === true,
+        value: \`\${kicker} · \${count} · \${steps} · \${title} · options=\${options}\`
+      };
+    })()`)
+  );
+
+  await send("Page.navigate", { url: `${BASE}/?preview=theory&lecture=4&card=objects-new&smoke=gap2` });
+  await sleep(1500);
+  await evaluate("localStorage.clear(); location.reload()");
+  await sleep(1500);
+  await evaluate("document.querySelector('.theory-option[data-pick=\"0\"]')?.click()");
+  await sleep(120);
+  await evaluate("document.querySelector('[data-action=theory-check]')?.click()");
+  await sleep(300);
+  await check("#126 gap E2E: objects-new — new, «Верно», вставка в код", () =>
+    evaluate(`(() => {
+      const status = document.querySelector('.theory-feedback__status')?.textContent.trim() || '';
+      const gap = document.querySelector('.theory-gap')?.textContent.trim() || '';
+      const filled = document.querySelector('.theory-gap')?.classList.contains('is-filled');
+      const next = document.querySelector('[data-action=theory-next]');
+      return { ok: status === 'Верно' && gap === 'new' && filled && Boolean(next), value: \`\${status} · \${gap} · filled=\${filled}\` };
+    })()`)
+  );
+
+  await send("Page.navigate", { url: `${BASE}/?preview=theory&lecture=5&smoke=theory-l6` });
+  await sleep(1500);
+  await evaluate("localStorage.clear(); location.reload()");
+  await sleep(1500);
+  await check("теория: лекция 6 (id 5) — 11 делений и первая карточка", () =>
+    evaluate(`(() => {
+      const kicker = document.querySelector('.theory-head__kicker')?.textContent.trim() || '';
+      const count = document.querySelector('.theory-head__count')?.textContent.trim() || '';
+      const steps = document.querySelectorAll('.theory-steps i').length;
+      const title = document.querySelector('.theory-card__title')?.textContent.trim() || '';
+      const options = document.querySelectorAll('.theory-option').length;
+      const check = document.querySelector('[data-action=theory-check]');
+      return {
+        ok: kicker === 'Теория · лекция 6' && count === '1 / 11' && steps === 11 &&
+            title === 'Три разных вопроса' && options === 4 && check && check.disabled === true,
+        value: \`\${kicker} · \${count} · \${steps} · \${title} · options=\${options}\`
+      };
+    })()`)
+  );
+
   /* #126: теория — превью-хук, обязательная проверка, лестница, read-гейт,
      справка, reload в середине и 320. */
   await send("Page.navigate", { url: `${BASE}/?preview=theory&lecture=1&smoke=theory` });

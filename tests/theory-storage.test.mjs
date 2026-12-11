@@ -243,7 +243,7 @@ test("clearAll удаляет ключ теории", () => {
 
 test("ensureLectureRead: read только когда все карточки done", () => {
   reset();
-  assert(markLectureRead(4) === true, "markLectureRead лекции без теории сломан");
+  assert(markLectureRead(6) === true, "markLectureRead лекции без теории сломан");
   assert(markLectureRead(1) === false, "markLectureRead не заблокирован теорией");
   assert(!loadLectureRead()["1"], "read поставлен раньше времени");
   doneAll();
@@ -255,7 +255,7 @@ test("ensureLectureRead: read только когда все карточки do
   reset();
   recordTheoryCard("java-wora", { done: true, ok: 1, bad: 0, hint: 0, revealed: false }, 1000);
   assert(ensureLectureRead(1) === false, "ensure на неполной лекции");
-  assert(ensureLectureRead(4) === false, "ensure у лекции без теории");
+  assert(ensureLectureRead(6) === false, "ensure у лекции без теории");
 });
 
 test("старый read не сбрасывается и не мешает теории", () => {

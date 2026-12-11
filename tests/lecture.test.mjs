@@ -104,6 +104,7 @@ test("практика обязательна там, где есть задач
   local.clear();
   const lectureId = 4;
   seedTopics(lectureId, 100);
+  seedTheory(lectureId);
   markLectureRead(lectureId);
   saveExamBest(lectureId, 100);
   assert(lectureState(lectureId).complete === false, "завершилась без практики");
