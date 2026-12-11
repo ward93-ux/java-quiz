@@ -59,16 +59,18 @@ const planCard = ({ plan, series, today, current, extra }) => {
   };
 
   if (complete) {
+    /* #47: выполненный план — только название, полоса и зелёная галочка.
+       Повторение выносится отдельным блоком ниже (источник — extra). */
     return {
       ...base,
-      banner:
-        current > 0
-          ? `✓ План выполнен · серия ${current} ${pluralDays(current)}`
-          : "✓ План выполнен",
-      /* #47: закрытый план ведёт не в список, а в повторение остатков. */
-      primary: extra
-        ? { label: "Повторить", action: "plan-extra" }
-        : { label: "К прогрессу", action: "nav-progress" },
+      count: null,
+      composition: null,
+      meta: null,
+      remaining: null,
+      banner: "✓ План выполнен",
+      extra,
+      primary: null,
+      secondary: null,
       aria: `План на сегодня: ${done} из ${total}, выполнен`,
     };
   }

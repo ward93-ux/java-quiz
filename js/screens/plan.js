@@ -1,7 +1,7 @@
 /* Экран «План на сегодня» (#47) и листы complete / day-missed / repeat-choice.
    Одна карточка-композиция используется и на главной, и на экране плана. */
 
-import { escapeHtml } from "../util.js?v=0.260";
+import { escapeHtml, plural } from "../util.js?v=0.260";
 import { dayLabel } from "../daily-series.js?v=0.260";
 import { planTotals } from "../daily-plan.js?v=0.260";
 import { planItemMeta, planItemStatus } from "../daily-plan-service.js?v=0.260";
@@ -31,10 +31,20 @@ export const planCardHtml = (card) => {
     : "";
   const meta = card.meta ? `<p class="home-plan__meta">${escapeHtml(card.meta)}</p>` : "";
   const note = card.note ? `<p class="home-plan__note">${escapeHtml(card.note)}</p>` : "";
+  /* #47: остатки после выполненного плана — отдельный блок с заголовком,
+     а не строчка внутри карточки. */
   const extra = card.extra
-    ? `<button class="home-plan__link" data-action="${card.extra.action}" aria-label="${escapeHtml(
-        card.extra.accessibleName
-      )}" type="button"><span>${escapeHtml(card.extra.text)}</span><span aria-hidden="true">→</span></button>`
+    ? (() => {
+        const terms = Math.max(0, Number(card.extra.terms) || 0);
+        const questions = Math.max(0, Number(card.extra.questions) || 0);
+        const heading =
+          terms && questions ? "Вспомни термины и вопросы" : terms ? "Вспомни термины" : "Вспомни вопросы";
+        const counts = [
+          terms ? `${terms} ${plural(terms, "термин", "термина", "терминов")}` : "",
+          questions ? `${questions} ${plural(questions, "вопрос", "вопроса", "вопросов")}` : "",
+        ].filter(Boolean).join(" и ");
+        return `<section class="home-repeat" aria-label="Повторить"><h2 class="home-repeat__title">${heading}</h2><p class="home-repeat__meta">${counts}</p><button class="btn btn--primary home-repeat__cta" data-action="plan-extra" type="button">Повторить</button></section>`;
+      })()
     : "";
   const link = card.link
     ? `<button class="home-plan__link home-plan__link--plain" data-action="${card.link.action}" type="button"><span>${escapeHtml(
@@ -68,11 +78,10 @@ export const planCardHtml = (card) => {
       ${composition}
       ${meta}
       ${note}
-      ${extra}
       ${link}
       ${primary}
       ${secondary}
-    </section>`;
+    </section>${extra}`;
 };
 
 /* ---------- листы ---------- */

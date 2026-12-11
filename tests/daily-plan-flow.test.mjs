@@ -138,21 +138,16 @@ test("AC-02/AC-43: 3/5 и 4/5 не выполнены; серии нет; «До
   assert(card.remaining === "осталось 1 пункт", card.remaining);
 });
 
-test("P3 plan-complete: «5 из 5», баннер «✓ План выполнен · серия 4», CTA в повторение", () => {
+test("P3 plan-complete: минимальная карточка — название, полоса, зелёная галочка", () => {
   const plan = markMany(makePlan(), 5);
   const card = planState({ plan, series: seriesWith(4), today: DAY });
   assert(card.state === "plan-complete", card.state);
-  assert(card.count === "5 из 5", card.count);
-  assert(card.banner === "✓ План выполнен · серия 4 дня", card.banner);
-  if (card.extra) {
-    assert(card.primary.label === "Повторить", card.primary.label);
-    assert(card.primary.action === "plan-extra", card.primary.action);
-  } else {
-    assert(card.primary.label === "К прогрессу", card.primary.label);
-    assert(card.primary.action === "nav-progress", card.primary.action);
-  }
+  assert(card.count === null, `count=${card.count}`);
+  assert(card.composition === null, "состав остался");
+  assert(card.banner === "✓ План выполнен", card.banner);
+  assert(card.primary === null, "в выполненном плане не должно быть CTA");
   assert(card.percent === 100, "полоса не 100");
-  assert(card.remaining === undefined, "ряд остатка на 5/5");
+  assert(card.remaining === undefined || card.remaining === null, "ряд остатка на 5/5");
 });
 
 test("C16: серия 0 — «серия —» и «Серия прервана — закрой весь план»", () => {
@@ -313,7 +308,7 @@ test("C18/C37: done>total не ломает проценты (clamp)", () => {
   plan.items.push({ id: "term:extra", type: "term", ref: "extra", title: "X", status: "done", doneAt: 1 });
   const card = planState({ plan, series: seriesWith(1), today: DAY });
   assert(card.percent === 100, `percent=${card.percent}`);
-  assert(card.count === "6 из 6", card.count);
+  assert(card.count === null, `count=${card.count}`);
   assert(card.state === "plan-complete", card.state);
 });
 
@@ -407,10 +402,10 @@ test("интеграция: plan-complete + O2 — строка «Повтори
   });
   const html = renderHomeHtml();
   assert(html.includes("План выполнен"), "нет баннера");
-  assert(html.includes("Повторить"), "нет CTA «Повторить»");
-  assert(/data-action="plan-extra"/.test(html), "нет строки добавки");
-  assert(html.includes("Повторить ещё: 3 термина и 2 вопроса"), "строка добавки не та");
-  assert(html.includes('aria-label="Повторить ещё"'), "нет доступного имени");
+  assert(html.includes("Вспомни термины и вопросы"), "нет заголовка блока повторения");
+  assert(html.includes("3 термина и 2 вопроса"), "состав блока не тот");
+  assert(/data-action="plan-extra"/.test(html), "нет кнопки повтора");
+  assert(html.includes(">Повторить<"), "нет кнопки «Повторить»");
   assert(!html.includes("Добрать"), "вернулось «Добрать»");
 });
 
@@ -427,9 +422,10 @@ test("интеграция: один тип остатков — строка б
     },
   });
   const html = renderHomeHtml();
-  assert(html.includes("Повторить ещё: 1 термин"), "остатки терминов не те");
-  assert(!html.includes("и 0 вопросов"), "в строке нулевой вопрос");
-  assert(!html.includes("Повторить ещё: 1 термин и"), "строка склеила два типа");
+  assert(html.includes("Вспомни термины"), "нет заголовка для терминов");
+  assert(html.includes("1 термин"), "остатки терминов не те");
+  assert(!html.includes("и 0 вопросов"), "в блоке нулевой вопрос");
+  assert(!html.includes("и вопросы"), "блок склеил два типа");
 });
 
 test("интеграция: CTA плана ведёт в пункт, экран плана — те же данные", () => {
