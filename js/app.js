@@ -390,6 +390,15 @@ import {
         body: JSON.stringify({ mode: "load", initData }),
       })
     );
+    lines.push(
+      await measure("POST remind", `${API_ORIGIN}/api/remind`, {
+        method: "POST",
+        headers: { "content-type": "text/plain;charset=UTF-8" },
+        body: JSON.stringify({ initData }),
+      })
+    );
+    const badge = document.querySelector(".cloud-badge");
+    lines.push(`badge: ${badge ? badge.dataset.state || "нет state" : "не найден"}`);
     const safe = lines
       .map((line) => line.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"))
       .join("<br>");
