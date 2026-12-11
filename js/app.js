@@ -66,7 +66,7 @@ import {
   isBrandlineScreen,
   isBareScreen,
 } from "./h2.js?v=0.283";
-import { getReminders, setReminders } from "./cloud.js?v=0.283";
+import { getReminders, setReminders, readRemindCache } from "./cloud.js?v=0.283";
 import { renderProgress as renderProgressScreen, toggleLessonGroup, resetLessonGroups } from "./screens/progress.js?v=0.283";
 import { renderHome as renderHomeScreen } from "./screens/home.js?v=0.283";
 import { renderPlan as renderPlanScreen, maybePlanSheets, openRepeatChoice } from "./screens/plan.js?v=0.283";
@@ -320,23 +320,49 @@ import {
     return rows.join("<br />");
   };
 
-  const updateReminders = async () => {
+  const REMIND_ENABLED_LABEL = "Напоминания включены — выключить";
+  const REMIND_DISABLED_LABEL = "Включить напоминания";
+
+  const renderReminderButton = (button, settings, stale = false) => {
+    button.dataset.enabled = settings.enabled ? "1" : "0";
+    button.setAttribute("aria-pressed", String(settings.enabled));
+    if (stale) {
+      button.textContent = settings.enabled
+        ? "Напоминания включены · повторить"
+        : "Включить напоминания · повторить";
+    } else {
+      button.textContent = settings.enabled ? REMIND_ENABLED_LABEL : REMIND_DISABLED_LABEL;
+    }
+    button.dataset.retry = stale ? "1" : "0";
+    button.disabled = false;
+  };
+
+  const showReminderRetry = (button, settings) => {
+    if (settings) renderReminderButton(button, settings, true);
+    else {
+      button.removeAttribute("aria-pressed");
+      button.dataset.retry = "1";
+      button.textContent = "Повторить напоминания";
+      button.disabled = false;
+    }
+  };
+
+  const updateReminders = async (force = false) => {
     const button = app.querySelector('[data-action="toggle-reminders"]');
     if (!button || !isTelegram()) return;
 
+    /* Последнее успешное состояние показываем сразу — оно известно даже
+       без сети. Свежий кэш (<30 с) отдаётся без запроса. */
+    const cached = readRemindCache();
+    if (cached) renderReminderButton(button, cached);
+
     try {
-      const settings = await getReminders();
-      button.dataset.enabled = settings.enabled ? "1" : "0";
-      button.setAttribute("aria-pressed", String(settings.enabled));
-      button.textContent = settings.enabled ? "Напоминания включены — выключить" : "Включить напоминания";
-      button.dataset.retry = "0";
-      button.disabled = false;
+      const settings = await getReminders({ useCache: !force });
+      renderReminderButton(button, settings);
     } catch (error) {
-      /* Не залипаем: даём повторить, а не хороним кнопку навсегда. */
-      button.disabled = false;
-      button.dataset.retry = "1";
-      button.removeAttribute("aria-pressed");
-      button.textContent = "Повторить напоминания";
+      /* Не хороним кнопку: показываем последнее известное состояние и
+         даём повторить, вместо «Напоминания недоступны». */
+      showReminderRetry(button, (error && error.cached) || cached);
     }
   };
 
@@ -344,10 +370,9 @@ import {
     const button = app.querySelector('[data-action="toggle-reminders"]');
     if (!button) return;
     if (button.dataset.retry === "1") {
-      button.dataset.retry = "0";
       button.disabled = true;
       button.textContent = "Проверяю…";
-      await updateReminders();
+      await updateReminders(true);
       return;
     }
 
@@ -356,11 +381,12 @@ import {
 
     try {
       const settings = await setReminders(next);
-      button.dataset.enabled = settings.enabled ? "1" : "0";
-      button.setAttribute("aria-pressed", String(settings.enabled));
-      button.textContent = settings.enabled ? "Напоминания включены — выключить" : "Включить напоминания";
+      renderReminderButton(button, { enabled: settings.enabled });
       toast(settings.enabled ? "Напоминания включены" : "Напоминания выключены");
     } catch (error) {
+      /* Откат к последнему известному состоянию: не оставляем кнопку
+         воображающей, что настройка сохранилась. */
+      showReminderRetry(button, readRemindCache());
       toast("Не удалось сохранить настройку");
     } finally {
       button.disabled = false;
@@ -603,7 +629,7 @@ import {
       app,
       telegram: isTelegram(),
       lastCloudError: cloudSetup.getLastCloudError(),
-      onRendered: updateReminders,
+      onRendered: () => updateReminders(),
     });
 
   /* ---------- Практика кода ---------- */

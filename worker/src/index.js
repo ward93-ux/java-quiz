@@ -42,16 +42,68 @@ const allowedOrigins = (env) =>
     .map((origin) => origin.trim())
     .filter(Boolean);
 
+/* Чужой/пустой Origin не должен получать ACAO первого разрешённого домена:
+   иначе браузер пишет CORS-ошибку, а в аналитике остаётся 200. */
+const isOriginAllowed = (env, origin) =>
+  Boolean(origin) && allowedOrigins(env).includes(origin);
+
+/* Синхронизация: для этих маршрутов CORS строгий (403 без ACAO). */
+const SYNC_PATHS = new Set(["/api/progress", "/api/remind", "/api/run"]);
+
 const cors = (response, env, request) => {
-  const allowed = allowedOrigins(env);
   const origin = request ? request.headers.get("Origin") : "";
-  response.headers.set(
-    "Access-Control-Allow-Origin",
-    origin && allowed.includes(origin) ? origin : allowed[0]
-  );
+  if (isOriginAllowed(env, origin)) {
+    response.headers.set("Access-Control-Allow-Origin", origin);
+  }
   response.headers.set("Access-Control-Allow-Methods", "POST, GET, OPTIONS");
   response.headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  response.headers.set("Access-Control-Max-Age", "600");
+  response.headers.set("Access-Control-Expose-Headers", "X-Request-Id");
+  response.headers.set("Cache-Control", "no-store");
   response.headers.set("Vary", "Origin");
+  return response;
+};
+
+/* Возраст подписи initData в днях — для отладки 401 без содержимого. */
+const initDataAgeDays = (initData) => {
+  try {
+    const authDate = Number(new URLSearchParams(initData || "").get("auth_date") || 0);
+    if (!authDate) return null;
+    const days = (Date.now() / 1000 - authDate) / 86400;
+    return Math.max(0, Math.round(days * 10) / 10);
+  } catch (error) {
+    return null;
+  }
+};
+
+/* Один sync-лог на запрос: build, origin, возраст initData, mode, статус.
+   В тестах и локально без BUILD молчим, чтобы не засорять вывод. */
+const logSync = (env, request, info) => {
+  if (!env || !env.BUILD) return;
+  try {
+    console.log(
+      JSON.stringify({
+        event: "sync",
+        route: info.route,
+        mode: info.mode || null,
+        status: info.status || null,
+        ms: info.startedAt ? Date.now() - info.startedAt : null,
+        origin: request.headers.get("Origin") || "",
+        build: env.BUILD,
+        initAgeDays: initDataAgeDays(info.initData),
+        bytes: info.bytes === undefined ? null : info.bytes,
+      })
+    );
+  } catch (error) {
+    /* лог не должен ломать sync */
+  }
+};
+
+const withSyncLog = async (route, request, env, fn) => {
+  const startedAt = Date.now();
+  const info = { route, startedAt, mode: null, initData: "", bytes: null };
+  const response = await fn(info);
+  logSync(env, request, { ...info, status: response.status });
   return response;
 };
 
@@ -618,14 +670,37 @@ const shapeProviders = (rows, now) => {
 };
 
 const health = async (env, url) => {
+  /* SELECT 1, а не «привязана ли DB»: health должен ловить мёртвую D1.
+     Без привязки DB считаем сервис живым, но db:false. */
+  let dbOk = false;
+  if (env && env.DB) {
+    try {
+      await env.DB.prepare("SELECT 1").first();
+      dbOk = true;
+    } catch (error) {
+      dbOk = false;
+    }
+  }
+
   const base = {
-    ok: true,
-    db: Boolean(env.DB),
+    ok: dbOk || !(env && env.DB),
+    db: dbOk,
     auth: Boolean(env.BOT_TOKEN),
     admin: Boolean(env.ADMIN_PASSWORD_HASH && env.ADMIN_SESSION_SECRET),
-    build: env.BUILD || "dev",
+    build: (env && env.BUILD) || "dev",
   };
-  if (url.searchParams.get("deep") !== "1") return json(base);
+
+  if (!base.ok) {
+    const response = json({ ...base, error: "db-unavailable" }, 503);
+    response.headers.set("Cache-Control", "no-store");
+    return response;
+  }
+
+  if (url.searchParams.get("deep") !== "1") {
+    const response = json(base);
+    response.headers.set("Cache-Control", "no-store");
+    return response;
+  }
 
   const now = Date.now();
   let providers = { wandbox: emptyProvider(), paiza: emptyProvider() };
@@ -1060,12 +1135,13 @@ const handleTelegramSetup = async (request, env) => {
   return json({ ok: true, webhookUrl, results });
 };
 
-const handleRemind = async (request, env) => {
+const handleRemind = async (request, env, info = {}) => {
   if (request.method !== "POST") {
     return json({ error: "method-not-allowed" }, 405);
   }
 
   const raw = await request.text();
+  info.bytes = raw.length;
   if (raw.length > MAX_BODY) {
     return json({ error: "too-large" }, 413);
   }
@@ -1079,6 +1155,8 @@ const handleRemind = async (request, env) => {
   if (!body || typeof body !== "object") {
     return json({ error: "bad-body" }, 400);
   }
+  info.mode = body.mode || null;
+  info.initData = body.initData || "";
 
   const user = await verifyInitData(body.initData, env.BOT_TOKEN);
   if (!user) {
@@ -1118,6 +1196,97 @@ const handleRemind = async (request, env) => {
       .run();
 
     return json({ ok: true, enabled: body.enabled });
+  }
+
+  return json({ error: "bad-mode" }, 400);
+};
+
+/* Синхронизация снимка: контракт mode:"load" | mode:"save" не менялся. */
+const handleProgress = async (request, env, info = {}) => {
+  if (request.method !== "POST") {
+    return json({ error: "method-not-allowed" }, 405);
+  }
+
+  const raw = await request.text();
+  info.bytes = raw.length;
+  if (raw.length > MAX_BODY) {
+    return json({ error: "too-large" }, 413);
+  }
+
+  let body;
+  try {
+    body = JSON.parse(raw);
+  } catch (error) {
+    return json({ error: "bad-json" }, 400);
+  }
+  if (!body || typeof body !== "object") {
+    return json({ error: "bad-body" }, 400);
+  }
+  info.mode = body.mode || null;
+  info.initData = body.initData || "";
+
+  const user = await verifyInitData(body.initData, env.BOT_TOKEN);
+  if (!user) {
+    return json({ error: "unauthorized" }, 401);
+  }
+
+  if (body.mode === "load") {
+    const row = await env.DB.prepare(
+      "SELECT data, updated_at FROM progress WHERE user_id = ?"
+    )
+      .bind(user.id)
+      .first();
+
+    return json({
+      progress: row ? JSON.parse(row.data) : null,
+      updatedAt: row ? row.updated_at : null,
+    });
+  }
+
+  if (body.mode === "save") {
+    const progress = body.progress;
+    if (!progress || typeof progress !== "object") {
+      return json({ error: "bad-progress" }, 400);
+    }
+
+    const data = JSON.stringify(progress);
+    if (data.length > MAX_BODY) {
+      return json({ error: "too-large" }, 413);
+    }
+
+    const existing = await env.DB.prepare("SELECT data FROM progress WHERE user_id = ?")
+      .bind(user.id)
+      .first();
+
+    if (existing) {
+      let stored = null;
+      try {
+        stored = JSON.parse(existing.data);
+      } catch (error) {
+        stored = null;
+      }
+
+      const storedReset = Number(stored && stored.resetAt) || 0;
+      const incomingReset = Number(progress.resetAt) || 0;
+
+      /* resetAt — поколение сброса. Снимок без этого поколения (старое
+         офлайн-устройство) не может отменить уже случившийся сброс, даже
+         если его updatedAt новее. */
+      if (storedReset > incomingReset) {
+        return json({ error: "stale-after-reset", resetAt: storedReset }, 409);
+      }
+    }
+
+    const now = new Date().toISOString();
+    await env.DB.prepare(
+      `INSERT INTO progress (user_id, data, updated_at)
+       VALUES (?, ?, ?)
+       ON CONFLICT(user_id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at`
+    )
+      .bind(user.id, data, now)
+      .run();
+
+    return json({ ok: true, updatedAt: now });
   }
 
   return json({ error: "bad-mode" }, 400);
@@ -2039,14 +2208,19 @@ export default {
 
     if (request.method === "OPTIONS") {
       const origin = request.headers.get("Origin");
-      if (
-        url.pathname === "/api/run" &&
-        origin &&
-        !allowedOrigins(env).includes(origin)
-      ) {
+      if (SYNC_PATHS.has(url.pathname) && !isOriginAllowed(env, origin)) {
         return withCors(json({ error: "forbidden-origin" }, 403));
       }
       return withCors(new Response(null, { status: 204 }));
+    }
+
+    /* Чужой Origin на sync-маршруте — 403 без ACAO. Пустой Origin (не
+       браузер: curl, старый WebView) пропускаем, чтобы не ломать клиентов. */
+    if (request.method === "POST" && SYNC_PATHS.has(url.pathname)) {
+      const origin = request.headers.get("Origin");
+      if (origin && !isOriginAllowed(env, origin)) {
+        return withCors(json({ error: "forbidden-origin" }, 403));
+      }
     }
 
     if (url.pathname === "/api/health") {
@@ -2054,7 +2228,10 @@ export default {
     }
 
     if (url.pathname === "/api/remind") {
-      return withCors(await handleRemind(request, env));
+      const response = await withSyncLog("remind", request, env, (info) =>
+        handleRemind(request, env, info)
+      );
+      return withCors(response);
     }
 
     if (url.pathname === "/api/admin/login") {
@@ -2101,89 +2278,10 @@ export default {
       return withCors(json({ error: "not-found" }, 404));
     }
 
-    if (request.method !== "POST") {
-      return withCors(json({ error: "method-not-allowed" }, 405));
-    }
-
-    const raw = await request.text();
-    if (raw.length > MAX_BODY) {
-      return withCors(json({ error: "too-large" }, 413));
-    }
-
-    let body;
-    try {
-      body = JSON.parse(raw);
-    } catch (error) {
-      return withCors(json({ error: "bad-json" }, 400));
-    }
-
-    const user = await verifyInitData(body.initData, env.BOT_TOKEN);
-    if (!user) {
-      return withCors(json({ error: "unauthorized" }, 401));
-    }
-
-    if (body.mode === "load") {
-      const row = await env.DB.prepare(
-        "SELECT data, updated_at FROM progress WHERE user_id = ?"
-      )
-        .bind(user.id)
-        .first();
-
-      return withCors(
-        json({
-          progress: row ? JSON.parse(row.data) : null,
-          updatedAt: row ? row.updated_at : null,
-        })
-      );
-    }
-
-    if (body.mode === "save") {
-      const progress = body.progress;
-      if (!progress || typeof progress !== "object") {
-        return withCors(json({ error: "bad-progress" }, 400));
-      }
-
-      const data = JSON.stringify(progress);
-      if (data.length > MAX_BODY) {
-        return withCors(json({ error: "too-large" }, 413));
-      }
-
-      const existing = await env.DB.prepare("SELECT data FROM progress WHERE user_id = ?")
-        .bind(user.id)
-        .first();
-
-      if (existing) {
-        let stored = null;
-        try {
-          stored = JSON.parse(existing.data);
-        } catch (error) {
-          stored = null;
-        }
-
-        const storedReset = Number(stored && stored.resetAt) || 0;
-        const incomingReset = Number(progress.resetAt) || 0;
-
-        /* resetAt — поколение сброса. Снимок без этого поколения (старое
-           офлайн-устройство) не может отменить уже случившийся сброс, даже
-           если его updatedAt новее. */
-        if (storedReset > incomingReset) {
-          return withCors(json({ error: "stale-after-reset", resetAt: storedReset }, 409));
-        }
-      }
-
-      const now = new Date().toISOString();
-      await env.DB.prepare(
-        `INSERT INTO progress (user_id, data, updated_at)
-         VALUES (?, ?, ?)
-         ON CONFLICT(user_id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at`
-      )
-        .bind(user.id, data, now)
-        .run();
-
-      return withCors(json({ ok: true, updatedAt: now }));
-    }
-
-    return withCors(json({ error: "bad-mode" }, 400));
+    const response = await withSyncLog("progress", request, env, (info) =>
+      handleProgress(request, env, info)
+    );
+    return withCors(response);
   },
   scheduled,
 };

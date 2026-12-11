@@ -470,6 +470,62 @@ await test("health отдаёт build из env", async () => {
   assert(data.build === "abc1234", `build: ${data.build}`);
 });
 
+await test("health проверяет D1 запросом SELECT 1", async () => {
+  const queries = [];
+  const db = {
+    prepare(sql) {
+      queries.push(sql);
+      return { first: async () => ({ "1": 1 }) };
+    },
+  };
+  const response = await call(env({ DB: db }), "/api/health", { method: "GET" });
+  const data = await response.json();
+  assert(response.status === 200, `статус ${response.status}`);
+  assert(data.ok === true && data.db === true, JSON.stringify(data));
+  assert(queries.length === 1 && queries[0] === "SELECT 1", `запросы: ${queries.join("; ")}`);
+});
+
+await test("health при мёртвой D1 — 503 и no-store", async () => {
+  const db = {
+    prepare() {
+      throw new Error("d1 down");
+    },
+  };
+  const response = await call(env({ DB: db }), "/api/health", { method: "GET" });
+  const data = await response.json();
+  assert(response.status === 503, `статус ${response.status}`);
+  assert(data.ok === false && data.db === false, JSON.stringify(data));
+  assert(data.error === "db-unavailable", `error: ${data.error}`);
+  assert(response.headers.get("Cache-Control") === "no-store", "нет no-store");
+});
+
+await test("sync-лог: build, origin, возраст initData, mode и статус", async () => {
+  const envValue = env({ BUILD: "abc1234" });
+  const lines = [];
+  const original = console.log;
+  console.log = (line) => {
+    const text = String(line);
+    if (!text.includes('"event":"sync"')) return;
+    lines.push(JSON.parse(text));
+  };
+  try {
+    const response = await postRemind(
+      envValue,
+      { initData: await signInitData(), mode: "get" },
+      { origin: "https://javatime.ru" }
+    );
+    assert(response.status === 200, `статус ${response.status}`);
+  } finally {
+    console.log = original;
+  }
+  assert(lines.length === 1, `sync-логов: ${lines.length}`);
+  const log = lines[0];
+  assert(log.build === "abc1234", `build: ${log.build}`);
+  assert(log.origin === "https://javatime.ru", `origin: ${log.origin}`);
+  assert(log.mode === "get" && log.status === 200, JSON.stringify(log));
+  assert(log.initAgeDays === 0, `initAgeDays: ${log.initAgeDays}`);
+});
+
 await test("CORS: разрешённый origin", async () => {
   const response = await call(env(), "/api/health", {
     method: "GET",
@@ -481,9 +537,55 @@ await test("CORS: разрешённый origin", async () => {
   );
 });
 
-await test("OPTIONS отвечает 204", async () => {
-  const response = await call(env(), "/api/progress", { method: "OPTIONS" });
+await test("OPTIONS разрешённого Origin — 204 и ACAO", async () => {
+  const response = await call(env(), "/api/progress", {
+    method: "OPTIONS",
+    origin: "https://javatime.ru",
+  });
   assert(response.status === 204, `статус ${response.status}`);
+  assert(
+    response.headers.get("Access-Control-Allow-Origin") === "https://javatime.ru",
+    "нет ACAO"
+  );
+  assert(response.headers.get("Access-Control-Max-Age") === "600", "нет Max-Age");
+  assert(
+    response.headers.get("Access-Control-Expose-Headers") === "X-Request-Id",
+    "нет Expose-Headers"
+  );
+});
+
+await test("OPTIONS чужого Origin — 403 без ACAO", async () => {
+  const response = await call(env(), "/api/progress", {
+    method: "OPTIONS",
+    origin: "https://evil.example",
+  });
+  assert(response.status === 403, `статус ${response.status}`);
+  assert(!response.headers.get("Access-Control-Allow-Origin"), "ACAO не должен ставиться");
+});
+
+await test("OPTIONS без Origin — 403 без ACAO (строгий CORS)", async () => {
+  const response = await call(env(), "/api/remind", { method: "OPTIONS" });
+  assert(response.status === 403, `статус ${response.status}`);
+  assert(!response.headers.get("Access-Control-Allow-Origin"), "ACAO не должен ставиться");
+});
+
+await test("POST /api/remind с чужим Origin — 403 без ACAO", async () => {
+  const response = await postRemind(
+    env(),
+    { initData: await signInitData(), mode: "get" },
+    { origin: "https://evil.example" }
+  );
+  assert(response.status === 403, `статус ${response.status}`);
+  assert(!response.headers.get("Access-Control-Allow-Origin"), "ACAO не должен ставиться");
+});
+
+await test("API-ответы отдают Cache-Control: no-store", async () => {
+  const health = await call(env(), "/api/health", { method: "GET" });
+  assert(health.headers.get("Cache-Control") === "no-store", "health без no-store");
+  const progress = await post(env(), { mode: "load" });
+  assert(progress.headers.get("Cache-Control") === "no-store", "progress без no-store");
+  const remind = await postRemind(env(), { mode: "get" });
+  assert(remind.headers.get("Cache-Control") === "no-store", "remind без no-store");
 });
 
 await test("без initData — 401", async () => {

@@ -19,15 +19,29 @@ export { isTelegram };
 const API_URL = API.progress;
 const REMIND_URL = API.remind;
 const PENDING_KEY = "java-quiz.pending.v1";
+const REMIND_CACHE_KEY = "java-quiz.remind.v1";
 const SAVE_DELAY = 2000;
 const REQUEST_TIMEOUT = 10000;
 const RETRY_DELAYS = [2000, 10000, 60000];
+const REMIND_TTL = 30 * 1000;
+const REMIND_RETRY_DELAYS = [1000, 3000];
 
 const initData = () => {
   try {
     return (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData) || "";
   } catch (error) {
     return "";
+  }
+};
+
+/* Страница в фоне: iOS усыпляет WebView сразу после hidden, поэтому
+   собственный abort по таймауту здесь вреден — он даёт 499 и ложный
+   «Load failed». В фоне запрос не обрываем. */
+const isHidden = () => {
+  try {
+    return typeof document !== "undefined" && document.visibilityState === "hidden";
+  } catch (error) {
+    return false;
   }
 };
 
@@ -39,17 +53,25 @@ const requestHost = () => {
   }
 };
 
-const request = async (payload) => {
-  const controller = new AbortController();
+const request = async (payload, { keepalive = false } = {}) => {
   const startedAt = Date.now();
-  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT);
+  /* keepalive — для отправки на hidden: браузер не рвёт запрос вместе со
+     страницей. С ним signal/abort несовместим, таймаут тоже не считаем. */
+  const persistent = Boolean(keepalive) || isHidden();
+  const controller = persistent ? null : new AbortController();
+  const timer = controller
+    ? setTimeout(() => {
+        if (isHidden()) return;
+        controller.abort();
+      }, REQUEST_TIMEOUT)
+    : null;
 
   try {
     const response = await fetch(API_URL, {
       method: "POST",
       headers: { "content-type": "text/plain;charset=UTF-8" },
       body: JSON.stringify({ ...payload, initData: initData() }),
-      signal: controller.signal,
+      ...(persistent ? { keepalive: true } : { signal: controller.signal }),
     });
 
     if (!response.ok) {
@@ -59,12 +81,14 @@ const request = async (payload) => {
     }
     return await response.json();
   } catch (error) {
-    if (error.name === "AbortError") {
-      throw new Error(`timeout ${requestHost()} ${Date.now() - startedAt}ms`);
+    if (error && error.name === "AbortError") {
+      const timeout = new Error(`timeout ${requestHost()} ${Date.now() - startedAt}ms`);
+      timeout.code = "timeout";
+      throw timeout;
     }
     throw error;
   } finally {
-    clearTimeout(timer);
+    if (timer) clearTimeout(timer);
   }
 };
 
@@ -80,25 +104,120 @@ const remindRequest = async (payload) => {
       signal: controller.signal,
     });
 
-    if (!response.ok) throw new Error(`http-${response.status}`);
+    if (!response.ok) {
+      const error = new Error(`http-${response.status}`);
+      error.status = response.status;
+      throw error;
+    }
     return await response.json();
   } catch (error) {
-    if (error.name === "AbortError") throw new Error("timeout");
+    if (error && error.name === "AbortError") {
+      const timeout = new Error("timeout");
+      timeout.code = "timeout";
+      throw timeout;
+    }
     throw error;
   } finally {
     clearTimeout(timer);
   }
 };
 
-export const getReminders = async () => {
-  if (!isTelegram()) throw new Error("not-telegram");
-  const data = await remindRequest({ mode: "get" });
-  return { enabled: Boolean(data.enabled), due: Number(data.due) || 0 };
+/* ---------- Напоминания: кэш + ретраи ---------- */
+
+/* Последнее успешное состояние напоминаний. Нужен, чтобы при сетевой
+   ошибке показывать известное состояние, а не «недоступно». */
+export const readRemindCache = () => {
+  try {
+    const raw = localStorage.getItem(REMIND_CACHE_KEY);
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    if (!data || typeof data !== "object") return null;
+    return {
+      enabled: Boolean(data.enabled),
+      due: Number(data.due) || 0,
+      checkedAt: Number(data.checkedAt) || 0,
+    };
+  } catch (error) {
+    return null;
+  }
+};
+
+const writeRemindCache = (settings) => {
+  try {
+    localStorage.setItem(
+      REMIND_CACHE_KEY,
+      JSON.stringify({
+        enabled: Boolean(settings.enabled),
+        due: Number(settings.due) || 0,
+        checkedAt: Number(settings.checkedAt) || Date.now(),
+      })
+    );
+  } catch (error) {
+    /* приватный режим или переполнение — живём без кэша */
+  }
+};
+
+const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const fetchReminders = async (retryDelays) => {
+  let lastError = null;
+
+  for (let attempt = 0; attempt <= retryDelays.length; attempt += 1) {
+    try {
+      const data = await remindRequest({ mode: "get" });
+      const settings = {
+        enabled: Boolean(data.enabled),
+        due: Number(data.due) || 0,
+        checkedAt: Date.now(),
+      };
+      writeRemindCache(settings);
+      return settings;
+    } catch (error) {
+      lastError = error;
+      const retriable = !error || error.status === undefined || error.status >= 500 || error.code === "timeout";
+      if (!retriable) break;
+      if (attempt < retryDelays.length) await delay(retryDelays[attempt]);
+    }
+  }
+
+  const error = lastError instanceof Error ? lastError : new Error("remind-failed");
+  error.cached = readRemindCache();
+  throw error;
+};
+
+let remindInFlight = null;
+
+/* getReminders: свежий кэш (<30 с) отдаётся мгновенно; при промахе — один
+   запрос с двумя ретраями (1/3 с). Параллельные вызовы делят in-flight. */
+export const getReminders = (options = {}) => {
+  if (!isTelegram()) return Promise.reject(new Error("not-telegram"));
+
+  const { useCache = true, retryDelays = REMIND_RETRY_DELAYS } = options;
+  const cached = readRemindCache();
+  if (useCache && cached && Date.now() - cached.checkedAt < REMIND_TTL) {
+    return Promise.resolve({ ...cached, cached: true });
+  }
+
+  if (remindInFlight) return remindInFlight;
+
+  const task = fetchReminders(retryDelays);
+  remindInFlight = task;
+  const clear = () => {
+    if (remindInFlight === task) remindInFlight = null;
+  };
+  task.then(clear, clear);
+  return task;
 };
 
 export const setReminders = async (enabled) => {
   if (!isTelegram()) throw new Error("not-telegram");
   const data = await remindRequest({ mode: "set", enabled: Boolean(enabled) });
+  const known = readRemindCache();
+  writeRemindCache({
+    enabled: Boolean(data.enabled),
+    due: known ? known.due : 0,
+    checkedAt: Date.now(),
+  });
   return { enabled: Boolean(data.enabled) };
 };
 
@@ -389,7 +508,7 @@ export const cloudPushBlockedReason = (snap, allowEmpty = false) => {
   return "";
 };
 
-export const saveCloud = async (snapshot) => {
+export const saveCloud = async (snapshot, options = {}) => {
   if (!isTelegram()) throw new Error("not-telegram");
 
   const bytes = new TextEncoder().encode(JSON.stringify(snapshot)).length;
@@ -400,7 +519,7 @@ export const saveCloud = async (snapshot) => {
     throw error;
   }
 
-  await request({ mode: "save", progress: snapshot });
+  await request({ mode: "save", progress: snapshot }, options);
   return true;
 };
 
@@ -464,7 +583,7 @@ const attemptSave = async (getSnapshot, onDone, timings) => {
       return;
     }
 
-    await saveCloud(payload);
+    await saveCloud(payload, { keepalive: Boolean(timings && timings.keepalive) });
     if (queued) {
       /* Новый снимок появился, пока шёл запрос. Не объявляем synced:
          следующий attempt уйдёт из finally. */
@@ -529,24 +648,32 @@ const schedule = (getSnapshot, onDone, timings) => {
 
 const defaultTimings = { saveDelay: SAVE_DELAY, retryDelays: RETRY_DELAYS };
 
-export const scheduleSave = (getSnapshot, onDone, timings = defaultTimings) => {
+const normalizeTimings = (timings) => ({ ...defaultTimings, ...(timings || {}) });
+
+export const scheduleSave = (getSnapshot, onDone, timings) => {
   if (!isTelegram()) return;
+  const config = normalizeTimings(timings);
   setPending(true);
   if (saving) {
-    queueAttempt(getSnapshot, onDone, timings);
+    queueAttempt(getSnapshot, onDone, config);
     return;
   }
-  schedule(getSnapshot, onDone, timings);
+  schedule(getSnapshot, onDone, config);
 };
 
-/* Немедленная отправка: перед уходом в фон, при возврате сети, при старте. */
-export const flushCloud = (getSnapshot, onDone, timings = defaultTimings) => {
+/* Немедленная отправка: при уходе в фон, при возврате сети, при старте.
+   На hidden браузер может усыпить WebView сразу после запроса, поэтому
+   шлём с keepalive и без abort: иначе Cloudflare пишет 499. */
+export const flushCloud = (getSnapshot, onDone, timings) => {
   if (!isTelegram() || !hasPending()) return;
+  const config = normalizeTimings(timings);
+  const keepalive = config.keepalive !== undefined ? Boolean(config.keepalive) : isHidden();
+  const merged = { ...config, keepalive };
   clearTimers();
   retryIndex = 0;
   if (saving) {
-    queueAttempt(getSnapshot, onDone, timings);
+    queueAttempt(getSnapshot, onDone, merged);
     return;
   }
-  attemptSave(getSnapshot, onDone, timings);
+  attemptSave(getSnapshot, onDone, merged);
 };

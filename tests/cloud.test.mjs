@@ -105,7 +105,7 @@ const installTelegram = () => {
   };
   globalThis.fetch = async (url, options) => {
     const body = JSON.parse(options.body);
-    calls.push({ url, body });
+    calls.push({ url, body, options });
 
     if (nextStatus !== 200) {
       return { ok: false, status: nextStatus, json: async () => ({ error: "unauthorized" }) };
@@ -646,6 +646,31 @@ await test("flush: отправляет только при пометке", asy
   flushCloud(() => snapshot(), () => {});
   await waitUntil(() => calls.length > 0, 500);
   assert(calls.length === 1, `ожидался 1 запрос, получено ${calls.length}`);
+});
+
+await test("flush на скрытой странице: keepalive без abort", async () => {
+  removeTelegram();
+  installTelegram();
+  calls.length = 0;
+  globalThis.localStorage.setItem("java-quiz.pending.v1", "1");
+
+  const previousDocument = globalThis.document;
+  globalThis.document = {
+    visibilityState: "hidden",
+    addEventListener: () => {},
+    dispatchEvent: () => {},
+  };
+
+  try {
+    flushCloud(() => snapshot(), () => {});
+    const sent = await waitUntil(() => calls.length > 0, 500);
+    assert(sent, "запрос не ушёл");
+    assert(calls[0].options.keepalive === true, "нет keepalive");
+    assert(!calls[0].options.signal, "запрос абортится (передан signal)");
+  } finally {
+    globalThis.document = previousDocument;
+    removeTelegram();
+  }
 });
 
 removeTelegram();

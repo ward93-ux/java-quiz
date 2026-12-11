@@ -215,5 +215,16 @@ test("AC-71: один interval, один visibilitychange, ResizeObserver, оф�
   assert(shell.includes('"online"') && shell.includes('"offline"'), "нет online/offline слушателей");
 });
 
+test("#127: controllerchange не перезагружает страницу без клика", () => {
+  const start = shell.indexOf('addEventListener("controllerchange"');
+  assert(start > 0, "нет обработчика controllerchange");
+  const end = shell.indexOf("});", start);
+  const block = shell.slice(start, end);
+
+  assert(block.includes("showUpdateBar(reload)"), "нет баннера обновления по controllerchange");
+  assert(!/\breload\(\);/.test(block), "остался автоматический reload()");
+  assert(!block.includes('state.screen !== "home"'), "остался путь с авто-reload на главной");
+});
+
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);

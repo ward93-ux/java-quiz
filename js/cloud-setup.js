@@ -35,8 +35,15 @@ export const createCloudSetup = ({
   onFullscreenChange,
   onFullscreenUnsupported,
   onViewportChange,
+  /* Тестовые швы: в проде не передаются, работают обычные тайминги. */
+  saveTimings,
+  loadRetryDelays = null,
 }) => {
-  let lastCloudError = "";
+  /* Чтение и запись — разные каналы с разной ценой ошибки. Красный значок и
+     баннер «Облако недоступно» относятся только к записи: неудача load не
+     значит, что прогресс не сохраняется. */
+  let lastLoadError = "";
+  let lastSaveError = "";
 
 const CLOUD_ICON_STATES = ["synced", "saving", "offline", "error", "initial"];
 
@@ -72,7 +79,7 @@ const setupCloud = () => {
   let loadRetryIndex = 0;
   let loadRetryTimer = null;
   let lastSaveOkAt = 0;
-  const LOAD_RETRY_DELAYS = [1000, 3000, 8000, 20000, 45000];
+  const LOAD_RETRY_DELAYS = loadRetryDelays || [1000, 3000, 8000, 20000, 45000];
 
   const clearLoadRetry = () => {
     if (loadRetryTimer) {
@@ -145,24 +152,22 @@ const setupCloud = () => {
       .then((remote) => {
         loadState = "ready";
         loadRetryIndex = 0;
-        lastCloudError = "";
+        lastLoadError = "";
         handleRemote(remote);
         if (hasPending()) push();
       })
       .catch((error) => {
         loadState = "failed";
-        lastCloudError = error.message || String(error);
-        /* WebView на старте может ещё не иметь сети: «Load failed» лечится
-           повтором. Успешное сохранение уже доказало, что канал жив, поэтому
-           не перетираем «синхронизировано» красным значком. */
+        lastLoadError = error.message || String(error);
+        /* Чтение — не критичный путь: запись важнее, а канал уже мог
+           доказать живость сохранением. Красный значок и баннер «Облако
+           недоступно» сюда не поднимаем — тихо повторяем в фоне. */
+        console.warn(`[cloud] не удалось прочитать прогресс: ${lastLoadError}`);
         if (lastSaveOkAt && Date.now() - lastSaveOkAt < 120000) {
           loadState = "ready";
           setCloudBadge("synced", "Прогресс синхронизирован с Telegram");
           return;
         }
-        /* Загрузка — не критичный путь: сохранение уже работает и доказывает,
-           что связь есть. Поэтому неудача загрузки больше не красит значок
-           в красный и не пугает: тихо повторяем, значок остаётся нейтральным. */
         setCloudBadge(
           loadRetryIndex >= LOAD_RETRY_DELAYS.length ? "synced" : "saving",
           loadRetryIndex >= LOAD_RETRY_DELAYS.length
@@ -187,7 +192,7 @@ const setupCloud = () => {
 
   const onCloudResult = (error) => {
     if (error && error.status === 409) {
-      lastCloudError = "";
+      lastSaveError = "";
       setCloudBadge("saving", "Облако сброшено на другом устройстве — применяю");
       loadCloud()
         .then((remote) => {
@@ -197,19 +202,25 @@ const setupCloud = () => {
             applySnapshot(remote);
             render();
           }
+          lastLoadError = "";
           setCloudBadge("synced", "Прогресс сброшен на другом устройстве");
         })
         .catch((loadError) => {
-          lastCloudError = loadError.message || String(loadError);
-          setCloudBadge("error", `Не удалось применить сброс: ${lastCloudError}`);
+          /* Не применили сброс — это снова ошибка чтения, не записи. */
+          lastLoadError = loadError.message || String(loadError);
+          console.warn(`[cloud] не удалось применить сброс: ${lastLoadError}`);
+          setCloudBadge("saving", "Не удалось обновить прогресс — повторим позже");
+          scheduleLoadRetry();
         });
       return;
     }
 
     if (error && (error.code === "storage-broken" || error.code === "empty-snapshot")) {
       /* Снимок не отправлен намеренно: сначала надо починить локальное
-         сохранение (или это осознанный сброс, разрешённый clearAll). */
-      lastCloudError = "";
+         сохранение (или это осознанный сброс, разрешённый clearAll).
+         Причина показана значком; баннер «Облако недоступно» здесь врёт
+         (данные как раз локальные), поэтому lastSaveError не трогаем. */
+      lastSaveError = "";
       setCloudBadge(
         "error",
         error.code === "storage-broken" ? STORAGE_BLOCKED_STATUS : EMPTY_BLOCKED_STATUS
@@ -218,14 +229,15 @@ const setupCloud = () => {
     }
 
     if (error) {
-      lastCloudError = error.message || String(error);
+      lastSaveError = error.message || String(error);
       if (typeof navigator !== "undefined" && navigator.onLine === false) {
         showOffline();
       } else {
-        setCloudBadge("error", `Сохранение не удалось: ${lastCloudError}`);
+        setCloudBadge("error", `Сохранение не удалось: ${lastSaveError}`);
       }
     } else {
-      lastCloudError = "";
+      lastSaveError = "";
+      lastLoadError = "";
       lastSaveOkAt = Date.now();
       loadState = "ready";
       clearLoadRetry();
@@ -236,12 +248,12 @@ const setupCloud = () => {
   const push = () => {
     if (!hasPending()) return;
     setCloudBadge("saving", "Сохранение в Telegram…");
-    scheduleSave(() => snapshot(), onCloudResult);
+    scheduleSave(() => snapshot(), onCloudResult, saveTimings);
   };
 
   document.addEventListener("javaquiz:changed", () => {
     setCloudBadge("saving", "Сохранение в Telegram…");
-    scheduleSave(() => snapshot(), onCloudResult);
+    scheduleSave(() => snapshot(), onCloudResult, saveTimings);
   });
 
   const showOffline = () => {
@@ -252,12 +264,18 @@ const setupCloud = () => {
 
   window.addEventListener("online", () => {
     ensureLoaded();
-    flushCloud(() => snapshot(), onCloudResult);
+    flushCloud(() => snapshot(), onCloudResult, saveTimings);
   });
 
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") {
-      flushCloud(() => snapshot(), onCloudResult);
+      /* keepalive: iOS может усыпить WebView сразу после hidden. Обычный
+         fetch в этот момент обрывается (Cloudflare пишет 499), keepalive —
+         доживает. abort-таймаут здесь не нужен и вреден. */
+      flushCloud(() => snapshot(), onCloudResult, {
+        ...(saveTimings || {}),
+        keepalive: true,
+      });
     } else {
       ensureLoaded();
       push();
@@ -270,6 +288,8 @@ const setupCloud = () => {
   return {
     setupCloud,
     setCloudBadge,
-    getLastCloudError: () => lastCloudError,
+    /* Для баннера: только ошибка записи. Ошибка чтения живёт отдельно. */
+    getLastCloudError: () => lastSaveError,
+    getLastLoadError: () => lastLoadError,
   };
 };
