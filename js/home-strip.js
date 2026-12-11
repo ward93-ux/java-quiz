@@ -1,8 +1,8 @@
 /* Стрип главной «Ур. · серия · точность» (#47, вариант R «Строка»).
    Чистая модель: значения, подписи, aria и правила 320/3-значных. */
 
-import { levelProgress } from "./xp.js?v=0.271";
-import { plural } from "./util.js?v=0.271";
+import { levelProgress } from "./xp.js?v=0.272";
+import { plural } from "./util.js?v=0.272";
 
 export const STRIP_ICONS = {
   level: "strip-level",
