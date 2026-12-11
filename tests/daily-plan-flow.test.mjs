@@ -138,14 +138,19 @@ test("AC-02/AC-43: 3/5 и 4/5 не выполнены; серии нет; «До
   assert(card.remaining === "осталось 1 пункт", card.remaining);
 });
 
-test("P3 plan-complete: «5 из 5», баннер «✓ План выполнен · серия 4», «Открыть план»", () => {
+test("P3 plan-complete: «5 из 5», баннер «✓ План выполнен · серия 4», CTA в повторение", () => {
   const plan = markMany(makePlan(), 5);
   const card = planState({ plan, series: seriesWith(4), today: DAY });
   assert(card.state === "plan-complete", card.state);
   assert(card.count === "5 из 5", card.count);
   assert(card.banner === "✓ План выполнен · серия 4 дня", card.banner);
-  assert(card.primary.label === "Открыть план", card.primary.label);
-  assert(card.primary.action === "open-plan", card.primary.action);
+  if (card.extra) {
+    assert(card.primary.label === "Повторить", card.primary.label);
+    assert(card.primary.action === "plan-extra", card.primary.action);
+  } else {
+    assert(card.primary.label === "К прогрессу", card.primary.label);
+    assert(card.primary.action === "nav-progress", card.primary.action);
+  }
   assert(card.percent === 100, "полоса не 100");
   assert(card.remaining === undefined, "ряд остатка на 5/5");
 });
@@ -402,7 +407,7 @@ test("интеграция: plan-complete + O2 — строка «Повтори
   });
   const html = renderHomeHtml();
   assert(html.includes("План выполнен"), "нет баннера");
-  assert(html.includes("Открыть план"), "нет CTA «Открыть план»");
+  assert(html.includes("Повторить"), "нет CTA «Повторить»");
   assert(/data-action="plan-extra"/.test(html), "нет строки добавки");
   assert(html.includes("Повторить ещё: 3 термина и 2 вопроса"), "строка добавки не та");
   assert(html.includes('aria-label="Повторить ещё"'), "нет доступного имени");

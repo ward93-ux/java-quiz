@@ -312,6 +312,9 @@ document.addEventListener("click", (event) => {
     case "plan-start":
       planStart();
       break;
+    case "plan-next":
+      planStart();
+      break;
     case "plan-item":
       planItem(target.dataset.type, target.dataset.ref);
       break;

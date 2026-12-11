@@ -45,9 +45,10 @@ export const createExplanationCodeFlow = ({ state, render, announce, returnToPla
   const backToSection = () => {
     /* Сессия из плана возвращает на план (AC-49). */
     if (state.explanationCodeReturnTo === "plan" && typeof returnToPlan === "function") {
+      const finished = state.explanationCodeFinished === true;
       resetSession();
       state.explanationCodeReturnTo = null;
-      returnToPlan();
+      returnToPlan({ advance: finished });
       return;
     }
     if (

@@ -65,7 +65,10 @@ const planCard = ({ plan, series, today, current, extra }) => {
         current > 0
           ? `✓ План выполнен · серия ${current} ${pluralDays(current)}`
           : "✓ План выполнен",
-      primary: { label: "Открыть план", action: "open-plan" },
+      /* #47: закрытый план ведёт не в список, а в повторение остатков. */
+      primary: extra
+        ? { label: "Повторить", action: "plan-extra" }
+        : { label: "К прогрессу", action: "nav-progress" },
       aria: `План на сегодня: ${done} из ${total}, выполнен`,
     };
   }

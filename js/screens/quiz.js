@@ -369,13 +369,13 @@ export const renderResult = ({ app, state }) => {
 
   /* #47: сессия из плана возвращается на план, а не «К темам». */
   const planReturn = state.returnTo === "plan";
+  /* #47: из плана после результата идём сразу к следующему пункту, а не
+     обратно в список — один тап вместо «К плану → выбрать пункт». */
   const actions = planReturn
     ? {
-        primary: model.actions.primary,
-        secondary: model.actions.secondary,
-        row: model.actions.row.map((item) =>
-          item.action === "exit" ? { ...item, label: "К плану" } : item
-        ),
+        primary: { action: "plan-next", label: "Дальше →" },
+        secondary: { action: "exit", label: "К плану" },
+        row: model.actions.row.filter((item) => item.action === "retry-mistakes"),
       }
     : model.actions;
 
@@ -415,10 +415,13 @@ export const renderResult = ({ app, state }) => {
       </dl>
       <div class="result-actions">${actionButton(actions.primary, "btn--primary")}${
         actionButton(actions.secondary, "")
+      }${
+        actions.row.length
+          ? `<div class="result-actions__row">${actions.row
+              .map((item) => actionButton(item, "btn--secondary"))
+              .join("")}</div>`
+          : ""
       }
-        <div class="result-actions__row">${actions.row
-          .map((item) => actionButton(item, "btn--secondary"))
-          .join("")}</div>
       </div>${renderMistakes(model)}
     </div>
   `;

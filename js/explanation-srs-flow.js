@@ -34,9 +34,10 @@ export const createExplanationSrsFlow = ({ state, render, announce, returnToPlan
   const backToHub = () => {
     /* Сессия из плана возвращает на план, а не в хаб «Разбора» (AC-49). */
     if (state.explanationSrsReturnTo === "plan" && typeof returnToPlan === "function") {
+      const finished = state.explanationSrsFinished === true;
       resetSession();
       state.explanationSrsReturnTo = null;
-      returnToPlan();
+      returnToPlan({ advance: finished });
       return;
     }
     /* Повтор из карточки дня возвращает на главную, а не в хаб (AC-43/AC-49). */

@@ -448,8 +448,18 @@ import {
     render();
   };
 
-  /* Возврат из план-сессии: план и серия не пересобираются. */
-  const planReturn = () => {
+  /* Возврат из план-сессии: план и серия не пересобираются.
+     advance=true — сессия завершена, сразу открываем следующий пункт. */
+  const planReturn = ({ advance = false } = {}) => {
+    if (advance) {
+      const view = dailyView();
+      const next = view.plan ? nextPendingItem(view.plan) : null;
+      if (next) {
+        resetExplanationState();
+        startPlanSession(next);
+        return;
+      }
+    }
     resetExplanationState();
     state.screen = "plan";
     state.practiceId = null;
