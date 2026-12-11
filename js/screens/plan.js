@@ -11,6 +11,15 @@ import { showModal } from "../ui.js?v=0.265";
 
 /* ---------- карточка ---------- */
 
+const extraLine = (extra) => {
+  const terms = Math.max(0, Number(extra && extra.terms) || 0);
+  const questions = Math.max(0, Number(extra && extra.questions) || 0);
+  return [
+    terms ? `${terms} ${plural(terms, "термин", "термина", "терминов")}` : "",
+    questions ? `${questions} ${plural(questions, "вопрос", "вопроса", "вопросов")}` : "",
+  ].filter(Boolean).join(" и ");
+};
+
 const seriesLineText = (card) => (card.seriesText ? escapeHtml(card.seriesText) : "");
 
 export const planCardHtml = (card, { compact = false } = {}) => {
@@ -31,15 +40,9 @@ export const planCardHtml = (card, { compact = false } = {}) => {
   /* #47, вариант B: без заголовка — одна фактическая строка остатков и
      залитая кнопка на всю ширину. */
   const extra = card.extra
-    ? (() => {
-        const terms = Math.max(0, Number(card.extra.terms) || 0);
-        const questions = Math.max(0, Number(card.extra.questions) || 0);
-        const counts = [
-          terms ? `${terms} ${plural(terms, "термин", "термина", "терминов")}` : "",
-          questions ? `${questions} ${plural(questions, "вопрос", "вопроса", "вопросов")}` : "",
-        ].filter(Boolean).join(" и ");
-        return `<section class="home-repeat" aria-label="Повторить"><p class="home-repeat__meta">Ещё ${counts}</p><button class="btn btn--primary home-repeat__cta" data-action="plan-extra" type="button">Повторить</button></section>`;
-      })()
+    ? `<section class="home-repeat" aria-label="Повторить"><p class="home-repeat__meta">Ещё ${extraLine(
+        card.extra
+      )}</p><button class="btn btn--primary home-repeat__cta" data-action="plan-extra" type="button">Повторить</button></section>`
     : "";
   const link = card.link
     ? `<button class="home-plan__link home-plan__link--plain" data-action="${card.link.action}" type="button"><span>${escapeHtml(
@@ -244,9 +247,9 @@ export const renderPlan = ({ app, card, view, onHome }) => {
       <div class="rows plan-screen__rows">${rows || '<p class="prg-done">В плане нет пунктов.</p>'}</div>
       ${
         card.extra
-          ? `<button class="home-plan__link" data-action="${card.extra.action}" aria-label="${escapeHtml(
-              card.extra.accessibleName
-            )}" type="button"><span>${escapeHtml(card.extra.text)}</span><span aria-hidden="true">→</span></button>`
+          ? `<section class="home-repeat" aria-label="Повторить"><p class="home-repeat__meta">Ещё ${extraLine(
+              card.extra
+            )}</p><button class="btn btn--primary home-repeat__cta" data-action="plan-extra" type="button">Повторить</button></section>`
           : ""
       }
       <div class="plan-screen__actions">${actions.join("")}</div>

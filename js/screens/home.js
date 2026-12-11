@@ -261,8 +261,12 @@ export const buildHomeModel = ({
     blockDone,
     currentLectureId: currentLecture ? currentLecture.id : null,
     card,
-    /* Hero и карточка дня никогда не видны одновременно (§4.1/AC-51). */
-    heroVisible: !(card && card.visible),
+    /* Hero и карточка дня никогда не видны одновременно (§4.1/AC-51).
+       Единственный предикат: карточка видна, пока план не закрыт «всухую». */
+    showCard: Boolean(
+      card && card.visible && !(card.state === "plan-complete" && !card.extra)
+    ),
+    heroVisible: !Boolean(card && card.visible && !(card.state === "plan-complete" && !card.extra)),
     hero: heroFor({
       lectures: normalizedLectures,
       blocks: normalizedBlocks,
@@ -453,20 +457,10 @@ export const renderHome = ({ app }) => {
     width: typeof window !== "undefined" ? Number(window.innerWidth) || 390 : 390,
   });
 
-  /* #47: план закрыт и повторять нечего — hero скрыт, поэтому даём
-     продолжить курс из самой карточки. */
-  if (daily.card && daily.card.state === "plan-complete" && !daily.card.extra && hero && hero.action) {
-    daily.card.primary = {
-      label: "Продолжить лекцию",
-      action: hero.action,
-      actionData: hero.actionData,
-    };
-  }
-
   app.innerHTML = `
     ${brandlineHtml()}
     ${heroBlock(hero, !model.heroVisible)}
-    ${planCardHtml(card, { compact: card.state === "plan-complete" })}
+    ${model.showCard ? planCardHtml(card, { compact: Boolean(card && card.state === "plan-complete") }) : ""}
     ${stripHtml(strip)}
 
     <div class="sec-head"><h2>Обучение</h2><span class="sec-head__count">порог ${PASS_PERCENT}%</span></div>

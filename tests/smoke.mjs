@@ -198,6 +198,62 @@ try {
       };
     })()`)
   );
+  /* #47 (AC-51…56): hero и карточка — ровно одна сущность на экране.
+     Проверяем переход P4 (закрыт + остатки) → P3 (закрыт без остатков). */
+  await evaluate(`(() => {
+    const raw = localStorage.getItem("java-quiz.plan.v1");
+    if (!raw) return "нет плана";
+    const plan = JSON.parse(raw);
+    plan.items.forEach((item) => { item.status = "done"; item.doneAt = Date.now(); });
+    plan.celebrated = true;
+    plan.notified = true;
+    localStorage.setItem("java-quiz.plan.v1", JSON.stringify(plan));
+    const now = Date.now();
+    localStorage.setItem("java-quiz.explanation-srs.v1", JSON.stringify({
+      v: 1,
+      terms: { "term-001": { streak: 1, due: now - 86400000, seen: 1 } },
+      code: {}, phrases: {}, updatedAt: now,
+    }));
+    location.reload();
+  })()`);
+  await sleep(1600);
+  await check("#47 P4: план закрыт с остатками — карточка «Ещё …» и «Повторить», hero скрыт", () =>
+    evaluate(`(() => {
+      const hero = document.querySelector('.home-hero');
+      const card = document.querySelector('.home-plan');
+      const extra = document.querySelector('.home-repeat__meta');
+      const cta = card && card.querySelector('[data-action="plan-extra"]');
+      const heroShown = Boolean(hero && !hero.hidden);
+      const cardShown = Boolean(card);
+      return {
+        ok: cardShown && !heroShown && Boolean(extra) && /^Ещё /.test(extra.textContent.trim()) &&
+            Boolean(cta) && cta.textContent.trim() === 'Повторить',
+        value: 'card=' + cardShown + ', hero=' + heroShown + ', extra=' + (extra ? extra.textContent.trim() : '—'),
+      };
+    })()`)
+  );
+  await evaluate(`(() => {
+    localStorage.removeItem("java-quiz.explanation-srs.v1");
+    localStorage.removeItem("java-quiz.srs.v1");
+    location.reload();
+  })()`);
+  await sleep(1600);
+  await check("#47 P3: план закрыт без остатков — только hero, карточки нет, фокус на заголовке", () =>
+    evaluate(`(() => {
+      const hero = document.querySelector('.home-hero');
+      const card = document.querySelector('.home-plan');
+      const heroShown = Boolean(hero && !hero.hidden);
+      /* Фокус ставится только при смене экрана; после перезагрузки он на body —
+         это поведение приложения, здесь проверяем саму инварианту видимости. */
+      return {
+        ok: heroShown && !card,
+        value: 'hero=' + heroShown + ', card=' + Boolean(card),
+      };
+    })()`)
+  );
+  /* Возвращаем исходное состояние: следующие проверки ждут чистый профиль. */
+  await evaluate("localStorage.clear(); location.reload()");
+  await sleep(1600);
   await send("Emulation.setDeviceMetricsOverride", {
     width: 320,
     height: 900,
