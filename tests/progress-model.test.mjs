@@ -390,11 +390,9 @@ test("AC-208: три комбинации cloud", () => {
   assert(banner.kind === "cloud", "kind");
   assert(banner.title === "Облако недоступно", banner.title);
   assert(
-    banner.text.startsWith("Прогресс сохранён на устройстве. Синхронизируем позже"),
+    banner.text === "Прогресс сохранён на устройстве. Синхронизируем позже.",
     banner.text
   );
-  /* Код ошибки в скобках — диагностика; без него текст тоже валиден. */
-  assert(/\(timeout\)\.$/.test(banner.text), banner.text);
 });
 
 test("модель: баннер по cloud из входа", () => {

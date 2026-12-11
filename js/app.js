@@ -79,7 +79,6 @@ import { createQuizFlow } from "./screens/quiz-flow.js?v=0.280";
 import { setupShell } from "./app-shell.js?v=0.280";
 import { createCloudSetup } from "./cloud-setup.js?v=0.280";
 import { setupEvents } from "./events.js?v=0.280";
-import { API_ORIGIN } from "./config.js?v=0.280";
 import { NAV_SCREENS, isExplanationScreen as IS_EXPLANATION_SCREEN, SCREEN_REGISTRY } from "./screen-registry.js?v=0.280";
 import { createTopbar } from "./topbar.js?v=0.280";
 import {
@@ -355,59 +354,6 @@ import {
     } finally {
       button.disabled = false;
     }
-  };
-
-  /* Диагностика облака: GET health и POST progress с таймаутом 8 с.
-     Нужна, чтобы ловить разницу между Safari и WebView мини-приложения. */
-  const cloudProbe = async () => {
-    const measure = async (label, url, options) => {
-      const started = Date.now();
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 8000);
-      try {
-        const response = await fetch(url, { ...options, signal: controller.signal });
-        return `${label}: ${response.status} за ${Date.now() - started} мс`;
-      } catch (error) {
-        const name = error && error.name === "AbortError" ? "timeout" : String(error && error.message);
-        return `${label}: ${name} за ${Date.now() - started} мс`;
-      } finally {
-        clearTimeout(timer);
-      }
-    };
-    let initData = "";
-    try {
-      initData = (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData) || "";
-    } catch (error) {
-      initData = "";
-    }
-    const lines = [];
-    lines.push(`initData: ${initData.length} символов`);
-    lines.push(await measure("GET health", `${API_ORIGIN}/api/health`));
-    lines.push(
-      await measure("POST progress", `${API_ORIGIN}/api/progress`, {
-        method: "POST",
-        headers: { "content-type": "text/plain;charset=UTF-8" },
-        body: JSON.stringify({ mode: "load", initData }),
-      })
-    );
-    lines.push(
-      await measure("POST remind", `${API_ORIGIN}/api/remind`, {
-        method: "POST",
-        headers: { "content-type": "text/plain;charset=UTF-8" },
-        body: JSON.stringify({ initData }),
-      })
-    );
-    const badge = document.querySelector(".cloud-badge");
-    lines.push(`badge: ${badge ? badge.dataset.state || "нет state" : "не найден"}`);
-    lines.push(`lastError: ${window.__cloudError || "нет"}`);
-    const safe = lines
-      .map((line) => line.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"))
-      .join("<br>");
-    showModal({
-      title: "Проверка облака",
-      body: `<p style="margin:0;font-family:var(--font-mono);font-size:var(--fs-13);line-height:1.6">${safe}</p>`,
-      actions: [{ label: "Закрыть", variant: "primary" }],
-    });
   };
 
   const shareLink = () => {
@@ -2189,7 +2135,6 @@ import {
     taskById,
     stopTimer,
     shareLink,
-    cloudProbe,
     toggleReminders,
     toggleLessonGroup,
     resetLessonGroups,

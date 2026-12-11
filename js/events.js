@@ -135,7 +135,6 @@ export const setupEvents = (deps) => {
     returnFromSummary,
     openTheory,
     openTheorySummary,
-    cloudProbe,
     theoryPick,
     theoryCheck,
     theoryNext,
@@ -774,9 +773,6 @@ document.addEventListener("click", (event) => {
     }
     case "share":
       shareLink();
-      break;
-    case "cloud-probe":
-      cloudProbe();
       break;
     case "toggle-reminders":
       toggleReminders();

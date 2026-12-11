@@ -71,7 +71,8 @@ const setupCloud = () => {
   let loadState = "idle";
   let loadRetryIndex = 0;
   let loadRetryTimer = null;
-  const LOAD_RETRY_DELAYS = [2000, 10000, 60000];
+  let lastSaveOkAt = 0;
+  const LOAD_RETRY_DELAYS = [1000, 3000, 8000, 20000, 45000];
 
   const clearLoadRetry = () => {
     if (loadRetryTimer) {
@@ -150,9 +151,21 @@ const setupCloud = () => {
       })
       .catch((error) => {
         loadState = "failed";
-        lastCloudError = `${error.message || String(error)} · ${location.host}`;
-        window.__cloudError = lastCloudError;
-        setCloudBadge("error", `Загрузка не удалась: ${lastCloudError}`);
+        lastCloudError = error.message || String(error);
+        /* WebView на старте может ещё не иметь сети: «Load failed» лечится
+           повтором. Успешное сохранение уже доказало, что канал жив, поэтому
+           не перетираем «синхронизировано» красным значком. */
+        if (lastSaveOkAt && Date.now() - lastSaveOkAt < 120000) {
+          loadState = "ready";
+          setCloudBadge("synced", "Прогресс синхронизирован с Telegram");
+          return;
+        }
+        const final = loadRetryIndex >= LOAD_RETRY_DELAYS.length;
+        if (final) {
+          setCloudBadge("error", `Загрузка не удалась: ${lastCloudError}`);
+        } else {
+          setCloudBadge("saving", "Догружаем прогресс из Telegram…");
+        }
         scheduleLoadRetry();
       });
   };
@@ -210,6 +223,9 @@ const setupCloud = () => {
       }
     } else {
       lastCloudError = "";
+      lastSaveOkAt = Date.now();
+      loadState = "ready";
+      clearLoadRetry();
       setCloudBadge("synced", "Прогресс синхронизирован с Telegram");
     }
   };
