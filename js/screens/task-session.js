@@ -1,7 +1,7 @@
 /* Практика кода: список задач, экран задачи и проверка решения. */
 
-import { PRACTICE_TASKS, PRACTICE_LEVELS } from "../practice.js?v=0.262";
-import { ALL_PRACTICE_TASKS, blockById, blockForTask } from "../practice-blocks.js?v=0.262";
+import { PRACTICE_TASKS, PRACTICE_LEVELS } from "../practice.js?v=0.263";
+import { ALL_PRACTICE_TASKS, blockById, blockForTask } from "../practice-blocks.js?v=0.263";
 import {
   blockState,
   practiceBlockInfo,
@@ -21,23 +21,23 @@ import {
   practiceReturnTarget,
   clampPracticeScroll,
   taskAssistFlags,
-} from "../practice-state.js?v=0.262";
+} from "../practice-state.js?v=0.263";
 import {
   dayStart,
   isValidSrs,
   next as nextPracticeSrs,
   PRACTICE_SRS_INTERVALS,
-} from "../practice-srs.js?v=0.262";
-import { escapeHtml, plural, pluralTaskAcc } from "../util.js?v=0.262";
-import { loadPractice, loadPracticeLast, saveTaskCode } from "../storage.js?v=0.262";
-import { blockIcon, chevronIcon } from "../icons.js?v=0.262";
-import { toast } from "../ui.js?v=0.262";
-import { renderBlock } from "./block.js?v=0.262";
-import { mountTaskEditor } from "../task-editor.js?v=0.262";
-import { summaryHtml, shouldShowAllButton, emptyMarker } from "../task-diff.js?v=0.262";
-import { openTaskOutput, copyTaskOutput, closeTaskOutputView } from "./task-output.js?v=0.262";
-import { diffHtml } from "./task-result.js?v=0.262";
-import { createTaskCheck } from "./task-check.js?v=0.262";
+} from "../practice-srs.js?v=0.263";
+import { escapeHtml, plural, pluralTaskAcc } from "../util.js?v=0.263";
+import { loadPractice, loadPracticeLast, saveTaskCode } from "../storage.js?v=0.263";
+import { blockIcon, chevronIcon } from "../icons.js?v=0.263";
+import { toast } from "../ui.js?v=0.263";
+import { renderBlock } from "./block.js?v=0.263";
+import { mountTaskEditor } from "../task-editor.js?v=0.263";
+import { summaryHtml, shouldShowAllButton, emptyMarker } from "../task-diff.js?v=0.263";
+import { openTaskOutput, copyTaskOutput, closeTaskOutputView } from "./task-output.js?v=0.263";
+import { diffHtml } from "./task-result.js?v=0.263";
+import { createTaskCheck } from "./task-check.js?v=0.263";
 import {
   taskDifficulty,
   difficultyHtml,
@@ -47,7 +47,7 @@ import {
   focusPracticeElement,
   capturePracticeReturn,
   restorePracticeReturn,
-} from "./practice-hub.js?v=0.262";
+} from "./practice-hub.js?v=0.263";
 
 
 /* task-session: экран задачи, редактор, действия, проверка и выходы. */

@@ -1,17 +1,17 @@
 /* Синхронизация прогресса через Cloudflare Worker + D1.
    Работает только внутри Telegram: Worker проверяет подпись initData. */
 
-import { TOPICS } from "./data.js?v=0.262";
-import { API } from "./config.js?v=0.262";
-import { isTelegram } from "./telegram.js?v=0.262";
+import { TOPICS } from "./data.js?v=0.263";
+import { API } from "./config.js?v=0.263";
+import { isTelegram } from "./telegram.js?v=0.263";
 import {
   isStorageWriteFailed,
   isStorageCorrupted,
   isAllowEmptyPush,
   consumeAllowEmptyPush,
-} from "./storage.js?v=0.262";
-import { mergePlan } from "./daily-plan.js?v=0.262";
-import { mergeSeries, normalizeSeries } from "./daily-series.js?v=0.262";
+} from "./storage.js?v=0.263";
+import { mergePlan } from "./daily-plan.js?v=0.263";
+import { mergeSeries, normalizeSeries } from "./daily-series.js?v=0.263";
 
 export { isTelegram };
 
