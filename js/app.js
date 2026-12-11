@@ -329,16 +329,27 @@ import {
       button.dataset.enabled = settings.enabled ? "1" : "0";
       button.setAttribute("aria-pressed", String(settings.enabled));
       button.textContent = settings.enabled ? "Напоминания включены — выключить" : "Включить напоминания";
+      button.dataset.retry = "0";
       button.disabled = false;
     } catch (error) {
-      button.disabled = true;
-      button.textContent = "Напоминания недоступны";
+      /* Не залипаем: даём повторить, а не хороним кнопку навсегда. */
+      button.disabled = false;
+      button.dataset.retry = "1";
+      button.removeAttribute("aria-pressed");
+      button.textContent = "Повторить напоминания";
     }
   };
 
   const toggleReminders = async () => {
     const button = app.querySelector('[data-action="toggle-reminders"]');
     if (!button) return;
+    if (button.dataset.retry === "1") {
+      button.dataset.retry = "0";
+      button.disabled = true;
+      button.textContent = "Проверяю…";
+      await updateReminders();
+      return;
+    }
 
     const next = button.dataset.enabled !== "1";
     button.disabled = true;

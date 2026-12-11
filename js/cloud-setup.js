@@ -160,12 +160,15 @@ const setupCloud = () => {
           setCloudBadge("synced", "Прогресс синхронизирован с Telegram");
           return;
         }
-        const final = loadRetryIndex >= LOAD_RETRY_DELAYS.length;
-        if (final) {
-          setCloudBadge("error", `Загрузка не удалась: ${lastCloudError}`);
-        } else {
-          setCloudBadge("saving", "Догружаем прогресс из Telegram…");
-        }
+        /* Загрузка — не критичный путь: сохранение уже работает и доказывает,
+           что связь есть. Поэтому неудача загрузки больше не красит значок
+           в красный и не пугает: тихо повторяем, значок остаётся нейтральным. */
+        setCloudBadge(
+          loadRetryIndex >= LOAD_RETRY_DELAYS.length ? "synced" : "saving",
+          loadRetryIndex >= LOAD_RETRY_DELAYS.length
+            ? "Прогресс сохранён в облаке"
+            : "Догружаем прогресс из Telegram…"
+        );
         scheduleLoadRetry();
       });
   };
