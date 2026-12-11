@@ -383,7 +383,14 @@ import {
         body: JSON.stringify({ mode: "load", initData: "" }),
       })
     );
-    showModal({ title: "Проверка облака", text: lines.join("\n") });
+    const safe = lines
+      .map((line) => line.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"))
+      .join("<br>");
+    showModal({
+      title: "Проверка облака",
+      body: `<p style="margin:0;font-family:var(--font-mono);font-size:var(--fs-13);line-height:1.6">${safe}</p>`,
+      actions: [{ label: "Закрыть", variant: "primary" }],
+    });
   };
 
   const shareLink = () => {
