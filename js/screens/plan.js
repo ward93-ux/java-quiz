@@ -1,13 +1,13 @@
 /* Экран «План на сегодня» (#47) и листы complete / day-missed / repeat-choice.
    Одна карточка-композиция используется и на главной, и на экране плана. */
 
-import { escapeHtml, plural } from "../util.js?v=0.265";
-import { dayLabel } from "../daily-series.js?v=0.265";
-import { planTotals } from "../daily-plan.js?v=0.265";
-import { planItemMeta, planItemStatus } from "../daily-plan-service.js?v=0.265";
-import { repeatSheetModel } from "../repeat-choice.js?v=0.265";
-import { markPlanCelebrated, markSeriesDayNotified } from "../storage.js?v=0.265";
-import { showModal } from "../ui.js?v=0.265";
+import { escapeHtml, plural } from "../util.js?v=0.266";
+import { dayLabel } from "../daily-series.js?v=0.266";
+import { planTotals } from "../daily-plan.js?v=0.266";
+import { planItemMeta, planItemStatus } from "../daily-plan-service.js?v=0.266";
+import { repeatSheetModel } from "../repeat-choice.js?v=0.266";
+import { markPlanCelebrated, markSeriesDayNotified } from "../storage.js?v=0.266";
+import { showModal } from "../ui.js?v=0.266";
 
 /* ---------- карточка ---------- */
 
