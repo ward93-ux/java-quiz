@@ -2,7 +2,7 @@
    result / render. Чистый модуль: без DOM, localStorage, Date.now и рандома.
    Экран вызывает MECHANICS[type].render(model) и не знает типов проверок. */
 
-import { escapeHtml } from "./util.js?v=0.282";
+import { escapeHtml } from "./util.js?v=0.283";
 
 export const MECHANIC_TYPES = Object.freeze(["choice", "gap", "bug", "output"]);
 

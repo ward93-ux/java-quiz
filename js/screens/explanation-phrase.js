@@ -5,7 +5,7 @@
    остаются данными; в интерфейсе подпись «Порция N» строится из order.
    Переиспользует компоненты «Разбора»: progressBar, option, feedback. */
 
-import { EXPLANATION_PHRASE_SETS } from "../explanation-phrase-content.js?v=0.282";
+import { EXPLANATION_PHRASE_SETS } from "../explanation-phrase-content.js?v=0.283";
 import {
   EXPLANATION_PHRASE_MODES,
   explanationPhraseCardSummary,
@@ -16,11 +16,11 @@ import {
   explanationPhraseSet,
   explanationPhraseSummary,
   normalizeExplanationPhraseMode,
-} from "../explanation-phrase-state.js?v=0.282";
-import { loadExplanationPhrase } from "../storage.js?v=0.282";
-import { escapeHtml, plural } from "../util.js?v=0.282";
-import { isExplanationPreview } from "../explanation-state.js?v=0.282";
-import { progressBar } from "./explanation-code.js?v=0.282";
+} from "../explanation-phrase-state.js?v=0.283";
+import { loadExplanationPhrase } from "../storage.js?v=0.283";
+import { escapeHtml, plural } from "../util.js?v=0.283";
+import { isExplanationPreview } from "../explanation-state.js?v=0.283";
+import { progressBar } from "./explanation-code.js?v=0.283";
 
 const LETTERS = ["A", "B", "C", "D"];
 

@@ -1,15 +1,15 @@
 /* Правила обучения: порог темы, шаги лекции, блокировки.
    Данные читаются один раз в снимок, дальше расчёт чистый. */
 
-import { TOPICS, LESSONS } from "./data.js?v=0.282";
-import { PRACTICE_TASKS } from "./practice.js?v=0.282";
-import { practiceProgress } from "./practice-state.js?v=0.282";
+import { TOPICS, LESSONS } from "./data.js?v=0.283";
+import { PRACTICE_TASKS } from "./practice.js?v=0.283";
+import { practiceProgress } from "./practice-state.js?v=0.283";
 import {
   loadProgress,
   loadLectureRead,
   loadExamBest,
   loadPractice,
-} from "./storage.js?v=0.282";
+} from "./storage.js?v=0.283";
 
 export const PASS_PERCENT = 75;
 export const GOAL_PERCENT = 75;
