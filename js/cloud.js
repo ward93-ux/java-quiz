@@ -1,18 +1,18 @@
 /* Синхронизация прогресса через Cloudflare Worker + D1.
    Работает только внутри Telegram: Worker проверяет подпись initData. */
 
-import { TOPICS } from "./data.js?v=0.295";
-import { API } from "./config.js?v=0.295";
-import { isTelegram } from "./telegram.js?v=0.295";
+import { TOPICS } from "./data.js?v=0.296";
+import { API } from "./config.js?v=0.296";
+import { isTelegram } from "./telegram.js?v=0.296";
 import {
   isStorageWriteFailed,
   isStorageCorrupted,
   isAllowEmptyPush,
   consumeAllowEmptyPush,
   mergeTheory,
-} from "./storage.js?v=0.295";
-import { mergePlan } from "./daily-plan.js?v=0.295";
-import { mergeSeries, normalizeSeries } from "./daily-series.js?v=0.295";
+} from "./storage.js?v=0.296";
+import { mergePlan } from "./daily-plan.js?v=0.296";
+import { mergeSeries, normalizeSeries } from "./daily-series.js?v=0.296";
 
 export { isTelegram };
 
@@ -21,7 +21,10 @@ const REMIND_URL = API.remind;
 const PENDING_KEY = "java-quiz.pending.v1";
 const REMIND_CACHE_KEY = "java-quiz.remind.v1";
 const SAVE_DELAY = 2000;
-const REQUEST_TIMEOUT = 10000;
+/* Канал может быть медленным: мелкий запрос уходит одним пакетом мгновенно,
+   а 6 КБ с повторами доезжают за ~10 с — ровно к нашему прежнему сроку.
+   Поэтому срок с запасом: обрывать запрос, который вот-вот дойдёт, нельзя. */
+const REQUEST_TIMEOUT = 30000;
 /* Отправка в фоне (keepalive) не может ждать ответа вечно: iOS усыпляет
    WebView, запрос доходит, а ответа клиент не получает. Без срока попытка
    висит, `saving` не снимается, и все следующие сохранения встают в очередь
@@ -29,7 +32,7 @@ const REQUEST_TIMEOUT = 10000;
    по нему очередь освобождается, а статус не красится (см. cloud-setup).
    Пять секунд: обычная запись укладывается в 40–100 мс, а если ответа
    нет — лучше освободить очередь раньше и повторить, чем держать снимок. */
-const BACKGROUND_DEADLINE = 5000;
+const BACKGROUND_DEADLINE = 20000;
 const RETRY_DELAYS = [2000, 10000, 60000];
 const REMIND_TTL = 30 * 1000;
 const REMIND_RETRY_DELAYS = [1000, 3000];
