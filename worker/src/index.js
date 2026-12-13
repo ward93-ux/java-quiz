@@ -1201,6 +1201,19 @@ const handleRemind = async (request, env, info = {}) => {
   return json({ error: "bad-mode" }, 400);
 };
 
+/* Снимок может прийти сжатым (gzip + base64): на мобильных сетях большой
+   POST-бандл теряется, а 19 КБ → 5 КБ заметно повышает шансы. Отдельного
+   заголовка нет намеренно — иначе CORS-preflight, который в WebView не проходит. */
+const decodeGzipJson = async (gz) => {
+  const binary = atob(gz);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+  const text = await new Response(stream).text();
+  if (text.length > MAX_BODY) throw new Error("too-large");
+  return JSON.parse(text);
+};
+
 /* Синхронизация снимка: контракт mode:"load" | mode:"save" не менялся. */
 const handleProgress = async (request, env, info = {}) => {
   if (request.method !== "POST") {
@@ -1244,7 +1257,14 @@ const handleProgress = async (request, env, info = {}) => {
   }
 
   if (body.mode === "save") {
-    const progress = body.progress;
+    let progress = body.progress;
+    if ((!progress || typeof progress !== "object") && typeof body.gz === "string") {
+      try {
+        progress = await decodeGzipJson(body.gz);
+      } catch (error) {
+        return json({ error: "bad-gzip" }, 400);
+      }
+    }
     if (!progress || typeof progress !== "object") {
       return json({ error: "bad-progress" }, 400);
     }

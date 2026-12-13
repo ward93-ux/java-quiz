@@ -1,6 +1,7 @@
 /* Проверка синхронизации через Worker. Запуск: node tests/cloud.test.mjs */
 
 import { readFileSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
 
 import {
   mergeSnapshots,
@@ -975,6 +976,38 @@ await test("#47: applySnapshot пишет валидные plan/series и не �
   assert(withoutFields.dailyPlan && withoutFields.dailyPlan.day === "2026-12-10", "снимок без полей стёр план");
   assert(withoutFields.series.countedDays === 2, "снимок без полей стёр серию");
   resetStorageState();
+  removeTelegram();
+});
+
+/* Большие POST-тела теряются на мобильных сетях: крупный снимок едет сжатым
+   в том же text/plain теле (без Content-Encoding — иначе CORS-preflight). */
+await test("крупный снимок уходит сжатым, мелкий — как есть", async () => {
+  removeTelegram();
+  installTelegram();
+  calls.length = 0;
+  local.clear();
+
+  const big = snapshot({
+    srs: Object.fromEntries(
+      Array.from({ length: 160 }, (_, index) => [
+        `topic:${index}`,
+        { streak: 1, due: 1000 + index, seen: 2 },
+      ])
+    ),
+  });
+  assert(JSON.stringify(big).length > 4096, "тестовый снимок слишком мал для сжатия");
+
+  await saveCloud(big);
+  const body = calls[calls.length - 1].body;
+  assert(!body.progress, "крупный снимок ушёл без сжатия");
+  assert(typeof body.gz === "string" && body.gz.length > 0, "нет поля gz");
+  const decoded = JSON.parse(gunzipSync(Buffer.from(body.gz, "base64")).toString("utf8"));
+  assert(JSON.stringify(decoded) === JSON.stringify(big), "gz не разворачивается в исходный снимок");
+
+  calls.length = 0;
+  await saveCloud(snapshot());
+  assert(calls[calls.length - 1].body.progress, "мелкий снимок должен идти без сжатия");
+
   removeTelegram();
 });
 

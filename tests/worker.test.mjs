@@ -1,6 +1,8 @@
 /* Контракт Cloudflare Worker: подпись initData, коды ответов, сохранение и загрузка.
    Запуск: node tests/worker.test.mjs (D1 подменяется фейком). */
 
+import { gzipSync } from "node:zlib";
+
 import worker from "../worker/src/index.js";
 
 const BOT_TOKEN = "123456:TEST-TOKEN";
@@ -657,6 +659,36 @@ await test("save и load возвращают один и тот же прогр
   assert(loaded.status === 200, `load: статус ${loaded.status}`);
   assert(JSON.stringify(data.progress) === JSON.stringify(progress), "прогресс не совпал");
   assert(typeof data.updatedAt === "string" && data.updatedAt.length > 0, "нет updatedAt");
+});
+
+await test("save: сжатый снимок (gz) распаковывается и сохраняется", async () => {
+  const envValue = env();
+  const initData = await signInitData();
+  const progress = {
+    progress: { topics: { computer: { best: 90, attempts: 3 } }, attempts: 3, correct: 2 },
+    srs: { "computer:1": { streak: 2, due: 2000, seen: 2 } },
+    practice: {},
+    updatedAt: 123,
+  };
+  const gz = gzipSync(Buffer.from(JSON.stringify(progress), "utf8")).toString("base64");
+
+  const saved = await post(envValue, { initData, mode: "save", gz });
+  assert(saved.status === 200, `save gz: статус ${saved.status}`);
+
+  const loaded = await post(envValue, { initData, mode: "load" });
+  const data = await loaded.json();
+  assert(
+    JSON.stringify(data.progress) === JSON.stringify(progress),
+    "сжатый снимок сохранился иначе"
+  );
+});
+
+await test("save с битым gz — 400 и без записи", async () => {
+  const envValue = env();
+  const initData = await signInitData();
+  const response = await post(envValue, { initData, mode: "save", gz: "не-base64!!" });
+  assert(response.status === 400, `статус ${response.status}`);
+  assert(!envValue.DB.rows.has(USER_ID), "битый gz всё равно записался");
 });
 
 await test("пустая база — прогресс null", async () => {

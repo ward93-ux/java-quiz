@@ -1,18 +1,18 @@
 /* Синхронизация прогресса через Cloudflare Worker + D1.
    Работает только внутри Telegram: Worker проверяет подпись initData. */
 
-import { TOPICS } from "./data.js?v=0.293";
-import { API } from "./config.js?v=0.293";
-import { isTelegram } from "./telegram.js?v=0.293";
+import { TOPICS } from "./data.js?v=0.294";
+import { API } from "./config.js?v=0.294";
+import { isTelegram } from "./telegram.js?v=0.294";
 import {
   isStorageWriteFailed,
   isStorageCorrupted,
   isAllowEmptyPush,
   consumeAllowEmptyPush,
   mergeTheory,
-} from "./storage.js?v=0.293";
-import { mergePlan } from "./daily-plan.js?v=0.293";
-import { mergeSeries, normalizeSeries } from "./daily-series.js?v=0.293";
+} from "./storage.js?v=0.294";
+import { mergePlan } from "./daily-plan.js?v=0.294";
+import { mergeSeries, normalizeSeries } from "./daily-series.js?v=0.294";
 
 export { isTelegram };
 
@@ -525,6 +525,35 @@ export const cloudPushBlockedReason = (snap, allowEmpty = false) => {
   return "";
 };
 
+/* На мобильных сетях теряются большие POST-тела: 19 КБ уходят, 6 КБ проходят
+   заметно стабильнее. Поэтому крупный снимок едет сжатым (gzip + base64) в том
+   же text/plain теле — без заголовка Content-Encoding, чтобы не поднимать CORS
+   preflight, который в WebView не проходит. */
+const COMPRESS_ABOVE = 4096;
+
+const toBase64 = (bytes) => {
+  let binary = "";
+  const chunk = 0x8000;
+  for (let index = 0; index < bytes.length; index += chunk) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(index, index + chunk));
+  }
+  return btoa(binary);
+};
+
+const encodeSavePayload = async (snapshot) => {
+  const json = JSON.stringify(snapshot);
+  if (json.length <= COMPRESS_ABOVE || typeof CompressionStream === "undefined") {
+    return { progress: snapshot };
+  }
+  try {
+    const stream = new Blob([json]).stream().pipeThrough(new CompressionStream("gzip"));
+    const buffer = await new Response(stream).arrayBuffer();
+    return { gz: toBase64(new Uint8Array(buffer)) };
+  } catch (error) {
+    return { progress: snapshot };
+  }
+};
+
 export const saveCloud = async (snapshot, options = {}) => {
   if (!isTelegram()) throw new Error("not-telegram");
 
@@ -536,7 +565,8 @@ export const saveCloud = async (snapshot, options = {}) => {
     throw error;
   }
 
-  await request({ mode: "save", progress: snapshot }, options);
+  const payload = await encodeSavePayload(snapshot);
+  await request({ mode: "save", ...payload }, options);
   return true;
 };
 
