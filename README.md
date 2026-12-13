@@ -3,7 +3,9 @@
 Веб-приложение для курса «Переход в QA Auto»: 6 лекций, 20 тем,
 178 вопросов с разъяснениями, 34 задачи практики, 10 задач «Первой практики»
 и «Разбор»: 95 терминов, 15 разборов кода и 59 фраз в двух режимах
-(ситуации, карточки) плюс смешанная тренировка «5 минут». Прогресс хранится
+(ситуации, карточки) плюс смешанная тренировка «5 минут». Теория — мини-игра:
+55 карточек на 55 блоков с обязательной проверкой и подсказками. День идёт
+непрерывной сессией: пункт → разбор → дальше, итог в конце. Прогресс хранится
 локально, в Telegram синхронизируется через Cloudflare Worker. Статический сайт
 без сборки: HTML + CSS + ES-модули.
 
@@ -22,8 +24,10 @@
   карточка «Разбор» сразу после неё: две колонки на десктопе, компактный
   список на телефоне. Видно статус, шаги и прогресс.
 - **Лекция** — отдельные блоки: конспект → темы → практика → экзамен.
-- **Конспект** — отдельный экран, пересказ по материалам лекции, кнопка
-  «Я прочитал». Отметка сохраняется и синхронизируется.
+- **Теория** — карточки вместо конспекта: тезис → обязательная проверка
+  (выбор, код-пропуск, прогноз вывода, найди ошибку) → следующая. Подсказки
+  1→2→разбор, «Читать всю теорию» целиком. Лекция считается прочитанной,
+  когда закрыты все карточки; отметка синхронизируется.
 - **Темы** — вопросы с 4 вариантами, пояснением и разбором неверного варианта.
   Тема пройдена при результате ≥ 75%.
 - **Экзамен** — 20 случайных вопросов лекции, 20 минут, порог 75%.
@@ -139,8 +143,8 @@ admin/                      доска задач
 worker/                     Cloudflare Worker + D1, Cron, Telegram
 tests/                      data, content, check, srs, share, cloud,
                             storage, lecture, navigation, practice-block,
-                            explanation, explanation-code, explanation-phrase,
-                            explanation-mixed, worker, smoke
+                            explanation, theory-*, plan-*, sync-state,
+                            worker, smoke
 tools/                      bump.mjs, release.mjs, admin-release.mjs, sync-backlog.mjs
 docs/                       программа курса, скриншоты, макеты
 ```
@@ -148,13 +152,14 @@ docs/                       программа курса, скриншоты, �
 ## Тесты и CI
 
 ```bash
-npm test          # 324 проверки
-npm run smoke     # 116 сценариев в headless Chrome
+npm test          # ~1246 проверок
+npm run smoke     # 170 сценариев в headless Chrome
 ```
 
-- data 20, content 8, check 7, srs 18, share 9, cloud 15, storage 11,
-  lecture 5, navigation 18, practice-block 33, explanation 26,
-  explanation-code 28, explanation-phrase 38, explanation-mixed 14, worker 59;
+- data, content, check, srs, share, cloud, storage, lecture, navigation,
+  practice-block, explanation, explanation-code, explanation-phrase,
+  explanation-mixed, worker, theory-content/mechanics/state/storage/navigation/css,
+  plan-session/final/outcome/navigation, sync-state, shell;
 - аудит дизайна — 100/100;
 - CI: `.github/workflows/tests.yml` (юнит, аудит, smoke), `deploy-worker.yml`
   и `sync-backlog.yml`;
