@@ -1,18 +1,18 @@
 /* Синхронизация прогресса через Cloudflare Worker + D1.
    Работает только внутри Telegram: Worker проверяет подпись initData. */
 
-import { TOPICS } from "./data.js?v=0.292";
-import { API } from "./config.js?v=0.292";
-import { isTelegram } from "./telegram.js?v=0.292";
+import { TOPICS } from "./data.js?v=0.293";
+import { API } from "./config.js?v=0.293";
+import { isTelegram } from "./telegram.js?v=0.293";
 import {
   isStorageWriteFailed,
   isStorageCorrupted,
   isAllowEmptyPush,
   consumeAllowEmptyPush,
   mergeTheory,
-} from "./storage.js?v=0.292";
-import { mergePlan } from "./daily-plan.js?v=0.292";
-import { mergeSeries, normalizeSeries } from "./daily-series.js?v=0.292";
+} from "./storage.js?v=0.293";
+import { mergePlan } from "./daily-plan.js?v=0.293";
+import { mergeSeries, normalizeSeries } from "./daily-series.js?v=0.293";
 
 export { isTelegram };
 
@@ -61,42 +61,29 @@ const requestHost = () => {
   }
 };
 
-/* Ждём задачу, но не дольше срока. Сам запрос не отменяем — он совместим
-   с keepalive; нам важно освободить очередь и не врать статусом. */
-const withDeadline = (task, ms) => {
-  let timer = null;
-  const guard = new Promise((resolve, reject) => {
-    timer = setTimeout(() => {
-      const error = new Error("deadline");
-      error.code = "deadline";
-      error.background = true;
-      reject(error);
-    }, ms);
-  });
-  return Promise.race([task, guard]).finally(() => {
-    if (timer) clearTimeout(timer);
-  });
-};
-
 const request = async (payload, { keepalive = false, deadlineMs } = {}) => {
   const startedAt = Date.now();
-  /* keepalive — для отправки на hidden: браузер не рвёт запрос вместе со
-     страницей. С ним signal/abort несовместим, поэтому срок считаем отдельно. */
+  /* keepalive — чтобы браузер не рвал запрос вместе со страницей. Сигнал
+     совместим с keepalive (проверено: AbortError приходит), поэтому фоновая
+     попытка тоже обрывается по сроку. Иначе зависший фоновый запрос висит
+     вечно, занимает соединение, и следующие запросы к тому же хосту встают
+     в очередь и истекают по 10 с — ровно «красное облако при живом сервере». */
   const persistent = Boolean(keepalive) || isHidden();
-  const controller = persistent ? null : new AbortController();
-  const timer = controller
-    ? setTimeout(() => {
-        if (isHidden()) return;
-        controller.abort();
-      }, REQUEST_TIMEOUT)
-    : null;
+  const limit = persistent
+    ? Number(deadlineMs) > 0
+      ? Number(deadlineMs)
+      : BACKGROUND_DEADLINE
+    : REQUEST_TIMEOUT;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), limit);
 
-  const send = async () => {
+  try {
     const response = await fetch(API_URL, {
       method: "POST",
       headers: { "content-type": "text/plain;charset=UTF-8" },
       body: JSON.stringify({ ...payload, initData: initData() }),
-      ...(persistent ? { keepalive: true } : { signal: controller.signal }),
+      keepalive: persistent,
+      signal: controller.signal,
     });
 
     if (!response.ok) {
@@ -105,26 +92,23 @@ const request = async (payload, { keepalive = false, deadlineMs } = {}) => {
       throw error;
     }
     return await response.json();
-  };
-
-  try {
-    if (persistent) {
-      const deadline = Number(deadlineMs) > 0 ? Number(deadlineMs) : BACKGROUND_DEADLINE;
-      return await withDeadline(send(), deadline);
-    }
-    return await send();
   } catch (error) {
     if (error && error.name === "AbortError") {
+      if (persistent) {
+        const deadline = new Error("deadline");
+        deadline.code = "deadline";
+        deadline.background = true;
+        throw deadline;
+      }
       const timeout = new Error(`timeout ${requestHost()} ${Date.now() - startedAt}ms`);
       timeout.code = "timeout";
       throw timeout;
     }
     throw error;
   } finally {
-    if (timer) clearTimeout(timer);
+    clearTimeout(timer);
   }
 };
-
 const remindRequest = async (payload) => {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT);

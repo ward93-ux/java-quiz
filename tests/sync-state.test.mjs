@@ -244,7 +244,17 @@ await test("зависшая фоновая отправка не блокиру
     const body = JSON.parse(options.body);
     if (body.mode !== "save") return respond({ ok: true, progress: null });
     saves += 1;
-    if (options.keepalive && hangForever) return new Promise(() => {});
+    if (options.keepalive && hangForever) {
+      return new Promise((resolve, reject) => {
+        if (options.signal) {
+          options.signal.addEventListener("abort", () => {
+            const aborted = new Error("aborted");
+            aborted.name = "AbortError";
+            reject(aborted);
+          });
+        }
+      });
+    }
     return respond({ ok: true });
   });
 

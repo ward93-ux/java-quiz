@@ -672,7 +672,9 @@ await test("flush на скрытой странице: keepalive без abort",
     const sent = await waitUntil(() => calls.length > 0, 500);
     assert(sent, "запрос не ушёл");
     assert(calls[0].options.keepalive === true, "нет keepalive");
-    assert(!calls[0].options.signal, "запрос абортится (передан signal)");
+    /* Сигнал совместим с keepalive и обязателен: иначе зависший фоновый
+       запрос висит вечно и занимает соединение. */
+    assert(calls[0].options.signal, "нет signal — фоновый запрос не оборвать по сроку");
   } finally {
     globalThis.document = previousDocument;
     removeTelegram();
@@ -987,10 +989,20 @@ await test("зависший keepalive освобождает очередь п�
 
   const originalFetch = globalThis.fetch;
   let hanging = true;
-  globalThis.fetch = async (url, options) => {
+  const realCalls = () => calls.filter((call) => !String(call.options && call.options.body).includes("diag-"));
+  globalThis.fetch = (url, options) => {
     calls.push({ url, options });
-    if (hanging) return new Promise(() => {});
-    return { ok: true, status: 200, json: async () => ({ ok: true, updatedAt: "now" }) };
+    if (hanging) {
+      return new Promise((resolve, reject) => {
+        const signal = options && options.signal;
+        if (signal) signal.addEventListener("abort", () => {
+          const error = new Error("aborted");
+          error.name = "AbortError";
+          reject(error);
+        });
+      });
+    }
+    return Promise.resolve({ ok: true, status: 200, json: async () => ({ ok: true, updatedAt: "now" }) });
   };
 
   const results = [];
@@ -1007,7 +1019,7 @@ await test("зависший keepalive освобождает очередь п�
   /* Очередь свободна: обычная запись должна уйти */
   hanging = false;
   scheduleSave(() => snapshot(), (done) => results.push(done), { saveDelay: 0, retryDelays: [] });
-  assert(await waitUntil(() => calls.length === 2, 500), "следующая запись не ушла после срока");
+  assert(await waitUntil(() => realCalls().length === 2, 500), "следующая запись не ушла после срока");
   assert(await waitUntil(() => results.length === 2 && results[1] === null, 500), "успех не подтверждён");
 
   globalThis.fetch = originalFetch;
@@ -1024,7 +1036,10 @@ await test("повтор после фонового сбоя уходит бе�
 
   const originalFetch = globalThis.fetch;
   let attempt = 0;
+  const progressCalls = () => calls.filter((call) => !String(call.options && call.options.body).includes("diag-"));
   globalThis.fetch = async (url, options) => {
+    const body = String((options && options.body) || "");
+    if (body.includes("diag-")) return { ok: true, status: 200, json: async () => ({ ok: true }) };
     attempt += 1;
     calls.push({ url, options });
     if (attempt === 1) throw new TypeError("Load failed");
@@ -1038,12 +1053,12 @@ await test("повтор после фонового сбоя уходит бе�
     globalThis.localStorage.setItem("java-quiz.pending.v1", "1");
     const results = [];
     flushCloud(() => snapshot(), (error) => results.push(error), { retryDelays: [40] });
-    assert(await waitUntil(() => calls.length === 1, 500), "первая отправка не ушла");
-    assert(calls[0].options.keepalive === true, "первая отправка без keepalive");
+    assert(await waitUntil(() => progressCalls().length === 1, 500), "первая отправка не ушла");
+    assert(progressCalls()[0].options.keepalive === true, "первая отправка без keepalive");
 
     globalThis.document.visibilityState = "visible";
-    assert(await waitUntil(() => calls.length === 2, 1000), "повтор не ушёл");
-    assert(!calls[1].options.keepalive, "повтор ушёл с keepalive — может зависнуть в очереди");
+    assert(await waitUntil(() => progressCalls().length === 2, 1000), "повтор не ушёл");
+    assert(!progressCalls()[1].options.keepalive, "повтор ушёл с keepalive — может зависнуть в очереди");
   } finally {
     globalThis.document = previousDocument;
     globalThis.fetch = originalFetch;
