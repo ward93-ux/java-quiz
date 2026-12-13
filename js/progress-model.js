@@ -1,13 +1,13 @@
 /* Чистая модель экрана «Мой прогресс»: без DOM, без записи в storage.
    Вход — уже прочитанные объекты; `due` приходит числом из экрана (F04). */
 
-import { LESSONS, TOPICS } from "./data.js?v=0.290";
-import { PRACTICE_TASKS } from "./practice.js?v=0.290";
-import { GOAL_PERCENT } from "./lecture-state.js?v=0.290";
-import { dayKey } from "./storage.js?v=0.290";
-import { mskDayKey, seriesCalendar } from "./daily-series.js?v=0.290";
-import { levelProgress } from "./xp.js?v=0.290";
-import { plural } from "./util.js?v=0.290";
+import { LESSONS, TOPICS } from "./data.js?v=0.291";
+import { PRACTICE_TASKS } from "./practice.js?v=0.291";
+import { GOAL_PERCENT } from "./lecture-state.js?v=0.291";
+import { dayKey } from "./storage.js?v=0.291";
+import { mskDayKey, seriesCalendar } from "./daily-series.js?v=0.291";
+import { levelProgress } from "./xp.js?v=0.291";
+import { plural } from "./util.js?v=0.291";
 
 const WINDOW_DAYS = 14;
 const WEEK_DAYS = 7;
@@ -251,15 +251,26 @@ const cloudReason = (error) => {
   return rule ? rule[1] : "";
 };
 
+/* Техническая деталь для разбора: код ошибки и время, без адресов и данных.
+   Нужна, чтобы «нет ответа от облака» отличать от «ответ пришёл поздно». */
+const cloudDetail = (error) => {
+  const text = String(error || "").trim().replace(/[<>]/g, "");
+  if (!text || text.length > 48) return "";
+  return text;
+};
+
 const buildBanner = (cloud) => {
   const config = cloud || {};
   if (config.online === false) return null;
   if (!config.telegram || !config.error) return null;
   const reason = cloudReason(config.error);
+  const detail = cloudDetail(config.error);
   return {
     kind: "cloud",
     title: "Облако недоступно",
-    text: `Прогресс сохранён на устройстве. Синхронизируем позже.${reason ? ` Причина: ${reason}.` : ""}`,
+    text: `Прогресс сохранён на устройстве. Синхронизируем позже.${
+      reason ? ` Причина: ${reason}` : ""
+    }${detail ? ` (${detail})` : ""}.`,
   };
 };
 

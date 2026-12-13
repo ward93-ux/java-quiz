@@ -396,8 +396,16 @@ test("AC-208: три комбинации cloud", () => {
     banner.text
   );
   assert(banner.text.includes("Причина: нет ответа от облака"), banner.text);
+  /* Техническая деталь помогает разбирать причину: код и время попытки. */
+  assert(banner.text.includes("(timeout)"), banner.text);
   const unknown = buildBanner({ telegram: true, error: "нечто", online: true });
-  assert(unknown.text === "Прогресс сохранён на устройстве. Синхронизируем позже.", unknown.text);
+  assert(
+    unknown.text.startsWith("Прогресс сохранён на устройстве. Синхронизируем позже."),
+    unknown.text
+  );
+  assert(unknown.text.includes("(нечто)"), unknown.text);
+  const long = buildBanner({ telegram: true, error: "timeout api.javatime.ru 10003ms очень длинный хвост", online: true });
+  assert(!long.text.includes("10003ms очень"), `длинная деталь не обрезана: ${long.text}`);
 });
 
 test("модель: баннер по cloud из входа", () => {
