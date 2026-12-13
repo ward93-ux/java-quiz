@@ -121,7 +121,7 @@ const createBadge = () => ({
   },
 });
 
-const makeSetup = (badge, documentRef) => {
+const makeSetup = (badge, documentRef, saveTimings = { saveDelay: 0, retryDelays: [] }) => {
   globalThis.document = documentRef;
   return createCloudSetup({
     cloudBadge: badge,
@@ -131,7 +131,7 @@ const makeSetup = (badge, documentRef) => {
     onFullscreenChange: () => {},
     onFullscreenUnsupported: () => {},
     onViewportChange: () => {},
-    saveTimings: { saveDelay: 0, retryDelays: [] },
+    saveTimings,
     loadRetryDelays: [],
   });
 };
@@ -227,6 +227,49 @@ await test("три сбоя подряд → красный значок и ба
     `причина не названа: ${banner.text}`
   );
 
+  cleanup();
+});
+
+/* Регресс 0.288: зависшая фоновая отправка раньше держала очередь навсегда —
+   следующая запись не уходила вообще, значок залипал. Срок попытки обязан
+   освободить очередь, а возвращение в приложение — отправить снимок заново. */
+await test("зависшая фоновая отправка не блокирует следующие", async () => {
+  installStorage();
+  installTelegram();
+
+  let saves = 0;
+  let hangForever = true;
+  installFetch(async (url, options) => {
+    const body = JSON.parse(options.body);
+    if (body.mode !== "save") return respond({ ok: true, progress: null });
+    saves += 1;
+    if (options.keepalive && hangForever) return new Promise(() => {});
+    return respond({ ok: true });
+  });
+
+  const { doc, emit } = createFakeDocument();
+  const badge = createBadge();
+  const setup = makeSetup(badge, doc, { saveDelay: 50, retryDelays: [], deadlineMs: 40 });
+  setup.setupCloud();
+  await settle(30);
+
+  /* уходим в фон, не дожидаясь дебаунса: уходит keepalive, ответа не будет */
+  emit("javaquiz:changed");
+  doc.visibilityState = "hidden";
+  emit("visibilitychange");
+  await settle(140);
+  assert(badge.dataset.state !== "error", `фоновая неудача покрасила значок: ${badge.dataset.state}`);
+  assert(saves === 1, `фоновая отправка не ушла: ${saves}`);
+
+  /* вернулись: очередь должна освободиться и снимок уйти снова */
+  doc.visibilityState = "visible";
+  emit("visibilitychange");
+  emit("javaquiz:changed");
+  const recovered = await waitUntil(() => badge.dataset.state === "synced", 1500);
+  assert(recovered, `после возврата не синхронизировалось: ${badge.dataset.state}`);
+  assert(saves >= 2, `следующая запись не ушла: saves=${saves}`);
+
+  hangForever = false;
   cleanup();
 });
 
