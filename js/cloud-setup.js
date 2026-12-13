@@ -12,7 +12,7 @@ import {
   clearExplanationSrs,
   clearPractice,
   clearPracticeLast,
-} from "./storage.js?v=0.291";
+} from "./storage.js?v=0.292";
 import {
   loadCloud,
   mergeSnapshots,
@@ -21,9 +21,10 @@ import {
   flushCloud,
   hasPending,
   markSynced,
-} from "./cloud.js?v=0.291";
-import { setupTelegram } from "./telegram.js?v=0.291";
-import { syncIcon } from "./icons.js?v=0.291";
+  reportCloudProblem,
+} from "./cloud.js?v=0.292";
+import { setupTelegram } from "./telegram.js?v=0.292";
+import { syncIcon } from "./icons.js?v=0.292";
 
 const STORAGE_BLOCKED_STATUS = "Облако не обновлено — сначала восстановите сохранение";
 const EMPTY_BLOCKED_STATUS = "Облако не обновлено — пустой прогресс не отправлен";
@@ -174,6 +175,7 @@ const setupCloud = () => {
            доказать живость сохранением. Красный значок и баннер «Облако
            недоступно» сюда не поднимаем — тихо повторяем в фоне. */
         console.warn(`[cloud] не удалось прочитать прогресс: ${lastLoadError}`);
+        reportCloudProblem("load", (error && (error.code || error.status)) || "fail");
         if (lastSaveOkAt && Date.now() - lastSaveOkAt < 120000) {
           loadState = "ready";
           setCloudBadge("synced", "Прогресс синхронизирован с Telegram");
@@ -265,6 +267,10 @@ const setupCloud = () => {
     }
 
     if (error) {
+      reportCloudProblem(
+        "save",
+        `${(error.code || error.status || "err")}${error.background ? "-bg" : ""}`
+      );
       const message = error.message || String(error);
       const hard =
         Boolean(error.status && HARD_SAVE_STATUSES.includes(error.status)) ||

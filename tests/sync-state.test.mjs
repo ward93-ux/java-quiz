@@ -145,6 +145,7 @@ await test("load упал + save ok → значок зелёный, банне�
   installFetch(async (url, options) => {
     const body = JSON.parse(options.body);
     if (body.mode === "load") throw new Error("Load failed");
+    if (String(body.mode).startsWith("diag-")) return respond({ ok: true });
     saves += 1;
     return respond({ ok: true, updatedAt: "now" });
   });
@@ -273,6 +274,38 @@ await test("зависшая фоновая отправка не блокиру
   cleanup();
 });
 
+/* Диагностика уходит отдельным запросом: даже если ответ клиенту не
+   возвращается, воркер пишет mode в sync-лог, и код ошибки видно в хвосте. */
+await test("сбой записи сообщает код диагностикой", async () => {
+  installStorage();
+  installTelegram();
+
+  const modes = [];
+  installFetch(async (url, options) => {
+    const body = JSON.parse(options.body);
+    modes.push(body.mode);
+    if (String(body.mode).startsWith("diag-")) return respond({ ok: false });
+    const error = new TypeError("probe failure");
+    error.code = "probexyz";
+    throw error;
+  });
+
+  const { doc, emit } = createFakeDocument();
+  const badge = createBadge();
+  const setup = makeSetup(badge, doc);
+  setup.setupCloud();
+  await settle(30);
+  emit("javaquiz:changed");
+  await settle(150);
+
+  assert(
+    modes.some((mode) => mode === "diag-save-probexyz"),
+    `диагностика не ушла: ${modes.join(",")}`
+  );
+
+  cleanup();
+});
+
 /* Ответ сервера потерян, а запись дошла: три сбоя подряд не должны красить
    значок, если облако уже содержит наш снимок (updatedAt не меньше). */
 await test("потерянный ответ: запись дошла — значит, синхронизировано", async () => {
@@ -284,6 +317,7 @@ await test("потерянный ответ: запись дошла — зна�
   let stored = null;
   installFetch(async (url, options) => {
     const body = JSON.parse(options.body);
+    if (String(body.mode).startsWith("diag-")) return respond({ ok: true });
     if (body.mode === "load") {
       return respond({ progress: stored, updatedAt: "now" });
     }

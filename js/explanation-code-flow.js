@@ -3,15 +3,15 @@
    explanation-code.v1; пропуск ok/bad не пишет. Все три сессии открыты:
    новых порогов и блокировок нет, вход ограничен общим гейтом «Разбора». */
 
-import { EXPLANATION_CODE_SETS } from "./explanation-code-content.js?v=0.291";
+import { EXPLANATION_CODE_SETS } from "./explanation-code-content.js?v=0.292";
 import {
   explanationCodeNextSetId,
   explanationCodeSetQueue,
   explanationCodeLineSetQueue,
   explanationCodeSummary,
-} from "./explanation-code-state.js?v=0.291";
-import { explanationUnlockedNow, isExplanationPreview } from "./explanation-state.js?v=0.291";
-import { explanationCodeLastSet, explanationCodeRecord, explanationSrsRecord, markPlanDone } from "./storage.js?v=0.291";
+} from "./explanation-code-state.js?v=0.292";
+import { explanationUnlockedNow, isExplanationPreview } from "./explanation-state.js?v=0.292";
+import { explanationCodeLastSet, explanationCodeRecord, explanationSrsRecord, markPlanDone } from "./storage.js?v=0.292";
 
 const focusQuestion = () => {
   window.requestAnimationFrame(() => {

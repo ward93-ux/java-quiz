@@ -2,18 +2,18 @@
    Ровно один primary у текущего шага (data-primary), закрытая лекция — статичные
    карточки и нижний лист с причиной (#69, v0.191). */
 
-import { LECTURES } from "../lectures.js?v=0.291";
-import { escapeHtml } from "../util.js?v=0.291";
-import { lectureState, lectureStates } from "../lecture-state.js?v=0.291";
-import { blockForLecture } from "../practice-blocks.js?v=0.291";
-import { nextLectureId } from "../course-manifest.js?v=0.291";
-import { blockState } from "../practice-state.js?v=0.291";
-import { buildLectureModel, buildLockSheet } from "../lecture-model.js?v=0.291";
-import { THEORY } from "../theory-cards.js?v=0.291";
-import { theoryStats } from "../theory-state.js?v=0.291";
-import { loadTheory, ensureLectureRead } from "../storage.js?v=0.291";
-import { showModal } from "../ui.js?v=0.291";
-import { brandlineHtml } from "../h2.js?v=0.291";
+import { LECTURES } from "../lectures.js?v=0.292";
+import { escapeHtml } from "../util.js?v=0.292";
+import { lectureState, lectureStates } from "../lecture-state.js?v=0.292";
+import { blockForLecture } from "../practice-blocks.js?v=0.292";
+import { nextLectureId } from "../course-manifest.js?v=0.292";
+import { blockState } from "../practice-state.js?v=0.292";
+import { buildLectureModel, buildLockSheet } from "../lecture-model.js?v=0.292";
+import { THEORY } from "../theory-cards.js?v=0.292";
+import { theoryStats } from "../theory-state.js?v=0.292";
+import { loadTheory, ensureLectureRead } from "../storage.js?v=0.292";
+import { showModal } from "../ui.js?v=0.292";
+import { brandlineHtml } from "../h2.js?v=0.292";
 
 const primaryAttr = (variant) => (variant === "primary" ? ' data-primary="true"' : "");
 

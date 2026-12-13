@@ -4,17 +4,17 @@
 
 import {
   EXPLANATION_CODE_SETS,
-} from "../explanation-code-content.js?v=0.291";
+} from "../explanation-code-content.js?v=0.292";
 import {
   explanationCodeNextSetId,
   explanationCodeProgress,
   explanationCodeSet,
   explanationCodeSummary,
-} from "../explanation-code-state.js?v=0.291";
-import { loadExplanationCode } from "../storage.js?v=0.291";
-import { escapeHtml, plural } from "../util.js?v=0.291";
-import { isExplanationPreview } from "../explanation-state.js?v=0.291";
-import { planHeaderHtml, planStepLabel } from "../plan-run-ui.js?v=0.291";
+} from "../explanation-code-state.js?v=0.292";
+import { loadExplanationCode } from "../storage.js?v=0.292";
+import { escapeHtml, plural } from "../util.js?v=0.292";
+import { isExplanationPreview } from "../explanation-state.js?v=0.292";
+import { planHeaderHtml, planStepLabel } from "../plan-run-ui.js?v=0.292";
 
 const LETTERS = ["A", "B", "C", "D"];
 
