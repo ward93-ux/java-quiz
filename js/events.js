@@ -856,6 +856,13 @@ document.addEventListener("keydown", (event) => {
     }
   }
 
+  /* D-1: Escape на итоге дня = системный/Telegram Back → главная без шита. */
+  if (state.screen === "plan") {
+    event.preventDefault();
+    goHome();
+    return;
+  }
+
   if (state.screen !== "quiz") return;
 
   const number = Number(event.key);

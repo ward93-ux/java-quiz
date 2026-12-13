@@ -85,9 +85,9 @@ export const planFinalModel = (plan, { practice = true, rollover = false } = {})
   const percent = stats.percent;
   const percentTone = percent === null ? "na" : allBad ? "neutral" : percent >= 75 ? "ok" : "base";
 
-  /* D4: короткий финал или 0–1 ошибка — все пункты; иначе только ошибки.
-     Старый план без исходов списка не имеет (нечего помечать). */
-  const showAll = total <= 2 || stats.bad <= 1;
+  /* D4 (правка владельца, N-1): короткий финал или 0–2 ошибки — все пункты;
+     иначе только ошибки. Старый план без исходов списка не имеет. */
+  const showAll = total <= 2 || stats.bad <= 2;
   const listed = !knownOnly ? [] : showAll ? items : items.filter((item) => item.outcome === "bad");
   const rows = listed.map((item) => {
     const mark = item.outcome === "ok" ? "✓" : item.outcome === "bad" ? "✗" : "—";

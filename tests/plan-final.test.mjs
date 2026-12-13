@@ -130,9 +130,16 @@ test("AC-16/D4: одна ошибка — все пункты с ✓/✗", () =>
   assert(model.listTitle === "Пункты", model.listTitle);
 });
 
-test("AC-16/D4: две ошибки — только bad-пункты", () => {
+test("AC-16/D4: две ошибки — все пункты (N-1, E<=2)", () => {
   const model = planFinalModel(byOutcome("ok", "bad", "ok", "bad", "ok"));
-  assert(model.rows.length === 2, `rows=${model.rows.length}`);
+  assert(model.rows.length === 5, `rows=${model.rows.length}`);
+  assert(model.rows.filter((row) => row.mark === "✗").length === 2, "не две ошибки");
+  assert(model.listTitle === "Пункты", model.listTitle);
+});
+
+test("AC-16/D4: три ошибки — только bad-пункты", () => {
+  const model = planFinalModel(byOutcome("ok", "bad", "ok", "bad", "bad"));
+  assert(model.rows.length === 3, `rows=${model.rows.length}`);
   assert(model.rows.every((row) => row.mark === "✗"), "в списке не только ошибки");
   assert(model.listTitle === "Ошибки", model.listTitle);
 });

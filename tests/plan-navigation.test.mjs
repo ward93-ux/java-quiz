@@ -101,9 +101,9 @@ test("AC-14/D1: пункт плана не восстанавливается п
   assert(app.includes('clearPlanState();\n      state.screen = "home";'), "запись пункта не ведёт home");
 });
 
-/* ---------- D6: главная после финала ---------- */
+/* ---------- главная после финала ---------- */
 
-test("AC-23: «План выполнен» без CTA итога — только факт и повтор", () => {
+test("H-1: план 5/5 без остатков — hero виден, primary есть, карточки нет", () => {
   seed({
     statuses: ["done", "done", "done", "done", "done"],
     outcomes: ["ok", "ok", "bad", "ok", "ok"],
@@ -111,10 +111,38 @@ test("AC-23: «План выполнен» без CTA итога — тольк�
   const app = { innerHTML: "" };
   renderHome({ app });
   const html = app.innerHTML;
-  assert(html.includes("План выполнен"), "нет баннера");
+  assert(!/class="home-plan/.test(html), "карточка выполненного плана перекрыла hero");
+  assert(!/home-hero" hidden/.test(html), "hero остался скрытым");
+  assert(/class="home-hero"/.test(html), "hero не отрисован");
+  assert(/home-hero__cta" type="button" data-action="/.test(html), "у hero нет primary");
   assert(!html.includes("Результат дня"), "CTA итога вернулась");
   assert(!/data-action="plan-result"/.test(html), "действие plan-result вернулось");
+});
+
+test("AC-23: при остатках карточка «План выполнен» без CTA итога", () => {
+  const soon = Date.now() - 1000;
+  seed({
+    statuses: ["done", "done", "done", "done", "done"],
+    outcomes: ["ok", "ok", "bad", "ok", "ok"],
+  });
+  localStorage.setItem(
+    "java-quiz.explanation-srs.v1",
+    JSON.stringify({
+      v: 1,
+      terms: { "term-001": { streak: 1, due: soon, seen: 1 } },
+      code: {},
+      phrases: {},
+      updatedAt: 1,
+    })
+  );
+  const app = { innerHTML: "" };
+  renderHome({ app });
+  const html = app.innerHTML;
+  assert(html.includes("План выполнен"), "нет баннера");
   assert(html.includes("5 из 5 · верно 4 · ошибки 1"), "нет строки итога");
+  assert(html.includes("Ещё 1 термин"), "нет строки остатков");
+  assert(!html.includes("Результат дня"), "CTA итога вернулась");
+  assert(!/data-action="plan-result"/.test(html), "действие plan-result вернулось");
   assert(!html.includes("Теория"), "D8: теория в карточке");
   assert(!html.includes("Читать всю теорию"), "D8: теория в карточке");
 });
@@ -141,6 +169,12 @@ test("AC-23/D6: «Ещё N» и «Повторить» на главной не 
   assert(html.includes("Ещё 1 термин"), "нет строки остатков");
   assert(/data-action="plan-extra"/.test(html), "нет «Повторить»");
   assert(!/data-action="plan-result"/.test(html), "вход в итог вернулся");
+});
+
+test("D-1: Escape на итоге ведёт на главную без шита", () => {
+  const events = read("js/events.js");
+  assert(events.includes('state.screen === "plan"'), "нет ветки Escape для итога");
+  assert(/state\.screen === "plan"[\s\S]{0,120}goHome\(\)/.test(events), "Escape на итоге не зовёт goHome");
 });
 
 /* ---------- route plan = итог ---------- */

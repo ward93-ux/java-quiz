@@ -286,9 +286,10 @@ export const buildHomeModel = ({
     currentLectureId: currentLecture ? currentLecture.id : null,
     card,
     /* Hero и карточка дня никогда не видны одновременно (§4.1/AC-51).
-       #128: выполненный план остаётся карточкой (факт + повтор), без входа в итог. */
-    showCard: Boolean(card && card.visible),
-    heroVisible: !Boolean(card && card.visible),
+       #128/H-1: выполненный план без остатков уступает место hero, иначе
+       цепочка «Повторить → Продолжить лекцию» обрывается пустой карточкой. */
+    showCard: Boolean(card && card.visible && !(card.state === "plan-complete" && !card.extra)),
+    heroVisible: !Boolean(card && card.visible && !(card.state === "plan-complete" && !card.extra)),
     hero: heroFor({
       lectures: normalizedLectures,
       blocks: normalizedBlocks,

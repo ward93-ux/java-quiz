@@ -238,15 +238,15 @@ try {
     location.reload();
   })()`);
   await sleep(1600);
-  await check("#128 P3: план закрыт — карточка «План выполнен», hero скрыт, без CTA итога", () =>
+  await check("#128 P3/H-1: план закрыт, повторять нечего — hero виден, карточки нет", () =>
     evaluate(`(() => {
       const hero = document.querySelector('.home-hero');
       const card = document.querySelector('.home-plan');
-      const cta = card && card.querySelector('[data-action="plan-result"]');
+      const cta = hero && hero.querySelector('.home-hero__cta');
       const heroShown = Boolean(hero && !hero.hidden);
       return {
-        ok: !heroShown && Boolean(card) && card.textContent.includes('План выполнен') && !cta,
-        value: 'hero=' + heroShown + ', card=' + Boolean(card) + ', cta=' + Boolean(cta),
+        ok: heroShown && Boolean(cta) && !card && !document.querySelector('[data-action="plan-result"]'),
+        value: 'hero=' + heroShown + ', cta=' + Boolean(cta) + ', card=' + Boolean(card),
       };
     })()`)
   );
@@ -357,14 +357,15 @@ try {
   });
   await evaluate("document.querySelector('[data-action=nav-home]').click()");
   await sleep(450);
-  await check("#128: после финала на главной «План выполнен» без входа в итог", () =>
+  await check("#128/H-1: после финала без остатков — hero, а не пустая карточка", () =>
     evaluate(`(() => {
+      const hero = document.querySelector('.home-hero');
       const card = document.querySelector('.home-plan');
-      const cta = card && card.querySelector('[data-action="plan-result"]');
+      const cta = hero && hero.querySelector('.home-hero__cta');
       return {
-        ok: Boolean(card) && card.textContent.includes('План выполнен') && !cta &&
-            !card.textContent.includes('Результат дня'),
-        value: 'card=' + Boolean(card) + ', cta=' + Boolean(cta),
+        ok: Boolean(hero) && !hero.hidden && Boolean(cta) && !card &&
+            !document.body.textContent.includes('Результат дня'),
+        value: 'hero=' + Boolean(hero && !hero.hidden) + ', cta=' + Boolean(cta) + ', card=' + Boolean(card),
       };
     })()`)
   );
@@ -2149,8 +2150,15 @@ try {
       };
     })()`)
   );
-  await evaluate("document.querySelector('[data-action=nav-home]').click()");
-  await sleep(400);
+  await evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))");
+  await sleep(450);
+  await check("#128/D-1: Escape на итоге → home без шита", () =>
+    evaluate(`(() => ({
+      ok: document.body.dataset.screen === 'home' && !document.querySelector('.modal__title') &&
+          !document.querySelector('[data-plan-final]'),
+      value: 'screen=' + document.body.dataset.screen + ', modal=' + Boolean(document.querySelector('.modal__title')),
+    }))()`)
+  );
 
   await send("Page.navigate", { url: `${BASE}/?start=progress&smoke=3` });
   await sleep(1200);
