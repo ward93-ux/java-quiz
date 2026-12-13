@@ -12,7 +12,7 @@ import {
   clearExplanationSrs,
   clearPractice,
   clearPracticeLast,
-} from "./storage.js?v=0.298";
+} from "./storage.js?v=0.299";
 import {
   loadCloud,
   mergeSnapshots,
@@ -24,9 +24,10 @@ import {
   reportCloudProblem,
   getLastSyncDiag,
   setForceFullNextSave,
-} from "./cloud.js?v=0.298";
-import { setupTelegram } from "./telegram.js?v=0.298";
-import { syncIcon } from "./icons.js?v=0.298";
+  consumeUnconfirmedSave,
+} from "./cloud.js?v=0.299";
+import { setupTelegram } from "./telegram.js?v=0.299";
+import { syncIcon } from "./icons.js?v=0.299";
 
 const STORAGE_BLOCKED_STATUS = "Облако не обновлено — сначала восстановите сохранение";
 const EMPTY_BLOCKED_STATUS = "Облако не обновлено — пустой прогресс не отправлен";
@@ -289,9 +290,15 @@ const setupCloud = () => {
         const action = handleRemote(remote);
         if (resolvedConflict && (action === "merged" || action === "none")) {
           /* Конфликт разрешён: счётчик — до повтора, полный снимок — только
-             на втором подряд (§5.3). */
-          conflictStreak += 1;
-          if (conflictStreak >= 2) setForceFullNextSave(true);
+             на втором подряд (§5.3). Если до этого была запись без вердикта
+             сервера (потерянный ack/таймаут), 409 — следствие устаревшей базы,
+             а не серия конфликтов: счётчик не растёт. */
+          if (consumeUnconfirmedSave()) {
+            conflictStreak = 0;
+          } else {
+            conflictStreak += 1;
+            if (conflictStreak >= 2) setForceFullNextSave(true);
+          }
           lastCloudDiag = "";
           setCloudBadge("saving", "Облако обновлено — повторяю сохранение");
           scheduleSave(() => snapshot(), onCloudResult, {

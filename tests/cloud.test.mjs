@@ -1920,6 +1920,52 @@ await test("C27: 409 no-base/patch-reset — один патч + один пол
   }
 });
 
+
+await test("C28: ack rev=3 при базе 2 → база 3, следующий патч от 3 (живой дефект)", async () => {
+  const fixture = makeFixtureSnapshot();
+  const primed = await primeDelta(fixture);
+  assert(baseRaw().rev === 1, `стартовая база: ${baseRaw().rev}`);
+
+  /* Другое устройство записало rev2; конфликт разрешён load'ом. */
+  primed.server.state.data.srs["computer:0"] = { streak: 5, due: 2000, seen: 9 };
+  primed.server.state.rev = 2;
+  await loadCloud();
+  assert(baseRaw().rev === 2, `после load: ${baseRaw().rev}`);
+
+  const current = applyScenario(fixture, "answer");
+  const ack = await saveCloud(current);
+  assert(ack.kind === "patch", `kind: ${ack.kind} (${ack.why})`);
+  assert(ack.rev === 3, `ack.rev: ${ack.rev}`);
+  assert(baseRaw().rev === 3, `база после ack rev=3 осталась ${baseRaw().rev}`);
+  assert(baseRaw().snap.progress.attempts === current.progress.attempts, "база не из отправленного снимка");
+
+  await saveCloud(applyScenario(fixture, "theory"));
+  const last = saveCalls(primed.calls).pop();
+  assert(last.body.base === 3, `следующий патч от base=${last.body.base}`);
+});
+
+await test("C29: запоздавший load rev=2 не откатывает базу rev=3 (живой дефект)", async () => {
+  const fixture = makeFixtureSnapshot();
+  const hooks = {};
+  const primed = await primeDelta(fixture, hooks);
+  primed.server.state.rev = 3; /* две подтверждённые записи */
+  await loadCloud();
+  assert(baseRaw().rev === 3, `подготовка базы: ${baseRaw().rev}`);
+
+  /* Ответ load, выпущенного до нашей записи: rev=2 приходит позже. */
+  hooks.intercept = (body) => {
+    if (body.mode !== "load") return null;
+    return { ok: true, status: 200, json: async () => ({ progress: primed.server.state.data, rev: 2, updatedAt: "now" }) };
+  };
+  await loadCloud();
+  hooks.intercept = null;
+  assert(baseRaw().rev === 3, `запоздавший load откатил базу до ${baseRaw().rev}`);
+
+  await saveCloud(applyScenario(fixture, "answer"));
+  const last = saveCalls(primed.calls).pop();
+  assert(last.body.base === 3, `патч после запоздавшего load: base=${last.body.base}`);
+});
+
 console.log(`\n${passed} / ${passed + failed} проверок прошло`);
 if (failed > 0) {
   console.error(`\n${failed} проверок упало`);

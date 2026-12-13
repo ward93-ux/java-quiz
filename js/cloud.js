@@ -1,9 +1,9 @@
 /* Синхронизация прогресса через Cloudflare Worker + D1.
    Работает только внутри Telegram: Worker проверяет подпись initData. */
 
-import { TOPICS } from "./data.js?v=0.298";
-import { API } from "./config.js?v=0.298";
-import { isTelegram } from "./telegram.js?v=0.298";
+import { TOPICS } from "./data.js?v=0.299";
+import { API } from "./config.js?v=0.299";
+import { isTelegram } from "./telegram.js?v=0.299";
 import {
   isStorageWriteFailed,
   isStorageCorrupted,
@@ -11,10 +11,10 @@ import {
   consumeAllowEmptyPush,
   mergeTheory,
   SCHEMA_VERSION,
-} from "./storage.js?v=0.298";
-import { mergePlan } from "./daily-plan.js?v=0.298";
-import { mergeSeries, normalizeSeries } from "./daily-series.js?v=0.298";
-import { diffSnapshots, extrasFrom } from "./cloud-patch.js?v=0.298";
+} from "./storage.js?v=0.299";
+import { mergePlan } from "./daily-plan.js?v=0.299";
+import { mergeSeries, normalizeSeries } from "./daily-series.js?v=0.299";
+import { diffSnapshots, extrasFrom } from "./cloud-patch.js?v=0.299";
 
 export { isTelegram };
 
@@ -530,6 +530,9 @@ let patchDisabled = false;
 let baseInvalid = false;
 let forceFullNextSave = false;
 let lastDiag = null;
+/* Запись ушла, а вердикта сервера нет (обрыв/таймаут/битое тело 200).
+   База могла отстать: следующий 409 — не серия конфликтов, а старый base. */
+let unconfirmedSave = false;
 
 export const resetSyncState = () => {
   patchSupported = true;
@@ -537,6 +540,7 @@ export const resetSyncState = () => {
   baseInvalid = false;
   forceFullNextSave = false;
   lastDiag = null;
+  unconfirmedSave = false;
 };
 
 export const setForceFullNextSave = (value = true) => {
@@ -544,6 +548,20 @@ export const setForceFullNextSave = (value = true) => {
 };
 
 export const getLastSyncDiag = () => (lastDiag ? { ...lastDiag } : null);
+
+/* Забирает и сбрасывает признак «запись без вердикта сервера». */
+export const consumeUnconfirmedSave = () => {
+  const value = unconfirmedSave;
+  unconfirmedSave = false;
+  return value;
+};
+
+/* Ответа сервера нет / 5xx: применена ли запись — неизвестно. 4xx — вердикт
+   «не применена», такой признак не ставит. */
+const isAmbiguousFailure = (error) => {
+  const status = Number(error && error.status);
+  return !Number.isFinite(status) || status >= 500;
+};
 
 const cleanBaseSnap = (snapshot) => {
   if (!snapshot || typeof snapshot !== "object" || Array.isArray(snapshot)) return {};
@@ -778,6 +796,7 @@ const saveFull = async (snapshot, why, prevBase, options, startedAt) => {
        Нет rev (старый воркер) → база не пишется: все save остаются полными. */
     if (ackRev !== null && ackRev >= prevRev) writeCloudBase(ackRev, sent);
     forceFullNextSave = false;
+    unconfirmedSave = false;
     lastDiag.rev = ackRev;
     lastDiag.durMs = Date.now() - startedAt;
     return {
@@ -796,6 +815,7 @@ const saveFull = async (snapshot, why, prevBase, options, startedAt) => {
     lastDiag.code = (error && (error.serverCode || error.code)) || "";
     lastDiag.serverCode = (error && error.serverCode) || "";
     lastDiag.durMs = Date.now() - startedAt;
+    if (isAmbiguousFailure(error)) unconfirmedSave = true;
     throw error;
   }
 };
@@ -831,6 +851,7 @@ const savePatch = async (plan, snapshot, options, startedAt) => {
       writeCloudBase(ackRev, { ...snapshot, ...extrasFrom(base, snapshot) });
     }
     forceFullNextSave = false;
+    unconfirmedSave = false;
     lastDiag.rev = ackRev;
     lastDiag.durMs = Date.now() - startedAt;
     return {
@@ -851,6 +872,7 @@ const savePatch = async (plan, snapshot, options, startedAt) => {
     lastDiag.code = serverCode || (error && error.code) || "";
     lastDiag.serverCode = serverCode;
     lastDiag.durMs = Date.now() - startedAt;
+    if (isAmbiguousFailure(error)) unconfirmedSave = true;
 
     /* База в облаке пропала или отстала по поколению — патч не по адресу. */
     if (status === 409 && (serverCode === "no-base" || serverCode === "patch-reset")) {

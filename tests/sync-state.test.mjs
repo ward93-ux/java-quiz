@@ -618,6 +618,16 @@ const installDeltaFetch = (server, hooks = {}) => {
     if (body.mode === "save" && !body.patch && hooks.stripFullRev) {
       return okBody({ ok: true, updatedAt: "now" });
     }
+    if (body.mode === "save" && body.patch && hooks.breakAck && result.status === 200) {
+      hooks.breakAck = false;
+      return {
+        ok: true,
+        status: 200,
+        json: async () => {
+          throw new SyntaxError("Unexpected end of JSON input");
+        },
+      };
+    }
     return { ok: result.status === 200, status: result.status, json: async () => result.body };
   };
   return calls;
@@ -656,6 +666,10 @@ const startSetup = (options = {}) => {
   return { doc, emit, badge, setup, renders: () => renders };
 };
 
+const baseRev = () => {
+  const raw = local.get("java-quiz.cloudbase.v1");
+  return raw ? JSON.parse(raw).rev : null;
+};
 const saves = (calls) => calls.filter((call) => call.body.mode === "save");
 const patches = (calls) => saves(calls).filter((call) => call.body.patch);
 const fulls = (calls) => saves(calls).filter((call) => !call.body.patch);
@@ -943,6 +957,60 @@ await test("S8: конфликт + 5 сбоев load — ни одного save,
   assert(await waitUntil(() => badge.dataset.state === "synced" && saves(calls).length > saveBefore, 2000), "после успешного load нет повтора save");
   assert(storageSnapshot().srs["computer:0"].streak === 7, "merge не применён");
   assert(patches(calls).length >= 2, "повтор после конфликта не патчем");
+});
+
+
+await test("S10: конфликт разрешён успешным патчем → следующий конфликт снова патчем, не полным (AC-12)", async () => {
+  const fixture = makeFixtureSnapshot();
+  const { server, calls } = beginDelta(fixture);
+  applySnapshot(fixture);
+  const { emit, badge } = startSetup();
+  assert(await waitUntil(() => badge.dataset.state === "synced"), "начальный load");
+
+  /* Конфликт №1: другое устройство записало rev2. */
+  server.state.data.srs["computer:0"] = { streak: 5, due: 2000, seen: 9 };
+  server.state.rev += 1;
+  applySnapshot({ ...storageSnapshot(), updatedAt: Date.now() + 1000 });
+  emit("javaquiz:changed");
+  assert(await waitUntil(() => badge.dataset.state === "synced" && patches(calls).length >= 2, 2500), "конфликт №1 не разрешён");
+  assert(fulls(calls).length === 0, "после одного конфликта ушёл полный снимок");
+  assert(baseRev() === 3, `база после разрешённого конфликта: ${baseRev()}`);
+
+  /* Конфликт №2: между конфликтами был УСПЕШНЫЙ патч, счётчик сброшен. */
+  server.state.data.exams["0"] = 100;
+  server.state.rev += 1;
+  applySnapshot({ ...storageSnapshot(), updatedAt: Date.now() + 2000 });
+  emit("javaquiz:changed");
+  assert(await waitUntil(() => badge.dataset.state === "synced" && patches(calls).length >= 4, 2500), "конфликт №2 не разрешён");
+  assert(fulls(calls).length === 0, "после второго конфликта ушёл полный: conflictStreak не сбросился на успехе");
+  const last = patches(calls).pop();
+  assert(last.body.base === 4, `повтор после конфликта №2: base=${last.body.base}`);
+});
+
+
+await test("S11: потерянный ack (200 с битым телом) — база не отстаёт, полного нет (живой дефект)", async () => {
+  const fixture = makeFixtureSnapshot();
+  const hooks = { breakAck: false };
+  const { server, calls } = beginDelta(fixture, hooks);
+  applySnapshot(fixture);
+  const { emit, badge } = startSetup({ saveTimings: { saveDelay: 0, retryDelays: [20] } });
+  assert(await waitUntil(() => badge.dataset.state === "synced"), "начальный load");
+
+  /* Другое устройство записало rev2. */
+  server.state.data.srs["computer:0"] = { streak: 5, due: 2000, seen: 9 };
+  server.state.rev += 1;
+
+  /* ack на ретрай после конфликта теряется: сервер записал (rev3), тело не разобралось. */
+  hooks.breakAck = true;
+  applySnapshot({ ...storageSnapshot(), updatedAt: Date.now() + 1000 });
+  emit("javaquiz:changed");
+  assert(await waitUntil(() => badge.dataset.state === "synced", 3000), `не синхронизировалось: ${badge.dataset.state}`);
+
+  assert(fulls(calls).length === 0, "потерянный ack привёл к полному снимку");
+  assert(baseRev() === 4, `база после восстановления: ${baseRev()}`);
+  const patchList = patches(calls);
+  assert(patchList.length === 4, `патчей: ${patchList.length}`);
+  assert(patchList[patchList.length - 1].body.base === 3, `последний патч от base=${patchList[patchList.length - 1].body.base}`);
 });
 
 await test("S9: newMode не ломает патч; 10 сценариев M1 — 10/10 ≤1200 (AC-31/37)", async () => {

@@ -6,7 +6,7 @@
 import {
   EXPLANATION_CODE_EXERCISES,
   EXPLANATION_CODE_SETS,
-} from "./explanation-code-content.js?v=0.298";
+} from "./explanation-code-content.js?v=0.299";
 
 const OPTION_COUNT = 4;
 

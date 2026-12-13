@@ -12,7 +12,7 @@
 
    afterLectureId и unlock.lectureId — id лекции из data.js (3 = лекция 4 в UI). */
 
-import { PRACTICE_TASKS } from "./practice.js?v=0.298";
+import { PRACTICE_TASKS } from "./practice.js?v=0.299";
 
 export const PRACTICE_BLOCKS = [
   {

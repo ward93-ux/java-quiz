@@ -7,7 +7,7 @@
    действие не создаёт ключ — единственная точка гарда ниже. Все семь порций
    открыты: новых порогов и блокировок нет. */
 
-import { EXPLANATION_PHRASE_SETS } from "./explanation-phrase-content.js?v=0.298";
+import { EXPLANATION_PHRASE_SETS } from "./explanation-phrase-content.js?v=0.299";
 import {
   EXPLANATION_PHRASE_MODES,
   explanationPhraseCardQueue,
@@ -16,14 +16,14 @@ import {
   explanationPhraseSetSituationQueue,
   explanationPhraseSummary,
   normalizeExplanationPhraseMode,
-} from "./explanation-phrase-state.js?v=0.298";
-import { explanationUnlockedNow, isExplanationPreview } from "./explanation-state.js?v=0.298";
+} from "./explanation-phrase-state.js?v=0.299";
+import { explanationUnlockedNow, isExplanationPreview } from "./explanation-state.js?v=0.299";
 import {
   explanationPhraseCardRecord,
   explanationPhraseLastSet,
   explanationPhraseSituationRecord,
   explanationSrsRecord,
-} from "./storage.js?v=0.298";
+} from "./storage.js?v=0.299";
 
 const SET_IDS = new Set(EXPLANATION_PHRASE_SETS.map((set) => set.id));
 
