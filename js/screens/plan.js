@@ -2,12 +2,12 @@
    Списка пунктов больше нет: пункт открывается прогоном, а route `plan`
    показывает только финальный экран дня. */
 
-import { escapeHtml, plural } from "../util.js?v=0.286";
-import { dayLabel } from "../daily-series.js?v=0.286";
-import { planFinalModel } from "../plan-run.js?v=0.286";
-import { repeatSheetModel } from "../repeat-choice.js?v=0.286";
-import { markSeriesDayNotified } from "../storage.js?v=0.286";
-import { showModal } from "../ui.js?v=0.286";
+import { escapeHtml, plural } from "../util.js?v=0.287";
+import { dayLabel } from "../daily-series.js?v=0.287";
+import { planFinalModel } from "../plan-run.js?v=0.287";
+import { repeatSheetModel } from "../repeat-choice.js?v=0.287";
+import { markSeriesDayNotified } from "../storage.js?v=0.287";
+import { showModal } from "../ui.js?v=0.287";
 
 /* ---------- карточка ---------- */
 
