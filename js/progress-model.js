@@ -1,13 +1,13 @@
 /* Чистая модель экрана «Мой прогресс»: без DOM, без записи в storage.
    Вход — уже прочитанные объекты; `due` приходит числом из экрана (F04). */
 
-import { LESSONS, TOPICS } from "./data.js?v=0.288";
-import { PRACTICE_TASKS } from "./practice.js?v=0.288";
-import { GOAL_PERCENT } from "./lecture-state.js?v=0.288";
-import { dayKey } from "./storage.js?v=0.288";
-import { mskDayKey, seriesCalendar } from "./daily-series.js?v=0.288";
-import { levelProgress } from "./xp.js?v=0.288";
-import { plural } from "./util.js?v=0.288";
+import { LESSONS, TOPICS } from "./data.js?v=0.289";
+import { PRACTICE_TASKS } from "./practice.js?v=0.289";
+import { GOAL_PERCENT } from "./lecture-state.js?v=0.289";
+import { dayKey } from "./storage.js?v=0.289";
+import { mskDayKey, seriesCalendar } from "./daily-series.js?v=0.289";
+import { levelProgress } from "./xp.js?v=0.289";
+import { plural } from "./util.js?v=0.289";
 
 const WINDOW_DAYS = 14;
 const WEEK_DAYS = 7;

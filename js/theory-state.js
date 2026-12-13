@@ -2,7 +2,7 @@
    финал и агрегаты. Без DOM, localStorage и Date.now по умолчанию — время
    передаётся аргументом, поэтому тесты детерминированы. */
 
-import { theoryDeck } from "./theory-cards.js?v=0.288";
+import { theoryDeck } from "./theory-cards.js?v=0.289";
 
 export const THEORY_MODES = Object.freeze(["session", "single", "due", "replay"]);
 

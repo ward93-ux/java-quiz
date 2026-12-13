@@ -1,18 +1,18 @@
 /* Синхронизация прогресса через Cloudflare Worker + D1.
    Работает только внутри Telegram: Worker проверяет подпись initData. */
 
-import { TOPICS } from "./data.js?v=0.288";
-import { API } from "./config.js?v=0.288";
-import { isTelegram } from "./telegram.js?v=0.288";
+import { TOPICS } from "./data.js?v=0.289";
+import { API } from "./config.js?v=0.289";
+import { isTelegram } from "./telegram.js?v=0.289";
 import {
   isStorageWriteFailed,
   isStorageCorrupted,
   isAllowEmptyPush,
   consumeAllowEmptyPush,
   mergeTheory,
-} from "./storage.js?v=0.288";
-import { mergePlan } from "./daily-plan.js?v=0.288";
-import { mergeSeries, normalizeSeries } from "./daily-series.js?v=0.288";
+} from "./storage.js?v=0.289";
+import { mergePlan } from "./daily-plan.js?v=0.289";
+import { mergeSeries, normalizeSeries } from "./daily-series.js?v=0.289";
 
 export { isTelegram };
 
@@ -26,8 +26,10 @@ const REQUEST_TIMEOUT = 10000;
    WebView, запрос доходит, а ответа клиент не получает. Без срока попытка
    висит, `saving` не снимается, и все следующие сохранения встают в очередь
    навсегда — значок при этом залипает. Поэтому у фоновой попытки есть срок:
-   по нему очередь освобождается, а статус не красится (см. cloud-setup). */
-const BACKGROUND_DEADLINE = 15000;
+   по нему очередь освобождается, а статус не красится (см. cloud-setup).
+   Пять секунд: обычная запись укладывается в 40–100 мс, а если ответа
+   нет — лучше освободить очередь раньше и повторить, чем держать снимок. */
+const BACKGROUND_DEADLINE = 5000;
 const RETRY_DELAYS = [2000, 10000, 60000];
 const REMIND_TTL = 30 * 1000;
 const REMIND_RETRY_DELAYS = [1000, 3000];
