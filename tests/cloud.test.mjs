@@ -14,8 +14,27 @@ import {
   isSnapshotEmpty,
   cloudPushBlockedReason,
   shouldTakeRemoteReset,
+  baseIsValid,
+  readCloudBase,
+  resetSyncState,
+  setForceFullNextSave,
+  getLastSyncDiag,
+  PATCH_ENABLED,
+  PATCH_MAX,
 } from "../js/cloud.js";
 import { createCloudSetup } from "../js/cloud-setup.js";
+import {
+  diffSnapshots,
+  applyPatch,
+  extrasFrom,
+  knownTopSections,
+  DELETABLE_SECTIONS,
+} from "../js/cloud-patch.js";
+import {
+  makeFixtureSnapshot,
+  makeInitData,
+  applyScenario,
+} from "./delta-fixture.mjs";
 
 /* cloud.js импортирует storage.js с текущим ?v=<версия>. Если здесь
    захардкодить версию, после bump тест получает второй экземпляр модуля:
@@ -40,6 +59,7 @@ const {
   savePracticeLast,
   loadPracticeLast,
   snapshot: storageSnapshot,
+  SCHEMA_VERSION,
 } = await import(storageUrl.href);
 
 let passed = 0;
@@ -81,8 +101,10 @@ let nextStatus = 200;
 
 const local = new Map();
 const failKeys = new Set();
+const failRemoveKeys = new Set();
+const BASE_KEY = "java-quiz.cloudbase.v1";
 
-const installTelegram = () => {
+const installTelegram = (initDataValue = "mock-init-data") => {
   globalThis.localStorage = {
     getItem: (key) => (local.has(key) ? local.get(key) : null),
     setItem: (key, value) => {
@@ -90,7 +112,7 @@ const installTelegram = () => {
       local.set(key, String(value));
     },
     removeItem: (key) => {
-      if (failKeys.has(key)) throw new Error(`QuotaExceededError: ${key}`);
+      if (failRemoveKeys.has(key)) throw new Error(`QuotaExceededError: ${key}`);
       local.delete(key);
     },
     clear: () => local.clear(),
@@ -100,7 +122,7 @@ const installTelegram = () => {
     key: (index) => [...local.keys()][index] ?? null,
   };
   globalThis.window = {
-    Telegram: { WebApp: { initData: "mock-init-data" } },
+    Telegram: { WebApp: { initData: initDataValue } },
     matchMedia: () => ({ matches: false }),
     addEventListener: () => {},
   };
@@ -127,9 +149,11 @@ const removeTelegram = () => {
   delete globalThis.localStorage;
   local.clear();
   failKeys.clear();
+  failRemoveKeys.clear();
   calls.length = 0;
   stored = null;
   nextStatus = 200;
+  resetSyncState();
 };
 
 /* Даём догореть таймерам предыдущего кейса и начинаем с чистого хранилища:
@@ -1096,6 +1120,803 @@ await test("повтор после фонового сбоя уходит бе�
     globalThis.document = previousDocument;
     globalThis.fetch = originalFetch;
     removeTelegram();
+  }
+});
+
+/* ---------- ТЗ-129 §6.2/§6.3/§6.6: патч, база, fallback (C1–C26) ---------- */
+
+const bytesOf = (value) => new TextEncoder().encode(JSON.stringify(value)).length;
+
+const decodeSaveBody = (body) => {
+  if (body.progress) return body.progress;
+  if (body.gz) return JSON.parse(gunzipSync(Buffer.from(body.gz, "base64")).toString("utf8"));
+  return null;
+};
+
+const okAnswer = (body) => ({ ok: true, status: 200, json: async () => body });
+
+/* Фейковый воркер: применяет патч к состоянию, ведёт rev, отвечает как §6.4. */
+const createDeltaServer = (initial = null) => {
+  const state = {
+    data: initial ? JSON.parse(JSON.stringify(initial)) : null,
+    rev: initial ? 1 : 0,
+  };
+  return {
+    state,
+    load: (oldWorker = false) => ({
+      progress: state.data,
+      rev: oldWorker ? undefined : state.rev,
+      updatedAt: "now",
+    }),
+    handle(body) {
+      if (body.patch) {
+        if (!state.data) return { status: 409, body: { error: "no-base" } };
+        if (body.base !== state.rev) {
+          return { status: 409, body: { error: "revision-conflict", rev: state.rev } };
+        }
+        const storedReset = Number(state.data.resetAt) || 0;
+        if (storedReset > body.baseReset) {
+          return { status: 409, body: { error: "stale-after-reset", resetAt: storedReset } };
+        }
+        if (storedReset < body.baseReset) return { status: 409, body: { error: "patch-reset" } };
+        const applied = applyPatch(state.data, body.patch);
+        if (applied.skipped > 0) return { status: 400, body: { error: "bad-patch" } };
+        state.data = applied.data;
+        state.rev += 1;
+        return { status: 200, body: { ok: true, rev: state.rev, updatedAt: "now" } };
+      }
+      const snapshot = decodeSaveBody(body);
+      state.data = snapshot ? JSON.parse(JSON.stringify(snapshot)) : null;
+      state.rev += 1;
+      return { status: 200, body: { ok: true, rev: state.rev, updatedAt: "now" } };
+    },
+  };
+};
+
+const installDeltaFetch = (server, hooks = {}) => {
+  const calls = [];
+  globalThis.fetch = async (url, options) => {
+    const body = JSON.parse(options.body);
+    const call = {
+      body,
+      size: new TextEncoder().encode(options.body).length,
+      headers: options.headers,
+    };
+    calls.push(call);
+    if (String(body.mode).startsWith("diag-")) return okAnswer({ ok: true });
+    if (hooks.intercept) {
+      const override = hooks.intercept(body, call);
+      if (override) return override;
+    }
+    if (body.mode === "load") return okAnswer(server.load(hooks.oldWorker));
+    const result = server.handle(body);
+    if (body.mode === "save" && !body.patch && hooks.stripFullRev) {
+      return okAnswer({ ok: true, updatedAt: "now" });
+    }
+    return { ok: result.status === 200, status: result.status, json: async () => result.body };
+  };
+  return calls;
+};
+
+/* Чистый стенд: свежая Telegram-сессия, новая база, сервер с rev. */
+const primeDelta = async (snapshot, hooks = {}) => {
+  removeTelegram();
+  installTelegram(makeInitData(598));
+  const server = createDeltaServer(snapshot);
+  const calls = installDeltaFetch(server, hooks);
+  await loadCloud();
+  return { server, calls };
+};
+
+const baseRaw = () => {
+  const raw = local.get(BASE_KEY);
+  return raw ? JSON.parse(raw) : null;
+};
+
+const saveCalls = (calls) => calls.filter((call) => call.body.mode === "save");
+const patchCalls = (calls) => saveCalls(calls).filter((call) => call.body.patch);
+const fullCalls = (calls) => saveCalls(calls).filter((call) => !call.body.patch);
+
+const createCloudDocument = () => {
+  const listeners = new Map();
+  const doc = {
+    visibilityState: "visible",
+    addEventListener: (name, fn) => {
+      const list = listeners.get(name) || [];
+      list.push(fn);
+      listeners.set(name, list);
+    },
+    dispatchEvent: () => true,
+    body: { classList: { add() {}, remove() {}, toggle() {} } },
+    documentElement: { classList: { add() {}, remove() {}, toggle() {} }, dataset: {}, style: { setProperty() {} } },
+  };
+  return { doc, emit: (name) => (listeners.get(name) || []).forEach((fn) => fn()) };
+};
+
+const createCloudBadge = () => ({
+  hidden: true,
+  title: "",
+  dataset: {},
+  innerHTML: "",
+  querySelector: () => null,
+  setAttribute(name, value) {
+    this[name] = value;
+  },
+});
+
+const srsBulk = (snapshot, count) => {
+  const next = JSON.parse(JSON.stringify(snapshot));
+  Object.keys(snapshot.srs)
+    .slice(0, count)
+    .forEach((key) => {
+      next.srs[key] = {
+        due: snapshot.srs[key].due + 86400000,
+        seen: snapshot.srs[key].seen + 1,
+        streak: Math.min(5, snapshot.srs[key].streak + 1),
+      };
+    });
+  next.updatedAt += 1000;
+  return next;
+};
+
+await test("C1: diff(base, base) пуст, детерминирован, входы не мутированы", () => {
+  const base = makeFixtureSnapshot();
+  const before = JSON.stringify(base);
+  const first = diffSnapshots(base, base);
+  const second = diffSnapshots(base, base);
+  assert(first.blocked === "" && first.del.length === 0 && Object.keys(first.d).length === 0, `не пуст: ${JSON.stringify(first)}`);
+  /* AC-8/§6.2: контракт ровно {d, del, blocked}; why — решение выбора режима. */
+  assert(JSON.stringify(first) === JSON.stringify({ d: {}, del: [], blocked: "" }), `контракт: ${JSON.stringify(first)}`);
+  assert(!("why" in first), "лишний why в результате diff");
+  assert(JSON.stringify(first) === JSON.stringify(second), "diff не детерминирован");
+  assert(JSON.stringify(base) === before, "diff мутировал base");
+  const current = applyScenario(base, "answer");
+  const currentBefore = JSON.stringify(current);
+  const changed = diffSnapshots(base, current);
+  assert(Object.keys(changed.d).length > 0, "изменение не найдено");
+  assert(JSON.stringify(current) === currentBefore, "diff мутировал current");
+  assert(knownTopSections().length === 16, `knownTopSections: ${knownTopSections().length}`);
+  assert(DELETABLE_SECTIONS.includes("practice"), "practice не deletable");
+});
+
+await test("C2: затронутые секции — ровно изменённые", async () => {
+  const base = makeFixtureSnapshot();
+  const changed = diffSnapshots(base, applyScenario(base, "answer"));
+  const keys = Object.keys(changed.d).sort().join(",");
+  assert(keys === "daily,progress,quizDaily,srs,updatedAt", `секции: ${keys}`);
+  assert(changed.d.progress.topics && changed.d.progress.topics.styles, "нет ветки темы");
+  assert(typeof changed.d.srs["styles:0"].due === "number", "нет записи srs");
+});
+
+await test("C3: ответ на вопрос — патч ≤512, тело ≤1200 (AC-2)", async () => {
+  const fixture = makeFixtureSnapshot();
+  const { calls } = await primeDelta(fixture);
+  const ack = await saveCloud(applyScenario(fixture, "answer"));
+  const last = saveCalls(calls).pop();
+  assert(ack.kind === "patch", `kind: ${ack.kind} (${ack.why})`);
+  assert(ack.why === "", `why: ${ack.why}`);
+  assert(!last.body.progress && !last.body.gz, "патч ушёл полным снимком");
+  assert(last.body.base === 1 && Number.isInteger(last.body.baseReset), "нет base/baseReset");
+  assert(last.size <= 1200, `тело: ${last.size}`);
+  assert(ack.patchBytes <= 512, `патч: ${ack.patchBytes}`);
+  assert(String(last.headers["content-type"]).includes("text/plain"), "content-type не text/plain");
+});
+
+await test("C4: карточка теории — тело ≤1200 (AC-3)", async () => {
+  const fixture = makeFixtureSnapshot();
+  const { calls } = await primeDelta(fixture);
+  const ack = await saveCloud(applyScenario(fixture, "theory"));
+  const last = saveCalls(calls).pop();
+  assert(ack.kind === "patch", `kind: ${ack.kind}`);
+  assert(last.size <= 1200, `тело: ${last.size}`);
+  assert(Object.keys(last.body.patch.d).join(",") === "theory", `секции: ${Object.keys(last.body.patch.d)}`);
+});
+
+await test("C5: пункт плана — разреженный items по id, тело ≤1200 (AC-4)", async () => {
+  const fixture = makeFixtureSnapshot();
+  const { calls } = await primeDelta(fixture);
+  const current = applyScenario(fixture, "plan-item");
+  const ack = await saveCloud(current);
+  const last = saveCalls(calls).pop();
+  const items = last.body.patch.d.dailyPlan.items;
+  assert(items && !Array.isArray(items), `items не карта: ${JSON.stringify(items)}`);
+  const ids = Object.keys(items);
+  assert(ids.length === 1, `изменённых пунктов: ${ids.length}`);
+  assert(ids[0] === current.dailyPlan.items[1].id, `id: ${ids[0]}`);
+  const applied = applyPatch(fixture, last.body.patch);
+  assert(
+    applied.data.dailyPlan.items.map((item) => item.id).join(",") ===
+      current.dailyPlan.items.map((item) => item.id).join(","),
+    "порядок пунктов плана нарушен"
+  );
+  assert(ack.kind === "patch" && last.size <= 1200, `kind: ${ack.kind}, тело: ${last.size}`);
+});
+
+await test("C6: три ответа дебаунсом — тело ≤1200 (AC-5)", async () => {
+  const fixture = makeFixtureSnapshot();
+  const { calls } = await primeDelta(fixture);
+  const ack = await saveCloud(applyScenario(fixture, "triple"));
+  const last = saveCalls(calls).pop();
+  assert(ack.kind === "patch", `kind: ${ack.kind}`);
+  assert(last.size <= 1200, `тело: ${last.size}`);
+  assert(patchCalls(calls).length === 1, `запросов патча: ${patchCalls(calls).length}`);
+});
+
+await test("C7: новый день (план пересобран) — тело ≤1800, секция dailyPlan (AC-6)", async () => {
+  const fixture = makeFixtureSnapshot();
+  const { calls } = await primeDelta(fixture);
+  const ack = await saveCloud(applyScenario(fixture, "new-day"));
+  const last = saveCalls(calls).pop();
+  assert(ack.kind === "patch", `kind: ${ack.kind} (${ack.why})`);
+  assert(last.size <= 1800, `тело: ${last.size}`);
+  assert(ack.patchBytes <= 1000, `патч: ${ack.patchBytes}`);
+  assert(ack.sections.includes("dailyPlan"), `секции: ${ack.sections.join(",")}`);
+});
+
+await test("C8: база пишется после ack/load, не пишется при сбое, rev не откатывается (AC-9)", async () => {
+  const fixture = makeFixtureSnapshot();
+  const hooks = {};
+  const { calls, server } = await primeDelta(fixture, hooks);
+  let base = baseRaw();
+  assert(base && base.v === 1 && base.schema === SCHEMA_VERSION, "база после load не записана");
+  assert(base.rev === 1 && !("rev" in base.snap), `база: ${JSON.stringify({ rev: base.rev })}`);
+
+  const answer = applyScenario(fixture, "answer");
+  await saveCloud(answer);
+  base = baseRaw();
+  assert(base.rev === 2, `rev базы после патча: ${base.rev}`);
+  assert(base.snap.progress.attempts === answer.progress.attempts, "база не равна отправленному снимку");
+  assert(!("rev" in base.snap) && !("lastCid" in base.snap) && !("lastU" in base.snap), "служебные ключи в базе");
+
+  hooks.intercept = (body) => {
+    if (body.mode === "save") throw new TypeError("network");
+    return null;
+  };
+  let failed = false;
+  try {
+    await saveCloud(applyScenario(fixture, "theory"));
+  } catch (error) {
+    failed = true;
+  }
+  assert(failed, "сбой не проброшен");
+  assert(JSON.stringify(baseRaw()) === JSON.stringify(base), "база записана при сбое");
+  hooks.intercept = null;
+
+  setForceFullNextSave(true);
+  await saveCloud(answer);
+  base = baseRaw();
+  assert(base.rev === 3, `rev после полного: ${base.rev}`);
+
+  hooks.loadRev = 1;
+  server.load = () => ({ progress: server.state.data, rev: 1, updatedAt: "now" });
+  await loadCloud();
+  assert(baseRaw().rev === 3, `load со старым rev откатил базу: ${baseRaw().rev}`);
+  assert(saveCalls(calls).length === 3, `save (включая сбойный): ${saveCalls(calls).length}`);
+});
+
+await test("C9: инвалидация базы → полный снимок с why (AC-14, AC-30)", async () => {
+  const fixture = makeFixtureSnapshot();
+  const run = async (mutate, expectedWhy) => {
+    const { calls } = await primeDelta(makeFixtureSnapshot());
+    mutate();
+    const ack = await saveCloud(applyScenario(fixture, "answer"));
+    const last = saveCalls(calls).pop();
+    assert(!last.body.patch, `уходит патч, а не полный (${expectedWhy})`);
+    assert(ack.why === expectedWhy, `why: ${ack.why}, ожидался ${expectedWhy}`);
+    assert(ack.kind !== "patch", "kind = patch");
+  };
+  await run(() => local.delete(BASE_KEY), "no-base");
+  await run(() => {
+    const base = baseRaw();
+    base.v = 2;
+    local.set(BASE_KEY, JSON.stringify(base));
+  }, "no-base");
+  await run(() => {
+    const base = baseRaw();
+    base.schema = SCHEMA_VERSION - 1;
+    local.set(BASE_KEY, JSON.stringify(base));
+  }, "schema");
+  await run(() => {
+    const base = baseRaw();
+    base.snap.resetAt = 0;
+    local.set(BASE_KEY, JSON.stringify(base));
+  }, "reset");
+  await run(() => {
+    local.delete(BASE_KEY);
+  }, "no-base");
+});
+
+await test("C10: load без rev → ни одного патча, why old-worker (AC-18)", async () => {
+  const fixture = makeFixtureSnapshot();
+  const hooks = { oldWorker: true, stripFullRev: true };
+  const { calls } = await primeDelta(fixture, hooks);
+  const first = await saveCloud(applyScenario(fixture, "answer"));
+  const second = await saveCloud(applyScenario(fixture, "theory"));
+  assert(first.why === "old-worker", `первый why: ${first.why}`);
+  assert(second.why === "old-worker", `второй why: ${second.why}`);
+  assert(patchCalls(calls).length === 0, `патчей: ${patchCalls(calls).length}`);
+  assert(fullCalls(calls).length === 2, `полных: ${fullCalls(calls).length}`);
+  assert(baseRaw() === null, "база записана без rev");
+});
+
+await test("C11: 400 на патч → полный + patchDisabled; H-1.1 без повторов патча (AC-19/21/44)", async () => {
+  const fixture = makeFixtureSnapshot();
+  const hooks = {};
+  const { calls } = await primeDelta(fixture, hooks);
+  hooks.intercept = (body) => {
+    if (body.patch) return { ok: false, status: 400, json: async () => ({ error: "bad-patch" }) };
+    return null;
+  };
+  let ack = await saveCloud(applyScenario(fixture, "answer"));
+  assert(ack.why === "rejected", `why: ${ack.why}`);
+  assert(patchCalls(calls).length === 1, `патчей: ${patchCalls(calls).length}`);
+  assert(fullCalls(calls).length === 1, `полных: ${fullCalls(calls).length}`);
+  ack = await saveCloud(applyScenario(fixture, "theory"));
+  assert(ack.kind === "full" || ack.kind === "full-gz", `kind: ${ack.kind}`);
+  assert(patchCalls(calls).length === 1, "после отключения патч снова отправлен");
+
+  const fixture2 = makeFixtureSnapshot();
+  const hooks2 = {};
+  const primed = await primeDelta({ ...fixture2, newMode: { v: 2 } }, hooks2);
+  hooks2.intercept = (body) => {
+    if (body.patch) return { ok: false, status: 400, json: async () => ({ error: "bad-progress" }) };
+    return null;
+  };
+  ack = await saveCloud(applyScenario(fixture2, "answer"));
+  assert(ack.why === "rejected", `H-1.1 why: ${ack.why}`);
+  assert(patchCalls(primed.calls).length === 1, `H-1.1 патчей: ${patchCalls(primed.calls).length}`);
+  assert(fullCalls(primed.calls).length === 1, `H-1.1 полных: ${fullCalls(primed.calls).length}`);
+});
+
+await test("C12: revision-conflict → load → merge → повтор; второй конфликт → полный (AC-12)", async () => {
+  await settle();
+  removeTelegram();
+  installTelegram(makeInitData(598));
+  const fixture = makeFixtureSnapshot();
+  const server = createDeltaServer(fixture);
+  const hooks = { conflictOnPatch: 0 };
+  const calls = installDeltaFetch(server, {
+    intercept: (body) => {
+      if (hooks.conflictOnPatch > 0 && body.patch) {
+        hooks.conflictOnPatch -= 1;
+        return { ok: false, status: 409, json: async () => ({ error: "revision-conflict", rev: server.state.rev }) };
+      }
+      return null;
+    },
+  });
+  const { doc, emit } = createCloudDocument();
+  globalThis.document = doc;
+  const badge = createCloudBadge();
+  let renders = 0;
+  resetSyncState();
+  applySnapshot(fixture);
+  const setup = createCloudSetup({
+    cloudBadge: badge,
+    isTelegram: () => true,
+    onBack() {},
+    render() {
+      renders += 1;
+    },
+    saveTimings: { saveDelay: 0, retryDelays: [] },
+    loadRetryDelays: [],
+  });
+  setup.setupCloud();
+  assert(await waitUntil(() => badge.dataset.state === "synced", 1200), "начальный load не synced");
+
+  server.state.data.srs["computer:0"] = { streak: 5, due: 2000, seen: 9 };
+  hooks.conflictOnPatch = 1;
+  applySnapshot({ ...storageSnapshot(), updatedAt: Date.now() + 1000 });
+  emit("javaquiz:changed");
+  assert(await waitUntil(() => badge.dataset.state === "synced" && patchCalls(calls).length >= 2, 1500), "конфликт не разрешён");
+  const conflictLoads1 = calls.filter((call) => call.body.mode === "load").length;
+  assert(conflictLoads1 === 2, `load: ${conflictLoads1}`);
+  assert(storageSnapshot().srs["computer:0"].streak === 5, "merge не применён");
+  assert(renders > 0, "render не вызван");
+
+  server.state.data.exams["0"] = 100;
+  hooks.conflictOnPatch = 2;
+  applySnapshot({ ...storageSnapshot(), updatedAt: Date.now() + 2000 });
+  emit("javaquiz:changed");
+  assert(await waitUntil(() => fullCalls(calls).length >= 1 && badge.dataset.state === "synced", 2000), `два конфликта не дали полный: ${badge.dataset.state}`);
+  const last = fullCalls(calls).pop();
+  assert(last.body.why === "after-conflict", `why: ${last.body.why}`);
+  assert(last.body.progress || last.body.gz, "полный без снимка");
+  assert(calls.filter((call) => call.body.mode === "load").length === 4, "второй конфликт не дал два load");
+});
+
+await test("C13: патч без practice.code/resetAt/rev, del только по белому списку (AC-14/15/34)", async () => {
+  const fixture = makeFixtureSnapshot();
+  const { calls } = await primeDelta(fixture);
+  const current = applyScenario(fixture, "prune");
+  current.practice["l9-t99"] = { solved: true, solvedAt: 1 };
+  await saveCloud(current);
+  const last = saveCalls(calls).pop();
+  const serialized = JSON.stringify(last.body.patch);
+  ["\"code\"", "\"resetAt\"", "\"rev\"", "\"lastCid\"", "\"lastU\""].forEach((needle) => {
+    assert(!serialized.includes(needle), `в патче есть ${needle}`);
+  });
+  const del = last.body.patch.del;
+  assert(Array.isArray(del) && del.length <= 32, `del: ${JSON.stringify(del)}`);
+  del.forEach((path) => {
+    assert(/^(daily|quizDaily|series\.days)\.\d{4}-\d{2}-\d{2}$/.test(path), `путь del: ${path}`);
+  });
+  assert(last.body.patch.d.practice["l9-t99"], "изменение практики не в патче");
+});
+
+await test("C14: extrasFrom — неизвестная секция в полном, не в патче; diag (AC-17/31)", async () => {
+  const newMode = { visits: 7, last: "x" };
+  const prevBase = { rev: 4, snap: { resetAt: 100, progress: { attempts: 1 }, newMode } };
+  assert(JSON.stringify(extrasFrom(prevBase, { resetAt: 100 })) === JSON.stringify({ newMode }), "extras не перенесены");
+  assert(JSON.stringify(extrasFrom(prevBase, { resetAt: 200 })) === "{}", "extras при другом resetAt");
+  assert(JSON.stringify(extrasFrom(null, { resetAt: 100 })) === "{}", "extras без базы");
+
+  const fixture = makeFixtureSnapshot();
+  const { calls } = await primeDelta({ ...fixture, newMode });
+  setForceFullNextSave(true);
+  const ack = await saveCloud(applyScenario(fixture, "answer"));
+  const last = saveCalls(calls).pop();
+  const body = decodeSaveBody(last.body);
+  assert(JSON.stringify(body.newMode) === JSON.stringify(newMode), "полный без newMode");
+  assert(!("rev" in body), "rev в теле полного");
+  assert(ack.why === "after-conflict", `why: ${ack.why}`);
+  const diff = diffSnapshots(baseRaw().snap, applyScenario(fixture, "answer"));
+  assert(!JSON.stringify(diff.d).includes("newMode"), "newMode попал в d");
+  const diag = getLastSyncDiag();
+  assert(diag && diag.kind === ack.kind && diag.bytes > 0, `diag: ${JSON.stringify(diag)}`);
+});
+
+await test("C15: newMode в базе, нет в current → патч, после load+merge тоже патч (AC-31)", async () => {
+  const fixture = makeFixtureSnapshot();
+  const { calls } = await primeDelta({ ...fixture, newMode: { flag: true } });
+  applySnapshot(fixture);
+  const current = applyScenario(storageSnapshot(), "answer");
+  let ack = await saveCloud(current);
+  let last = saveCalls(calls).pop();
+  assert(ack.kind === "patch", `kind: ${ack.kind} (${ack.why})`);
+  assert(!JSON.stringify(last.body.patch).includes("newMode"), "newMode в патче");
+  assert(last.size <= 1200, `тело: ${last.size}`);
+  assert("newMode" in baseRaw().snap, "newMode потерян из базы");
+
+  const loaded = await loadCloud();
+  assert(JSON.stringify(loaded.newMode) === JSON.stringify({ flag: true }), "load не вернул newMode");
+  applySnapshot(mergeSnapshots(storageSnapshot(), loaded));
+  const merged = applyScenario(storageSnapshot(), "theory");
+  ack = await saveCloud(merged);
+  last = saveCalls(calls).pop();
+  assert(ack.kind === "patch", `повтор kind: ${ack.kind} (${ack.why})`);
+  assert(!JSON.stringify(last.body.patch).includes("newMode"), "newMode в повторном патче");
+});
+
+await test("C16: разбор тела ошибки — serverCode/serverRev/resetAt (AC-38)", async () => {
+  const fixture = makeFixtureSnapshot();
+  const hooks = {};
+  const { calls } = await primeDelta(fixture, hooks);
+  const capture = async (badBody, check) => {
+    hooks.intercept = (body) => {
+      if (!body.patch) return null;
+      return badBody;
+    };
+    let error = null;
+    try {
+      await saveCloud(applyScenario(fixture, "answer"));
+    } catch (caught) {
+      error = caught;
+    }
+    hooks.intercept = null;
+    assert(error, "ошибка не проброшена");
+    check(error);
+  };
+  await capture(
+    { ok: false, status: 409, json: async () => ({ error: "revision-conflict", rev: 42 }) },
+    (error) => {
+      assert(error.serverCode === "revision-conflict", `serverCode: ${error.serverCode}`);
+      assert(error.serverRev === 42, `serverRev: ${error.serverRev}`);
+    }
+  );
+  await capture(
+    { ok: false, status: 409, json: async () => ({ error: "stale-after-reset", resetAt: 200 }) },
+    (error) => {
+      assert(error.serverCode === "stale-after-reset", `serverCode: ${error.serverCode}`);
+      assert(error.resetAt === 200, `resetAt: ${error.resetAt}`);
+    }
+  );
+  await capture(
+    {
+      ok: false,
+      status: 409,
+      json: async () => {
+        throw new SyntaxError("Unexpected token");
+      },
+    },
+    (error) => {
+      assert(error.serverCode === "", `не-JSON serverCode: ${error.serverCode}`);
+    }
+  );
+  await capture({ ok: false, status: 409, json: async () => null }, (error) => {
+    assert(error.serverCode === "", `пустое тело serverCode: ${error.serverCode}`);
+  });
+});
+
+await test("C17: патч 1,3–4,0 КБ уходит патчем, не полным (AC-37)", async () => {
+  const fixture = makeFixtureSnapshot();
+  const { calls } = await primeDelta(fixture);
+  const current = srsBulk(fixture, 30);
+  const ack = await saveCloud(current);
+  const last = saveCalls(calls).pop();
+  assert(ack.kind === "patch" && ack.why === "", `kind: ${ack.kind}, why: ${ack.why}`);
+  assert(ack.patchBytes >= 1300 && ack.patchBytes <= 4000, `патч: ${ack.patchBytes}`);
+  assert(last.size <= 4662, `тело: ${last.size}`);
+  assert(last.body.patch, "уходит не патч");
+});
+
+await test("C18: baseIsValid — схема параметром, не литералом (AC-30)", async () => {
+  const base = { v: 1, schema: 4, rev: 2, snap: {} };
+  assert(baseIsValid({ ...base, schema: 5 }, 5) === true, "schema=5 при параметре 5");
+  assert(baseIsValid({ ...base, schema: 4 }, 5) === false, "schema=4 при параметре 5");
+  assert(baseIsValid({ ...base, schema: SCHEMA_VERSION }) === true, "текущая схема");
+  assert(baseIsValid({ ...base, schema: SCHEMA_VERSION - 1 }) === false, "прошлая схема");
+
+  const fixture = makeFixtureSnapshot();
+  const { calls } = await primeDelta(fixture);
+  const stored = baseRaw();
+  stored.schema = SCHEMA_VERSION - 1;
+  local.set(BASE_KEY, JSON.stringify(stored));
+  const ack = await saveCloud(applyScenario(fixture, "answer"));
+  const last = saveCalls(calls).pop();
+  assert(ack.why === "schema", `why: ${ack.why}`);
+  assert(!last.body.patch, "уходит патч при чужой схеме");
+});
+
+await test("C19: сбой записи базы → removeItem, storage-broken не поднят, следующий save полный (AC-29/36)", async () => {
+  const fixture = makeFixtureSnapshot();
+  const { calls } = await primeDelta(fixture);
+  const answer = applyScenario(fixture, "answer");
+  failKeys.add(BASE_KEY);
+  await saveCloud(answer);
+  assert(local.get(BASE_KEY) === undefined, "ключ базы остался");
+  assert(getStorageState().writeFailed === false, "storage-broken поднят базой");
+  assert(getStorageState().corrupted === false, "corrupted поднят базой");
+
+  failKeys.delete(BASE_KEY);
+  const ack = await saveCloud(applyScenario(fixture, "theory"));
+  const last = saveCalls(calls).pop();
+  assert(ack.kind !== "patch", `kind: ${ack.kind}`);
+  assert(last.body.progress || last.body.gz, "полный снимок без тела");
+  assert(baseRaw() && baseRaw().rev === 3, `база после полного: ${baseRaw() && baseRaw().rev}`);
+});
+
+await test("C20: baseReset — целое ≥0 = base.snap.resetAt, resetAt в d отсутствует (AC-14)", async () => {
+  const fixture = makeFixtureSnapshot();
+  const { calls } = await primeDelta(fixture);
+  const base = baseRaw();
+  await saveCloud(applyScenario(fixture, "answer"));
+  const last = saveCalls(calls).pop();
+  assert(Number.isInteger(last.body.baseReset) && last.body.baseReset >= 0, `baseReset: ${last.body.baseReset}`);
+  assert(last.body.baseReset === base.snap.resetAt, `baseReset ${last.body.baseReset} != ${base.snap.resetAt}`);
+  assert(!("resetAt" in last.body.patch.d), "resetAt в d");
+  assert(!JSON.stringify(last.body.patch.d).includes("\"resetAt\""), "resetAt вложенно в d");
+});
+
+await test("C21: локально 30 дней серии, в базе 40 → del 10 путей, тело ≤1200 (AC-40)", async () => {
+  const fixture = makeFixtureSnapshot();
+  const base = makeFixtureSnapshot();
+  const extraDay = (offset) =>
+    new Date(Date.UTC(2026, 11, 13) - offset * 86400000).toISOString().slice(0, 10);
+  for (let offset = 31; offset <= 40; offset += 1) {
+    base.series.days[extraDay(offset)] = { status: "done", done: 5, total: 5, at: 1 };
+  }
+  const { calls } = await primeDelta(base);
+  const ack = await saveCloud(fixture);
+  const last = saveCalls(calls).pop();
+  const del = last.body.patch.del;
+  assert(del.length === 10, `del: ${del.length}`);
+  del.forEach((path) => assert(/^series\.days\.\d{4}-\d{2}-\d{2}$/.test(path), `путь: ${path}`));
+  assert(ack.why === "", `why: ${ack.why}`);
+  assert(last.size <= 1200, `тело: ${last.size}`);
+});
+
+await test("C22: лимиты 60/64 КБ и PATCH_MAX 4096; del>32 и сброс → полный (AC-25)", async () => {
+  assert(PATCH_MAX === 4096, `PATCH_MAX: ${PATCH_MAX}`);
+  assert(PATCH_ENABLED === true, "PATCH_ENABLED выключен");
+  const fixture = makeFixtureSnapshot();
+  const { calls } = await primeDelta(fixture);
+
+  const huge = makeFixtureSnapshot();
+  huge.progress.topics.bloat = { best: 1, blob: "x".repeat(70 * 1024) };
+  const before = calls.length;
+  let tooLarge = null;
+  try {
+    await saveCloud(huge);
+  } catch (error) {
+    tooLarge = error;
+  }
+  assert(tooLarge && tooLarge.code === "too-large", `код: ${tooLarge && tooLarge.code}`);
+  assert(calls.length === before, "слишком большой снимок ушёл в сеть");
+
+  const bigPatch = srsBulk(fixture, 80);
+  let ack = await saveCloud(bigPatch);
+  let last = saveCalls(calls).pop();
+  assert(ack.why === "size" && !last.body.patch, `why: ${ack.why}`);
+
+  const fixture2 = makeFixtureSnapshot();
+  const base2 = makeFixtureSnapshot();
+  for (let offset = 0; offset < 50; offset += 1) {
+    base2.daily[`2025-0${1 + (offset % 9)}-1${offset % 10}`] = 1;
+  }
+  const primed = await primeDelta(base2);
+  ack = await saveCloud(fixture2);
+  last = saveCalls(primed.calls).pop();
+  assert(ack.why === "deletes" && !last.body.patch, `del>32 why: ${ack.why}`);
+
+  const primed2 = await primeDelta(fixture);
+  ack = await saveCloud({ ...fixture, resetAt: 200 });
+  last = saveCalls(primed2.calls).pop();
+  assert(ack.why === "reset" && !last.body.patch, `reset why: ${ack.why}`);
+});
+
+await test("C23: H-1 — база после патча с extras, полный снимок несёт newMode (AC-42)", async () => {
+  const newMode = { visits: 7, last: "x" };
+  const fixture = makeFixtureSnapshot();
+  const { calls } = await primeDelta({ ...fixture, newMode });
+  const current = { ...fixture, updatedAt: fixture.updatedAt + 1 };
+  const ack = await saveCloud(current);
+  assert(ack.kind === "patch", `kind: ${ack.kind} (${ack.why})`);
+  const base = baseRaw();
+  assert(JSON.stringify(base.snap.newMode) === JSON.stringify(newMode), "база после патча без newMode");
+  assert(!("rev" in base.snap), "rev в базе");
+  assert(base.snap.updatedAt === current.updatedAt, "база не из отправленного снимка");
+
+  setForceFullNextSave(true);
+  await saveCloud(current);
+  const last = saveCalls(calls).pop();
+  const body = decodeSaveBody(last.body);
+  assert(JSON.stringify(body.newMode) === JSON.stringify(newMode), "полный без newMode байт-в-байт");
+  assert(!("rev" in body), "rev в теле полного");
+  const loaded = await loadCloud();
+  assert(JSON.stringify(loaded.newMode) === JSON.stringify(newMode), "load не вернул newMode");
+});
+
+await test("C24: 400 bad-patch-del → один полный, patchDisabled не ставится (AC-43)", async () => {
+  const fixture = makeFixtureSnapshot();
+  const extraDay = (offset) =>
+    new Date(Date.UTC(2026, 11, 13) - offset * 86400000).toISOString().slice(0, 10);
+  const base = makeFixtureSnapshot();
+  for (let offset = 31; offset <= 40; offset += 1) {
+    base.series.days[extraDay(offset)] = { status: "done", done: 5, total: 5, at: 1 };
+  }
+  const hooks = { rejectDel: true };
+  const { calls } = await primeDelta(base, {
+    intercept: (body) => {
+      if (body.patch && hooks.rejectDel) {
+        hooks.rejectDel = false;
+        return { ok: false, status: 400, json: async () => ({ error: "bad-patch-del" }) };
+      }
+      return null;
+    },
+  });
+  const ack = await saveCloud(fixture);
+  const last = saveCalls(calls).pop();
+  assert(ack.why === "rejected-del", `why: ${ack.why}`);
+  assert(last.body.progress || last.body.gz, "нет полного снимка");
+  assert(patchCalls(calls).length === 1, `патчей: ${patchCalls(calls).length}`);
+  assert(fullCalls(calls).length === 1, `полных: ${fullCalls(calls).length}`);
+
+  const changed = applyScenario(fixture, "answer");
+  const next = await saveCloud(changed);
+  assert(next.kind === "patch", `следующий save: ${next.kind} (${next.why})`);
+
+  const loaded = await loadCloud();
+  assert(!(extraDay(40) in (loaded.series.days || {})), "удалённый день вернулся из облака");
+});
+
+await test("C25: H-1.1 — bad-progress/bad-json/bad-gzip от патча: база удалена, один полный, без повторов (AC-44)", async () => {
+  const newMode = { visits: 3 };
+  for (const code of ["bad-progress", "bad-json", "bad-gzip"]) {
+    const fixture = makeFixtureSnapshot();
+    const hooks = {};
+    const primed = await primeDelta({ ...fixture, newMode }, hooks);
+    const previousBase = baseRaw();
+    assert(previousBase && previousBase.rev === 1, "подготовка: базы нет");
+    hooks.stripFullRev = true;
+    hooks.intercept = (body) => {
+      if (body.patch) return { ok: false, status: 400, json: async () => ({ error: code }) };
+      return null;
+    };
+    const ack = await saveCloud(applyScenario(fixture, "answer"));
+    assert(ack.why === "rejected", `${code} why: ${ack.why}`);
+    assert(patchCalls(primed.calls).length === 1, `${code} патчей: ${patchCalls(primed.calls).length}`);
+    assert(fullCalls(primed.calls).length === 1, `${code} полных: ${fullCalls(primed.calls).length}`);
+    assert(local.get(BASE_KEY) === undefined, `${code} база не удалена`);
+    const full = fullCalls(primed.calls)[0];
+    const body = decodeSaveBody(full.body);
+    assert(JSON.stringify(body.newMode) === JSON.stringify(newMode), `${code} extras потеряны`);
+    assert(!("rev" in body), `${code} rev в полном`);
+    assert(baseRaw() === null, `${code} база записана без rev (старый воркер)`);
+
+    const second = await saveCloud(applyScenario(fixture, "theory"));
+    assert(second.why === "rejected", `${code} второй why: ${second.why}`);
+    assert(patchCalls(primed.calls).length === 1, `${code} повтор патча`);
+  }
+
+  /* Повторный 400 на полный — обычная ошибка с повтором 2/10/60, без «полного сразу». */
+  const fixture = makeFixtureSnapshot();
+  const hooks = { rejectFull: "bad-progress" };
+  const primed = await primeDelta(fixture, hooks);
+  hooks.intercept = (body) => {
+    if (body.patch) return { ok: false, status: 400, json: async () => ({ error: "bad-progress" }) };
+    if (body.progress || body.gz) return { ok: false, status: 400, json: async () => ({ error: "bad-progress" }) };
+    return null;
+  };
+  const fullBefore = fullCalls(primed.calls).length;
+  const results = [];
+  await new Promise((resolve) => {
+    scheduleSave(
+      () => applyScenario(fixture, "theory"),
+      (error) => {
+        results.push(error);
+        if (results.length >= 2) resolve();
+      },
+      { saveDelay: 0, retryDelays: [10] }
+    );
+    setTimeout(resolve, 500);
+  });
+  assert(results.length === 2, `повторов: ${results.length}`);
+  assert(fullCalls(primed.calls).length - fullBefore === 2, `полных после 400: ${fullCalls(primed.calls).length - fullBefore}`);
+  assert(results.every((error) => error && error.status === 400), "ошибка не 400");
+});
+
+await test("C26: M-1 — без базы extras пуст, база пишется после полного, следующий save патч (AC-45)", async () => {
+  const newMode = { visits: 3 };
+  removeTelegram();
+  installTelegram(makeInitData(598));
+  resetSyncState();
+  const server = createDeltaServer({ ...makeFixtureSnapshot(), newMode });
+  const calls = installDeltaFetch(server);
+  const fixture = makeFixtureSnapshot();
+  const ack = await saveCloud(fixture);
+  const last = saveCalls(calls).pop();
+  const body = decodeSaveBody(last.body);
+  assert(ack.kind === "full" || ack.kind === "full-gz", `kind: ${ack.kind}`);
+  assert(ack.why === "no-base", `why: ${ack.why}`);
+  assert(!("newMode" in body), "extras перенесены без базы");
+  assert(!("rev" in body), "rev в теле полного");
+  const base = baseRaw();
+  assert(base && base.rev === 2, `база после полного: ${base && base.rev}`);
+  assert(!("newMode" in base.snap), "newMode попал в базу без prevBase");
+
+  const changed = applyScenario(fixture, "answer");
+  const second = await saveCloud(changed);
+  const secondCall = saveCalls(calls).pop();
+  assert(second.kind === "patch", `следующий save: ${second.kind} (${second.why})`);
+  assert(secondCall.body.patch, "следующий save без патча");
+
+  const loaded = await loadCloud();
+  assert(!("newMode" in loaded), "load вернул newMode после принятой потери");
+});
+
+await test("C27: 409 no-base/patch-reset — один патч + один полный, patchDisabled не ставится", async () => {
+  for (const code of ["no-base", "patch-reset"]) {
+    const fixture = makeFixtureSnapshot();
+    const hooks = {};
+    const primed = await primeDelta(fixture, hooks);
+    hooks.intercept = (body) => {
+      if (body.patch && !hooks.rejected) {
+        hooks.rejected = true;
+        return { ok: false, status: 409, json: async () => ({ error: code }) };
+      }
+      return null;
+    };
+    const ack = await saveCloud(applyScenario(fixture, "answer"));
+    const expectedWhy = code === "no-base" ? "no-base" : "reset";
+    assert(ack.why === expectedWhy, `${code}: why ${ack.why}`);
+    assert(ack.kind === "full" || ack.kind === "full-gz", `${code}: kind ${ack.kind}`);
+    assert(patchCalls(primed.calls).length === 1, `${code}: патчей ${patchCalls(primed.calls).length}`);
+    assert(fullCalls(primed.calls).length === 1, `${code}: полных ${fullCalls(primed.calls).length}`);
+    assert(baseRaw() && baseRaw().rev === 2, `${code}: база не записана ack'ом полного`);
+
+    const next = await saveCloud(applyScenario(fixture, "theory"));
+    assert(next.kind === "patch", `${code}: следующий save ${next.kind} (${next.why}) — patchDisabled выставлен зря`);
+    assert(patchCalls(primed.calls).length === 2, `${code}: следующий save не патч`);
   }
 });
 

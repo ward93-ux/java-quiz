@@ -8,8 +8,8 @@
    createUndoStack, readWrap/writeWrap, createViewportWatcher) не трогают DOM
    на уровне модуля и покрыты unit-тестами. */
 
-import { highlightJavaHtml } from "./code-highlight.js?v=0.297";
-import { exitFullscreen, getFullscreenState } from "./telegram.js?v=0.297";
+import { highlightJavaHtml } from "./code-highlight.js?v=0.298";
+import { exitFullscreen, getFullscreenState } from "./telegram.js?v=0.298";
 
 export const WRAP_KEY = "java-quiz.ui.v1";
 export const LINE_HEIGHT = 24;

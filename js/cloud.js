@@ -1,18 +1,20 @@
 /* Синхронизация прогресса через Cloudflare Worker + D1.
    Работает только внутри Telegram: Worker проверяет подпись initData. */
 
-import { TOPICS } from "./data.js?v=0.297";
-import { API } from "./config.js?v=0.297";
-import { isTelegram } from "./telegram.js?v=0.297";
+import { TOPICS } from "./data.js?v=0.298";
+import { API } from "./config.js?v=0.298";
+import { isTelegram } from "./telegram.js?v=0.298";
 import {
   isStorageWriteFailed,
   isStorageCorrupted,
   isAllowEmptyPush,
   consumeAllowEmptyPush,
   mergeTheory,
-} from "./storage.js?v=0.297";
-import { mergePlan } from "./daily-plan.js?v=0.297";
-import { mergeSeries, normalizeSeries } from "./daily-series.js?v=0.297";
+  SCHEMA_VERSION,
+} from "./storage.js?v=0.298";
+import { mergePlan } from "./daily-plan.js?v=0.298";
+import { mergeSeries, normalizeSeries } from "./daily-series.js?v=0.298";
+import { diffSnapshots, extrasFrom } from "./cloud-patch.js?v=0.298";
 
 export { isTelegram };
 
@@ -94,6 +96,19 @@ const request = async (payload, { keepalive = false, deadlineMs } = {}) => {
     if (!response.ok) {
       const error = new Error(`http-${response.status}`);
       error.status = response.status;
+      error.serverCode = "";
+      /* Тело ошибки — единственный источник serverCode/serverRev/resetAt
+         (ТЗ-129 §6.5/AC-38). Не-JSON/пустое/без error → serverCode = "". */
+      try {
+        const data = await response.json();
+        if (data && typeof data === "object" && !Array.isArray(data)) {
+          error.serverCode = typeof data.error === "string" ? data.error : "";
+          if (data.rev !== undefined && data.rev !== null) error.serverRev = data.rev;
+          if (data.resetAt !== undefined && data.resetAt !== null) error.resetAt = data.resetAt;
+        }
+      } catch (parseError) {
+        error.serverCode = "";
+      }
       throw error;
     }
     return await response.json();
@@ -494,11 +509,173 @@ export { mergeTheory };
 
 /* ---------- API ---------- */
 
+/* ---------- База сравнения (ТЗ-129 §6.3) ---------- */
+
+/* База — то, что лежит в облаке. Пишется только сырым setItem в try/catch:
+   она не часть пользовательских данных и никогда не поднимает storage-broken. */
+const BASE_KEY = "java-quiz.cloudbase.v1";
+const BASE_VERSION = 1;
+const BASE_RESERVED = ["rev", "lastCid", "lastU"];
+/* Порог — 4 096 Б (ТЗ §6.2). 1 200 Б — метрика, а не порог: патч на 1,3–4,0 КБ
+   всё равно выгоднее полного снимка (AC-37). */
+export const PATCH_MAX = 4096;
+export const PATCH_ENABLED = true;
+const DEL_MAX = 32;
+const REJECTED_YES = new Set(["bad-progress", "bad-json", "bad-gzip"]);
+
+/* Сессионное состояние патча. Сбрасывается перезапуском клиента (и тестами
+   через resetSyncState — это явный шов, а не рабочее поведение). */
+let patchSupported = true;
+let patchDisabled = false;
+let baseInvalid = false;
+let forceFullNextSave = false;
+let lastDiag = null;
+
+export const resetSyncState = () => {
+  patchSupported = true;
+  patchDisabled = false;
+  baseInvalid = false;
+  forceFullNextSave = false;
+  lastDiag = null;
+};
+
+export const setForceFullNextSave = (value = true) => {
+  forceFullNextSave = Boolean(value);
+};
+
+export const getLastSyncDiag = () => (lastDiag ? { ...lastDiag } : null);
+
+const cleanBaseSnap = (snapshot) => {
+  if (!snapshot || typeof snapshot !== "object" || Array.isArray(snapshot)) return {};
+  const next = { ...snapshot };
+  for (const key of BASE_RESERVED) delete next[key];
+  return next;
+};
+
+export const readCloudBase = () => {
+  if (baseInvalid) return null;
+  try {
+    const raw = localStorage.getItem(BASE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : null;
+  } catch (error) {
+    return null;
+  }
+};
+
+const removeCloudBase = () => {
+  try {
+    localStorage.removeItem(BASE_KEY);
+    baseInvalid = false;
+  } catch (error) {
+    /* Ключ не удаляется — до перезапуска считаем базу недействительной. */
+    baseInvalid = true;
+  }
+};
+
+const writeCloudBase = (rev, snapshot) => {
+  const value = {
+    v: BASE_VERSION,
+    schema: SCHEMA_VERSION,
+    rev: Number(rev) || 0,
+    snap: cleanBaseSnap(snapshot),
+  };
+  try {
+    localStorage.setItem(BASE_KEY, JSON.stringify(value));
+    baseInvalid = false;
+  } catch (error) {
+    /* Старое значение не должно остаться: иначе следующий save возьмёт
+       устаревшую базу (M1). */
+    removeCloudBase();
+  }
+};
+
+/* Структурная проверка базы: v, schema (параметр — источник истины, AC-30),
+   rev и snap. Поколение resetAt сверяет выбор режима — ему нужен снимок. */
+export const baseIsValid = (base, schema = SCHEMA_VERSION) => {
+  if (!base || typeof base !== "object" || Array.isArray(base)) return false;
+  if (base.v !== BASE_VERSION) return false;
+  if (base.schema !== schema) return false;
+  if (!Number.isInteger(base.rev) || base.rev < 0) return false;
+  if (!base.snap || typeof base.snap !== "object" || Array.isArray(base.snap)) return false;
+  return true;
+};
+
+/* Решение «патч или полный» по §6.6. Возвращает и причину why, и готовый
+   патч, чтобы не считать diff дважды. */
+const planSave = (snapshot) => {
+  const base = readCloudBase();
+  if (!PATCH_ENABLED) return { mode: "full", why: "disabled", base };
+  if (patchDisabled) return { mode: "full", why: "rejected", base };
+  if (forceFullNextSave) return { mode: "full", why: "after-conflict", base };
+  /* load без rev — воркер старого образца: base не пишется вовсе, поэтому
+     проверка стоит до no-base (AC-18/C10). */
+  if (!patchSupported) return { mode: "full", why: "old-worker", base };
+  if (!base) return { mode: "full", why: "no-base", base: null };
+  if (!baseIsValid(base)) {
+    return base.schema !== SCHEMA_VERSION
+      ? { mode: "full", why: "schema", base }
+      : { mode: "full", why: "no-base", base };
+  }
+  if ((Number(snapshot.resetAt) || 0) !== (Number(base.snap.resetAt) || 0)) {
+    return { mode: "full", why: "reset", base };
+  }
+
+  const patch = diffSnapshots(base.snap, snapshot);
+  if (patch.blocked) {
+    /* why — решение выбора режима, не поле diff (AC-8: {d, del, blocked}). */
+    return { mode: "full", why: patch.blocked === "resetAt" ? "reset" : "deletes", base };
+  }
+  if (patch.del.length > DEL_MAX) return { mode: "full", why: "deletes", base };
+  const patchBytes = new TextEncoder().encode(JSON.stringify({ d: patch.d, del: patch.del })).length;
+  if (patchBytes > PATCH_MAX) return { mode: "full", why: "size", base };
+  if (!Object.keys(patch.d).length && !patch.del.length) {
+    return { mode: "none", why: "", base, patchBytes: 0 };
+  }
+  return {
+    mode: "patch",
+    why: "",
+    base,
+    patch,
+    patchBytes,
+    sections: Object.keys(patch.d),
+  };
+};
+
+const bodyBytes = (payload) =>
+  new TextEncoder().encode(JSON.stringify({ ...payload, initData: initData() })).length;
+
+/* rev из ответа: null — воркер rev не вернул (старый воркер, H-1.1). */
+const ackRevOf = (ack) => {
+  if (!ack || typeof ack !== "object" || ack.rev === undefined || ack.rev === null) return null;
+  const rev = Number(ack.rev);
+  return Number.isFinite(rev) && rev >= 0 ? rev : null;
+};
+
 export const loadCloud = async () => {
   if (!isTelegram()) throw new Error("not-telegram");
 
   const data = await request({ mode: "load" });
-  return data && data.progress ? data.progress : null;
+  const rawRev = data && data.rev !== undefined && data.rev !== null ? Number(data.rev) : NaN;
+  const hasRev = Number.isFinite(rawRev) && rawRev >= 0;
+  /* Наличие rev в ответе — объявление «воркер умеет патчи» (§6.4). */
+  patchSupported = hasRev;
+  const progress = data && data.progress ? data.progress : null;
+
+  if (!progress) {
+    /* Облако пусто — база не нужна и недействительна. */
+    removeCloudBase();
+    return null;
+  }
+
+  if (hasRev) {
+    const current = readCloudBase();
+    /* Ответ мог прийти после нашей записи — базу назад не откатываем. */
+    if (!current || rawRev >= (Number(current.rev) || 0)) writeCloudBase(rawRev, progress);
+    return { ...progress, rev: rawRev };
+  }
+  return progress;
 };
 
 const MAX_SNAPSHOT_BYTES = 60 * 1024;
@@ -559,9 +736,159 @@ const encodeSavePayload = async (snapshot) => {
   }
 };
 
+const newDiag = (fields) => ({
+  phase: "save",
+  kind: "none",
+  why: "",
+  bytes: 0,
+  patchBytes: null,
+  sections: null,
+  base: null,
+  baseReset: null,
+  serverRev: null,
+  status: null,
+  code: "",
+  serverCode: "",
+  durMs: 0,
+  rev: null,
+  ...fields,
+});
+
+/* Полный снимок: extras из базы (§6.6, H-1), why в теле, rev не передаём —
+   его пишет воркер (§6.4 п. 9, L-4). */
+const saveFull = async (snapshot, why, prevBase, options, startedAt) => {
+  const sent = { ...snapshot, ...extrasFrom(prevBase, snapshot) };
+  const payload = await encodeSavePayload(sent);
+  const body = { mode: "save", ...payload, why };
+  const kind = payload.gz ? "full-gz" : "full";
+  const bytes = bodyBytes(body);
+  lastDiag = newDiag({
+    kind,
+    why,
+    bytes,
+    base: prevBase ? Number(prevBase.rev) || 0 : null,
+    baseReset: prevBase && prevBase.snap ? Number(prevBase.snap.resetAt) || 0 : null,
+  });
+
+  try {
+    const ack = await request(body, options);
+    const ackRev = ackRevOf(ack);
+    const prevRev = prevBase ? Number(prevBase.rev) || 0 : 0;
+    /* ackRev >= prevRev отсекает перезапись более новой базы параллельным load.
+       Нет rev (старый воркер) → база не пишется: все save остаются полными. */
+    if (ackRev !== null && ackRev >= prevRev) writeCloudBase(ackRev, sent);
+    forceFullNextSave = false;
+    lastDiag.rev = ackRev;
+    lastDiag.durMs = Date.now() - startedAt;
+    return {
+      ok: true,
+      kind,
+      why,
+      rev: ackRev === null ? 0 : ackRev,
+      bytes,
+      patchBytes: null,
+      sections: null,
+    };
+  } catch (error) {
+    lastDiag.status = error && error.status ? error.status : null;
+    lastDiag.serverRev =
+      error && error.serverRev !== undefined ? error.serverRev : null;
+    lastDiag.code = (error && (error.serverCode || error.code)) || "";
+    lastDiag.serverCode = (error && error.serverCode) || "";
+    lastDiag.durMs = Date.now() - startedAt;
+    throw error;
+  }
+};
+
+/* Патч: base/baseReset в конверте, d/del внутри. На 400/413 и на 409
+   no-base/patch-reset — сразу полный снимок в том же сохранении (§5.2). */
+const savePatch = async (plan, snapshot, options, startedAt) => {
+  const base = plan.base;
+  const body = {
+    mode: "save",
+    base: Number(base.rev) || 0,
+    baseReset: Number(base.snap.resetAt) || 0,
+    patch: { d: plan.patch.d, del: plan.patch.del },
+  };
+  const bytes = bodyBytes(body);
+  const sections = plan.sections.slice(0, 8);
+  lastDiag = newDiag({
+    kind: "patch",
+    why: "",
+    bytes,
+    patchBytes: plan.patchBytes,
+    sections,
+    base: body.base,
+    baseReset: body.baseReset,
+  });
+
+  try {
+    const ack = await request(body, options);
+    const ackRev = ackRevOf(ack);
+    if (ackRev !== null && ackRev >= body.base) {
+      /* База = отправленный снимок + неизвестные секции прежней базы (H-1):
+         иначе следующий полный снимок стёр бы их из облака. */
+      writeCloudBase(ackRev, { ...snapshot, ...extrasFrom(base, snapshot) });
+    }
+    forceFullNextSave = false;
+    lastDiag.rev = ackRev;
+    lastDiag.durMs = Date.now() - startedAt;
+    return {
+      ok: true,
+      kind: "patch",
+      why: "",
+      rev: ackRev === null ? 0 : ackRev,
+      bytes,
+      patchBytes: plan.patchBytes,
+      sections,
+    };
+  } catch (error) {
+    const status = error && error.status;
+    const serverCode = (error && error.serverCode) || "";
+    lastDiag.status = status === undefined ? null : status;
+    lastDiag.serverRev =
+      error && error.serverRev !== undefined ? error.serverRev : null;
+    lastDiag.code = serverCode || (error && error.code) || "";
+    lastDiag.serverCode = serverCode;
+    lastDiag.durMs = Date.now() - startedAt;
+
+    /* База в облаке пропала или отстала по поколению — патч не по адресу. */
+    if (status === 409 && (serverCode === "no-base" || serverCode === "patch-reset")) {
+      removeCloudBase();
+      return saveFull(
+        snapshot,
+        serverCode === "no-base" ? "no-base" : "reset",
+        base,
+        options,
+        startedAt
+      );
+    }
+
+    /* 400 bad-patch-del: часы устройства разошлись с сервером. Один полный
+       снимок лечит и данные, и облако; режим патча остаётся (AC-43). */
+    if (status === 400 && serverCode === "bad-patch-del") {
+      return saveFull(snapshot, "rejected-del", base, options, startedAt);
+    }
+
+    /* 400/413 на патч: воркер не понял тело (в т.ч. откатанный старый —
+       bad-progress/bad-json/bad-gzip). patchDisabled до перезапуска, базу
+       удаляем, ровно один полный снимок сразу, повторов патча нет (H-1.1). */
+    if (status === 400 || status === 413) {
+      patchDisabled = true;
+      if (REJECTED_YES.has(serverCode)) removeCloudBase();
+      return saveFull(snapshot, "rejected", base, options, startedAt);
+    }
+
+    /* 409 revision-conflict / stale-after-reset и сеть — наверх: их
+       разрешает cloud-setup (проверка сброса → load → merge → повтор). */
+    throw error;
+  }
+};
+
 export const saveCloud = async (snapshot, options = {}) => {
   if (!isTelegram()) throw new Error("not-telegram");
 
+  const startedAt = Date.now();
   const bytes = new TextEncoder().encode(JSON.stringify(snapshot)).length;
   if (bytes > MAX_SNAPSHOT_BYTES) {
     const error = new Error("Слишком большой прогресс для облака");
@@ -570,9 +897,28 @@ export const saveCloud = async (snapshot, options = {}) => {
     throw error;
   }
 
-  const payload = await encodeSavePayload(snapshot);
-  await request({ mode: "save", ...payload }, options);
-  return true;
+  const plan = planSave(snapshot);
+  if (plan.mode === "none") {
+    /* d и del пусты — запроса нет; очередь снимет attemptSave/markSynced. */
+    lastDiag = newDiag({
+      kind: "none",
+      base: plan.base ? Number(plan.base.rev) || 0 : null,
+      baseReset:
+        plan.base && plan.base.snap ? Number(plan.base.snap.resetAt) || 0 : null,
+      rev: plan.base ? Number(plan.base.rev) || 0 : null,
+    });
+    return {
+      ok: true,
+      kind: "none",
+      why: "",
+      rev: plan.base ? Number(plan.base.rev) || 0 : 0,
+      bytes: 0,
+      patchBytes: 0,
+      sections: [],
+    };
+  }
+  if (plan.mode === "patch") return savePatch(plan, snapshot, options, startedAt);
+  return saveFull(snapshot, plan.why, plan.base, options, startedAt);
 };
 
 /* ---------- Очередь и повторы ---------- */
@@ -634,6 +980,16 @@ const probeTransport = () => {
 };
 
 const reportedProblems = new Set();
+const DIAG_LIMIT = 10;
+
+const diagNumber = (value) => {
+  const number = Number(value);
+  return Number.isFinite(number) ? Math.max(0, Math.min(1e9, number)) : null;
+};
+
+/* Один диагностический канал (M7, ТЗ §6.10.2): mode diag-<phase>-<code>,
+   поля последней попытки рядом с initData. Не более 1 запроса на неудачную
+   попытку (дедуп по тегу) и не более 10 за сессию. Полезная часть ≤320 Б. */
 export const reportCloudProblem = (kind, code) => {
   if (kind === "save" && String(code) === "timeout") probeTransport();
   try {
@@ -641,11 +997,31 @@ export const reportCloudProblem = (kind, code) => {
     const reason = String(code === undefined || code === null ? "unknown" : code).replace(/[^a-z0-9]+/gi, "").slice(0, 24) || "unknown";
     const tag = `${kind}-${reason}`;
     if (reportedProblems.has(tag)) return;
+    if (reportedProblems.size >= DIAG_LIMIT) return;
     reportedProblems.add(tag);
+
+    const payload = { mode: `diag-${tag}`, initData: initData(), phase: kind, code: reason };
+    const diag = kind === "save" ? lastDiag : null;
+    if (diag) {
+      payload.kind = diag.kind === "patch" || diag.kind === "full" || diag.kind === "full-gz" ? diag.kind : "none";
+      if (diag.why) payload.why = String(diag.why).replace(/[^a-z-]/g, "").slice(0, 16);
+      payload.bytes = diagNumber(diag.bytes);
+      payload.patchBytes = diagNumber(diag.patchBytes);
+      payload.sections = Array.isArray(diag.sections)
+        ? diag.sections.filter((item) => /^[a-z0-9_]{1,24}$/.test(String(item))).slice(0, 8)
+        : [];
+      payload.base = diagNumber(diag.base);
+      payload.baseReset = diagNumber(diag.baseReset);
+      payload.rev = diagNumber(diag.rev);
+      payload.durMs = diagNumber(diag.durMs);
+    } else {
+      payload.kind = "none";
+    }
+
     fetch(API_URL, {
       method: "POST",
       headers: { "content-type": "text/plain;charset=UTF-8" },
-      body: JSON.stringify({ mode: `diag-${tag}`, initData: initData() }),
+      body: JSON.stringify(payload),
       keepalive: true,
     }).catch(() => {});
   } catch (error) {
@@ -683,6 +1059,8 @@ const attemptSave = async (getSnapshot, onDone, timings) => {
   let queuedAfter = false;
 
   try {
+    /* Диагностика относится к этой попытке, не к предыдущей. */
+    lastDiag = null;
     const payload = getSnapshot();
     const blocked = cloudPushBlockedReason(payload, Boolean(timings && timings.allowEmpty));
     if (blocked) {

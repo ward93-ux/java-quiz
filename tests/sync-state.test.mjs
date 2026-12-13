@@ -2,9 +2,41 @@
    Проверяем: ошибка чтения не красит облако; ошибка записи красит; у
    напоминаний есть кэш, ретраи и один in-flight. Запуск: node tests/sync-state.test.mjs */
 
-import { createCloudSetup } from "../js/cloud-setup.js";
+import { readFileSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
+
+import { createCloudSetup, formatSyncDiag } from "../js/cloud-setup.js";
 import { getReminders, setReminders, readRemindCache } from "../js/cloud.js";
 import { buildBanner } from "../js/progress-model.js";
+import { applyPatch } from "../js/cloud-patch.js";
+import {
+  makeFixtureSnapshot,
+  makeInitData,
+  applyScenario,
+  emptySnapshot,
+  SCENARIOS,
+} from "./delta-fixture.mjs";
+
+/* storage.js берём ровно с тем специфаером, что cloud-setup: иначе два
+   экземпляра модуля и разные флаги записи/сброса. */
+const setupUrl = new URL("../js/cloud-setup.js", import.meta.url);
+const setupSource = readFileSync(setupUrl, "utf8");
+const storageSpecifier = setupSource.match(/from\s+["'](\.\/storage\.js(?:\?[^"']*)?)["']/);
+const storageUrl = storageSpecifier
+  ? new URL(storageSpecifier[1], setupUrl)
+  : new URL("../js/storage.js", import.meta.url);
+const {
+  applySnapshot,
+  snapshot: storageSnapshot,
+  loadPractice,
+  loadExplanation,
+  resetTimestamp,
+} = await import(storageUrl.href);
+/* cloud.js — тот же экземпляр, что у cloud-setup (иначе patchDisabled и
+   patchSupported живут в двух разных мирах). */
+const cloudSpecifier = setupSource.match(/from\s+["'](\.\/cloud\.js(?:\?[^"']*)?)["']/);
+const cloudUrl = cloudSpecifier ? new URL(cloudSpecifier[1], setupUrl) : new URL("../js/cloud.js", import.meta.url);
+const { loadCloud, saveCloud, resetSyncState } = await import(cloudUrl.href);
 
 let passed = 0;
 let failed = 0;
@@ -60,9 +92,9 @@ const installStorage = () => {
   );
 };
 
-const installTelegram = () => {
+const installTelegram = (initDataValue = "mock-init-data") => {
   globalThis.window = {
-    Telegram: { WebApp: { initData: "mock-init-data" } },
+    Telegram: { WebApp: { initData: initDataValue } },
     matchMedia: () => ({ matches: false }),
     addEventListener: () => {},
   };
@@ -80,6 +112,7 @@ const cleanup = () => {
   delete globalThis.localStorage;
   delete globalThis.document;
   local.clear();
+  resetSyncState();
 };
 
 /* ---------- Фейковая оболочка для createCloudSetup ---------- */
@@ -121,7 +154,12 @@ const createBadge = () => ({
   },
 });
 
-const makeSetup = (badge, documentRef, saveTimings = { saveDelay: 0, retryDelays: [] }) => {
+const makeSetup = (
+  badge,
+  documentRef,
+  saveTimings = { saveDelay: 0, retryDelays: [] },
+  loadRetryDelays = []
+) => {
   globalThis.document = documentRef;
   return createCloudSetup({
     cloudBadge: badge,
@@ -504,6 +542,446 @@ await test("remind get: два параллельных вызова — оди�
 
   await settle();
   cleanup();
+});
+
+/* ---------- ТЗ-129: патч на клиенте (S1–S9) ---------- */
+
+const BASE_KEY = "java-quiz.cloudbase.v1";
+
+const okBody = (body) => ({ ok: true, status: 200, json: async () => body });
+const httpError = (status, body) => ({ ok: false, status, json: async () => body });
+
+const decodeSaveBody = (body) => {
+  if (body.progress) return body.progress;
+  if (body.gz) return JSON.parse(gunzipSync(Buffer.from(body.gz, "base64")).toString("utf8"));
+  return null;
+};
+
+const createDeltaServer = (initial = null) => {
+  const state = {
+    data: initial ? JSON.parse(JSON.stringify(initial)) : null,
+    rev: initial ? 1 : 0,
+  };
+  return {
+    state,
+    load: (oldWorker = false) => ({ progress: state.data, rev: oldWorker ? undefined : state.rev, updatedAt: "now" }),
+    handle(body) {
+      if (body.patch) {
+        if (!state.data) return { status: 409, body: { error: "no-base" } };
+        if (body.base !== state.rev) {
+          return { status: 409, body: { error: "revision-conflict", rev: state.rev } };
+        }
+        const storedReset = Number(state.data.resetAt) || 0;
+        if (storedReset > body.baseReset) {
+          return { status: 409, body: { error: "stale-after-reset", resetAt: storedReset } };
+        }
+        if (storedReset < body.baseReset) return { status: 409, body: { error: "patch-reset" } };
+        state.data = applyPatch(state.data, body.patch).data;
+        state.rev += 1;
+        return { status: 200, body: { ok: true, rev: state.rev, updatedAt: "now" } };
+      }
+      const snapshot = decodeSaveBody(body);
+      const storedReset = state.data ? Number(state.data.resetAt) || 0 : 0;
+      const incomingReset = snapshot ? Number(snapshot.resetAt) || 0 : 0;
+      if (storedReset > incomingReset) {
+        return { status: 409, body: { error: "stale-after-reset", resetAt: storedReset } };
+      }
+      state.data = snapshot ? JSON.parse(JSON.stringify(snapshot)) : null;
+      state.rev += 1;
+      return { status: 200, body: { ok: true, rev: state.rev, updatedAt: "now" } };
+    },
+  };
+};
+
+const installDeltaFetch = (server, hooks = {}) => {
+  const calls = [];
+  globalThis.fetch = async (url, options) => {
+    const body = JSON.parse(options.body);
+    const call = { body, size: new TextEncoder().encode(options.body).length };
+    calls.push(call);
+    if (String(body.mode).startsWith("diag-")) return okBody({ ok: true });
+    if (body.mode === "load") {
+      if (hooks.failLoads > 0) {
+        hooks.failLoads -= 1;
+        throw new Error("Load failed");
+      }
+      return okBody(server.load(hooks.oldWorker));
+    }
+    if (body.patch) {
+      if (hooks.rejectPatch) return httpError(400, { error: hooks.rejectPatch });
+      if (hooks.conflictOnPatch > 0) {
+        hooks.conflictOnPatch -= 1;
+        return httpError(409, { error: "revision-conflict", rev: server.state.rev });
+      }
+    }
+    const result = server.handle(body);
+    if (body.mode === "save" && !body.patch && hooks.stripFullRev) {
+      return okBody({ ok: true, updatedAt: "now" });
+    }
+    return { ok: result.status === 200, status: result.status, json: async () => result.body };
+  };
+  return calls;
+};
+
+/* Свежая сессия: storage, Telegram с initData 598 Б, сервер и его лог. */
+const beginDelta = (serverData, hooks = {}) => {
+  cleanup();
+  installStorage();
+  installTelegram(makeInitData(598));
+  resetSyncState();
+  const server = createDeltaServer(serverData);
+  const calls = installDeltaFetch(server, hooks);
+  return { server, calls, hooks };
+};
+
+const startSetup = (options = {}) => {
+  const { doc, emit } = createFakeDocument();
+  const badge = createBadge();
+  let renders = 0;
+  globalThis.document = doc;
+  const setup = createCloudSetup({
+    cloudBadge: badge,
+    isTelegram: () => true,
+    onBack: () => {},
+    render: () => {
+      renders += 1;
+    },
+    onFullscreenChange: () => {},
+    onFullscreenUnsupported: () => {},
+    onViewportChange: () => {},
+    saveTimings: options.saveTimings || { saveDelay: 0, retryDelays: [] },
+    loadRetryDelays: options.loadRetryDelays === undefined ? [] : options.loadRetryDelays,
+  });
+  setup.setupCloud();
+  return { doc, emit, badge, setup, renders: () => renders };
+};
+
+const saves = (calls) => calls.filter((call) => call.body.mode === "save");
+const patches = (calls) => saves(calls).filter((call) => call.body.patch);
+const fulls = (calls) => saves(calls).filter((call) => !call.body.patch);
+const loads = (calls) => calls.filter((call) => call.body.mode === "load");
+
+await test("S1: revision-conflict не красит значок, один load, практика и «Разбор» целы (AC-12/13)", async () => {
+  const fixture = makeFixtureSnapshot();
+  const hooks = { conflictOnPatch: 1 };
+  const { server, calls } = beginDelta(fixture, hooks);
+  applySnapshot(fixture);
+  const practiceBefore = Object.keys(loadPractice()).length;
+  const explanationBefore = Object.keys(loadExplanation().terms).length;
+  const { emit, badge } = startSetup();
+  assert(await waitUntil(() => badge.dataset.state === "synced"), `начальный load: ${badge.dataset.state}`);
+
+  server.state.data.srs["computer:0"] = { streak: 5, due: 2000, seen: 9 };
+  applySnapshot({ ...storageSnapshot(), updatedAt: Date.now() + 1000 });
+  emit("javaquiz:changed");
+  assert(await waitUntil(() => badge.dataset.state === "synced" && patches(calls).length >= 2, 2500), "конфликт не разрешён");
+  assert(badge.dataset.state === "synced", `значок: ${badge.dataset.state}`);
+  assert(loads(calls).length === 2, `load: ${loads(calls).length}`);
+  assert(storageSnapshot().srs["computer:0"].streak === 5, "merge не применён");
+  assert(Object.keys(loadPractice()).length === practiceBefore, "practice очищена");
+  assert(Object.keys(loadExplanation().terms).length === explanationBefore, "«Разбор» очищен");
+  assert(fulls(calls).length === 0, "409 привёл к полному снимку");
+});
+
+await test("S2: 400 на патч → полный, synced, дальше полные; H-1.1 — база удалена, без повтора (AC-19/21/44)", async () => {
+  const fixture = makeFixtureSnapshot();
+  const hooks = { rejectPatch: "bad-patch" };
+  const { calls } = beginDelta(fixture, hooks);
+  applySnapshot(fixture);
+  const { emit, badge } = startSetup();
+  await waitUntil(() => badge.dataset.state === "synced");
+  applySnapshot({ ...storageSnapshot(), updatedAt: Date.now() + 1000 });
+  emit("javaquiz:changed");
+  assert(await waitUntil(() => badge.dataset.state === "synced", 2000), `после 400: ${badge.dataset.state}`);
+  assert(patches(calls).length === 1, `патчей: ${patches(calls).length}; saves=${JSON.stringify(saves(calls).map((c) => (c.body.patch ? "patch" : c.body.why || "full")))}`);
+  assert(fulls(calls).length === 1, `полных: ${fulls(calls).length}`);
+  applySnapshot({ ...storageSnapshot(), updatedAt: Date.now() + 2000 });
+  emit("javaquiz:changed");
+  await waitUntil(() => badge.dataset.state === "synced", 2000);
+  assert(patches(calls).length === 1, `после patchDisabled патч: ${patches(calls).length}`);
+  assert(fulls(calls).length === 2, `полных: ${fulls(calls).length}`);
+
+  const newModeFixture = makeFixtureSnapshot();
+  const hooks2 = { rejectPatch: "bad-progress", stripFullRev: true };
+  const primed = beginDelta({ ...newModeFixture, newMode: { v: 2 } }, hooks2);
+  applySnapshot(newModeFixture);
+  const second = startSetup();
+  await waitUntil(() => second.badge.dataset.state === "synced");
+  applySnapshot({ ...storageSnapshot(), updatedAt: Date.now() + 3000 });
+  second.emit("javaquiz:changed");
+  assert(await waitUntil(() => second.badge.dataset.state === "synced", 2000), `H-1.1: ${second.badge.dataset.state}`);
+  assert(patches(primed.calls).length === 1, `H-1.1 патчей: ${patches(primed.calls).length}`);
+  assert(fulls(primed.calls).length === 1, `H-1.1 полных: ${fulls(primed.calls).length}`);
+  assert(local.get(BASE_KEY) === undefined, "H-1.1 база не удалена");
+  applySnapshot({ ...storageSnapshot(), updatedAt: Date.now() + 4000 });
+  second.emit("javaquiz:changed");
+  await waitUntil(() => second.badge.dataset.state === "synced", 2000);
+  assert(patches(primed.calls).length === 1, "H-1.1 повтор патча");
+});
+
+await test("S3: строка в баннере ≤64, формат §3.1, при успехе баннера нет (AC-24)", () => {
+  const line = formatSyncDiag({
+    kind: "patch",
+    patchBytes: 256,
+    bytes: 918,
+    base: 41,
+    serverRev: 42,
+    status: 409,
+    serverCode: "revision-conflict",
+  });
+  assert(line === "Патч 256 Б · 409 конфликт · rev 41 (42)", `строка: ${line}`);
+  assert(line.length <= 64, `длина: ${line.length}`);
+  const banner = buildBanner({ telegram: true, error: "http-409", online: true, diag: line });
+  assert(banner && banner.text.includes(line), "баннер без строки диагностики");
+  assert(!/initData|term-001|topic/i.test(banner.text), "в баннере данные");
+  assert(
+    buildBanner({ telegram: true, error: "", online: true, diag: line }) === null,
+    "баннер при успехе"
+  );
+  const full = formatSyncDiag({ kind: "full-gz", bytes: 6088, status: 401, base: 41 });
+  assert(full === "Полный снимок 6,1 КБ · 401 · rev 41", `полный: ${full}`);
+  assert(formatSyncDiag({ kind: "patch", patchBytes: 83, base: 7, code: "timeout", durMs: 12040 }) ===
+    "Патч 83 Б · нет ответа 12,0 с · rev 7", "timeout-строка");
+  const withSections = formatSyncDiag({
+    kind: "patch",
+    patchBytes: 362,
+    base: 41,
+    serverRev: 42,
+    status: 409,
+    serverCode: "revision-conflict",
+    sections: ["explanationPhrase", "explanationCode", "explanationSrs", "progress"],
+  });
+  assert(withSections.length <= 64, `секции: ${withSections.length}`);
+  assert(withSections.startsWith("Патч 362 Б · 409 конфликт · rev 41 (42)"), `строка: ${withSections}`);
+});
+
+
+await test("S3b: diag с null-полями — «сбой» вместо http-0, без rev 0 и (0) (AC-24)", () => {
+  const networkFail = formatSyncDiag({
+    kind: "patch",
+    patchBytes: 61,
+    base: 2,
+    serverRev: null,
+    status: null,
+    durMs: null,
+    code: "network",
+    sections: ["explanationSrs"],
+  });
+  assert(
+    networkFail === "Патч 61 Б · сбой · rev 2 · explanationSrs",
+    `сетевой сбой: ${networkFail}`
+  );
+  const timeout = formatSyncDiag({
+    kind: "patch",
+    patchBytes: 83,
+    base: 41,
+    serverRev: null,
+    status: null,
+    code: "timeout",
+    durMs: 12040,
+  });
+  assert(timeout === "Патч 83 Б · нет ответа 12,0 с · rev 41", `timeout: ${timeout}`);
+  const full = formatSyncDiag({
+    kind: "full-gz",
+    bytes: 6088,
+    base: null,
+    serverRev: null,
+    status: null,
+    code: "",
+  });
+  assert(full === "Полный снимок 6,1 КБ · сбой", `полный без базы: ${full}`);
+  const noServerRev = formatSyncDiag({ kind: "patch", patchBytes: 61, base: 2, serverRev: null, status: null });
+  assert(!noServerRev.includes("(0)"), `лишний (0): ${noServerRev}`);
+  assert(!noServerRev.includes("http-0"), `http-0: ${noServerRev}`);
+  assert(!noServerRev.includes("rev 0"), `rev 0: ${noServerRev}`);
+});
+
+await test("S4: канал 1200 Б — патч доходит до synced, полный снимок падает (AC-2/28)", async () => {
+  cleanup();
+  installStorage();
+  installTelegram(makeInitData(598));
+  resetSyncState();
+  const fixture = makeFixtureSnapshot();
+  applySnapshot(fixture);
+  const server = createDeltaServer(fixture);
+  const calls = [];
+  let limit = 1200;
+  globalThis.fetch = async (url, options) => {
+    const body = JSON.parse(options.body);
+    const size = new TextEncoder().encode(options.body).length;
+    calls.push({ body, size });
+    if (String(body.mode).startsWith("diag-")) return okBody({ ok: true });
+    if (size > limit) {
+      const error = new TypeError("Load failed");
+      error.code = "timeout";
+      throw error;
+    }
+    if (body.mode === "load") return okBody(server.load());
+    const result = server.handle(body);
+    return { ok: result.status === 200, status: result.status, json: async () => result.body };
+  };
+  const { emit, badge } = startSetup();
+  assert(await waitUntil(() => badge.dataset.state === "synced"), `load не прошёл: ${badge.dataset.state}`);
+
+  applySnapshot({ ...storageSnapshot(), updatedAt: Date.now() + 1000 });
+  emit("javaquiz:changed");
+  assert(await waitUntil(() => badge.dataset.state === "synced" && saves(calls).length >= 1, 2000), "патч не прошёл");
+  const patchSave = saves(calls).pop();
+  assert(patchSave.body.patch, "обычный ответ ушёл не патчем");
+  assert(patchSave.size <= 1200, `патч: ${patchSave.size}`);
+  assert(saves(calls).length === 1, `повторов патча: ${saves(calls).length}`);
+
+  local.delete(BASE_KEY);
+  applySnapshot({ ...storageSnapshot(), updatedAt: Date.now() + 2000 });
+  const before = saves(calls).length;
+  emit("javaquiz:changed");
+  assert(await waitUntil(() => saves(calls).length > before, 2000), "полный снимок не отправлен");
+  const fullSave = saves(calls).pop();
+  assert(!fullSave.body.patch, "полный снимок не полный");
+  assert(fullSave.size > 1200, `полный снимок: ${fullSave.size}`);
+  assert(badge.dataset.state !== "synced", `значок после обрыва: ${badge.dataset.state}`);
+});
+
+await test("S5: два устройства — A пишет, B получает 409 → load/merge → оба изменения целы (AC-12)", async () => {
+  const fixture = makeFixtureSnapshot();
+  const { server, calls } = beginDelta(fixture);
+  applySnapshot(fixture);
+  const { emit, badge } = startSetup();
+  assert(await waitUntil(() => badge.dataset.state === "synced"), "начальный load");
+
+  /* A записала: streak больше, rev сдвинулся */
+  server.state.data.srs["computer:0"] = { streak: 6, due: 3000, seen: 11 };
+  server.state.rev += 1;
+
+  /* B отвечает на вопрос: её изменение должно пережить merge */
+  const localChange = applyScenario(storageSnapshot(), "answer");
+  applySnapshot(localChange);
+  emit("javaquiz:changed");
+  assert(await waitUntil(() => badge.dataset.state === "synced" && patches(calls).length >= 2, 2500), "B не синхронизировалась");
+  const snapshot = storageSnapshot();
+  assert(snapshot.srs["computer:0"].streak === 6, "изменение A потеряно");
+  assert(snapshot.daily["2026-12-13"] >= localChange.daily["2026-12-13"], "изменение B потеряно");
+  assert(loads(calls).length === 2, `load: ${loads(calls).length}`);
+  assert(fulls(calls).length === 0, "409 привёл к полному снимку");
+});
+
+await test("S6: stale-after-reset по-прежнему применяет сброс (clearPractice + applySnapshot)", async () => {
+  const fixture = makeFixtureSnapshot();
+  const hooks = { oldWorker: true };
+  const { server, calls } = beginDelta(fixture, hooks);
+  applySnapshot(fixture);
+  const { emit, badge } = startSetup();
+  assert(await waitUntil(() => badge.dataset.state === "synced"), "начальный load");
+
+  server.state.data = { ...emptySnapshot(), resetAt: 200, updatedAt: 1797163209999 };
+  server.state.rev += 1;
+  applySnapshot({ ...storageSnapshot(), updatedAt: Date.now() + 1000 });
+  emit("javaquiz:changed");
+  assert(await waitUntil(() => badge.dataset.state === "synced" && resetTimestamp() === 200, 2500), `сброс не применён: ${badge.dataset.state}`);
+  assert(Object.keys(loadPractice()).length === 0, "практика не очищена");
+  assert(Object.keys(storageSnapshot().progress.topics).length === 0, "локальный прогресс не сброшен");
+  assert(loads(calls).length >= 2, `load: ${loads(calls).length}`);
+});
+
+await test("S7: сброс с другого устройства в патч-режиме — ветка сброса, без merge и save (AC-32)", async () => {
+  const fixture = makeFixtureSnapshot();
+  const { server, calls } = beginDelta(fixture);
+  applySnapshot(fixture);
+  const practiceBefore = Object.keys(loadPractice()).length;
+  assert(practiceBefore > 0, "подготовка: нет практики");
+  const { emit, badge } = startSetup();
+  assert(await waitUntil(() => badge.dataset.state === "synced"), "начальный load");
+  const loadBefore = loads(calls).length;
+
+  server.state.data = { ...emptySnapshot(), resetAt: 200, updatedAt: 1797163209999 };
+  server.state.rev += 1;
+  applySnapshot({ ...storageSnapshot(), updatedAt: Date.now() + 1000 });
+  emit("javaquiz:changed");
+  assert(await waitUntil(() => resetTimestamp() === 200 && badge.dataset.state === "synced", 2500), `сброс не применён: ${badge.dataset.state}`);
+
+  assert(loads(calls).length === loadBefore + 1, `load: ${loads(calls).length - loadBefore}`);
+  assert(Object.keys(loadPractice()).length === 0, "практика не очищена");
+  assert(Object.keys(loadExplanation().terms).length === 0, "«Разбор» не очищен");
+  assert(Object.keys(storageSnapshot().progress.topics).length === 0, "локальный прогресс не сброшен");
+  assert(fulls(calls).length === 0, "после сброса ушёл полный снимок");
+  assert(Object.keys(server.state.data.practice || {}).length === 0, "облако не пустое");
+  assert(patches(calls).length === 1, `патч с данными B: ${patches(calls).length}`);
+});
+
+await test("S8: конфликт + 5 сбоев load — ни одного save, цепочка до 6-й попытки (AC-33)", async () => {
+  const fixture = makeFixtureSnapshot();
+  const hooks = {};
+  const { server, calls } = beginDelta(fixture, hooks);
+  applySnapshot(fixture);
+  const setupApi = startSetup({ loadRetryDelays: [1, 3, 8, 20, 45] });
+  const { emit, badge } = setupApi;
+  assert(await waitUntil(() => badge.dataset.state === "synced"), "начальный load");
+
+  /* Успешный save — lastSaveOkAt свежий (прод-условие) */
+  applySnapshot({ ...storageSnapshot(), updatedAt: Date.now() + 1000 });
+  emit("javaquiz:changed");
+  assert(await waitUntil(() => badge.dataset.state === "synced" && patches(calls).length === 1, 2000), "первый save не прошёл");
+
+  server.state.data.srs["computer:0"] = { streak: 7, due: 4000, seen: 12 };
+  server.state.rev += 1;
+  hooks.conflictOnPatch = 1;
+  hooks.failLoads = 5;
+  const localChange = applyScenario(storageSnapshot(), "answer");
+  applySnapshot(localChange);
+  const before = JSON.stringify(storageSnapshot());
+  const saveBefore = saves(calls).length;
+  const loadBefore = loads(calls).length;
+  emit("javaquiz:changed");
+
+  await settle(20);
+  assert(saves(calls).length === saveBefore + 1, `save во время сбоев load: ${saves(calls).length - saveBefore}`);
+  assert(fulls(calls).length === 0, "полный снимок при сбоях load");
+  assert(JSON.stringify(storageSnapshot()) === before, "снимок изменён при сбоях load");
+  assert(loads(calls).length - loadBefore >= 3, `попыток load за 20 мс: ${loads(calls).length - loadBefore}`);
+
+  assert(await waitUntil(() => loads(calls).length - loadBefore >= 6, 2500), `попыток load: ${loads(calls).length - loadBefore}`);
+  assert(await waitUntil(() => badge.dataset.state === "synced" && saves(calls).length > saveBefore, 2000), "после успешного load нет повтора save");
+  assert(storageSnapshot().srs["computer:0"].streak === 7, "merge не применён");
+  assert(patches(calls).length >= 2, "повтор после конфликта не патчем");
+});
+
+await test("S9: newMode не ломает патч; 10 сценариев M1 — 10/10 ≤1200 (AC-31/37)", async () => {
+  const fixture = makeFixtureSnapshot();
+  const { server, calls } = beginDelta({ ...fixture, newMode: { flag: true } });
+  applySnapshot(fixture);
+  const { emit, badge } = startSetup();
+  assert(await waitUntil(() => badge.dataset.state === "synced"), "начальный load");
+  applySnapshot({ ...storageSnapshot(), updatedAt: Date.now() + 1000 });
+  emit("javaquiz:changed");
+  assert(await waitUntil(() => badge.dataset.state === "synced" && saves(calls).length >= 1, 2000), "save с newMode не прошёл");
+  const save = saves(calls).pop();
+  assert(save.body.patch, "newMode в базе заставил уйти полным");
+  assert(save.size <= 1200, `тело: ${save.size}`);
+  assert("newMode" in server.state.data, "newMode потерян в облаке");
+  await loadCloud();
+  applySnapshot({ ...storageSnapshot(), updatedAt: Date.now() + 2000 });
+  const saveCount = saves(calls).length;
+  emit("javaquiz:changed");
+  assert(await waitUntil(() => saves(calls).length > saveCount, 2000), "повтор после load не ушёл");
+  assert(saves(calls).pop().body.patch, "после load ушёл не патч");
+
+  /* M1: десять сценариев §7.1, каждый от базы, полученной load-ом. */
+  const primed = beginDelta(makeFixtureSnapshot());
+  await loadCloud();
+  let current = makeFixtureSnapshot();
+  const table = [];
+  for (const name of SCENARIOS) {
+    current = applyScenario(current, name);
+    const ack = await saveCloud(current);
+    const call = saves(primed.calls).pop();
+    table.push({ name, bytes: call.size, patch: ack.patchBytes, kind: ack.kind });
+    assert(ack.kind === "patch", `${name}: kind ${ack.kind}`);
+    assert(call.size <= 1200, `${name}: тело ${call.size}`);
+  }
+  console.log(`      M1 (initData 598 Б): ${table.map((row) => `${row.name}=${row.bytes}`).join(", ")}`);
+  assert(table.length === 10, `сценариев: ${table.length}`);
+  assert(table.every((row) => row.bytes <= 1200), "не все сценарии ≤1200");
+  assert(server.state.data && "newMode" in server.state.data, "newMode потерян после сценариев");
 });
 
 console.log(`\n${passed} / ${passed + failed} проверок прошло`);

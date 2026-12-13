@@ -1,13 +1,13 @@
 /* Чистая модель экрана «Мой прогресс»: без DOM, без записи в storage.
    Вход — уже прочитанные объекты; `due` приходит числом из экрана (F04). */
 
-import { LESSONS, TOPICS } from "./data.js?v=0.297";
-import { PRACTICE_TASKS } from "./practice.js?v=0.297";
-import { GOAL_PERCENT } from "./lecture-state.js?v=0.297";
-import { dayKey } from "./storage.js?v=0.297";
-import { mskDayKey, seriesCalendar } from "./daily-series.js?v=0.297";
-import { levelProgress } from "./xp.js?v=0.297";
-import { plural } from "./util.js?v=0.297";
+import { LESSONS, TOPICS } from "./data.js?v=0.298";
+import { PRACTICE_TASKS } from "./practice.js?v=0.298";
+import { GOAL_PERCENT } from "./lecture-state.js?v=0.298";
+import { dayKey } from "./storage.js?v=0.298";
+import { mskDayKey, seriesCalendar } from "./daily-series.js?v=0.298";
+import { levelProgress } from "./xp.js?v=0.298";
+import { plural } from "./util.js?v=0.298";
 
 const WINDOW_DAYS = 14;
 const WEEK_DAYS = 7;
@@ -259,18 +259,29 @@ const cloudDetail = (error) => {
   return text;
 };
 
+const DIAG_MAX = 64;
+
+/* Строка диагностики синхронизации (§3.1/§6.10.3): одна фраза ≤64 симв.,
+   уже безопасная (числа, фиксированные слова, ASCII-имена секций). */
+const cloudDiag = (value) => {
+  const text = typeof value === "string" ? value.trim().replace(/[<>]/g, "") : "";
+  if (!text) return "";
+  return text.length > DIAG_MAX ? `${text.slice(0, DIAG_MAX - 1)}…` : text;
+};
+
 const buildBanner = (cloud) => {
   const config = cloud || {};
   if (config.online === false) return null;
   if (!config.telegram || !config.error) return null;
   const reason = cloudReason(config.error);
   const detail = cloudDetail(config.error);
+  const diag = cloudDiag(config.diag);
   return {
     kind: "cloud",
     title: "Облако недоступно",
     text: `Прогресс сохранён на устройстве. Синхронизируем позже.${
       reason ? ` Причина: ${reason}` : ""
-    }${detail ? ` (${detail})` : ""}.`,
+    }${detail ? ` (${detail})` : ""}.${diag ? ` ${diag}` : ""}`,
   };
 };
 

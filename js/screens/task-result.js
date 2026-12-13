@@ -1,9 +1,9 @@
 /* Разметка результата проверки: missingCode, diff, ошибки и «ожидалось/получено». */
 
-import { escapeHtml } from "../util.js?v=0.297";
-import { emptyMarker, summaryHtml, shouldShowAllButton } from "../task-diff.js?v=0.297";
-import { outputBlock } from "./task-output.js?v=0.297";
-import { humanizeCompileError } from "../compile-hints.js?v=0.297";
+import { escapeHtml } from "../util.js?v=0.298";
+import { emptyMarker, summaryHtml, shouldShowAllButton } from "../task-diff.js?v=0.298";
+import { outputBlock } from "./task-output.js?v=0.298";
+import { humanizeCompileError } from "../compile-hints.js?v=0.298";
 
 export const compileErrHtml = (message) => {
   const { text, line, original } = humanizeCompileError(message);
