@@ -12,7 +12,7 @@ import {
   clearExplanationSrs,
   clearPractice,
   clearPracticeLast,
-} from "./storage.js?v=0.289";
+} from "./storage.js?v=0.290";
 import {
   loadCloud,
   mergeSnapshots,
@@ -20,9 +20,10 @@ import {
   scheduleSave,
   flushCloud,
   hasPending,
-} from "./cloud.js?v=0.289";
-import { setupTelegram } from "./telegram.js?v=0.289";
-import { syncIcon } from "./icons.js?v=0.289";
+  markSynced,
+} from "./cloud.js?v=0.290";
+import { setupTelegram } from "./telegram.js?v=0.290";
+import { syncIcon } from "./icons.js?v=0.290";
 
 const STORAGE_BLOCKED_STATUS = "Облако не обновлено — сначала восстановите сохранение";
 const EMPTY_BLOCKED_STATUS = "Облако не обновлено — пустой прогресс не отправлен";
@@ -200,6 +201,30 @@ const setupCloud = () => {
 
   requestLoad();
 
+  /* Запись могла дойти, а ответ — потеряться (iOS усыпляет WebView посреди
+     ответа). Перед тем как красить красным, спрашиваем облако: если там уже
+     наш снимок (updatedAt не меньше локального) — синхронизировано. */
+  const confirmInCloud = async () => {
+    try {
+      const remote = await loadCloud();
+      const remoteAt = Number(remote && remote.updatedAt) || 0;
+      const localAt = Number(snapshot().updatedAt) || 0;
+      if (!remoteAt || !localAt || remoteAt < localAt) return false;
+      markSynced();
+      lastSaveError = "";
+      lastLoadError = "";
+      saveFailures = 0;
+      lastSaveOkAt = Date.now();
+      loadState = "ready";
+      clearLoadRetry();
+      setCloudBadge("synced", "Прогресс синхронизирован с Telegram");
+      return true;
+    } catch (error) {
+      lastLoadError = error.message || String(error);
+      return false;
+    }
+  };
+
   const onCloudResult = (error) => {
     if (error && error.status === 409) {
       lastSaveError = "";
@@ -265,8 +290,13 @@ const setupCloud = () => {
         setCloudBadge("saving", `Повторяем сохранение в облако (${saveFailures} из ${SAVE_FAILURE_THRESHOLD})`);
         return;
       }
-      lastSaveError = message;
-      setCloudBadge("error", `Сохранение не удалось: ${message}`);
+      /* Сначала проверяем, не дошла ли запись на самом деле. */
+      confirmInCloud().then((confirmed) => {
+        if (confirmed) return;
+        lastSaveError = message;
+        setCloudBadge("error", `Сохранение не удалось: ${message}`);
+      });
+      return;
     } else {
       lastSaveError = "";
       lastLoadError = "";

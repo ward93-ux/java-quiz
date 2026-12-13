@@ -273,6 +273,46 @@ await test("зависшая фоновая отправка не блокиру
   cleanup();
 });
 
+/* Ответ сервера потерян, а запись дошла: три сбоя подряд не должны красить
+   значок, если облако уже содержит наш снимок (updatedAt не меньше). */
+await test("потерянный ответ: запись дошла — значит, синхронизировано", async () => {
+  installStorage();
+  installTelegram();
+  local.set("java-quiz.updated.v1", "111");
+
+  /* Сервер сохраняет снимок, но тело ответа до клиента не доходит. */
+  let stored = null;
+  installFetch(async (url, options) => {
+    const body = JSON.parse(options.body);
+    if (body.mode === "load") {
+      return respond({ progress: stored, updatedAt: "now" });
+    }
+    stored = body.progress;
+    return { ok: true, status: 200, json: async () => { throw new SyntaxError("Unexpected end of JSON input"); } };
+  });
+
+  const { doc, emit } = createFakeDocument();
+  const badge = createBadge();
+  const setup = makeSetup(badge, doc);
+  setup.setupCloud();
+  await settle(30);
+
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    emit("javaquiz:changed");
+    await settle(80);
+  }
+
+  const confirmed = await waitUntil(() => badge.dataset.state === "synced", 1000);
+  assert(confirmed, `статус после подтверждения: ${badge.dataset.state}`);
+  assert(setup.getLastCloudError() === "", `ошибка осталась: ${setup.getLastCloudError()}`);
+  assert(
+    buildBanner({ telegram: true, error: setup.getLastCloudError(), online: true }) === null,
+    "баннер «Облако недоступно» при подтверждённой записи"
+  );
+
+  cleanup();
+});
+
 /* ---------- напоминания: кэш, ретраи, single in-flight ---------- */
 
 await test("remind set сохраняет настройку в кэш и в сеть", async () => {
