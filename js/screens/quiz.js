@@ -6,6 +6,7 @@ import { escapeHtml, plural, formatTime } from "../util.js?v=0.285";
 import { PASS_PERCENT } from "../lecture-state.js?v=0.285";
 import { blockForLecture } from "../practice-blocks.js?v=0.285";
 import { blockState } from "../practice-state.js?v=0.285";
+import { planHeaderHtml, planStepLabel } from "../plan-run-ui.js?v=0.285";
 
 const LETTERS = ["A", "B", "C", "D", "E"];
 
@@ -46,6 +47,8 @@ export const buildQuizModel = (state) => {
   const last = index === total - 1;
   const checked = Boolean(state.checked) && !isExam;
   const selected = state.selected;
+  /* #128: в прогоне плана нет экрана результата и нет повторной попытки. */
+  const planMode = state.returnTo === "plan";
 
   const segments = Array.from({ length: total }, (_, position) => {
     if (position < index) return "done";
@@ -92,8 +95,15 @@ export const buildQuizModel = (state) => {
   let label = "Проверить";
   if (isExam || checked) action = "next";
   if (isExam) label = last ? "Завершить экзамен →" : "Далее →";
-  else if (checked) label = last ? "Показать результат" : "Дальше →";
-  const hint = selected === null || selected === undefined ? "выбери вариант" : null;
+  else if (checked && planMode) {
+    action = "plan-advance";
+    label = planStepLabel(state.planRun);
+  } else if (checked) label = last ? "Показать результат" : "Дальше →";
+  const hint = planMode
+    ? null
+    : selected === null || selected === undefined
+      ? "выбери вариант"
+      : null;
 
   const left = isExam ? Math.max(0, Number(state.examDeadline || 0) - Date.now()) : null;
 
@@ -116,10 +126,12 @@ export const buildQuizModel = (state) => {
     },
     progressLabel: `Вопрос ${index + 1} из ${total}`,
     question: { text: question.q, code: question.code || "" },
+    planMode,
     bar: {
       hint,
       action,
       label,
+      /* До проверки шаг плана недоступен: кнопка проверки disabled. */
       disabled: selected === null || selected === undefined,
     },
   };
@@ -147,6 +159,7 @@ const renderFeedback = (feedback) => {
 
 export const renderQuiz = ({ app, state }) => {
   const model = buildQuizModel(state);
+  const planMode = model.planMode && state.planRun;
 
   const segments = model.segments
     .map((kind) => `<i${kind === "future" ? "" : ` class="is-${kind}"`}></i>`)
@@ -168,17 +181,21 @@ export const renderQuiz = ({ app, state }) => {
   const count = model.isExam
     ? `<span class="timer" data-timer role="timer" aria-live="off">${model.head.timer}</span>`
     : `<span class="quiz-head__count">${model.head.count}</span>`;
-
-  app.innerHTML = `
-    <div class="quiz-screen">
-      <div class="quiz-head">
+  /* #128: шапка плана заменяет «тема + вопрос 1 из 1». */
+  const head = planMode
+    ? planHeaderHtml(state.planRun)
+    : `<div class="quiz-head">
         <span class="quiz-head__topic">${escapeHtml(model.head.topic)}</span>
         ${count}
       </div>
       <div class="quiz-progress">
         <div class="quiz-seg" aria-hidden="true">${segments}</div>
         <span class="quiz-progress__label">${model.progressLabel}</span>
-      </div>
+      </div>`;
+
+  app.innerHTML = `
+    <div class="quiz-screen${planMode ? " quiz-screen--plan" : ""}">
+      ${head}
       <section class="question">
         <h1 class="question__text" tabindex="-1" data-question-focus>${escapeHtml(model.question.text)}</h1>
         ${model.question.code ? `<pre class="code-block"><code>${escapeHtml(model.question.code)}</code></pre>` : ""}
@@ -186,7 +203,7 @@ export const renderQuiz = ({ app, state }) => {
         ${model.examNote ? '<p class="exam-note">Ответ можно менять до „Далее“</p>' : ""}
         ${renderFeedback(model.feedback)}
       </section>
-      <div class="quiz-bar">
+      <div class="quiz-bar${planMode ? " plan-bar" : ""}">
         ${model.bar.hint ? `<p class="quiz-bar__hint">${model.bar.hint}</p>` : ""}
         <button class="btn btn--primary" data-action="${model.bar.action}"${model.bar.disabled ? " disabled" : ""}>${model.bar.label}</button>
       </div>
@@ -367,17 +384,9 @@ export const renderResult = ({ app, state }) => {
     block: resolveBlock(state),
   });
 
-  /* #47: сессия из плана возвращается на план, а не «К темам». */
-  const planReturn = state.returnTo === "plan";
-  /* #47: из плана после результата идём сразу к следующему пункту, а не
-     обратно в список — один тап вместо «К плану → выбрать пункт». */
-  const actions = planReturn
-    ? {
-        primary: { action: "plan-next", label: "Дальше →" },
-        secondary: { action: "exit", label: "К плану" },
-        row: model.actions.row.filter((item) => item.action === "retry-mistakes"),
-      }
-    : model.actions;
+  /* #128: в plan-режиме экран результата не показывается вовсе — разбор
+     остаётся в пункте, дальше ведёт plan-advance. */
+  const actions = model.actions;
 
   const protocol = `
       <div><dt>score</dt><dd>${model.score}</dd></div>

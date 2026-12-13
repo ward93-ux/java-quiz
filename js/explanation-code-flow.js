@@ -43,12 +43,9 @@ export const createExplanationCodeFlow = ({ state, render, announce, returnToPla
   /* Битый/потерянный набор из history.state или ручного вызова возвращает
      в раздел «Код», а не оставляет пустой экран. */
   const backToSection = () => {
-    /* Сессия из плана возвращает на план (AC-49). */
+    /* #128: из пункта плана Back — шит «Выйти из плана?», сессия цела. */
     if (state.explanationCodeReturnTo === "plan" && typeof returnToPlan === "function") {
-      const finished = state.explanationCodeFinished === true;
-      resetSession();
-      state.explanationCodeReturnTo = null;
-      returnToPlan({ advance: finished });
+      returnToPlan({ exit: true });
       return;
     }
     if (
@@ -143,7 +140,13 @@ export const createExplanationCodeFlow = ({ state, render, announce, returnToPla
     if (!isExplanationPreview()) {
       explanationCodeRecord(current.exerciseId, ok);
       explanationSrsRecord("code", current.exerciseId, ok);
-      markPlanDone("code", current.exerciseId, Date.now(), state.planSessionDay || null);
+      markPlanDone(
+        "code",
+        current.exerciseId,
+        Date.now(),
+        state.planSessionDay || null,
+        ok ? "ok" : "bad"
+      );
     }
     announce(ok ? "Верно" : "Неверно");
     render();
@@ -152,6 +155,8 @@ export const createExplanationCodeFlow = ({ state, render, announce, returnToPla
   const skip = () => {
     if (state.screen !== "explanation-code-session" || state.explanationCodeFinished) return;
     if (state.explanationCodeChecked) return;
+    /* #128: пропуск не закрывает пункт плана, поэтому в прогоне его нет. */
+    if (state.explanationCodeReturnTo === "plan") return;
     state.explanationCodeAnswers[state.explanationCodeIndex] = { skipped: true, selected: null, ok: false };
     state.explanationCodeChecked = true;
     state.explanationCodeSkipped = true;
@@ -162,6 +167,12 @@ export const createExplanationCodeFlow = ({ state, render, announce, returnToPla
   const next = () => {
     if (state.screen !== "explanation-code-session" || state.explanationCodeFinished) return;
     if (!state.explanationCodeChecked) return;
+
+    /* #128: сводку сессии в плане не показываем. */
+    if (state.explanationCodeReturnTo === "plan" && typeof returnToPlan === "function") {
+      returnToPlan({ advance: true });
+      return;
+    }
 
     if (state.explanationCodeIndex + 1 < state.explanationCodeQueue.length) {
       state.explanationCodeIndex += 1;

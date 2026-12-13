@@ -146,7 +146,7 @@ export const createExplanationFlow = ({ state, render, announce }) => {
       explanationRecord(current.termId, ok);
       explanationSrsRecord("term", current.termId, ok);
       /* #47: ответ в обычной сессии тоже закрывает пункт плана (C25). */
-      markPlanDone("term", current.termId, Date.now(), state.planSessionDay || null);
+      markPlanDone("term", current.termId, Date.now(), state.planSessionDay || null, ok ? "ok" : "bad");
     }
     announce(ok ? "Верно" : "Неверно");
     render();

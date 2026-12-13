@@ -858,32 +858,27 @@ const collect = async (cdp, base, verbose = false) => {
   await click(cdp, "#topbar-back");
   await waitForSelector(cdp, ".home-hero");
 
-  /* #47: отдельной строки «Повторение» больше нет. Квиз снимаем из карточки
-     плана: первый пункт — вопрос, очередь из одного вопроса доходит до
-     результата за один шаг. Поэтому эталон quiz/result снят на одном вопросе —
-     CSS тот же, меняется только содержимое сессии. */
-  await click(cdp, '[data-action="plan-start"]');
+  /* #128: план больше не ведёт в per-item result. Эталон quiz/result снимаем
+     обычной сессией из одного вопроса: черновик с очередью 1 и resume с
+     главной. Стили квиза/результата от этого не меняются. */
+  await evaluate(
+    cdp,
+    `localStorage.setItem("java-quiz.draft.v1", JSON.stringify({ v: 1, topicId: "all", title: "Повторение", index: 0, queue: [{ t: "primitives", i: 10, o: [1, 0, 2, 3] }], answers: [null], selected: null }))`
+  );
+  /* Главная перерисуется при возврате с «Прогресса» и прочитает черновик:
+     fixtureScript чистит localStorage только на новом документе. */
+  await click(cdp, '[data-action="nav-progress"]');
+  await waitForSelector(cdp, ".progress-screen");
+  await click(cdp, '[data-action="nav-home"]');
+  await waitForSelector(cdp, ".home-hero");
+  await click(cdp, '[data-action="resume"][data-topic="all"]');
   await waitForSelector(cdp, ".quiz-screen");
   await selectWrongOption(cdp);
   await click(cdp, '[data-action="check"]');
   await waitForSelector(cdp, ".feedback");
   screens.quiz = await captureScreen(cdp, "quiz", [...COMMON_SELECTORS, ...SCREEN_SELECTORS.quiz], verbose);
 
-  for (let step = 0; step < 12; step += 1) {
-    if (await evaluate(cdp, '!!document.querySelector(".result-screen")')) break;
-    if (await evaluate(cdp, '!!document.querySelector("[data-action=select]:not([disabled])")')) {
-      await selectWrongOption(cdp);
-      await sleep(40);
-    }
-    if (await evaluate(cdp, '!!document.querySelector("[data-action=check]")')) {
-      await click(cdp, '[data-action="check"]');
-      await waitForSelector(cdp, ".feedback", 5000);
-    }
-    if (await evaluate(cdp, '!!document.querySelector("[data-action=next]")')) {
-      await click(cdp, '[data-action="next"]');
-      await sleep(120);
-    }
-  }
+  await click(cdp, '[data-action="next"]');
   await waitForSelector(cdp, ".result-screen", 10000);
   screens.result = await captureScreen(cdp, "result", [...COMMON_SELECTORS, ...SCREEN_SELECTORS.result], verbose);
 

@@ -17,6 +17,11 @@ export const PLAN_TERM_SLOTS = 2;
 export const PLAN_QUESTION_SLOTS = 2;
 export const PLAN_CODE_SLOTS = 1;
 export const PLAN_STATUSES = ["pending", "done", "unavailable"];
+/* #128: исход пункта. null — старый план/данных нет; он не считается ошибкой. */
+export const PLAN_OUTCOMES = ["ok", "bad"];
+
+export const normalizeOutcome = (value) =>
+  PLAN_OUTCOMES.includes(value) ? value : null;
 
 export const needFor = (total) => Math.max(0, Math.trunc(Number(total) || 0));
 
@@ -79,6 +84,7 @@ const termItem = (term) => ({
   title: term.title,
   status: "pending",
   doneAt: null,
+  outcome: null,
 });
 
 const questionItem = (topic, index) => ({
@@ -88,6 +94,7 @@ const questionItem = (topic, index) => ({
   title: topic.questions[index].q,
   status: "pending",
   doneAt: null,
+  outcome: null,
 });
 
 const codeItem = (exercise) => ({
@@ -97,6 +104,7 @@ const codeItem = (exercise) => ({
   title: `Разбор кода · ${exercise.title}`,
   status: "pending",
   doneAt: null,
+  outcome: null,
 });
 
 /* ---------- генерация ---------- */
@@ -319,6 +327,7 @@ export const normalizePlan = (raw) => {
       title: typeof item.title === "string" ? item.title : item.ref,
       status,
       doneAt: Number.isFinite(Number(item.doneAt)) && Number(item.doneAt) > 0 ? Number(item.doneAt) : null,
+      outcome: normalizeOutcome(item.outcome),
     });
   });
 
@@ -368,8 +377,9 @@ export const applyAvailability = (plan, content = {}) => {
 };
 
 /* Идемпотентная отметка: любой ответ (верный/неверный) закрывает пункт,
-   skip не закрывает. День сессии важнее «сегодня» (AC-37/AC-41). */
-export const markItemDone = (plan, type, ref, at = 0, planDay = null) => {
+   skip не закрывает. День сессии важнее «сегодня» (AC-37/AC-41).
+   #128: outcome пишется вместе с done; повторный вызов ничего не меняет. */
+export const markItemDone = (plan, type, ref, at = 0, planDay = null, outcome = null) => {
   if (!plan || !Array.isArray(plan.items)) return null;
   const day = planDay || plan.day;
   if (!day || plan.day !== day) return null;
@@ -380,7 +390,12 @@ export const markItemDone = (plan, type, ref, at = 0, planDay = null) => {
   if (item.status !== "pending") return null;
 
   const items = plan.items.slice();
-  items[index] = { ...item, status: "done", doneAt: Number(at) || 0 };
+  items[index] = {
+    ...item,
+    status: "done",
+    doneAt: Number(at) || 0,
+    outcome: normalizeOutcome(outcome),
+  };
   const total = items.filter((entry) => entry.status !== "unavailable").length;
   return {
     ...plan,
@@ -427,16 +442,31 @@ export const mergePlan = (local, remote) => {
   const loser = winner === a ? b : a;
   if (winner.day !== loser.day) return winner;
 
+  const sources = [...winner.items, ...loser.items];
   const doneById = new Set(
-    [...winner.items, ...loser.items]
-      .filter((item) => item && item.status === "done")
-      .map((item) => item.id)
+    sources.filter((item) => item && item.status === "done").map((item) => item.id)
   );
+  /* #128: outcome — приоритет ok > bad > null; старый снимок без поля
+     не затирает локальный исход. */
+  const outcomeById = new Map();
+  sources.forEach((entry) => {
+    if (!entry) return;
+    const current = outcomeById.get(entry.id) || null;
+    if (entry.outcome === "ok") outcomeById.set(entry.id, "ok");
+    else if (entry.outcome === "bad" && current !== "ok") outcomeById.set(entry.id, "bad");
+  });
   const items = winner.items.map((item) => {
-    if (item.status === "unavailable" || !doneById.has(item.id)) return item;
-    if (item.status === "done") return item;
-    const source = [...winner.items, ...loser.items].find((entry) => entry.id === item.id && entry.status === "done");
-    return { ...item, status: "done", doneAt: source ? source.doneAt : item.doneAt };
+    if (item.status === "unavailable") return item;
+    const outcome = outcomeById.get(item.id) || item.outcome || null;
+    if (item.status === "done") return { ...item, outcome };
+    if (!doneById.has(item.id)) return { ...item, outcome };
+    const source = sources.find((entry) => entry.id === item.id && entry.status === "done");
+    return {
+      ...item,
+      status: "done",
+      doneAt: source ? source.doneAt : item.doneAt,
+      outcome: outcome || (source ? source.outcome : null),
+    };
   });
 
   return {

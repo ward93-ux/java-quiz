@@ -497,12 +497,14 @@ const saveSeries = (series) => {
 };
 
 /* Единый хук отметки (§6.4): planDay — день сессии, иначе день плана.
-   Идемпотентен; done ставится на любой ответ, skip сюда не приходит. */
-const markPlanDone = (type, ref, at = Date.now(), planDay = null) => {
+   Идемпотентен; done ставится на любой ответ, skip сюда не приходит.
+   #128: outcome ("ok"/"bad") пишется вместе с done, старые вызовы без него
+   дают outcome=null. */
+const markPlanDone = (type, ref, at = Date.now(), planDay = null, outcome = null) => {
   const plan = loadPlan();
   if (!plan) return null;
   const day = planDay || plan.day;
-  const updated = markItemDone(plan, type, ref, at, day);
+  const updated = markItemDone(plan, type, ref, at, day, outcome);
   if (!updated) return { plan, completedNow: false, series: loadSeries() };
 
   let next = updated;

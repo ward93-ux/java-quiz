@@ -1,15 +1,12 @@
-/* Экран «План на сегодня» (#47) и листы complete / day-missed / repeat-choice.
-   Одна карточка-композиция используется и на главной, и на экране плана. */
+/* #128: карточка плана на главной, итог дня и служебные листы.
+   Списка пунктов больше нет: пункт открывается прогоном, а route `plan`
+   показывает только финальный экран дня. */
 
 import { escapeHtml, plural } from "../util.js?v=0.285";
 import { dayLabel } from "../daily-series.js?v=0.285";
-import { planTotals } from "../daily-plan.js?v=0.285";
-import { planItemMeta, planItemStatus } from "../daily-plan-service.js?v=0.285";
+import { planFinalModel } from "../plan-run.js?v=0.285";
 import { repeatSheetModel } from "../repeat-choice.js?v=0.285";
-import { markPlanCelebrated, markSeriesDayNotified, loadTheory } from "../storage.js?v=0.285";
-import { lectureStates } from "../lecture-state.js?v=0.285";
-import { THEORY } from "../theory-cards.js?v=0.285";
-import { theoryStats } from "../theory-state.js?v=0.285";
+import { markSeriesDayNotified } from "../storage.js?v=0.285";
 import { showModal } from "../ui.js?v=0.285";
 
 /* ---------- карточка ---------- */
@@ -70,9 +67,8 @@ export const planCardHtml = (card, { compact = false } = {}) => {
         card.primary.actionData
       )} type="button">${escapeHtml(card.primary.label)}</button>`
     : "";
-  /* compact — главная: у выполненного плана только название, полоса и
-     зелёная галочка; на экране плана счётчик и состав остаются. */
-  const count = card.count && !compact
+  /* compact — главная: состав скрыт, но счётчик и строка итога остаются. */
+  const count = card.count
     ? `<span class="home-plan__count">${escapeHtml(card.count)}</span>`
     : "";
   const composition = !compact && card.composition
@@ -100,26 +96,6 @@ export const planCardHtml = (card, { compact = false } = {}) => {
 };
 
 /* ---------- листы ---------- */
-
-const showCompleteSheet = (card, plan, onHome) => {
-  const { total } = planTotals(plan);
-  const series =
-    card.series > 0
-      ? `серия ${card.series} ${card.series % 10 === 1 && card.series % 100 !== 11 ? "день" : [2, 3, 4].includes(card.series % 10) && ![12, 13, 14].includes(card.series % 100) ? "дня" : "дней"}`
-      : "";
-  showModal({
-    sheet: true,
-    grab: true,
-    text: true,
-    kicker: `План · ${dayLabel(plan.day)} · МСК`,
-    title: "План выполнен",
-    body: `
-      <p class="plan-sheet__big">${total} из ${total}</p>
-      ${series ? `<p class="plan-sheet__series">${escapeHtml(series)}</p>` : ""}
-      <p class="modal__text">${escapeHtml(card.composition || "")}</p>`,
-    actions: [{ label: "На главную", variant: "primary", onClick: onHome }],
-  });
-};
 
 const showMissedSheet = (missed, onHome) => {
   showModal({
@@ -159,17 +135,12 @@ const showRepeatChoiceSheet = (sheet, onHome) => {
   });
 };
 
-/* Полный набор листов дня: вызывается после рендера главной и экрана плана,
-   чтобы модалка не попадала в кадр незавершённого DOM. */
-export const maybePlanSheets = ({ card, plan, missed, onHome = () => {} } = {}) => {
+/* Полный набор служебных листов дня. #128: лист «План выполнен» больше
+   не показывается — его заменил итог дня. */
+export const maybePlanSheets = ({ missed, onHome = () => {} } = {}) => {
   if (missed && missed.done > 0 && missed.done < missed.total) {
     markSeriesDayNotified(missed.day);
     showMissedSheet(missed, onHome);
-    return;
-  }
-  if (card && card.state === "plan-complete" && plan && !plan.celebrated) {
-    markPlanCelebrated();
-    showCompleteSheet(card, plan, onHome);
   }
 };
 
@@ -180,91 +151,69 @@ export const openRepeatChoice = (counts, onHome = () => {}) => {
   return true;
 };
 
-const itemRowHtml = (item, index) => {
-  const classes = [
-    "route-row",
-    item.status === "done" ? "is-done" : "",
-    item.status === "unavailable" ? "is-unavailable" : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
-  return `
-    <button class="${classes}" data-action="plan-item" data-type="${item.type}" data-ref="${escapeHtml(
-    item.ref
-  )}" type="button">
-      <span class="route-row__num">${String(index + 1).padStart(2, "0")}</span>
-      <span class="route-row__body">
-        <span class="route-row__title">${escapeHtml(item.title)}</span>
-        <span class="route-row__meta">${escapeHtml(planItemMeta(item))}</span>
-      </span>
-      <span class="route-row__status">${planItemStatus(item)}</span>
-    </button>`;
+/* ---------- итог дня ---------- */
+
+const actionButton = (item, variant) => {
+  if (!item) return "";
+  return `<button class="btn ${variant || ""}" type="button" data-action="${item.action}">${escapeHtml(
+    item.label
+  )}</button>`;
 };
 
-/* ---------- экран ---------- */
+const finalRow = (row) => `
+        <li>
+          <span class="plan-end__mark is-${row.tone}" aria-hidden="true">${row.mark}</span>
+          <span class="plan-end__item">${escapeHtml(row.label)}</span>
+        </li>`;
 
-export const renderPlan = ({ app, card, view, onHome }) => {
-  const plan = view.plan;
-  const day = view.today;
-  const actions = [];
-  const planMode = card.mode === "plan";
-
-  if (planMode && card.state === "plan-complete") {
-    actions.push('<button class="btn btn--primary" data-action="nav-home" type="button">На главную</button>');
-  } else if (planMode) {
-    actions.push(
-      `<button class="btn btn--primary" data-action="plan-start" type="button">${escapeHtml(
-        card.primary ? card.primary.label : "Продолжить"
-      )}</button>`
-    );
-    actions.push('<button class="btn btn--secondary" data-action="nav-home" type="button">На главную</button>');
-  } else if (card.mode === "free") {
-    actions.push('<button class="btn btn--primary" data-action="nav-home" type="button">На главную</button>');
-  } else {
-    actions.push(
-      `<button class="btn btn--primary" data-action="${card.primary.action}" type="button">${escapeHtml(
-        card.primary.label
-      )}</button>`
-    );
-    actions.push('<button class="btn btn--secondary" data-action="nav-home" type="button">На главную</button>');
+/* route `plan` — только итог дня (§3.3, AC-22). */
+export const renderPlan = ({ app, plan, rollover = false }) => {
+  if (!plan) {
+    app.innerHTML = `
+      <section class="plan-end">
+        <p class="plan-end__kicker">План · МСК</p>
+        <h1 class="plan-end__title" tabindex="-1" data-screen-focus>План не собран</h1>
+        <p class="plan-end__note">Вернись на главную — план соберётся из доступных задач.</p>
+        <div class="plan-end__actions">
+          <button class="btn btn--primary" data-action="nav-home" type="button">На главную</button>
+        </div>
+      </section>`;
+    return;
   }
 
-  const rows = planMode && plan && plan.items.length ? plan.items.map(itemRowHtml).join("") : "";
-  const title = planMode ? "План на сегодня" : card.title;
-  const meta = planMode ? card.composition : card.mode === "free" ? `План не собран: ${card.reason}` : card.meta;
-  const meter = planMode
-    ? `<div class="meter" aria-hidden="true"><span class="meter__fill" style="--w:${card.percent || 0}%"></span></div>`
+  const model = planFinalModel(plan, { rollover });
+  const percent = model.percent === null ? "—" : `${model.percent}%`;
+  const percentLabel = model.percent === null ? "статистика недоступна" : "верно";
+  const rows = model.rows.length
+    ? `<section class="plan-end__errors" aria-labelledby="plan-end-list">
+        <h2 class="plan-end__sub" id="plan-end-list">${model.listTitle}</h2>
+        <ul>${model.rows.map(finalRow).join("")}</ul>
+      </section>`
     : "";
-  /* #126: тихая ссылка на теорию, не пункт плана и не влияет на серию. */
-  const theoryLink = (() => {
-    const lecture = lectureStates().find(
-      (item) => item.unlocked && THEORY[item.id]
-    );
-    if (!lecture) return "";
-    const stats = theoryStats(lecture.id, loadTheory());
-    return `<button class="home-plan__link home-plan__link--plain" type="button" data-action="open-theory" data-lecture="${lecture.id}" data-return-to="plan"><span>Теория · ${stats.done} / ${stats.total}</span><span aria-hidden="true">→</span></button>`;
-  })();
 
   app.innerHTML = `
-    <div class="plan-screen">
-      <p class="plan-screen__kicker"><span>${escapeHtml(dayLabel(day))} · МСК</span></p>
-      <div class="plan-screen__head">
-        <h1 class="plan-screen__title" data-screen-focus tabindex="-1">${escapeHtml(title)}</h1>
-        <span class="plan-screen__count">${escapeHtml(card.count || "")}</span>
+    <section class="plan-end" data-plan-final>
+      <div class="plan-end__body">
+        <p class="plan-end__kicker">План · ${escapeHtml(dayLabel(plan.day))} · МСК</p>
+        <h1 class="plan-end__title" tabindex="-1" data-screen-focus>${escapeHtml(model.title)}</h1>
+        <div class="plan-end__score">
+          <div class="plan-end__done">
+            <b>${model.stats.done} / ${model.stats.total}</b>
+            <span>пунктов закрыто</span>
+          </div>
+          <div class="plan-end__pct is-${model.percentTone}">
+            <b>${percent}</b>
+            <span>${percentLabel}</span>
+          </div>
+        </div>
+        ${model.split ? `<p class="plan-end__split">${escapeHtml(model.split)}</p>` : ""}
+        ${model.knownNote ? `<p class="plan-end__note">${escapeHtml(model.knownNote)}</p>` : ""}
+        ${rows}
+        ${model.note ? `<p class="plan-end__note">${escapeHtml(model.note)}</p>` : ""}
       </div>
-      ${meter}
-      <p class="plan-screen__meta">${escapeHtml(meta || "")}</p>
-      ${theoryLink}
-      ${card.banner ? `<p class="home-plan__banner">${escapeHtml(card.banner)}</p>` : ""}
-      ${card.note ? `<p class="home-plan__note">${escapeHtml(card.note)}</p>` : ""}
-      <div class="rows plan-screen__rows">${rows || '<p class="prg-done">В плане нет пунктов.</p>'}</div>
-      ${
-        card.extra
-          ? `<section class="home-repeat" aria-label="Повторить"><p class="home-repeat__meta">Ещё ${extraLine(
-              card.extra
-            )}</p><button class="btn btn--primary home-repeat__cta" data-action="plan-extra" type="button">Повторить</button></section>`
-          : ""
-      }
-      <div class="plan-screen__actions">${actions.join("")}</div>
-    </div>`;
+      <div class="plan-end__actions">
+        ${actionButton(model.actions.primary, "btn--primary")}
+        ${actionButton(model.actions.secondary, "")}
+      </div>
+    </section>`;
 };

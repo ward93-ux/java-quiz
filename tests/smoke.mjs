@@ -238,20 +238,20 @@ try {
     location.reload();
   })()`);
   await sleep(1600);
-  await check("#47 P3: план закрыт без остатков — только hero, карточки нет, фокус на заголовке", () =>
+  await check("#128 P3: план закрыт — карточка «План выполнен», hero скрыт, без CTA итога", () =>
     evaluate(`(() => {
       const hero = document.querySelector('.home-hero');
       const card = document.querySelector('.home-plan');
+      const cta = card && card.querySelector('[data-action="plan-result"]');
       const heroShown = Boolean(hero && !hero.hidden);
-      /* Фокус ставится только при смене экрана; после перезагрузки он на body —
-         это поведение приложения, здесь проверяем саму инварианту видимости. */
       return {
-        ok: heroShown && !card,
-        value: 'hero=' + heroShown + ', card=' + Boolean(card),
+        ok: !heroShown && Boolean(card) && card.textContent.includes('План выполнен') && !cta,
+        value: 'hero=' + heroShown + ', card=' + Boolean(card) + ', cta=' + Boolean(cta),
       };
     })()`)
   );
-  /* Возвращаем исходное состояние: следующие проверки ждут чистый профиль. */
+  /* #128, сценарий 1: прогон плана до итога — без списка и без per-item
+     результата; D7 — тип только при смене, N/M всегда. */
   await evaluate("localStorage.clear(); location.reload()");
   await sleep(1600);
   await send("Emulation.setDeviceMetricsOverride", {
@@ -285,40 +285,321 @@ try {
   });
   await sleep(300);
   await evaluate("document.querySelector('[data-action=plan-start]').click()");
-  await sleep(600);
-  await check("#47: CTA плана открывает одноэлементную сессию", async () => {
-    const screen = await evaluate("document.body.dataset.screen");
-    const mode = await evaluate("document.querySelector('[data-action=plan-item]') === null && !!document.querySelector('.quiz-screen, .explanation-srs-session, .explanation-code-session')");
-    const count = await evaluate("document.querySelectorAll('.quiz-seg.is-on, .quiz-seg').length");
-    return { ok: (screen === "quiz" || screen === "explanation-srs-session" || screen === "explanation-code-session") && mode, value: `screen=${screen}, session=${mode}, segs=${count}` };
-  });
-  await evaluate(`(() => {
-    const option = document.querySelector('[data-action=select]:not([disabled])');
-    if (option) option.click();
-  })()`);
-  await sleep(250);
-  await evaluate(`(() => {
-    const checkButton = document.querySelector('[data-action=check]');
-    if (checkButton) checkButton.click();
-  })()`);
-  await sleep(250);
-  await evaluate(`(() => {
-    const nextButton = document.querySelector('[data-action=next]');
-    if (nextButton) nextButton.click();
-  })()`);
   await sleep(500);
-  await check("#47: после сессии пункт плана закрыт, назад ведёт на план", async () => {
-    const result = await evaluate("!!document.querySelector('.result-screen')");
-    const exit = await evaluate("!!document.querySelector('[data-action=exit]')");
-    if (exit) await evaluate("document.querySelector('[data-action=exit]').click()");
-    await sleep(500);
-    const plan = await evaluate("!!document.querySelector('.plan-screen')");
-    const done = await evaluate("document.querySelectorAll('.plan-screen .route-row.is-done').length");
-    const counter = await evaluate("document.querySelector('.plan-screen__count')?.textContent.trim() || ''");
-    return { ok: result && plan && done >= 1 && /из 5/.test(counter), value: `result=${result}, exit=${exit}, plan=${plan}, done=${done}, ${counter}` };
+  await check("#128/AC-01: primary плана открывает первый pending, списка нет", () =>
+    evaluate(`(() => {
+      const screen = document.body.dataset.screen;
+      const run = document.querySelector('.plan-run');
+      const list = document.querySelector('[data-action="plan-item"], .plan-screen__rows, .route-row[data-type]');
+      return {
+        ok: (screen === 'quiz' || screen === 'explanation-srs-session' || screen === 'explanation-code-session') &&
+            Boolean(run) && !list,
+        value: 'screen=' + screen + ', run=' + Boolean(run) + ', list=' + Boolean(list),
+      };
+    })()`)
+  );
+  const runPlan = await evaluate(`(async () => {
+    const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    const kickers = [];
+    const labels = [];
+    const checks = [];
+    const advanceBefore = [];
+    for (let index = 0; index < 5; index += 1) {
+      await sleep(220);
+      const run = document.querySelector('.plan-run');
+      kickers.push(run ? run.querySelector('.plan-run__kicker').textContent.trim() : '');
+      checks.push(!document.querySelector('.result-screen') && !document.querySelector('.explanation-summary'));
+      advanceBefore.push(!document.querySelector('[data-action="plan-advance"]'));
+      const select = document.querySelector('[data-action="select"], [data-action="explanation-srs-select"], [data-action="explanation-code-select"]');
+      if (!select) return { error: 'нет варианта на ' + index, screen: document.body.dataset.screen, kickers };
+      select.click();
+      await sleep(80);
+      const check = document.querySelector('[data-action="check"], [data-action="explanation-srs-check"], [data-action="explanation-code-check"]');
+      if (!check) return { error: 'нет проверки на ' + index, screen: document.body.dataset.screen, kickers };
+      check.click();
+      await sleep(140);
+      checks.push(!document.querySelector('.result-screen') && !document.querySelector('.explanation-summary'));
+      const step = document.querySelector('[data-action="plan-advance"], [data-action="explanation-srs-next"], [data-action="explanation-code-next"]');
+      if (!step) return { error: 'нет шага на ' + index, screen: document.body.dataset.screen, kickers };
+      labels.push(step.textContent.trim());
+      step.click();
+    }
+    await sleep(350);
+    const final = document.querySelector('[data-plan-final]');
+    return {
+      kickers,
+      labels,
+      checks,
+      advanceBefore,
+      final: Boolean(final),
+      finalText: final ? final.textContent.replace(/\s+/g, ' ').trim() : '',
+      result: Boolean(document.querySelector('.result-screen')),
+      summary: Boolean(document.querySelector('.explanation-summary')),
+    };
+  })()`);
+  await check("#128/AC-04/AC-05/AC-06/AC-07/AC-08/AC-10: пункты идут подряд, итог один", () => ({
+    ok: !runPlan.error && runPlan.final && !runPlan.result && !runPlan.summary &&
+        runPlan.checks.length === 10 && runPlan.checks.every(Boolean) &&
+        runPlan.advanceBefore.every(Boolean) &&
+        runPlan.labels.length === 5 && runPlan.labels[4] === 'Завершить' &&
+        runPlan.labels.slice(0, 4).every((label) => label === 'Дальше') &&
+        /5 \/ 5/.test(runPlan.finalText),
+    value: JSON.stringify(runPlan).slice(0, 420),
+  }));
+  await check("#128/D7/AC-26: тип показан на входе и при смене, повтор не подписан; N/M всегда", () => {
+    const kickers = runPlan.kickers || [];
+    const typed = kickers.filter((kicker) => kicker.includes('·'));
+    const plain = kickers.filter((kicker) => kicker === 'План дня');
+    return {
+      ok: !runPlan.error && kickers.length === 5 && kickers[0].includes('·') && typed.length >= 1 && plain.length >= 1,
+      value: kickers.join(' | '),
+    };
   });
   await evaluate("document.querySelector('[data-action=nav-home]').click()");
-  await sleep(400);
+  await sleep(450);
+  await check("#128: после финала на главной «План выполнен» без входа в итог", () =>
+    evaluate(`(() => {
+      const card = document.querySelector('.home-plan');
+      const cta = card && card.querySelector('[data-action="plan-result"]');
+      return {
+        ok: Boolean(card) && card.textContent.includes('План выполнен') && !cta &&
+            !card.textContent.includes('Результат дня'),
+        value: 'card=' + Boolean(card) + ', cta=' + Boolean(cta),
+      };
+    })()`)
+  );
+
+  /* #128, сценарий 2: холодный старт — home с «Продолжить», без авто-старта. */
+  await evaluate(`(() => {
+    const raw = localStorage.getItem('java-quiz.plan.v1');
+    const plan = JSON.parse(raw);
+    plan.items.forEach((item, index) => {
+      item.status = index < 2 ? 'done' : 'pending';
+      item.outcome = index < 2 ? 'ok' : null;
+      item.doneAt = index < 2 ? 1 : null;
+    });
+    plan.seriesCounted = false;
+    localStorage.setItem('java-quiz.plan.v1', JSON.stringify(plan));
+    localStorage.setItem('java-quiz.series.v1', JSON.stringify({ v: 1, countedDays: 0, days: {}, updatedAt: 1 }));
+    location.reload();
+  })()`);
+  await sleep(1600);
+  await check("#128/D1/AC-14: reload в середине — home с «Продолжить», не авто-старт", () =>
+    evaluate(`(() => {
+      const screen = document.body.dataset.screen;
+      const card = document.querySelector('.home-plan');
+      const cta = card && card.querySelector('[data-action="plan-start"]');
+      return {
+        ok: screen === 'home' && !document.querySelector('.plan-run') && Boolean(cta) &&
+            cta.textContent.trim() === 'Продолжить' && card.textContent.includes('2 из 5'),
+        value: 'screen=' + screen + ', cta=' + (cta ? cta.textContent.trim() : '—'),
+      };
+    })()`)
+  );
+  await evaluate("document.querySelector('[data-action=plan-start]').click()");
+  await sleep(500);
+  await check("#128/AC-15: «Продолжить» открывает первый pending, N/M = 3 / 5", () =>
+    evaluate(`(() => {
+      const count = document.querySelector('.plan-run__count')?.textContent.trim() || '';
+      const kicker = document.querySelector('.plan-run__kicker')?.textContent.trim() || '';
+      return { ok: count === '3 / 5' && kicker.includes('·'), value: count + ' · ' + kicker };
+    })()`)
+  );
+  await evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))");
+  await sleep(300);
+  await evaluate(`(() => {
+    const buttons = [...document.querySelectorAll('.modal .btn, .modal button')];
+    const exit = buttons.find((button) => button.textContent.trim() === 'Выйти');
+    if (exit) exit.click();
+  })()`);
+  await sleep(450);
+
+  /* #128, сценарий 3: неверные ответы — разбор в пункте, final с ошибками. */
+  await evaluate(`(() => {
+    const mskDay = new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const item = (ref) => ({ id: 'question:' + ref, type: 'question', ref, title: 'Что выведет код?', status: 'pending', doneAt: null, outcome: null });
+    localStorage.setItem('java-quiz.plan.v1', JSON.stringify({
+      v: 1, day: mskDay, generatedAt: 1, total: 2,
+      items: [item('codesnips:0'), item('codesnips:1')],
+      seriesCounted: false, celebrated: false, updatedAt: 1,
+    }));
+    localStorage.setItem('java-quiz.series.v1', JSON.stringify({ v: 1, countedDays: 0, days: {}, updatedAt: 1 }));
+    location.reload();
+  })()`);
+  await sleep(1600);
+  await evaluate("document.querySelector('[data-action=plan-start]').click()");
+  await sleep(500);
+  const wrongRun = await evaluate(`(async () => {
+    const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    const data = await import('/js/data.js');
+    const topic = data.TOPICS.find((entry) => entry.id === 'codesnips');
+    const feedback = [];
+    for (let index = 0; index < 2; index += 1) {
+      await sleep(220);
+      const question = topic.questions[index];
+      const correct = question.options[question.correct];
+      const options = [...document.querySelectorAll('[data-action="select"]')];
+      const wrong = options.find((option) => option.querySelector('.option__text').textContent.trim() !== correct);
+      if (!wrong) return { error: 'нет неверного варианта на ' + index };
+      wrong.click();
+      await sleep(80);
+      document.querySelector('[data-action="check"]').click();
+      await sleep(150);
+      feedback.push(Boolean(document.querySelector('.feedback.is-bad')));
+      document.querySelector('[data-action="plan-advance"]').click();
+    }
+    await sleep(350);
+    const final = document.querySelector('[data-plan-final]');
+    return {
+      feedback,
+      final: Boolean(final),
+      text: final ? final.textContent.replace(/\\s+/g, ' ').trim() : '',
+      tone: document.querySelector('.plan-end__pct')?.className || '',
+      rows: document.querySelectorAll('.plan-end__errors li').length,
+      result: Boolean(document.querySelector('.result-screen')),
+      summary: Boolean(document.querySelector('.explanation-summary')),
+      repeat: final ? final.textContent.includes('Повторить ошибки') : false,
+    };
+  })()`);
+  await check("#128/AC-09/AC-18: неверный ответ — разбор, final с ошибками, без повтора", () => ({
+    ok: !wrongRun.error && wrongRun.feedback.join(',') === 'true,true' && wrongRun.final &&
+        !wrongRun.result && !wrongRun.summary && !wrongRun.repeat &&
+        /0 из 2 верно/.test(wrongRun.text) && wrongRun.rows === 2 &&
+        wrongRun.tone.includes('is-neutral'),
+    value: JSON.stringify(wrongRun).slice(0, 380),
+  }));
+  await send("Emulation.setDeviceMetricsOverride", {
+    width: 320,
+    height: 720,
+    deviceScaleFactor: 2,
+    mobile: true,
+  });
+  await sleep(350);
+  await check("#128/AC-24: final 320 без переполнения, кнопки ≥ 44", () =>
+    evaluate(`(() => {
+      const final = document.querySelector('[data-plan-final]');
+      const buttons = [...final.querySelectorAll('.plan-end__actions .btn')];
+      const heights = buttons.map((button) => Math.round(button.getBoundingClientRect().height));
+      return {
+        ok: document.documentElement.scrollWidth <= document.documentElement.clientWidth &&
+            final.scrollWidth <= final.clientWidth + 1 &&
+            heights.length === 2 && heights.every((height) => height >= 44),
+        value: 'w=' + document.documentElement.scrollWidth + '/' + document.documentElement.clientWidth +
+          ', buttons=' + heights.join(','),
+      };
+    })()`)
+  );
+  await send("Emulation.setDeviceMetricsOverride", {
+    width: 1100,
+    height: 1400,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+  await sleep(300);
+  await evaluate("document.querySelector('[data-action=nav-home]').click()");
+  await sleep(350);
+
+  /* #128, сценарий 4: reload в середине и выход через шит. */
+  await evaluate(`(() => {
+    const mskDay = new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const item = (ref) => ({ id: 'question:' + ref, type: 'question', ref, title: 'Что выведет код?', status: 'pending', doneAt: null, outcome: null });
+    localStorage.setItem('java-quiz.plan.v1', JSON.stringify({
+      v: 1, day: mskDay, generatedAt: 1, total: 3,
+      items: [item('codesnips:0'), item('codesnips:1'), item('codesnips:2')],
+      seriesCounted: false, celebrated: false, updatedAt: 1,
+    }));
+    localStorage.setItem('java-quiz.series.v1', JSON.stringify({ v: 1, countedDays: 0, days: {}, updatedAt: 1 }));
+    location.reload();
+  })()`);
+  await sleep(1600);
+  await evaluate("document.querySelector('[data-action=plan-start]').click()");
+  await sleep(500);
+  await evaluate("location.reload()");
+  await sleep(1600);
+  await check("#128/AC-14: закрытие до проверки — home, тот же пункт pending", () =>
+    evaluate(`(() => {
+      const card = document.querySelector('.home-plan');
+      const cta = card && card.querySelector('[data-action="plan-start"]');
+      const plan = JSON.parse(localStorage.getItem('java-quiz.plan.v1'));
+      const pending = plan.items.filter((item) => item.status === 'pending').length;
+      return {
+        ok: document.body.dataset.screen === 'home' && Boolean(cta) && pending === 3 &&
+            !document.querySelector('.plan-run'),
+        value: (cta ? cta.textContent.trim() : '—') + ', pending=' + pending,
+      };
+    })()`)
+  );
+  await evaluate("document.querySelector('[data-action=plan-start]').click()");
+  await sleep(500);
+  await check("#128/AC-14: до проверки открывается тот же первый пункт (1 / 3)", () =>
+    evaluate(`(() => {
+      const count = document.querySelector('.plan-run__count')?.textContent.trim() || '';
+      return { ok: count === '1 / 3', value: count };
+    })()`)
+  );
+  await evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))");
+  await sleep(350);
+  await check("#128/AC-12: Escape/Back на пункте — шит «Выйти из плана?»", () =>
+    evaluate(`(() => {
+      const title = document.querySelector('.modal__title')?.textContent.trim() || '';
+      return { ok: title === 'Выйти из плана?', value: title };
+    })()`)
+  );
+  await evaluate(`(() => {
+    const buttons = [...document.querySelectorAll('.modal .btn, .modal button')];
+    const keep = buttons.find((button) => button.textContent.trim() === 'Продолжить');
+    if (keep) keep.click();
+  })()`);
+  await sleep(300);
+  await check("#128/AC-12: «Продолжить» возвращает в тот же пункт", () =>
+    evaluate(`(() => ({
+      ok: !document.querySelector('.modal__title') &&
+          document.querySelector('.plan-run__count')?.textContent.trim() === '1 / 3',
+      value: document.querySelector('.plan-run__count')?.textContent.trim() || '—',
+    }))()`)
+  );
+  await evaluate(`(async () => {
+    const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    document.querySelector('[data-action="select"]').click();
+    await sleep(80);
+    document.querySelector('[data-action="check"]').click();
+    await sleep(150);
+    document.querySelector('[data-action="plan-advance"]').click();
+  })()`);
+  await sleep(500);
+  await evaluate("location.reload()");
+  await sleep(1600);
+  await evaluate("document.querySelector('[data-action=plan-start]').click()");
+  await sleep(500);
+  await check("#128/AC-13: после проверки reload — следующий pending (2 / 3)", () =>
+    evaluate(`(() => {
+      const count = document.querySelector('.plan-run__count')?.textContent.trim() || '';
+      return {
+        ok: count === '2 / 3' && !document.querySelector('.result-screen') &&
+            !document.querySelector('.explanation-summary'),
+        value: count,
+      };
+    })()`)
+  );
+  await evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))");
+  await sleep(350);
+  await evaluate(`(() => {
+    const buttons = [...document.querySelectorAll('.modal .btn, .modal button')];
+    const exit = buttons.find((button) => button.textContent.trim() === 'Выйти');
+    if (exit) exit.click();
+  })()`);
+  await sleep(500);
+  await check("#128/AC-12: «Выйти» → home, pending не закрыт", () =>
+    evaluate(`(() => {
+      const plan = JSON.parse(localStorage.getItem('java-quiz.plan.v1'));
+      const pending = plan.items.filter((item) => item.status === 'pending').length;
+      return {
+        ok: document.body.dataset.screen === 'home' && pending === 2,
+        value: 'screen=' + document.body.dataset.screen + ', pending=' + pending,
+      };
+    })()`)
+  );
+
   await check("карточки лекций", async () => {
     const cards = await evaluate("document.querySelectorAll('.route-row[data-lecture]').length");
     const expected = await evaluate("import('/js/data.js').then(m => m.LESSONS.length)");
@@ -1786,7 +2067,7 @@ try {
     return { ok: section && note.includes("Режим просмотра") && state.screen === "explanation-section" && state.section === "code" && progress.includes("0 / 15") && key === null && phraseKey === null && dock, value: `state=${JSON.stringify(state)}, ${progress.trim()}, key=${key}` };
   });
 
-  /* #47: план из термина и кода — одноэлементные сессии и возврат на план. */
+  /* #128: план из термина и кода — те же три раннера, но один финал. */
   await send("Page.navigate", { url: `${BASE}/?smoke=plan-items` });
   await sleep(900);
   await evaluate(`(() => {
@@ -1800,8 +2081,8 @@ try {
     localStorage.setItem('java-quiz.plan.v1', JSON.stringify({
       v: 1, day: mskDay, generatedAt: 1, total: 2,
       items: [
-        { id: 'term:term-001', type: 'term', ref: 'term-001', title: 'Объявлять класс', status: 'pending', doneAt: null },
-        { id: 'code:code-01', type: 'code', ref: 'code-01', title: 'Разбор кода · Q1', status: 'pending', doneAt: null },
+        { id: 'term:term-001', type: 'term', ref: 'term-001', title: 'Объявлять класс', status: 'pending', doneAt: null, outcome: null },
+        { id: 'code:code-01', type: 'code', ref: 'code-01', title: 'Разбор кода · Q1', status: 'pending', doneAt: null, outcome: null },
       ],
       seriesCounted: false, celebrated: false, updatedAt: 1,
     }));
@@ -1811,46 +2092,65 @@ try {
   await sleep(1100);
   await evaluate("document.querySelector('[data-action=plan-start]').click()");
   await sleep(600);
-  await check("#47: пункт-термин открывает SRS-сессию из одного термина", async () => {
-    const screen = await evaluate("document.body.dataset.screen");
-    const label = await evaluate("document.querySelector('.quiz-progress__label')?.textContent.trim() || ''");
-    return { ok: screen === "explanation-srs-session" && label === "1 из 1 · Термин", value: `${screen}, ${label}` };
-  });
+  await check("#128/AC-06: пункт-термин — шапка плана, SRS-сессия из одного", () =>
+    evaluate(`(() => {
+      const screen = document.body.dataset.screen;
+      const count = document.querySelector('.plan-run__count')?.textContent.trim() || '';
+      const kicker = document.querySelector('.plan-run__kicker')?.textContent.trim() || '';
+      return {
+        ok: screen === 'explanation-srs-session' && count === '1 / 2' && kicker === 'План дня · термин' &&
+            !document.querySelector('.quiz-progress__label'),
+        value: 'screen=' + screen + ', ' + count + ', ' + kicker,
+      };
+    })()`)
+  );
   await evaluate("document.querySelector('[data-action=explanation-srs-select]').click()");
-  await sleep(200);
+  await sleep(150);
   await evaluate("document.querySelector('[data-action=explanation-srs-check]').click()");
-  await sleep(300);
+  await sleep(250);
+  await check("#128/AC-06: после проверки — разбор, без сводки SRS", () =>
+    evaluate(`(() => ({
+      ok: Boolean(document.querySelector('.feedback')) && !document.querySelector('.explanation-summary') &&
+          !document.querySelector('.result-screen'),
+      value: 'feedback=' + Boolean(document.querySelector('.feedback')) +
+          ', summary=' + Boolean(document.querySelector('.explanation-summary')),
+    }))()`)
+  );
   await evaluate("document.querySelector('[data-action=explanation-srs-next]').click()");
-  await sleep(400);
-  await evaluate("document.querySelector('[data-action=plan-return]').click()");
   await sleep(500);
-  await check("#47: после термина возврат на план, пункт закрыт", async () => {
-    const plan = await evaluate("!!document.querySelector('.plan-screen')");
-    const done = await evaluate("document.querySelectorAll('.plan-screen .route-row.is-done').length");
-    const counter = await evaluate("document.querySelector('.plan-screen__count')?.textContent.trim() || ''");
-    return { ok: plan && done === 1 && counter === "1 из 2", value: `plan=${plan}, done=${done}, ${counter}` };
-  });
-  await evaluate("document.querySelector('[data-action=plan-item][data-type=code]').click()");
-  await sleep(600);
-  await check("#47: пункт-код открывает сессию «Разбора кода» из одного упражнения", async () => {
-    const screen = await evaluate("document.body.dataset.screen");
-    const label = await evaluate("document.querySelector('.quiz-progress__label')?.textContent.trim() || ''");
-    return { ok: screen === "explanation-code-session" && label.includes("1 из 1"), value: `${screen}, ${label}` };
-  });
+  await check("#128/AC-07/D7: термин → код, шапка «2 / 2 · код», списка нет", () =>
+    evaluate(`(() => {
+      const screen = document.body.dataset.screen;
+      const count = document.querySelector('.plan-run__count')?.textContent.trim() || '';
+      const kicker = document.querySelector('.plan-run__kicker')?.textContent.trim() || '';
+      return {
+        ok: screen === 'explanation-code-session' && count === '2 / 2' && kicker === 'План дня · код' &&
+            !document.querySelector('[data-action="plan-item"]'),
+        value: 'screen=' + screen + ', ' + count + ', ' + kicker,
+      };
+    })()`)
+  );
   await evaluate("document.querySelector('[data-action=explanation-code-select]').click()");
-  await sleep(200);
+  await sleep(150);
   await evaluate("document.querySelector('[data-action=explanation-code-check]').click()");
-  await sleep(300);
+  await sleep(250);
   await evaluate("document.querySelector('[data-action=explanation-code-next]').click()");
+  await sleep(600);
+  await check("#128/AC-10/AC-22: после кода — итог, лист «План выполнен» не появился", () =>
+    evaluate(`(() => {
+      const final = document.querySelector('[data-plan-final]');
+      const text = final ? final.textContent.replace(/\\s+/g, ' ').trim() : '';
+      return {
+        ok: Boolean(final) && text.includes('2 / 2') && !document.querySelector('.explanation-summary') &&
+            !document.querySelector('.result-screen') &&
+            !document.querySelector('.modal__title') &&
+            !document.querySelector('[data-action="plan-item"]'),
+        value: text.slice(0, 160),
+      };
+    })()`)
+  );
+  await evaluate("document.querySelector('[data-action=nav-home]').click()");
   await sleep(400);
-  await evaluate("document.querySelector('[data-action=plan-return]').click()");
-  await sleep(700);
-  await check("#47: после кода возврат на план, 2 из 2 и лист завершения", async () => {
-    const plan = await evaluate("!!document.querySelector('.plan-screen')");
-    const counter = await evaluate("document.querySelector('.plan-screen__count')?.textContent.trim() || ''");
-    const sheet = await evaluate("document.querySelector('.modal__title')?.textContent.trim() || ''");
-    return { ok: plan && counter === "2 из 2" && sheet === "План выполнен", value: `plan=${plan}, ${counter}, sheet=${sheet}` };
-  });
 
   await send("Page.navigate", { url: `${BASE}/?start=progress&smoke=3` });
   await sleep(1200);

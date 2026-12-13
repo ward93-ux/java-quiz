@@ -17,6 +17,8 @@ import {
   savePracticeLast,
   loadExamBest,
   loadExplanation,
+  loadPlan,
+  markSeriesDayNotified,
   migrateStorage,
   storageProbe,
 } from "./storage.js?v=0.285";
@@ -69,7 +71,7 @@ import {
 import { getReminders, setReminders, readRemindCache } from "./cloud.js?v=0.285";
 import { renderProgress as renderProgressScreen, toggleLessonGroup, resetLessonGroups } from "./screens/progress.js?v=0.285";
 import { renderHome as renderHomeScreen } from "./screens/home.js?v=0.285";
-import { renderPlan as renderPlanScreen, maybePlanSheets, openRepeatChoice } from "./screens/plan.js?v=0.285";
+import { renderPlan as renderPlanScreen, openRepeatChoice } from "./screens/plan.js?v=0.285";
 import { renderBlock as renderBlockScreen } from "./screens/block.js?v=0.285";
 import { renderLecture as renderLectureScreen, showLectureLockSheet } from "./screens/lecture.js?v=0.285";
 import { renderSummary as renderSummaryScreen } from "./screens/summary.js?v=0.285";
@@ -90,7 +92,16 @@ import {
   practiceParentFor,
 } from "./navigation.js?v=0.285";
 import { explanationIcon } from "./icons.js?v=0.285";
-import { dailyView, planCardModel, planCodeSetId, planItemQuestion, nextPendingItem } from "./daily-plan-service.js?v=0.285";
+import {
+  dailyView,
+  isPlanComplete,
+  nextPendingItem,
+  planCardModel,
+  planCodeSetId,
+  planItemQuestion,
+  planTotals,
+} from "./daily-plan-service.js?v=0.285";
+import { planFinalModel, planRunModel } from "./plan-run.js?v=0.285";
 import { explanationSrsQuestion } from "./explanation-srs-state.js?v=0.285";
 import { leftovers, repeatTarget } from "./repeat-choice.js?v=0.285";
 import { levelProgress, xpFrom, xpInputs } from "./xp.js?v=0.285";
@@ -249,8 +260,13 @@ import {
     explanationSrsFinished: false,
     explanationSrsReturnTo: null,
     explanationCodeReturnTo: null,
-    /* #47: день план-сессии фиксируется при старте; обычные сессии — null. */
+    /* #47/#128: день план-сессии фиксируется при старте; обычные сессии — null.
+       planRun — шапка текущего пункта (N/M, тип, сегменты), planFinal —
+       план старого дня для rollover-итога. */
     planSessionDay: null,
+    planRun: null,
+    planFinal: null,
+    planFinalRollover: false,
     returnTo: null,
   };
 
@@ -494,83 +510,251 @@ import {
 
   const renderTheory = () => renderTheoryScreen({ app, state });
 
-  /* ---------- Дневной план (#47) ---------- */
+  /* ---------- Дневной план (#47/#128) ---------- */
 
-  const planOffline = () => typeof navigator !== "undefined" && navigator.onLine === false;
-
-  const openPlan = ({ replace = false } = {}) => {
-    const previous = history.state && history.state.screen;
-    const method = replace || previous === "plan" ? "replaceState" : "pushState";
-    state.screen = "plan";
-    state.practiceId = null;
-    state.returnTo = null;
-    history[method]({ screen: "plan" }, "");
-    render();
-  };
-
-  /* Возврат из план-сессии: план и серия не пересобираются.
-     advance=true — сессия завершена, сразу открываем следующий пункт. */
-  const planReturn = ({ advance = false } = {}) => {
-    if (advance) {
-      const view = dailyView();
-      const next = view.plan ? nextPendingItem(view.plan) : null;
-      if (next) {
-        resetExplanationState();
-        startPlanSession(next);
-        return;
-      }
-    }
-    resetExplanationState();
-    state.screen = "plan";
-    state.practiceId = null;
-    state.returnTo = null;
+  /* Локальное состояние прогона: день, шапка пункта и итог старого дня.
+     Курсор не хранится — текущий пункт всегда первый pending. */
+  const resetPlanRun = () => {
     state.planSessionDay = null;
-    history.replaceState({ screen: "plan" }, "");
+    state.planRun = null;
+  };
+
+  const resetPlanFinal = () => {
+    state.planFinal = null;
+    state.planFinalRollover = false;
+  };
+
+  const clearPlanState = () => {
+    resetPlanRun();
+    resetPlanFinal();
+  };
+
+  let planStepAt = 0;
+
+  const requestPlanExit = () => {
+    if (isModalOpen()) return;
+    const plan = loadPlan();
+    const stats = plan ? planFinalModel(plan).stats : null;
+    const saved = stats ? `Прогресс сохранён: ${stats.done} из ${stats.total}.` : "Прогресс сохранён.";
+    showModal({
+      sheet: true,
+      grab: true,
+      text: true,
+      title: "Выйти из плана?",
+      body: `<p class="modal__text">${escapeHtml(saved)} Незакрытый пункт останется в плане.</p>`,
+      actions: [
+        { label: "Продолжить", variant: "secondary", onClick: closeModal },
+        {
+          label: "Выйти",
+          variant: "primary",
+          onClick: () => {
+            closeModal();
+            clearPlanState();
+            goHome();
+          },
+        },
+      ],
+    });
+  };
+
+  /* Итог дня — единственное, что показывает route `plan` (§3.3, AC-22). */
+  const openPlanFinal = () => {
+    const plan = loadPlan();
+    if (!plan || planTotals(plan).total === 0) {
+      toast("План не собран");
+      return;
+    }
+    if (!isPlanComplete(plan)) {
+      planStart();
+      return;
+    }
+    clearPlanState();
+    const previous = history.state && history.state.screen;
+    const method = previous === "plan" ? "replaceState" : "pushState";
+    state.screen = "plan";
+    state.practiceId = null;
+    state.returnTo = null;
+    history[method]({ screen: "plan", final: true, day: plan.day }, "");
     render();
   };
 
-  const startPlanSession = (item) => {
+  /* Финал заменяет запись пункта: Back/Telegram Back с итога ведут на главную. */
+  const planFinish = () => {
+    const plan = loadPlan();
+    if (!plan || !isPlanComplete(plan)) {
+      planStart();
+      return;
+    }
+    clearPlanState();
+    state.screen = "plan";
+    state.practiceId = null;
+    state.returnTo = null;
+    history.replaceState({ screen: "plan", final: true, day: plan.day }, "");
+    render();
+  };
+
+  const startPlanSession = (item, { enter = true } = {}) => {
     if (!item) return;
     const view = dailyView();
-    if (!view.plan) return;
-    state.planSessionDay = view.plan.day;
-    if (item.type === "term") {
-      const question = explanationSrsQuestion("terms", item.ref);
-      if (question) {
-        startExplanationSrsSession({ kinds: ["terms"], queue: [question], returnTo: "plan" });
-      }
+    const plan = view.plan;
+    if (!plan || planTotals(plan).total === 0) {
+      toast("План не собран");
       return;
     }
-    if (item.type === "code") {
-      const question = planItemQuestion(item);
-      if (question) {
-        startExplanationCodeSession(planCodeSetId(item.ref), "output", {
-          queue: [question],
-          returnTo: "plan",
-        });
-      }
+    const itemId = item.id || `${item.type}:${item.ref}`;
+    const run = planRunModel(plan, { enter, itemId }) || planRunModel(plan, { enter });
+    if (!run) {
+      planFinish();
       return;
     }
-    const [topicId, index] = String(item.ref).split(":");
-    const question = makeRuntimeQuestion(topicId, Number(index));
-    if (question) startReview({ queue: [question], returnTo: "plan" });
+
+    state.planSessionDay = plan.day;
+    state.planRun = run;
+    resetPlanFinal();
+    resetExplanationState();
+
+    if (run.type === "term") {
+      const question = explanationSrsQuestion("terms", run.item.ref);
+      if (!question) {
+        toast("Пункт недоступен");
+        goHome();
+        return;
+      }
+      startExplanationSrsSession({ kinds: ["terms"], queue: [question], returnTo: "plan" });
+    } else if (run.type === "code") {
+      const question = planItemQuestion(run.item);
+      if (!question) {
+        toast("Пункт недоступен");
+        goHome();
+        return;
+      }
+      startExplanationCodeSession(planCodeSetId(run.item.ref), "output", {
+        queue: [question],
+        returnTo: "plan",
+      });
+    } else {
+      const [topicId, index] = String(run.item.ref).split(":");
+      const question = makeRuntimeQuestion(topicId, Number(index));
+      if (!question) {
+        toast("Пункт недоступен");
+        goHome();
+        return;
+      }
+      startReview({ queue: [question], returnTo: "plan" });
+    }
+
+    /* Reload в середине прогона — cold start на главной (D1): помечаем
+       запись истории, чтобы restoreScreen не поднял обычную сессию. */
+    if (history.state && history.state.screen === state.screen) {
+      history.replaceState({ ...history.state, plan: true, planDay: plan.day }, "");
+    }
   };
+
+  /* Пункт плана: тот же маршрут, что и из главной. */
+  const planItem = (type, ref) => startPlanSession({ type, ref });
 
   const planStart = () => {
     const view = dailyView();
-    if (!view.plan) {
-      openPlan();
+    if (!view.plan || planTotals(view.plan).total === 0) {
+      toast("План не собран");
+      if (state.screen !== "home") goHome();
       return;
     }
     const item = nextPendingItem(view.plan);
-    if (item) startPlanSession(item);
-    else openPlan();
+    if (!item) {
+      openPlanFinal();
+      return;
+    }
+    startPlanSession(item, { enter: true });
   };
 
-  const planItem = (type, ref) => startPlanSession({ type, ref });
+  /* §7.1: openPlan — алиас прогона для старых вызовов/deep link. */
+  const openPlan = () => planStart();
+
+  const showRolloverSheet = (oldPlan) => {
+    const stats = planFinalModel(oldPlan).stats;
+    if (oldPlan) markSeriesDayNotified(oldPlan.day);
+    clearPlanState();
+    state.screen = "home";
+    state.practiceId = null;
+    state.returnTo = null;
+    history.replaceState({ screen: "home" }, "");
+    render();
+    showModal({
+      sheet: true,
+      grab: true,
+      text: true,
+      title: "День закончился, план не закрыт",
+      body: `
+        <p class="modal__text">Закрыто ${stats.done} из ${stats.total}. День не засчитан, серия прервана.</p>
+        <p class="modal__text">Новый план на сегодня уже собран.</p>`,
+      actions: [
+        {
+          label: "Новый план",
+          variant: "primary",
+          onClick: () => {
+            closeModal();
+            planStart();
+          },
+        },
+        { label: "На главную", onClick: closeModal },
+      ],
+    });
+  };
+
+  const showRolloverFinal = (oldPlan) => {
+    resetPlanRun();
+    state.planFinal = oldPlan;
+    state.planFinalRollover = true;
+    state.screen = "plan";
+    state.practiceId = null;
+    state.returnTo = null;
+    history.replaceState({ screen: "plan", final: true, rollover: true, day: oldPlan.day }, "");
+    render();
+  };
+
+  const handlePlanRollover = (oldPlan) => {
+    if (oldPlan && isPlanComplete(oldPlan)) showRolloverFinal(oldPlan);
+    else showRolloverSheet(oldPlan);
+  };
+
+  /* Шаг прогона: следующий pending или итог. Двойной тап идемпотентен. */
+  const planAdvance = () => {
+    if (Date.now() - planStepAt < 350) return;
+    planStepAt = Date.now();
+
+    const sessionDay = state.planSessionDay;
+    const oldPlan = loadPlan();
+    const view = dailyView();
+
+    if (!sessionDay || !view.plan || view.plan.day !== sessionDay) {
+      handlePlanRollover(oldPlan);
+      return;
+    }
+
+    const next = nextPendingItem(view.plan);
+    if (!next) {
+      planFinish();
+      return;
+    }
+    startPlanSession(next, { enter: false });
+  };
+
+  /* Единая точка возврата из трёх раннеров. */
+  const planReturn = ({ advance = false, exit = false } = {}) => {
+    if (exit) {
+      requestPlanExit();
+      return;
+    }
+    if (advance) {
+      planAdvance();
+      return;
+    }
+    planStart();
+  };
 
   const planRepeat = (kind) => {
-    state.planSessionDay = null;
+    clearPlanState();
     if (kind === "terms") {
       startExplanationSrsSession({ kinds: ["terms"], returnTo: "home" });
       return;
@@ -593,25 +777,18 @@ import {
   };
 
   const renderPlanView = () => {
-    const daily = planCardModel({ offline: planOffline() });
+    const plan = state.planFinal || loadPlan();
+    if (!plan) {
+      state.screen = "home";
+      toast("План не собран");
+      renderHome();
+      return;
+    }
     renderPlanScreen({
       app,
-      card: daily.card,
-      view: daily,
-      onHome: () => {
-        if (state.screen === "plan") goHome();
-      },
+      plan,
+      rollover: state.planFinalRollover,
     });
-    requestAnimationFrame(() =>
-      maybePlanSheets({
-        card: daily.card,
-        plan: daily.plan,
-        missed: daily.missed,
-        onHome: () => {
-          if (state.screen === "plan") goHome();
-        },
-      })
-    );
   };
 
   /* ---------- Экран вопроса ---------- */
@@ -734,6 +911,7 @@ import {
 
   const navigateTo = (screen) => {
     if (state.screen === screen) return;
+    clearPlanState();
 
     const previous = history.state && history.state.screen;
     const method = NAV_SCREENS.includes(previous) ? "replaceState" : "pushState";
@@ -1240,6 +1418,7 @@ import {
   };
 
   const goHome = () => {
+    clearPlanState();
     const target = history.state && history.state.screen;
     resetPracticeNavigation();
 
@@ -1912,6 +2091,14 @@ import {
      очередь сессии строится заново — незаконченная сессия ничего не блокирует.
      Неизвестный раздел/набор/режим даёт фолбэк, а не пустой экран. */
   const restoreExplanation = (screen, historyState) => {
+    /* #128/D1: пункт плана не восстанавливается как обычная сессия. */
+    if (historyState && historyState.plan) {
+      clearPlanState();
+      state.screen = "home";
+      history.replaceState({ screen: "home" }, "");
+      render();
+      return;
+    }
     if (!explanationUnlockedNow()) {
       resetExplanationState();
       state.screen = "home";
@@ -1971,6 +2158,14 @@ import {
   /* Восстановление экрана по history.state: единая точка для popstate/reload.
      Реестр хранит ключ restore, а поведение остаётся здесь, рядом со state. */
   const restoreScreen = (screen, historyState = {}) => {
+    /* #128/D1: холодный старт/возврат в запись истории пункта плана — home. */
+    if (historyState && historyState.plan) {
+      clearPlanState();
+      state.screen = "home";
+      history.replaceState({ screen: "home" }, "");
+      render();
+      return;
+    }
     const key = SCREEN_REGISTRY[screen]?.restore;
     if (key === "explanation") {
       restoreExplanation(screen, historyState);
@@ -1993,6 +2188,14 @@ import {
       return;
     }
     if (key === "plan") {
+      /* #128: route plan — только итог. Старый день после смены даты
+         недоступен (остаётся журнал серии). */
+      const plan = loadPlan();
+      if (!plan || !isPlanComplete(plan) || (historyState.day && plan.day !== historyState.day)) {
+        goHome();
+        return;
+      }
+      clearPlanState();
       state.screen = "plan";
       state.practiceId = null;
       render();
@@ -2227,6 +2430,7 @@ import {
     restoreExplanation,
     openPlan,
     planStart,
+    planAdvance,
     planItem,
     planExtra,
     planRepeat,

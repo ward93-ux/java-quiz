@@ -656,26 +656,64 @@ body.is-telegram.is-tg-fullscreen .topbar {
 .home-plan .meter { margin-top: 8px; }
 .home-plan .meter-row { margin-top: 5px; }
 
-/* ---------- Экран «План на сегодня» (#47) ---------- */
+/* ---------- Пункт плана (#128): общая шапка трёх раннеров ---------- */
 
-.plan-screen { padding-top: var(--sp-3); }
-.plan-screen__kicker { display: flex; justify-content: space-between; gap: var(--sp-2); margin: 0 0 6px;
-  color: var(--text-3); font: var(--fs-10)/1.2 var(--font-mono);
+.plan-run { display: flex; align-items: baseline; gap: 10px; padding: 12px 0 0; }
+.plan-run__kicker { color: var(--text-3); font: var(--fs-10)/1.4 var(--font-mono);
   letter-spacing: .08em; text-transform: uppercase; }
-.plan-screen__head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
-  flex-wrap: wrap; margin: var(--sp-2) 0 0; }
-.plan-screen__title { margin: 0; font-size: var(--fs-24); font-weight: 700; line-height: 1.12;
-  letter-spacing: -0.028em; overflow-wrap: anywhere; }
-.plan-screen__count { flex: none; white-space: nowrap; font: 600 var(--fs-16)/1.2 var(--font-mono);
-  font-variant-numeric: tabular-nums; }
-.plan-screen__meta { margin: 6px 0 0; font: var(--fs-12)/1.4 var(--font-mono); color: var(--text-3);
-  overflow-wrap: anywhere; }
-.plan-screen .meter { margin-top: 10px; }
-.plan-screen__rows { margin-top: 14px; }
-.plan-screen__actions { display: grid; gap: var(--sp-2); margin: 20px 0 0; }
-.plan-screen__rows .route-row.is-done .route-row__status { color: var(--ok); }
-.plan-screen__rows .route-row.is-unavailable { color: var(--text-3); }
-.plan-screen .home-plan__link { margin-top: 12px; }
+.plan-run__count { margin-left: auto; flex: none; white-space: nowrap;
+  color: var(--text-2); font: var(--fs-12)/1.4 var(--font-mono); font-variant-numeric: tabular-nums; }
+.plan-run__seg { display: flex; gap: 3px; padding: 8px 0 0; }
+.plan-run__seg i { flex: 1 1 0; height: 3px; border-radius: 2px; background: var(--line-2); }
+.plan-run__seg i.is-done { background: var(--accent); }
+.plan-run__seg i.is-now { background: var(--accent-line); }
+
+.plan-item-screen { min-height: calc(100dvh - var(--topbar-h, 53px) - 34px); }
+.explanation-session.plan-item-screen > .question { flex: 1 0 auto; }
+.plan-bar { position: sticky; bottom: 0; z-index: var(--z-dock); margin-top: auto;
+  padding: 10px 0 calc(10px + env(safe-area-inset-bottom));
+  background: var(--surface); border-top: 1px solid var(--line-2); }
+.plan-bar .btn { width: 100%; }
+.explanation-actions.plan-bar { display: block; }
+
+/* ---------- Итог дня (#128) ---------- */
+
+.plan-end { display: flex; flex-direction: column; padding-top: 14px;
+  min-height: calc(100dvh - var(--topbar-h, 53px) - 32px); }
+.plan-end__body { flex: 1 1 auto; min-height: 0; }
+.plan-end__kicker { margin: 0 0 8px; color: var(--text-3); font: var(--fs-10)/1.4 var(--font-mono);
+  letter-spacing: .08em; text-transform: uppercase; }
+.plan-end__title { margin: 0 0 18px; font-size: var(--fs-24); font-weight: 700; line-height: 1.12;
+  letter-spacing: -0.025em; overflow-wrap: anywhere; }
+.plan-end__score { display: flex; align-items: baseline; gap: 16px; padding-bottom: 14px;
+  border-bottom: 1px solid var(--line); }
+.plan-end__done b { display: block; font: 700 var(--fs-40)/1 var(--font-mono);
+  letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.plan-end__done span { display: block; margin-top: 6px; color: var(--text-3);
+  font: var(--fs-10)/1.3 var(--font-mono); }
+.plan-end__pct { margin-left: auto; text-align: right; }
+.plan-end__pct b { display: block; color: var(--text);
+  font: 700 var(--fs-32)/1 var(--font-mono); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.plan-end__pct span { display: block; margin-top: 6px; color: var(--text-3);
+  font: var(--fs-10)/1.3 var(--font-mono); }
+.plan-end__pct.is-ok b { color: var(--ok); }
+.plan-end__pct.is-neutral b { color: var(--text); }
+.plan-end__pct.is-na b { color: var(--text-3); }
+.plan-end__split { margin: 12px 0 0; color: var(--text-2); font: var(--fs-13)/1.45 var(--font-mono); }
+.plan-end__note { margin: 10px 0 0; color: var(--text-3); font-size: var(--fs-13); line-height: 1.5; }
+.plan-end__errors { margin: 16px 0 0; }
+.plan-end__sub { margin: 0 0 8px; font-size: var(--fs-14); font-weight: 600; }
+.plan-end__errors ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.plan-end__errors li { display: flex; align-items: baseline; gap: 10px; padding: 10px 12px;
+  border: 1px solid var(--line); border-radius: var(--r-8); background: var(--surface);
+  color: var(--text-2); font-size: var(--fs-14); line-height: 1.4; }
+.plan-end__mark { display: inline-flex; align-items: center; justify-content: center; width: 20px;
+  flex: none; font: 700 var(--fs-14)/1 var(--font-mono); }
+.plan-end__mark.is-ok { color: var(--ok); }
+.plan-end__mark.is-bad { color: var(--bad); }
+.plan-end__mark.is-unknown { color: var(--text-3); }
+.plan-end__item { min-width: 0; overflow-wrap: anywhere; }
+.plan-end__actions { display: grid; gap: var(--sp-2); margin-top: 20px; }
 
 /* ---------- Листы плана (#47): complete / day-missed / repeat-choice ---------- */
 
@@ -719,7 +757,8 @@ body.is-telegram.is-tg-fullscreen .topbar {
 @media (max-width: 359.98px) {
   .home-plan { padding: var(--sp-3); }
   .home-plan__title { font-size: var(--fs-16); }
-  .plan-screen__title { font-size: var(--fs-20); }
+  .plan-end__title { font-size: var(--fs-20); }
+  .plan-end__done b { font-size: var(--fs-32); }
 }
 
 .sec-head {
@@ -1387,6 +1426,7 @@ body.is-telegram.is-tg-fullscreen .topbar {
 /* ---------- 3.1 Вопрос и код ---------- */
 
 .quiz-screen .question { margin: 20px 0 24px; padding: 0; background: none; border: 0; border-radius: 0; }
+.quiz-screen--plan .question { margin-top: 14px; }
 .quiz-screen .question__text { margin: 0 0 16px; font-size: var(--fs-20); line-height: 1.12;
   font-weight: 700; letter-spacing: -.022em; overflow-wrap: anywhere; }
 .quiz-screen .code-block { margin: 0 0 16px; padding: 12px; background: var(--code-bg);

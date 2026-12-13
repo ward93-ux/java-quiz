@@ -147,11 +147,12 @@ test("lecture: карточка теории, CTA и ensureLectureRead", () => {
   assert(lecture.includes("data-mode"), "нет replay-режима");
 });
 
-test("план: тихая ссылка «Теория · N / M» с returnTo=plan", () => {
-  assert(plan.includes('data-action="open-theory"'), "нет ссылки на теорию");
-  assert(plan.includes('data-return-to="plan"'), "нет returnTo=plan");
-  assert(plan.includes("theoryStats"), "нет счётчика");
-  assert(plan.includes("не пункт плана") || plan.includes("тихая ссылка"), "нет комментария-контракта");
+test("#128/D8: в плане больше нет ссылки на теорию", () => {
+  assert(!plan.includes('data-action="open-theory"'), "ссылка на теорию вернулась");
+  assert(!plan.includes('data-return-to="plan"'), "returnTo=plan вернулся");
+  assert(!plan.includes("theoryStats"), "счётчик теории вернулся");
+  /* Теория остаётся на карточке лекции — там ссылка обязана быть. */
+  assert(lecture.includes("summary.readAll.action"), "теория пропала из лекции");
 });
 
 test("экран теории не содержит switch (check.type)", () => {

@@ -13,6 +13,7 @@ import { lectureStates } from "./lecture-state.js?v=0.285";
 import {
   applyAvailability,
   buildPlan,
+  isPlanComplete,
   mskDayKey,
   normalizePlan,
   planTotals,
@@ -152,30 +153,9 @@ export const planCardModel = ({ now = Date.now(), offline = false, syncing = fal
   };
 };
 
-/* ---------- экран плана ---------- */
+/* ---------- прогон плана ---------- */
 
-const TOPIC_BY_ID = new Map(TOPICS.map((topic) => [topic.id, topic]));
 const EXERCISE_BY_ID = new Map(EXPLANATION_CODE_EXERCISES.map((exercise) => [exercise.id, exercise]));
-
-export const planItemMeta = (item) => {
-  if (!item) return "";
-  if (item.type === "term") return "термин · Разбор";
-  if (item.type === "question") {
-    const [topicId] = String(item.ref).split(":");
-    const topic = TOPIC_BY_ID.get(topicId);
-    return `вопрос · ${topic ? topic.title : topicId}`;
-  }
-  const exercise = EXERCISE_BY_ID.get(item.ref);
-  const setNumber = exercise && exercise.setId ? String(exercise.setId).replace(/\D+/g, "") : "";
-  return `код · набор ${setNumber || "1"}`;
-};
-
-export const planItemStatus = (item) => {
-  if (!item) return "";
-  if (item.status === "done") return "готово";
-  if (item.status === "unavailable") return "недоступно";
-  return "ждёт";
-};
 
 export const nextPendingItem = (plan) => {
   if (!plan || !Array.isArray(plan.items)) return null;
@@ -197,9 +177,4 @@ export const planItemQuestion = (item) => {
   return null;
 };
 
-export const planDayForSession = () => {
-  const plan = loadPlan();
-  return plan ? plan.day : null;
-};
-
-export { buildPlan, normalizePlan, planState, computeCurrent, mskDayKey, dayStatus };
+export { buildPlan, normalizePlan, planState, computeCurrent, mskDayKey, dayStatus, planTotals, isPlanComplete };

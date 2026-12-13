@@ -5,6 +5,7 @@ import { isExplanationPreview } from "../explanation-state.js?v=0.285";
 import { explanationSrsSummary } from "../explanation-srs-state.js?v=0.285";
 import { explanationSrsDue, loadExplanationSrs } from "../storage.js?v=0.285";
 import { escapeHtml } from "../util.js?v=0.285";
+import { planHeaderHtml, planStepLabel } from "../plan-run-ui.js?v=0.285";
 import { progressBar } from "./explanation-code.js?v=0.285";
 
 const LETTERS = ["A", "B", "C", "D"];
@@ -159,18 +160,16 @@ const renderSummary = ({ app, state }) => {
       <ul class="explanation-mixed__breakdown" aria-label="Разбивка по видам">${breakdown}</ul>
       <p class="block-note" role="note">${escapeHtml(nextDueText())}</p>
       <div class="explanation-summary__actions">
-        ${
-          state.explanationSrsReturnTo === "plan"
-            ? '<button class="btn btn--primary" data-action="plan-return" type="button">К плану</button>'
-            : '<button class="btn btn--primary" data-action="explanation-srs-hub" type="button">К разделам</button>'
-        }
+        <button class="btn btn--primary" data-action="explanation-srs-hub" type="button">К разделам</button>
         <button class="btn" data-action="explanation-srs-home" type="button">На главную</button>
       </div>
     </section>`;
 };
 
 export const renderExplanationSrsSession = ({ app, state }) => {
-  if (state.explanationSrsFinished) {
+  /* #128: в плане нет сводки пункта — она физически не рисуется. */
+  const planMode = state.explanationSrsReturnTo === "plan" && Boolean(state.planRun);
+  if (state.explanationSrsFinished && !planMode) {
     renderSummary({ app, state });
     return;
   }
@@ -189,7 +188,9 @@ export const renderExplanationSrsSession = ({ app, state }) => {
   const percent = Math.round(((state.explanationSrsIndex + 1) / total) * 100);
   const last = state.explanationSrsIndex === total - 1;
   const actionButton = state.explanationSrsChecked
-    ? `<button class="btn btn--primary" data-action="explanation-srs-next" type="button">${last ? "Результат" : "Далее"} →</button>`
+    ? `<button class="btn btn--primary" data-action="explanation-srs-next" type="button">${
+        planMode ? planStepLabel(state.planRun) : last ? "Результат" : "Далее →"
+      }</button>`
     : `<button class="btn btn--primary" data-action="explanation-srs-check" type="button" ${state.explanationSrsSelected === null ? "disabled" : ""}>Ответить</button>`;
 
   const prompt =
@@ -202,14 +203,18 @@ export const renderExplanationSrsSession = ({ app, state }) => {
            <p class="explanation-phrase-prompt">${escapeHtml(question.prompt)}</p>`
         : `<h2 class="question__text" tabindex="-1" data-question-focus>${escapeHtml(question.prompt)}</h2>`;
 
-  app.innerHTML = `
-    <section class="explanation-session explanation-srs-session${question.kind === "code" ? " explanation-code-session" : ""}">
-      ${previewNote()}
-      <p class="phrase-session__kicker">Повторение · ${total}</p>
+  const head = planMode
+    ? planHeaderHtml(state.planRun)
+    : `<p class="phrase-session__kicker">Повторение · ${total}</p>
       <div class="quiz-progress">
         <div class="progress"><div class="progress__fill" style="--w:${percent}%"></div></div>
         <span class="quiz-progress__label">${state.explanationSrsIndex + 1} из ${total} · ${escapeHtml(KIND_TITLE[question.kind])}</span>
-      </div>
+      </div>`;
+
+  app.innerHTML = `
+    <section class="explanation-session explanation-srs-session${question.kind === "code" ? " explanation-code-session" : ""}${planMode ? " plan-item-screen" : ""}">
+      ${previewNote()}
+      ${head}
 
       <section class="question">
         <div class="question__tag">${escapeHtml(question.kindLabel)} · повторение</div>
@@ -218,11 +223,13 @@ export const renderExplanationSrsSession = ({ app, state }) => {
         ${feedbackHtml(state, question)}
       </section>
 
-      <div class="actions explanation-actions">
+      <div class="actions explanation-actions${planMode ? " plan-bar" : ""}">
         ${
           state.explanationSrsChecked
             ? actionButton
-            : `<button class="btn" data-action="explanation-srs-skip" type="button">Пропустить</button>${actionButton}`
+            : planMode
+              ? actionButton
+              : `<button class="btn" data-action="explanation-srs-skip" type="button">Пропустить</button>${actionButton}`
         }
       </div>
     </section>`;

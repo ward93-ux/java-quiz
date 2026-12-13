@@ -14,6 +14,7 @@ import {
 import { loadExplanationCode } from "../storage.js?v=0.285";
 import { escapeHtml, plural } from "../util.js?v=0.285";
 import { isExplanationPreview } from "../explanation-state.js?v=0.285";
+import { planHeaderHtml, planStepLabel } from "../plan-run-ui.js?v=0.285";
 
 const LETTERS = ["A", "B", "C", "D"];
 
@@ -220,13 +221,9 @@ const renderSessionSummary = ({ app, state }) => {
       }</p>
 
       <div class="explanation-summary__actions">
+        <button class="btn btn--primary" data-action="explanation-code-retry" type="button">Ещё раз</button>
         ${
-          state.explanationCodeReturnTo === "plan"
-            ? '<button class="btn btn--primary" data-action="plan-return" type="button">К плану</button>'
-            : '<button class="btn btn--primary" data-action="explanation-code-retry" type="button">Ещё раз</button>'
-        }
-        ${
-          nextSet && state.explanationCodeReturnTo !== "plan"
+          nextSet
             ? `<button class="btn" data-action="explanation-code-next-set" type="button">Следующая сессия: ${escapeHtml(nextSet.title)} →</button>`
             : ""
         }
@@ -236,7 +233,9 @@ const renderSessionSummary = ({ app, state }) => {
 };
 
 export const renderExplanationCodeSession = ({ app, state }) => {
-  if (state.explanationCodeFinished) {
+  /* #128: в плане сводка сессии не рисуется. */
+  const planMode = state.explanationCodeReturnTo === "plan" && Boolean(state.planRun);
+  if (state.explanationCodeFinished && !planMode) {
     renderSessionSummary({ app, state });
     return;
   }
@@ -270,17 +269,23 @@ export const renderExplanationCodeSession = ({ app, state }) => {
     .join("");
 
   const actionButton = state.explanationCodeChecked
-    ? `<button class="btn btn--primary" data-action="explanation-code-next" type="button">${last ? "Результат" : "Далее"} →</button>`
+    ? `<button class="btn btn--primary" data-action="explanation-code-next" type="button">${
+        planMode ? planStepLabel(state.planRun) : last ? "Результат" : "Далее →"
+      }</button>`
     : `<button class="btn btn--primary" data-action="explanation-code-check" type="button" ${state.explanationCodeSelected === null ? "disabled" : ""}>Ответить</button>`;
 
-  app.innerHTML = `
-    <section class="explanation-session explanation-code-session">
-      ${previewNote()}
-      <p class="phrase-session__kicker">${escapeHtml(sessionKicker(state))}</p>
+  const head = planMode
+    ? planHeaderHtml(state.planRun)
+    : `<p class="phrase-session__kicker">${escapeHtml(sessionKicker(state))}</p>
       <div class="quiz-progress">
         <div class="progress"><div class="progress__fill" style="--w:${percent}%"></div></div>
         <span class="quiz-progress__label">Код ${state.explanationCodeIndex + 1} из ${total}</span>
-      </div>
+      </div>`;
+
+  app.innerHTML = `
+    <section class="explanation-session explanation-code-session${planMode ? " plan-item-screen" : ""}">
+      ${previewNote()}
+      ${head}
 
       <section class="question">
         <div class="question__tag">${question.variant === "lines" ? "Строка кода" : "Код"}</div>
@@ -291,11 +296,13 @@ export const renderExplanationCodeSession = ({ app, state }) => {
         ${feedbackHtml(state, question)}
       </section>
 
-      <div class="actions explanation-actions">
+      <div class="actions explanation-actions${planMode ? " plan-bar" : ""}">
         ${
           state.explanationCodeChecked
             ? actionButton
-            : `<button class="btn" data-action="explanation-code-skip" type="button">Пропустить</button>${actionButton}`
+            : planMode
+              ? actionButton
+              : `<button class="btn" data-action="explanation-code-skip" type="button">Пропустить</button>${actionButton}`
         }
       </div>
     </section>`;

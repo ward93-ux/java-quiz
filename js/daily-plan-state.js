@@ -2,6 +2,7 @@
    переходы T1–T4. Чистая модель без DOM и storage: всё приходит аргументами. */
 
 import { isPlanComplete, planComposition, planTotals } from "./daily-plan.js?v=0.285";
+import { planOutcomeStats } from "./plan-run.js?v=0.285";
 import { computeCurrent, dayLabel } from "./daily-series.js?v=0.285";
 import { fallbackMode, leftovers, repeatRowModel } from "./repeat-choice.js?v=0.285";
 import { plural } from "./util.js?v=0.285";
@@ -59,11 +60,14 @@ const planCard = ({ plan, series, today, current, extra }) => {
   };
 
   if (complete) {
-    /* #47: выполненный план — только название, полоса и зелёная галочка.
-       Повторение выносится отдельным блоком ниже (источник — extra). */
+    /* #128 (правка владельца): карточка выполненного плана не ведёт в итог.
+       Итог открывается только сразу после сессии; здесь — факт и повтор. */
+    const stats = planOutcomeStats(plan);
     return {
       ...base,
-      meta: null,
+      meta: stats.known > 0
+        ? `${done} из ${total} · верно ${stats.ok} · ошибки ${stats.bad}`
+        : `${done} из ${total}`,
       remaining: null,
       banner: "✓ План выполнен",
       extra,

@@ -138,13 +138,13 @@ test("AC-02/AC-43: 3/5 и 4/5 не выполнены; серии нет; «До
   assert(card.remaining === "осталось 1 пункт", card.remaining);
 });
 
-test("P3 plan-complete: минимальная карточка — название, полоса, зелёная галочка", () => {
+test("P3: выполнено — карточка без входа в итог, только факт и повтор", () => {
   const plan = markMany(makePlan(), 5);
   const card = planState({ plan, series: seriesWith(4), today: DAY });
   assert(card.state === "plan-complete", card.state);
   assert(card.count === "5 из 5", card.count);
   assert(card.banner === "✓ План выполнен", card.banner);
-  assert(card.primary === null, "в выполненном плане не должно быть CTA");
+  assert(card.primary === null, "у выполненного плана не должно быть CTA итога");
   assert(card.percent === 100, "полоса не 100");
   assert(card.remaining === undefined || card.remaining === null, "ряд остатка на 5/5");
 });
@@ -321,32 +321,39 @@ const { planCardModel, dailyView, planItemQuestion } = await import("../js/daily
 const { explanationSrsQuestion } = await import("../js/explanation-srs-state.js");
 
 const TODAY = storage.mskDayKey(Date.now());
-const item = (type, ref, status = "pending", title = ref) => ({ type, ref, title, status, doneAt: status === "done" ? 1 : null });
-const seededPlan = (statuses = []) => ({
+const item = (type, ref, status = "pending", title = ref, outcome = null) => ({
+  type,
+  ref,
+  title,
+  status,
+  doneAt: status === "done" ? 1 : null,
+  outcome,
+});
+const seededPlan = (statuses = [], outcomes = []) => ({
   v: 1,
   day: TODAY,
   generatedAt: 1,
   total: 5,
   items: [
-    item("term", "term-001", statuses[0], "Объявлять класс"),
-    item("term", "term-002", statuses[1], "Переопределять метод"),
-    item("question", "codesnips:0", statuses[2], "Что выведет код?"),
-    item("question", "codesnips:1", statuses[3], "Что выведет код?"),
-    item("code", "code-01", statuses[4], "Разбор кода · Q1"),
+    item("term", "term-001", statuses[0], "Объявлять класс", outcomes[0]),
+    item("term", "term-002", statuses[1], "Переопределять метод", outcomes[1]),
+    item("question", "codesnips:0", statuses[2], "Что выведет код?", outcomes[2]),
+    item("question", "codesnips:1", statuses[3], "Что выведет код?", outcomes[3]),
+    item("code", "code-01", statuses[4], "Разбор кода · Q1", outcomes[4]),
   ],
   seriesCounted: false,
   celebrated: false,
   updatedAt: 1,
 });
 
-const seed = ({ statuses = [], series = null, srs = null, terms = null }) => {
+const seed = ({ statuses = [], outcomes = [], series = null, srs = null, terms = null }) => {
   localStorage.clear();
   localStorage.setItem("java-quiz.schema.v1", "4");
   localStorage.setItem(
     "java-quiz.v1",
     JSON.stringify({ topics: {}, attempts: 0, correct: 0 })
   );
-  localStorage.setItem("java-quiz.plan.v1", JSON.stringify(seededPlan(statuses)));
+  localStorage.setItem("java-quiz.plan.v1", JSON.stringify(seededPlan(statuses, outcomes)));
   localStorage.setItem(
     "java-quiz.series.v1",
     JSON.stringify(series || { v: 1, countedDays: 0, days: {}, updatedAt: 1 })
@@ -427,24 +434,27 @@ test("интеграция: один тип остатков — строка б
   assert(!html.includes("и вопросы"), "блок склеил два типа");
 });
 
-test("интеграция: CTA плана ведёт в пункт, экран плана — те же данные", () => {
-  seed({ statuses: ["done", "done"] });
-  const view = dailyView();
-  const card = planCardModel().card;
-  assert(card.count === "2 из 5", `card.count=${card.count}`);
-  assert(card.total === 5, `total=${card.total}`);
+test("интеграция: route plan — итог дня, без списка и теории", () => {
+  seed({
+    statuses: ["done", "done", "done", "done", "done"],
+    outcomes: ["ok", "ok", "bad", "ok", "ok"],
+  });
+  const plan = dailyView().plan;
   const app = { innerHTML: "" };
-  renderPlan({ app, card, view, onHome: () => {} });
+  renderPlan({ app, plan });
   const html = app.innerHTML;
-  assert((html.match(/data-action="plan-item"/g) || []).length === 5, "не 5 пунктов");
-  assert(/data-type="term" data-ref="term-001"/.test(html), "нет пункта-термина");
-  assert(/data-type="question" data-ref="codesnips:0"/.test(html), "нет пункта-вопроса");
-  assert(/data-type="code" data-ref="code-01"/.test(html), "нет пункта-кода");
-  assert(html.includes("готово"), "нет статуса done");
-  assert(html.includes("ждёт"), "нет статуса pending");
-  assert(/data-action="plan-start"/.test(html), "нет CTA «Продолжить»");
+  assert(html.includes("plan-end"), "нет итога");
+  assert(!html.includes("plan-item"), "список пунктов вернулся");
+  assert(!html.includes("route-row"), "строки плана вернулись");
+  assert(!html.includes("Теория"), "теория в плане");
+  assert(!html.includes("Повторить ошибки"), "D2: повтор ошибок");
+  assert(html.includes("План закрыт"), "нет заголовка");
+  assert(html.includes("5 / 5"), "нет счётчика done/total");
+  assert(html.includes("Пункты"), "D4: при одной ошибке — все пункты");
+  assert(html.includes("Вопрос: Что выведет код?"), "нет строки вопроса");
+  assert(html.includes("Термин: Объявлять класс"), "нет строки термина");
   assert(/data-action="nav-home"/.test(html), "нет «На главную»");
-  assert(html.includes("2 из 5"), "нет счётчика");
+  assert(/data-action="nav-practice"/.test(html), "нет «К практике»");
 });
 
 test("AC-42/AC-48: у каждого действия карточки есть обработчик в events.js", () => {
@@ -452,6 +462,7 @@ test("AC-42/AC-48: у каждого действия карточки есть 
   [
     "open-plan",
     "plan-start",
+    "plan-advance",
     "plan-item",
     "plan-extra",
     "plan-review-questions",

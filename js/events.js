@@ -64,6 +64,7 @@ const NAV_GUARD_ACTIONS = new Set([
   /* #47: план — те же правила двойного тапа, что и у остальных переходов. */
   "open-plan",
   "plan-start",
+  "plan-advance",
   "plan-item",
   "plan-extra",
   "plan-return",
@@ -217,6 +218,7 @@ export const setupEvents = (deps) => {
     restoreExplanation,
     openPlan,
     planStart,
+    planAdvance,
     planItem,
     planExtra,
     planRepeat,
@@ -357,7 +359,8 @@ document.addEventListener("click", (event) => {
       planStart();
       break;
     case "plan-next":
-      planStart();
+    case "plan-advance":
+      planAdvance();
       break;
     case "plan-item":
       planItem(target.dataset.type, target.dataset.ref);

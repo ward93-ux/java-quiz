@@ -88,7 +88,14 @@ const startTimer = () => {
   timerId = window.setInterval(examTick, 1000);
 };
 
-const startQuiz = (topicId, questions, title, mode = "practice", examMinutes = EXAM_MINUTES) => {
+const startQuiz = (
+  topicId,
+  questions,
+  title,
+  mode = "practice",
+  examMinutes = EXAM_MINUTES,
+  returnTo = null
+) => {
   const topic = TOPICS.find((item) => item.id === topicId);
   stopTimer();
 
@@ -102,6 +109,9 @@ const startQuiz = (topicId, questions, title, mode = "practice", examMinutes = E
   state.selected = null;
   state.checked = false;
   state.examElapsed = null;
+  /* #128: plan-режим приходит только явно из startReview; обычный запуск
+     квиза не наследует returnTo прошлой сессии. */
+  state.returnTo = returnTo || null;
 
   if (mode === "exam") {
     state.examStartedAt = Date.now();
@@ -158,8 +168,7 @@ const startReview = ({ queue: presetQueue = null, returnTo = null } = {}) => {
     toast("На сегодня повторений нет");
     return;
   }
-  startQuiz("review", queue, "Повторение", "practice");
-  state.returnTo = returnTo || null;
+  startQuiz("review", queue, "Повторение", "practice", EXAM_MINUTES, returnTo || null);
 };
 
 const resumeDraft = (draft) => {
@@ -173,6 +182,7 @@ const resumeDraft = (draft) => {
   state.answers = draft.answers;
   state.checked = false;
   state.selected = null;
+  state.returnTo = null;
   /* Формат draft.v1 не меняется: лекция выводится из topicId, а не хранится
      в черновике (F07, D16). Для all/review/exam — null. */
   state.quizLecture = lectureOfTopic(draft.topicId);
@@ -197,10 +207,10 @@ const exitToHome = () => {
   stopTimer();
   state.mode = "practice";
 
-  /* План-сессия и повтор из карточки возвращаются туда, откуда пришли. */
+  /* #128: выход из пункта плана — только через шит подтверждения; сессия
+     и несохранённый ответ остаются, pending не теряется. */
   if (state.returnTo === "plan" && typeof returnToPlan === "function") {
-    state.returnTo = null;
-    returnToPlan();
+    returnToPlan({ exit: true });
     return;
   }
 
@@ -291,7 +301,8 @@ const checkAnswer = () => {
     "question",
     `${question.src.topicId}:${question.src.index}`,
     Date.now(),
-    state.planSessionDay || null
+    state.planSessionDay || null,
+    ok ? "ok" : "bad"
   );
   recordActivity(1, ok ? 1 : 0);
   saveDraft(state);
@@ -307,6 +318,14 @@ const checkAnswer = () => {
 const nextQuestion = () => {
   /* F02: запоздалый «Далее» после автозавершения ничего не делает. */
   if (state.screen !== "quiz") return;
+
+  /* #128: «Дальше» в плане не открывает result — сразу следующий пункт
+     или итог дня. До проверки шаг заблокирован. */
+  if (state.returnTo === "plan" && typeof returnToPlan === "function") {
+    if (!state.checked) return;
+    returnToPlan({ advance: true });
+    return;
+  }
 
   if (state.mode === "exam") {
     if (state.selected === null) return;

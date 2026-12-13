@@ -286,11 +286,9 @@ export const buildHomeModel = ({
     currentLectureId: currentLecture ? currentLecture.id : null,
     card,
     /* Hero и карточка дня никогда не видны одновременно (§4.1/AC-51).
-       Единственный предикат: карточка видна, пока план не закрыт «всухую». */
-    showCard: Boolean(
-      card && card.visible && !(card.state === "plan-complete" && !card.extra)
-    ),
-    heroVisible: !Boolean(card && card.visible && !(card.state === "plan-complete" && !card.extra)),
+       #128: выполненный план остаётся карточкой (факт + повтор), без входа в итог. */
+    showCard: Boolean(card && card.visible),
+    heroVisible: !Boolean(card && card.visible),
     hero: heroFor({
       lectures: normalizedLectures,
       blocks: normalizedBlocks,

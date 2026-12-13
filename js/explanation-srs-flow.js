@@ -32,12 +32,10 @@ export const createExplanationSrsFlow = ({ state, render, announce, returnToPlan
   };
 
   const backToHub = () => {
-    /* Сессия из плана возвращает на план, а не в хаб «Разбора» (AC-49). */
+    /* #128: из пункта плана Back — шит «Выйти из плана?», сессия не
+       сбрасывается до подтверждения. */
     if (state.explanationSrsReturnTo === "plan" && typeof returnToPlan === "function") {
-      const finished = state.explanationSrsFinished === true;
-      resetSession();
-      state.explanationSrsReturnTo = null;
-      returnToPlan({ advance: finished });
+      returnToPlan({ exit: true });
       return;
     }
     /* Повтор из карточки дня возвращает на главную, а не в хаб (AC-43/AC-49). */
@@ -132,11 +130,11 @@ export const createExplanationSrsFlow = ({ state, render, announce, returnToPlan
     if (question.kind === "term") {
       explanationRecord(question.termId, ok);
       explanationSrsRecord("term", question.termId, ok);
-      markPlanDone("term", question.termId, Date.now(), state.planSessionDay || null);
+      markPlanDone("term", question.termId, Date.now(), state.planSessionDay || null, ok ? "ok" : "bad");
     } else if (question.kind === "code") {
       explanationCodeRecord(question.exerciseId, ok);
       explanationSrsRecord("code", question.exerciseId, ok);
-      markPlanDone("code", question.exerciseId, Date.now(), state.planSessionDay || null);
+      markPlanDone("code", question.exerciseId, Date.now(), state.planSessionDay || null, ok ? "ok" : "bad");
     } else if (question.kind === "situation") {
       explanationPhraseSituationRecord(question.phraseId, ok);
       explanationSrsRecord("situation", question.phraseId, ok);
@@ -164,6 +162,8 @@ export const createExplanationSrsFlow = ({ state, render, announce, returnToPlan
   const skip = () => {
     if (state.screen !== "explanation-srs-session" || state.explanationSrsFinished) return;
     if (state.explanationSrsChecked) return;
+    /* #128: пропуск не закрывает пункт плана, поэтому в прогоне его нет. */
+    if (state.explanationSrsReturnTo === "plan") return;
 
     const question = current();
     if (!question) return;
@@ -182,6 +182,12 @@ export const createExplanationSrsFlow = ({ state, render, announce, returnToPlan
   const next = () => {
     if (state.screen !== "explanation-srs-session" || state.explanationSrsFinished) return;
     if (!state.explanationSrsChecked) return;
+
+    /* #128: сводку SRS в плане не показываем — только следующий пункт/итог. */
+    if (state.explanationSrsReturnTo === "plan" && typeof returnToPlan === "function") {
+      returnToPlan({ advance: true });
+      return;
+    }
 
     if (state.explanationSrsIndex + 1 < state.explanationSrsQueue.length) {
       state.explanationSrsIndex += 1;
