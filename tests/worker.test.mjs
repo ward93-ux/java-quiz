@@ -3,7 +3,7 @@
 
 import { gzipSync } from "node:zlib";
 
-import worker from "../worker/src/index.js";
+import worker, { applyPatch } from "../worker/src/index.js";
 
 const BOT_TOKEN = "123456:TEST-TOKEN";
 const USER_ID = 149809532;
@@ -100,6 +100,18 @@ const createDb = () => {
       if (sql.includes("INSERT INTO progress")) {
         const [id, data, updatedAt] = args;
         rows.set(id, { data, updated_at: updatedAt });
+      }
+      /* CAS патча: UPDATE … WHERE user_id = ? AND data = <прочитанная строка>.
+         Строка совпала — одна запись, не совпала — ноль (конфликт ревизий). */
+      if (sql.includes("UPDATE progress")) {
+        const [data, updatedAt, id, previous] = args;
+        const row = rows.get(id);
+        const changes = row && row.data === previous ? 1 : 0;
+        if (changes) rows.set(id, { data, updated_at: updatedAt });
+        return {
+          success: true,
+          meta: { changes, duration: 0, rows_read: 0, rows_written: changes },
+        };
       }
       if (sql.includes("INSERT INTO backlog_cache")) {
         const [repo, data, syncedAt] = args;
@@ -2064,6 +2076,1059 @@ await test("perf: принимает валидный замер", async () => {
   assert(response.status === 200, `статус ${response.status}`);
   const payload = await response.json();
   assert(payload.ok === true, "нет ok");
+});
+
+/* ---------- Дельта-синхронизация: приём патча (W1–W27, ТЗ-129 v1.3 A.2) ---------- */
+
+const DAY_MS = 86400000;
+const dayKey = (offset) => new Date(Date.now() + offset * DAY_MS).toISOString().slice(0, 10);
+
+/* Детерминированные даты фикстуры (для AC-7/W2): 2026-01-01 + index дней. */
+const FIXTURE_EPOCH = Date.UTC(2026, 0, 1);
+const fixtureDay = (index) => new Date(FIXTURE_EPOCH + index * DAY_MS).toISOString().slice(0, 10);
+
+/* Базовый снимок: известные секции клиента + resetAt 100.
+   Даты — относительно «сегодня», чтобы окна удалений были воспроизводимы. */
+const baseSnapshot = () => ({
+  progress: { topics: { basics: { best: 80, attempts: 5 } }, attempts: 10, correct: 8 },
+  srs: {
+    "basics:1": { due: 1000, seen: 1, streak: 1 },
+    "basics:2": { due: 2000, seen: 2, streak: 2 },
+  },
+  practice: { "cls-1": { solved: true } },
+  daily: { [dayKey(-100)]: 5, [dayKey(-90)]: 4, [dayKey(-5)]: 3 },
+  quizDaily: { [dayKey(-100)]: { n: 2, c: 1 }, [dayKey(-5)]: { n: 1, c: 1 } },
+  dailyPlan: {
+    items: [
+      { id: "q1", status: "new" },
+      { id: "q2", status: "new" },
+      { id: "q3", status: "new" },
+    ],
+  },
+  series: { days: { [dayKey(-40)]: 2, [dayKey(-30)]: 1, [dayKey(-2)]: 1 } },
+  theory: { cards: { "card:1": { seen: 1 } } },
+  resetAt: 100,
+  updatedAt: 1797184800000,
+});
+
+const seedFull = async (envValue, snapshot = baseSnapshot()) => {
+  const initData = await signInitData();
+  const response = await post(envValue, { initData, mode: "save", progress: snapshot });
+  const data = await response.json();
+  assert(response.status === 200, `seed save: ${response.status}`);
+  return { initData, rev: data.rev };
+};
+
+const loadCloud = async (envValue, initData) => {
+  const response = await post(envValue, { initData, mode: "load" });
+  assert(response.status === 200, `load: ${response.status}`);
+  return response.json();
+};
+
+const dbJson = (envValue) => envValue.DB.rows.get(USER_ID).data;
+const dbRev = (envValue) => Number(JSON.parse(dbJson(envValue)).rev) || 0;
+
+const sendPatch = (envValue, initData, extra) =>
+  post(envValue, { initData, mode: "save", ...extra });
+
+/* Перехват sync-логов (печать только при env.BUILD). */
+const captureSyncLogs = async (fn) => {
+  const lines = [];
+  const original = console.log;
+  console.log = (line) => {
+    const text = String(line);
+    if (!text.includes('"event":"sync"')) return;
+    lines.push({ text, log: JSON.parse(text) });
+  };
+  try {
+    await fn();
+  } finally {
+    console.log = original;
+  }
+  return lines;
+};
+
+/* Гонка между SELECT и UPDATE: другая запись успевает изменить строку до CAS. */
+const racingDb = (inner) => {
+  let armed = true;
+  return {
+    ...inner,
+    prepare(sql) {
+      const statement = inner.prepare(sql);
+      if (!sql.includes("UPDATE progress")) return statement;
+      return {
+        bind(...args) {
+          const bound = statement.bind(...args);
+          return {
+            ...bound,
+            async run() {
+              if (armed) {
+                armed = false;
+                const row = inner.rows.get(USER_ID);
+                if (row) {
+                  const stored = JSON.parse(row.data);
+                  stored.rev = (Number(stored.rev) || 0) + 1;
+                  stored.srs = { ...(stored.srs || {}), "race:1": { seen: 1 } };
+                  inner.rows.set(USER_ID, {
+                    data: JSON.stringify(stored),
+                    updated_at: "race",
+                  });
+                }
+              }
+              return bound.run();
+            },
+          };
+        },
+      };
+    },
+  };
+};
+
+/* Детерминированная фикстура ≥18 000 Б: 178 srs, 5 пунктов плана, 30 дней
+   серии, 55 карточек теории, 95 терминов «Разбора», 20 тем, 90 дней daily. */
+const makeDeltaFixture = () => {
+  const srs = {};
+  for (let index = 0; index < 178; index += 1) {
+    srs[`basics:${index}`] = {
+      due: 1797000000000 + index * 60000,
+      seen: index % 7,
+      streak: index % 3,
+    };
+  }
+  const daily = {};
+  const quizDaily = {};
+  for (let index = 0; index < 90; index += 1) {
+    const key = fixtureDay(index);
+    daily[key] = index % 9;
+    quizDaily[key] = { n: index, c: index % 4 };
+  }
+  const seriesDays = {};
+  for (let index = 0; index < 30; index += 1) seriesDays[fixtureDay(100 + index)] = index % 6;
+  const cards = {};
+  for (let index = 0; index < 55; index += 1) {
+    cards[`card:${index}`] = { seen: index, ok: index % 2 === 0 };
+  }
+  const topics = {};
+  for (let index = 0; index < 20; index += 1) {
+    topics[`topic:${index}`] = { best: index, attempts: index * 2, correct: index };
+  }
+  const practice = {};
+  for (let index = 0; index < 26; index += 1) {
+    practice[`task:${index}`] = { solved: index % 2 === 0, tries: index };
+  }
+  const term = {};
+  for (let index = 0; index < 95; index += 1) term[`term:${index}`] = { seen: index, ok: index % 3 };
+  const codeTerm = {};
+  for (let index = 0; index < 30; index += 1) codeTerm[`code:${index}`] = { seen: index };
+  const phraseTerm = {};
+  for (let index = 0; index < 20; index += 1) phraseTerm[`phrase:${index}`] = { seen: index };
+  const explanationSrs = {};
+  for (let index = 0; index < 20; index += 1) {
+    explanationSrs[`srs:${index}`] = { due: 1000 + index, seen: index };
+  }
+  const plan = [];
+  for (let index = 0; index < 5; index += 1) {
+    plan.push({ id: `plan:${index}`, status: "new", topic: "basics" });
+  }
+
+  return {
+    progress: { topics, attempts: 1200, correct: 1000 },
+    srs,
+    practice,
+    daily,
+    quizDaily,
+    lectures: {
+      lecture: { read: true },
+      quiz: { passed: true },
+      practice: { solved: 12 },
+      theory: { read: "all" },
+    },
+    exams: { exam: { score: 80, passed: true } },
+    explanation: term,
+    explanationCode: codeTerm,
+    explanationPhrase: phraseTerm,
+    explanationSrs,
+    dailyPlan: { items: plan },
+    series: { days: seriesDays, start: 1 },
+    theory: { cards },
+    resetAt: 0,
+    updatedAt: 1797184800000,
+  };
+};
+
+await test("W1: патч применяется, rev +1, load возвращает изменённое", async () => {
+  const envValue = env();
+  const { initData, rev } = await seedFull(envValue);
+  assert(rev === 1, `seed rev: ${rev}`);
+
+  const response = await sendPatch(envValue, initData, {
+    base: rev,
+    baseReset: 100,
+    patch: {
+      d: {
+        progress: { attempts: 11, topics: { basics: { best: 90 } } },
+        srs: { "basics:1": { seen: 2 } },
+        updatedAt: 1797184900000,
+      },
+    },
+  });
+  const data = await response.json();
+  assert(response.status === 200, `статус ${response.status}`);
+  assert(data.ok === true && data.rev === rev + 1, JSON.stringify(data));
+
+  const loaded = await loadCloud(envValue, initData);
+  assert(loaded.rev === rev + 1, `load.rev: ${loaded.rev}`);
+  assert(loaded.progress.progress.attempts === 11, "attempts не применился");
+  assert(loaded.progress.progress.topics.basics.best === 90, "вложенное значение не применилось");
+  assert(loaded.progress.progress.correct === 8, "неизменённое поле потерялось");
+  assert(loaded.progress.srs["basics:1"].seen === 2, "srs не применился");
+  assert(!("rev" in loaded.progress), "rev остался внутри progress");
+});
+
+await test("W2: round-trip applyPatch(base, patch) равен current на фикстуре ≥18 000 Б", async () => {
+  const base = makeDeltaFixture();
+  assert(JSON.stringify(base).length >= 18000, `фикстура ${JSON.stringify(base).length} Б`);
+
+  const current = JSON.parse(JSON.stringify(base));
+  current.progress.attempts = 1203;
+  current.progress.correct = 1002;
+  current.progress.topics["topic:3"].best = 30;
+  current.srs["basics:3"] = { due: 1797999999999, seen: 9, streak: 3 };
+  current.srs["basics:999"] = { due: 1798000000000, seen: 1, streak: 1 };
+  current.daily[fixtureDay(200)] = 7;
+  delete current.daily[fixtureDay(0)];
+  delete current.quizDaily[fixtureDay(1)];
+  delete current.series.days[fixtureDay(100)];
+  current.quizDaily[fixtureDay(2)] = { n: 9, c: 9 };
+  current.dailyPlan.items[1] = { ...current.dailyPlan.items[1], status: "done" };
+  current.theory.cards["card:0"] = { seen: 77, ok: true };
+  current.explanation["term:0"] = { seen: 95, ok: 1 };
+  current.explanation["term:95"] = { seen: 1, ok: 0 };
+  current.updatedAt = 1797184900000;
+
+  const patch = {
+    d: {
+      progress: { attempts: 1203, correct: 1002, topics: { "topic:3": { best: 30 } } },
+      srs: {
+        "basics:3": { due: 1797999999999, seen: 9, streak: 3 },
+        "basics:999": { due: 1798000000000, seen: 1, streak: 1 },
+      },
+      daily: { [fixtureDay(200)]: 7 },
+      quizDaily: { [fixtureDay(2)]: { n: 9, c: 9 } },
+      dailyPlan: { items: { "plan:1": { status: "done" } } },
+      theory: { cards: { "card:0": { seen: 77, ok: true } } },
+      explanation: { "term:0": { seen: 95, ok: 1 }, "term:95": { seen: 1, ok: 0 } },
+      updatedAt: 1797184900000,
+    },
+    del: [`daily.${fixtureDay(0)}`, `quizDaily.${fixtureDay(1)}`, `series.days.${fixtureDay(100)}`],
+  };
+
+  const baseBefore = JSON.stringify(base);
+  const result = applyPatch(base, patch);
+  assert(JSON.stringify(base) === baseBefore, "applyPatch мутировал base");
+  assert(result.delCount === 3, `delCount: ${result.delCount}`);
+  assert(result.skipped === 0, `skipped: ${result.skipped}`);
+  assert(
+    JSON.stringify(result.data) === JSON.stringify(current),
+    "round-trip не равен current"
+  );
+});
+
+await test("W3: base не совпал — 409 revision-conflict с rev, data не изменена", async () => {
+  const envValue = env();
+  const { initData } = await seedFull(envValue);
+  const before = dbJson(envValue);
+
+  const response = await sendPatch(envValue, initData, {
+    base: 0,
+    baseReset: 100,
+    patch: { d: { progress: { attempts: 99 } } },
+  });
+  const data = await response.json();
+  assert(response.status === 409, `статус ${response.status}`);
+  assert(data.error === "revision-conflict" && data.rev === 1, JSON.stringify(data));
+  assert(dbJson(envValue) === before, "data изменилась при конфликте");
+});
+
+await test("W4: CAS — две записи от одного rev: 200 и 409 по meta.changes", async () => {
+  /* Обычный случай: два патча от одного rev, второй отсекает проверка rev. */
+  const envValue = env();
+  const seeded = await seedFull(envValue);
+  const first = await sendPatch(envValue, seeded.initData, {
+    base: seeded.rev,
+    baseReset: 100,
+    patch: { d: { updatedAt: 1 } },
+  });
+  assert(first.status === 200, `первый патч: ${first.status}`);
+  const second = await sendPatch(envValue, seeded.initData, {
+    base: seeded.rev,
+    baseReset: 100,
+    patch: { d: { updatedAt: 2 } },
+  });
+  const secondData = await second.json();
+  assert(second.status === 409, `второй патч: ${second.status}`);
+  assert(secondData.error === "revision-conflict" && secondData.rev === 2, JSON.stringify(secondData));
+
+  /* Гонка: строка изменилась между SELECT и UPDATE → отказ именно по CAS. */
+  const raceEnv = { DB: racingDb(createDb()), BOT_TOKEN };
+  const seededRace = await seedFull(raceEnv);
+  const raced = await sendPatch(raceEnv, seededRace.initData, {
+    base: seededRace.rev,
+    baseReset: 100,
+    patch: { d: { progress: { attempts: 77 } } },
+  });
+  const racedData = await raced.json();
+  assert(raced.status === 409, `гонка: статус ${raced.status}`);
+  assert(racedData.error === "revision-conflict" && racedData.rev === 2, JSON.stringify(racedData));
+
+  const stored = JSON.parse(dbJson(raceEnv));
+  assert(stored.srs["race:1"], "запись победителя гонки потерялась");
+  assert(stored.progress.attempts === 10, "проигравший патч всё-таки перезаписал строку");
+
+  const retry = await sendPatch(raceEnv, seededRace.initData, {
+    base: 2,
+    baseReset: 100,
+    patch: { d: { progress: { attempts: 77 } } },
+  });
+  assert(retry.status === 200, `повтор после конфликта: ${retry.status}`);
+  assert((await retry.json()).rev === 3, "rev после повтора не 3");
+  assert(JSON.parse(dbJson(raceEnv)).progress.attempts === 77, "повтор не применился");
+});
+
+await test("W5: del удаляет только белый список и только существующее", async () => {
+  const envValue = env();
+  const { initData } = await seedFull(envValue);
+
+  const response = await sendPatch(envValue, initData, {
+    base: 1,
+    baseReset: 100,
+    patch: {
+      d: {},
+      del: [`daily.${dayKey(-100)}`, `quizDaily.${dayKey(-100)}`, `series.days.${dayKey(-40)}`],
+    },
+  });
+  assert(response.status === 200, `del: статус ${response.status}`);
+  let loaded = await loadCloud(envValue, initData);
+  assert(!(dayKey(-100) in loaded.progress.daily), "daily не удалён");
+  assert(!(dayKey(-100) in loaded.progress.quizDaily), "quizDaily не удалён");
+  assert(!(dayKey(-40) in loaded.progress.series.days), "series.days не удалён");
+  assert(loaded.progress.daily[dayKey(-5)] === 3, "удалился свежий день daily");
+
+  const before = dbJson(envValue);
+  const manyDel = Array.from({ length: 33 }, (_, index) => `daily.${dayKey(-95 - index)}`);
+  const badDels = [
+    ["srs.basics:1"],
+    ["resetAt"],
+    ["daily.a.b"],
+    [`daily.${dayKey(0)}`],
+    [`daily.${dayKey(-100)}`, `daily.${dayKey(-100)}`],
+    manyDel,
+    `daily.${dayKey(-100)}`,
+  ];
+  for (const del of badDels) {
+    const bad = await sendPatch(envValue, initData, {
+      base: 2,
+      baseReset: 100,
+      patch: { d: {}, del },
+    });
+    assert(bad.status === 400, `del ${JSON.stringify(del).slice(0, 40)}: статус ${bad.status}`);
+    assert(
+      (await bad.json()).error === "bad-patch-del",
+      `del ${JSON.stringify(del).slice(0, 40)}: не bad-patch-del`
+    );
+  }
+  assert(dbJson(envValue) === before, "data изменилась на отвергнутом del");
+
+  /* Отсутствие ключа в d не удаляет: патч трогает только присланные пути. */
+  const untouched = await sendPatch(envValue, initData, {
+    base: 2,
+    baseReset: 100,
+    patch: { d: { progress: { attempts: 12 } } },
+  });
+  assert(untouched.status === 200, `патч без del: ${untouched.status}`);
+  loaded = await loadCloud(envValue, initData);
+  assert(loaded.progress.daily[dayKey(-90)] === 4, "d без daily удалил день");
+});
+
+await test("W6: поколение resetAt — 200 / stale-after-reset / patch-reset / 400", async () => {
+  const envValue = env();
+  const { initData } = await seedFull(envValue);
+
+  const equal = await sendPatch(envValue, initData, {
+    base: 1,
+    baseReset: 100,
+    patch: { d: { updatedAt: 1 } },
+  });
+  assert(equal.status === 200, `baseReset = resetAt: ${equal.status}`);
+
+  const before = dbJson(envValue);
+  const stale = await sendPatch(envValue, initData, {
+    base: 2,
+    baseReset: 50,
+    patch: { d: { updatedAt: 2 } },
+  });
+  const staleData = await stale.json();
+  assert(stale.status === 409, `baseReset < resetAt: ${stale.status}`);
+  assert(staleData.error === "stale-after-reset" && staleData.resetAt === 100, JSON.stringify(staleData));
+  assert(dbJson(envValue) === before, "data изменилась на stale-after-reset");
+
+  const ahead = await sendPatch(envValue, initData, {
+    base: 2,
+    baseReset: 150,
+    patch: { d: { updatedAt: 2 } },
+  });
+  assert(ahead.status === 409, `baseReset > resetAt: ${ahead.status}`);
+  assert((await ahead.json()).error === "patch-reset", "ожидался patch-reset");
+
+  const inPatch = await sendPatch(envValue, initData, {
+    base: 2,
+    baseReset: 100,
+    patch: { d: { resetAt: 150 } },
+  });
+  assert(inPatch.status === 400, `d.resetAt: ${inPatch.status}`);
+  assert((await inPatch.json()).error === "bad-patch", "ожидался bad-patch");
+});
+
+await test("W7: __proto__/constructor/prototype в d — 400, Object.prototype чист", async () => {
+  const envValue = env();
+  const { initData } = await seedFull(envValue);
+  const before = dbJson(envValue);
+
+  const proto = JSON.parse('{"progress":{"__proto__":{"polluted":1}}}');
+  let response = await sendPatch(envValue, initData, {
+    base: 1,
+    baseReset: 100,
+    patch: { d: proto },
+  });
+  assert(response.status === 400, `__proto__: ${response.status}`);
+  assert((await response.json()).error === "bad-patch", "__proto__: не bad-patch");
+  assert({}.polluted === undefined, "Object.prototype загрязнён");
+
+  const nested = JSON.parse('{"progress":{"topics":{"constructor":{"prototype":{"polluted":2}}}}}');
+  response = await sendPatch(envValue, initData, {
+    base: 1,
+    baseReset: 100,
+    patch: { d: nested },
+  });
+  assert(response.status === 400, `вложенный constructor: ${response.status}`);
+
+  const ctor = JSON.parse('{"srs":{"prototype":{"x":1}}}');
+  response = await sendPatch(envValue, initData, {
+    base: 1,
+    baseReset: 100,
+    patch: { d: ctor },
+  });
+  assert(response.status === 400, `prototype: ${response.status}`);
+  assert(dbJson(envValue) === before, "data изменилась на опасном ключе");
+});
+
+await test("W8: план по id — пункт меняется на месте, порядок сохранён", async () => {
+  const envValue = env();
+  const { initData } = await seedFull(envValue);
+
+  const response = await sendPatch(envValue, initData, {
+    base: 1,
+    baseReset: 100,
+    patch: { d: { dailyPlan: { items: { q2: { status: "done" } } } } },
+  });
+  assert(response.status === 200, `разреженная карта: ${response.status}`);
+  let loaded = await loadCloud(envValue, initData);
+  assert(
+    JSON.stringify(loaded.progress.dailyPlan.items) ===
+      JSON.stringify([
+        { id: "q1", status: "new" },
+        { id: "q2", status: "done" },
+        { id: "q3", status: "new" },
+      ]),
+    `items: ${JSON.stringify(loaded.progress.dailyPlan.items)}`
+  );
+
+  const replaced = await sendPatch(envValue, initData, {
+    base: 2,
+    baseReset: 100,
+    patch: { d: { dailyPlan: { items: [{ id: "x" }, { id: "y" }] } } },
+  });
+  assert(replaced.status === 200, `полная замена: ${replaced.status}`);
+  loaded = await loadCloud(envValue, initData);
+  assert(
+    JSON.stringify(loaded.progress.dailyPlan.items) === JSON.stringify([{ id: "x" }, { id: "y" }]),
+    `замена items: ${JSON.stringify(loaded.progress.dailyPlan.items)}`
+  );
+});
+
+await test("W9: неизвестная секция применяется, rev вырезан из progress", async () => {
+  const envValue = env();
+  const { initData } = await seedFull(envValue);
+
+  const response = await sendPatch(envValue, initData, {
+    base: 1,
+    baseReset: 100,
+    patch: { d: { newMode: { a: { x: 1 }, b: [{ y: 2 }] } } },
+  });
+  assert(response.status === 200, `newMode: ${response.status}`);
+  assert((await response.json()).rev === 2, "rev после newMode не 2");
+
+  const loaded = await loadCloud(envValue, initData);
+  assert(
+    JSON.stringify(loaded.progress.newMode) === JSON.stringify({ a: { x: 1 }, b: [{ y: 2 }] }),
+    `newMode: ${JSON.stringify(loaded.progress.newMode)}`
+  );
+  assert(!("rev" in loaded.progress), "rev остался в progress");
+  assert(loaded.rev === 2, `load.rev: ${loaded.rev}`);
+});
+
+await test("W10: полный снимок — rev растёт, старый без rev, gz, reset, MAX_BODY", async () => {
+  const envValue = env();
+  const initData = await signInitData();
+  const snapshot = { progress: { attempts: 1 }, practice: {} };
+
+  let response = await post(envValue, { initData, mode: "save", progress: snapshot });
+  assert((await response.json()).rev === 1, "первый полный снимок не дал rev 1");
+  response = await post(envValue, {
+    initData,
+    mode: "save",
+    progress: { ...snapshot, updatedAt: 5 },
+  });
+  assert((await response.json()).rev === 2, "второй полный снимок не дал rev 2");
+
+  /* Запись старого воркера без rev: нумерация начинается с 1, не ломается. */
+  envValue.DB.rows.set(USER_ID, {
+    data: JSON.stringify({ practice: { legacy: true } }),
+    updated_at: "legacy",
+  });
+  response = await post(envValue, { initData, mode: "save", progress: { practice: {} } });
+  assert((await response.json()).rev === 1, "старый снимок без rev сломал нумерацию");
+
+  const gzEnv = env();
+  const gzInit = await signInitData();
+  const gz = gzipSync(Buffer.from(JSON.stringify({ practice: {} }), "utf8")).toString("base64");
+  const gzSaved = await post(gzEnv, { initData: gzInit, mode: "save", gz });
+  assert(gzSaved.status === 200, `gz: ${gzSaved.status}`);
+  assert((await gzSaved.json()).rev === 1, "gz не дал rev 1");
+
+  const staleEnv = env();
+  const staleInit = await signInitData();
+  await post(staleEnv, { initData: staleInit, mode: "save", progress: { practice: {}, resetAt: 200 } });
+  const stale = await post(staleEnv, {
+    initData: staleInit,
+    mode: "save",
+    progress: { practice: {}, resetAt: 100 },
+  });
+  const staleData = await stale.json();
+  assert(stale.status === 409 && staleData.error === "stale-after-reset", "reset полного пути сломан");
+
+  const tooBig = await post(env(), {
+    initData: await signInitData(),
+    mode: "save",
+    progress: { junk: "x".repeat(70 * 1024) },
+  });
+  assert(tooBig.status === 413, `MAX_BODY: ${tooBig.status}`);
+});
+
+await test("W11: patch вместе с progress/gz — 400 bad-body", async () => {
+  const initData = await signInitData();
+  const envValue = env();
+
+  const withProgress = await post(envValue, {
+    initData,
+    mode: "save",
+    progress: { practice: {} },
+    patch: { d: {}, del: [] },
+  });
+  assert(withProgress.status === 400, `patch+progress: ${withProgress.status}`);
+  assert((await withProgress.json()).error === "bad-body", "patch+progress: не bad-body");
+
+  const gz = gzipSync(Buffer.from(JSON.stringify({ practice: {} }), "utf8")).toString("base64");
+  const withGz = await post(envValue, {
+    initData,
+    mode: "save",
+    gz,
+    patch: { d: {} },
+  });
+  assert(withGz.status === 400, `patch+gz: ${withGz.status}`);
+  assert((await withGz.json()).error === "bad-body", "patch+gz: не bad-body");
+  assert(!envValue.DB.rows.has(USER_ID), "патч всё-таки записался");
+});
+
+await test("W12: патч без строки и битый JSON в D1 — 409 no-base", async () => {
+  const initData = await signInitData();
+  const emptyEnv = env();
+  const response = await sendPatch(emptyEnv, initData, {
+    base: 0,
+    baseReset: 0,
+    patch: { d: {}, del: [] },
+  });
+  assert(response.status === 409, `пустая база: ${response.status}`);
+  assert((await response.json()).error === "no-base", "пустая база: не no-base");
+  assert(!emptyEnv.DB.rows.has(USER_ID), "патч записал строку в пустую базу");
+
+  const brokenEnv = env();
+  brokenEnv.DB.rows.set(USER_ID, { data: "{oops", updated_at: "x" });
+  const broken = await sendPatch(brokenEnv, initData, {
+    base: 0,
+    baseReset: 0,
+    patch: { d: {} },
+  });
+  assert(broken.status === 409, `битый JSON: ${broken.status}`);
+  assert((await broken.json()).error === "no-base", "битый JSON: не no-base");
+  assert(brokenEnv.DB.rows.get(USER_ID).data === "{oops", "битая строка перезаписана");
+});
+
+await test("W13: load пустой и с данными — rev верхним уровнем, progress байт-в-байт", async () => {
+  const envValue = env();
+  const initData = await signInitData();
+
+  const empty = await loadCloud(envValue, initData);
+  assert(empty.progress === null && empty.rev === 0 && empty.updatedAt === null, JSON.stringify(empty));
+
+  const snapshot = { progress: { attempts: 3 }, practice: {}, updatedAt: 7 };
+  await post(envValue, { initData, mode: "save", progress: snapshot });
+  const loaded = await loadCloud(envValue, initData);
+  assert(loaded.rev === 1, `rev: ${loaded.rev}`);
+  assert(JSON.stringify(loaded.progress) === JSON.stringify(snapshot), "progress не байт-в-байт");
+});
+
+await test("W14: sync-лог патча — kind/why/base/baseReset/rev/sections/счётчики, bytes в байтах", async () => {
+  const envValue = env({ BUILD: "abc1234" });
+  const { initData } = await seedFull(envValue);
+  const payload = {
+    initData,
+    mode: "save",
+    base: 1,
+    baseReset: 100,
+    patch: { d: { theory: { note: "кириллица" } } },
+  };
+
+  const lines = await captureSyncLogs(async () => {
+    const response = await post(envValue, payload);
+    assert(response.status === 200, `статус ${response.status}`);
+  });
+  assert(lines.length === 1, `sync-логов: ${lines.length}`);
+  const { text, log } = lines[0];
+
+  assert(log.kind === "patch", `kind: ${log.kind}`);
+  assert(log.why === null, `why: ${log.why}`);
+  assert(log.base === 1 && log.baseReset === 100, `base/baseReset: ${log.base}/${log.baseReset}`);
+  assert(log.rev === 2, `rev: ${log.rev}`);
+  assert(JSON.stringify(log.sections) === JSON.stringify(["theory"]), `sections: ${log.sections}`);
+  assert(typeof log.patchBytes === "number" && log.patchBytes > 0, `patchBytes: ${log.patchBytes}`);
+  assert(log.setCount === 1 && log.delCount === 0 && log.skipped === 0, JSON.stringify(log));
+
+  const bodyBytes = new TextEncoder().encode(JSON.stringify(payload)).length;
+  assert(log.bytes === bodyBytes, `bytes: ${log.bytes} вместо ${bodyBytes}`);
+  assert(!text.includes(initData.slice(0, 24)), "initData попал в лог");
+  assert(!text.includes(String(USER_ID)), "user id попал в лог");
+  assert(!text.includes("кириллица"), "данные попали в лог");
+});
+
+await test("W15: diag-* — 200 {ok:true}, поля в client, лишнее обрезается", async () => {
+  const envValue = env({ BUILD: "abc1234" });
+  const initData = await signInitData();
+  const lines = await captureSyncLogs(async () => {
+    const full = await post(envValue, {
+      mode: "diag-save-timeout",
+      initData,
+      phase: "save",
+      code: "timeout",
+      kind: "patch",
+      why: "size",
+      bytes: 918,
+      patchBytes: 256,
+      sections: ["srs", "progress"],
+      base: 41,
+      baseReset: 100,
+      rev: 42,
+      durMs: 12040,
+      junk: "x".repeat(4000),
+    });
+    assert(full.status === 200, `diag: ${full.status}`);
+    assert(JSON.stringify(await full.json()) === '{"ok":true}', "тело diag не {ok:true}");
+
+    const long = await post(envValue, {
+      mode: "diag-load-probe",
+      initData,
+      code: "a".repeat(100),
+      phase: "sync",
+      kind: "bogus",
+      why: "реюз",
+      bytes: 1e12,
+      durMs: 5,
+      sections: Array.from({ length: 12 }, (_, index) =>
+        index < 3 ? `s${index}` : "bad section!"
+      ),
+    });
+    assert(long.status === 200, `diag-2: ${long.status}`);
+  });
+
+  assert(lines.length === 2, `sync-логов: ${lines.length}`);
+  const first = lines[0].log;
+  assert(first.mode === "diag-save-timeout", `mode: ${first.mode}`);
+  assert(first.client.phase === "save" && first.client.code === "timeout", JSON.stringify(first.client));
+  assert(first.client.kind === "patch" && first.client.why === "size", JSON.stringify(first.client));
+  assert(first.client.bytes === 918 && first.client.durMs === 12040, JSON.stringify(first.client));
+  assert(JSON.stringify(first.client.sections) === JSON.stringify(["srs", "progress"]), "sections");
+  assert(first.client.junk === undefined, "лишнее поле попало в client");
+  assert(!lines[0].text.includes(initData.slice(0, 24)), "initData попал в лог");
+
+  const second = lines[1].log;
+  assert(second.client.code.length === 24, `code не обрезан: ${second.client.code.length}`);
+  assert(second.client.phase === undefined, "невалидный phase попал в client");
+  assert(second.client.kind === undefined, "невалидный kind попал в client");
+  assert(second.client.why === undefined, "невалидный why попал в client");
+  assert(second.client.bytes === undefined, "огромные байты попали в client");
+  assert(second.client.durMs === 5, "durMs потерян");
+  assert(JSON.stringify(second.client.sections) === JSON.stringify(["s0", "s1", "s2"]), "sections-2");
+});
+
+await test("W16: патч при stored.resetAt больше baseReset — stale-after-reset", async () => {
+  const envValue = env();
+  const { initData } = await seedFull(envValue, { ...baseSnapshot(), resetAt: 200 });
+  const before = dbJson(envValue);
+
+  const response = await sendPatch(envValue, initData, {
+    base: 1,
+    baseReset: 100,
+    patch: { d: { updatedAt: 1 } },
+  });
+  const data = await response.json();
+  assert(response.status === 409, `статус ${response.status}`);
+  assert(data.error === "stale-after-reset", `ожидался stale-after-reset: ${JSON.stringify(data)}`);
+  assert(data.resetAt === 200, `resetAt: ${data.resetAt}`);
+  assert(dbJson(envValue) === before, "data изменилась на stale-after-reset");
+
+  const same = await sendPatch(envValue, initData, {
+    base: 1,
+    baseReset: 200,
+    patch: { d: { updatedAt: 2 } },
+  });
+  assert(same.status === 200, `baseReset = 200: ${same.status}`);
+});
+
+await test("W17: поколение проверяется до CAS — UPDATE не выполняется", async () => {
+  const db = createDb();
+  let updates = 0;
+  const prepare = db.prepare.bind(db);
+  db.prepare = (sql) => {
+    if (sql.includes("UPDATE progress")) updates += 1;
+    return prepare(sql);
+  };
+  const envValue = { DB: db, BOT_TOKEN };
+  const { initData } = await seedFull(envValue, { ...baseSnapshot(), resetAt: 200 });
+  const before = dbJson(envValue);
+
+  /* base корректен, baseReset устарел → сброс, а не конфликт ревизии. */
+  const response = await sendPatch(envValue, initData, {
+    base: 1,
+    baseReset: 100,
+    patch: { d: { updatedAt: 1 } },
+  });
+  const data = await response.json();
+  assert(response.status === 409 && data.error === "stale-after-reset", JSON.stringify(data));
+  assert(updates === 0, `UPDATE выполнен до проверки поколения: ${updates}`);
+  assert(dbJson(envValue) === before, "data изменилась до проверки поколения");
+
+  const ok = await sendPatch(envValue, initData, {
+    base: 1,
+    baseReset: 200,
+    patch: { d: { updatedAt: 2 } },
+  });
+  assert(ok.status === 200, `после равного поколения: ${ok.status}`);
+  assert(updates === 1, `UPDATE не выполнился на успехе: ${updates}`);
+});
+
+await test("W18: возраст del — 90/30 с запасом в день", async () => {
+  const envValue = env();
+  const { initData } = await seedFull(envValue);
+  let rev = 1;
+
+  const cases = [
+    [`daily.${dayKey(0)}`, 400, "bad-patch-del"],
+    [`daily.${dayKey(-30)}`, 400, "bad-patch-del"],
+    [`series.days.${dayKey(-1)}`, 400, "bad-patch-del"],
+    [`daily.${dayKey(-90)}`, 200, null],
+    [`series.days.${dayKey(-30)}`, 200, null],
+  ];
+
+  for (const [path, status, code] of cases) {
+    const response = await sendPatch(envValue, initData, {
+      base: rev,
+      baseReset: 100,
+      patch: { d: {}, del: [path] },
+    });
+    assert(response.status === status, `${path}: статус ${response.status} вместо ${status}`);
+    if (status === 200) {
+      rev += 1;
+    } else {
+      assert((await response.json()).error === code, `${path}: не ${code}`);
+    }
+  }
+  assert(dbRev(envValue) === rev, `rev: ${dbRev(envValue)} вместо ${rev}`);
+});
+
+await test("W19: practice.*.code в патче — 400 bad-patch, строка не изменена", async () => {
+  const envValue = env();
+  const { initData } = await seedFull(envValue);
+  const before = dbJson(envValue);
+
+  let response = await sendPatch(envValue, initData, {
+    base: 1,
+    baseReset: 100,
+    patch: { d: { practice: { "cls-1": { solved: true, code: "class Main {}" } } } },
+  });
+  assert(response.status === 400, `code: ${response.status}`);
+  assert((await response.json()).error === "bad-patch", "code: не bad-patch");
+
+  const nested = await sendPatch(envValue, initData, {
+    base: 1,
+    baseReset: 100,
+    patch: { d: { practice: { "cls-1": { solution: { code: "x" } } } } },
+  });
+  assert(nested.status === 400, `вложенный code: ${nested.status}`);
+  assert(dbJson(envValue) === before, "data изменилась на practice.code");
+
+  /* Без code практика патчем разрешена. */
+  const allowed = await sendPatch(envValue, initData, {
+    base: 1,
+    baseReset: 100,
+    patch: { d: { practice: { "cls-2": { solved: true } } } },
+  });
+  assert(allowed.status === 200, `практика без code: ${allowed.status}`);
+});
+
+await test("W20: разреженная карта плана с чужим id — 400, не частичное применение", async () => {
+  const envValue = env();
+  const { initData } = await seedFull(envValue);
+  const before = dbJson(envValue);
+
+  const response = await sendPatch(envValue, initData, {
+    base: 1,
+    baseReset: 100,
+    patch: { d: { dailyPlan: { items: { q404: { status: "done" } } } } },
+  });
+  const data = await response.json();
+  assert(response.status === 400, `статус ${response.status}`);
+  assert(data.error === "bad-patch", `ожидался bad-patch: ${JSON.stringify(data)}`);
+  assert(dbJson(envValue) === before, "частичное применение записалось");
+
+  /* Форма патча: без d — это не «пустой патч», а ошибка клиента. */
+  const noD = await sendPatch(envValue, initData, {
+    base: 1,
+    baseReset: 100,
+    patch: { del: [] },
+  });
+  assert(noD.status === 400, `patch без d: ${noD.status}`);
+  assert((await noD.json()).error === "bad-patch", "patch без d: не bad-patch");
+  assert(dbJson(envValue) === before, "patch без d изменил строку");
+});
+
+await test("W21: stored без daily/quizDaily/series — 200, delCount 0, без 500", async () => {
+  const envValue = env({ BUILD: "abc1234" });
+  const initData = await signInitData();
+  await post(envValue, {
+    initData,
+    mode: "save",
+    progress: { progress: { attempts: 1 }, practice: {} },
+  });
+
+  let log = null;
+  const lines = await captureSyncLogs(async () => {
+    const response = await sendPatch(envValue, initData, {
+      base: 1,
+      baseReset: 0,
+      patch: {
+        d: { updatedAt: 3 },
+        del: [`daily.${dayKey(-90)}`, `series.days.${dayKey(-30)}`],
+      },
+    });
+    assert(response.status === 200, `статус ${response.status}`);
+  });
+  assert(lines.length === 1, `sync-логов: ${lines.length}`);
+  log = lines[0].log;
+  assert(log.delCount === 0, `delCount: ${log.delCount}`);
+
+  const loaded = await loadCloud(envValue, initData);
+  assert(loaded.rev === 2, `rev: ${loaded.rev}`);
+  assert(loaded.progress.daily === undefined, "отсутствующая daily появилась");
+});
+
+await test("W22: applyPatch не пишет rev, не мутирует входы, возвращает счётчики", async () => {
+  const stored = {
+    rev: 5,
+    progress: { attempts: 1 },
+    daily: { [dayKey(-100)]: 1 },
+    srs: {},
+  };
+  const storedBefore = JSON.stringify(stored);
+  const patch = {
+    d: { progress: { attempts: 2 }, srs: { "a:1": { seen: 1 } } },
+    del: [`daily.${dayKey(-100)}`],
+  };
+  const patchBefore = JSON.stringify(patch);
+
+  const result = applyPatch(stored, patch);
+  assert(JSON.stringify(stored) === storedBefore, "stored мутирован");
+  assert(JSON.stringify(patch) === patchBefore, "patch мутирован");
+  assert(result.data !== stored, "вернулся тот же объект");
+  assert(
+    Object.keys(result).sort().join(",") === "data,delCount,setCount,skipped",
+    `ключи: ${Object.keys(result).join(",")}`
+  );
+  assert(result.data.rev === 5, `applyPatch изменил rev: ${result.data.rev}`);
+  assert(result.data.progress.attempts === 2, "значение не разложено");
+  assert(result.data.srs["a:1"].seen === 1, "новый ключ не разложен");
+  assert(result.data.daily[dayKey(-100)] === undefined, "день не удалён");
+  assert(result.setCount === 2, `setCount: ${result.setCount}`);
+  assert(result.delCount === 1, `delCount: ${result.delCount}`);
+  assert(result.skipped === 0, `skipped: ${result.skipped}`);
+});
+
+await test("W23: T1 — новая секция доезжает до облака без деплоя воркера", async () => {
+  const base = { progress: { attempts: 1 } };
+  const patch = { d: { newMode: { one: 1, two: 2, three: 3 } } };
+  const applied = applyPatch(base, patch);
+  assert(
+    JSON.stringify(applied.data.newMode) === JSON.stringify({ one: 1, two: 2, three: 3 }),
+    "applyPatch не разложил новую секцию"
+  );
+  assert(applied.data.progress.attempts === 1, "старая секция потерялась");
+
+  const envValue = env();
+  const { initData } = await seedFull(envValue);
+  const response = await sendPatch(envValue, initData, {
+    base: 1,
+    baseReset: 100,
+    patch,
+  });
+  assert(response.status === 200, `воркер не принял новую секцию: ${response.status}`);
+  const loaded = await loadCloud(envValue, initData);
+  assert(
+    JSON.stringify(loaded.progress.newMode) === JSON.stringify({ one: 1, two: 2, three: 3 }),
+    "load не вернул новую секцию"
+  );
+});
+
+await test("W24: T2 — секция, которой нет в патче, остаётся побайтно; save остаётся патчем", async () => {
+  const envValue = env({ BUILD: "abc1234" });
+  const { initData } = await seedFull(envValue);
+  await sendPatch(envValue, initData, {
+    base: 1,
+    baseReset: 100,
+    patch: { d: { newMode: { seen: true, list: [1, 2, 3] } } },
+  });
+  const section = JSON.stringify(JSON.parse(dbJson(envValue)).newMode);
+
+  const lines = await captureSyncLogs(async () => {
+    const response = await sendPatch(envValue, initData, {
+      base: 2,
+      baseReset: 100,
+      patch: { d: { progress: { attempts: 11 } } },
+    });
+    assert(response.status === 200, `второй патч: ${response.status}`);
+  });
+  assert(lines.length === 1 && lines[0].log.kind === "patch", "повторный save ушёл не патчем");
+  const stored = JSON.parse(dbJson(envValue));
+  assert(JSON.stringify(stored.newMode) === section, "неизвестная секция изменилась");
+  assert(stored.progress.attempts === 11, "патч не применился");
+});
+
+await test("W25: T3 — патч «более нового» клиента с новой секцией принимается", async () => {
+  const envValue = env();
+  const { initData } = await seedFull(envValue);
+
+  const response = await sendPatch(envValue, initData, {
+    base: 1,
+    baseReset: 100,
+    patch: {
+      d: {
+        srs: { "new:1": { due: 1, seen: 1, interval: 9 } },
+        futureMode: { level: 3, items: [{ id: "a" }] },
+      },
+    },
+  });
+  assert(response.status === 200, `статус ${response.status}`);
+
+  const loaded = await loadCloud(envValue, initData);
+  assert(
+    JSON.stringify(loaded.progress.futureMode) === JSON.stringify({ level: 3, items: [{ id: "a" }] }),
+    "новая секция не сохранена"
+  );
+  assert(loaded.progress.srs["new:1"].interval === 9, "новое поле в известной секции потерялось");
+});
+
+await test("W26: T4 — полный снимок переносит неизвестную секцию только если клиент её прислал", async () => {
+  const envValue = env();
+  const { initData } = await seedFull(envValue);
+  await sendPatch(envValue, initData, {
+    base: 1,
+    baseReset: 100,
+    patch: { d: { newMode: { a: 1, b: 2 } } },
+  });
+  const fromCloud = JSON.parse(dbJson(envValue)).newMode;
+
+  /* Клиент (этап 2, extrasFrom) кладёт секцию в тело полного снимка. */
+  const snapshot = { ...baseSnapshot(), newMode: JSON.parse(JSON.stringify(fromCloud)) };
+  const saved = await post(envValue, { initData, mode: "save", progress: snapshot });
+  assert(saved.status === 200, `полный снимок с секцией: ${saved.status}`);
+  let loaded = await loadCloud(envValue, initData);
+  assert(
+    JSON.stringify(loaded.progress.newMode) === JSON.stringify(fromCloud),
+    "секция из базы не сохранилась полным снимком"
+  );
+
+  /* Без секции в теле (extras = {} / другое поколение) воркер её не выдумывает:
+     полный снимок заменяет данные целиком — это граница M-1, решает клиент. */
+  const without = await post(envValue, {
+    initData,
+    mode: "save",
+    progress: { ...baseSnapshot(), resetAt: 500 },
+  });
+  assert(without.status === 200, `полный снимок без секции: ${without.status}`);
+  loaded = await loadCloud(envValue, initData);
+  assert(loaded.progress.resetAt === 500, "новое поколение не сохранилось");
+});
+
+await test("W27: T5 — смена схемы: why схемы логируется, данные обеих версий целы", async () => {
+  /* baseIsValid/SCHEMA_VERSION — клиентская проверка (AC-30/C18, этап 2).
+     Воркер схем не знает; здесь серверная половина AC-30: полный снимок
+     «новой схемы» с неизвестной секцией сохраняется и не теряет старые данные,
+     а why:"schema" из тела только логируется. */
+  const envValue = env({ BUILD: "abc1234" });
+  const initData = await signInitData();
+  const snapshot = { ...baseSnapshot(), schemaNote: { version: 5, feature: "newMode" } };
+
+  const lines = await captureSyncLogs(async () => {
+    const response = await post(envValue, {
+      initData,
+      mode: "save",
+      progress: snapshot,
+      why: "schema",
+    });
+    assert(response.status === 200, `полный снимок новой схемы: ${response.status}`);
+    assert((await response.json()).rev === 1, "rev не 1");
+  });
+  assert(lines.length === 1, `sync-логов: ${lines.length}`);
+  assert(lines[0].log.kind === "full", `kind: ${lines[0].log.kind}`);
+  assert(lines[0].log.why === "schema", `why: ${lines[0].log.why}`);
+
+  const loaded = await loadCloud(envValue, initData);
+  assert(
+    JSON.stringify(loaded.progress.schemaNote) === JSON.stringify({ version: 5, feature: "newMode" }),
+    "данные новой схемы потерялись"
+  );
+  assert(loaded.progress.progress.attempts === 10, "данные старой схемы потерялись");
+  assert(loaded.progress.daily[dayKey(-100)] === 5, "старые дни потерялись");
+
+  const unknown = await captureSyncLogs(async () => {
+    const response = await post(envValue, {
+      initData,
+      mode: "save",
+      progress: { ...snapshot, updatedAt: 9 },
+      why: "неизвестная причина",
+    });
+    assert(response.status === 200, `неизвестный why: ${response.status}`);
+  });
+  assert(unknown.length === 1 && unknown[0].log.why === null, "неизвестный why не стал null");
+  assert(unknown[0].log.rev === 2, `rev: ${unknown[0].log.rev}`);
 });
 
 console.log(`\n${passed} / ${passed + failed} проверок прошло`);

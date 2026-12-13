@@ -76,11 +76,12 @@ const initDataAgeDays = (initData) => {
   }
 };
 
-/* Один sync-лог на запрос: build, origin, возраст initData, mode, статус.
-   В тестах и локально без BUILD молчим, чтобы не засорять вывод. */
+/* Один sync-лог на запрос: режим, байты, секции, причина полного снимка,
+   коды. В тестах и локально без BUILD молчим, чтобы не засорять вывод. */
 const logSync = (env, request, info) => {
   if (!env || !env.BUILD) return;
   try {
+    const field = (value) => (value === undefined ? null : value);
     console.log(
       JSON.stringify({
         event: "sync",
@@ -91,7 +92,19 @@ const logSync = (env, request, info) => {
         origin: request.headers.get("Origin") || "",
         build: env.BUILD,
         initAgeDays: initDataAgeDays(info.initData),
-        bytes: info.bytes === undefined ? null : info.bytes,
+        bytes: field(info.bytes),
+        kind: field(info.kind),
+        why: field(info.why),
+        base: field(info.base),
+        baseReset: field(info.baseReset),
+        rev: field(info.rev),
+        sections: field(info.sections),
+        patchBytes: field(info.patchBytes),
+        setCount: field(info.setCount),
+        delCount: field(info.delCount),
+        skipped: field(info.skipped),
+        error: field(info.error),
+        client: field(info.client),
       })
     );
   } catch (error) {
@@ -1214,15 +1227,317 @@ const decodeGzipJson = async (gz) => {
   return JSON.parse(text);
 };
 
-/* Синхронизация снимка: контракт mode:"load" | mode:"save" не менялся. */
+/* ---------- Инкрементальная синхронизация: приём патча (ТЗ-129, этап 1) ---------- */
+
+const PATCH_MAX_DEL = 32;
+const DAY_MS = 86400000;
+/* Белый список удаляемых путей: только эти секции клиент умеет prune'ить. */
+const DEL_PATH = /^(daily|quizDaily|series\.days)\.(\d{4}-\d{2}-\d{2})$/;
+/* Сроки хранения совпадают с pruneDaily (90 дней) и pruneSeries (30 дней). */
+const DEL_KEEP = { daily: 90, quizDaily: 90, "series.days": 30 };
+/* Служебные ключи снимка: секциями быть не могут (ADR-129.2). */
+const RESERVED_KEYS = new Set(["rev", "lastCid", "lastU", "resetAt"]);
+const DANGEROUS_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+/* Причины полного снимка из §6.6 ТЗ: всё остальное в why → null. */
+const FULL_WHY = new Set([
+  "no-base",
+  "schema",
+  "reset",
+  "deletes",
+  "size",
+  "old-worker",
+  "rejected",
+  "rejected-del",
+  "after-conflict",
+  "patch-reset",
+  "disabled",
+]);
+const DIAG_KINDS = new Set(["patch", "full", "full-gz", "none"]);
+const DIAG_NUMBERS = ["bytes", "patchBytes", "base", "baseReset", "rev", "durMs"];
+
+const isPlainObject = (value) =>
+  Boolean(value) && typeof value === "object" && !Array.isArray(value);
+
+const isNonNegativeInt = (value) => Number.isInteger(value) && value >= 0;
+
+/* rev старой записи (или мусора) читается как 0. */
+const storedRev = (value) => (Number.isInteger(Number(value)) ? Number(value) : 0);
+
+const fullWhy = (value) => (typeof value === "string" && FULL_WHY.has(value) ? value : null);
+
+/* Индекс суток от 1970-01-01 по UTC. Обратная проверка отсекает даты, которые
+   Date.parse нормализует (2026-02-30 → 2026-03-02). */
+const dayIndex = (day) => {
+  const parsed = Date.parse(`${day}T00:00:00Z`);
+  if (!Number.isFinite(parsed)) return null;
+  const index = Math.floor(parsed / DAY_MS);
+  return new Date(index * DAY_MS).toISOString().slice(0, 10) === day ? index : null;
+};
+
+/* Валидация del: формат, дубли, длина, возраст. Запас в 1 день — из-за MSK/UTC,
+   чтобы легальный prune не отвергался; последние 89/29 дней защищены. */
+const validateDel = (del) => {
+  if (del === undefined) return { error: null };
+  if (!Array.isArray(del) || del.length > PATCH_MAX_DEL) return { error: "bad-patch-del" };
+  const seen = new Set();
+  const today = Math.floor(Date.now() / DAY_MS);
+  for (const path of del) {
+    const match = typeof path === "string" ? DEL_PATH.exec(path) : null;
+    if (!match || seen.has(path)) return { error: "bad-patch-del" };
+    seen.add(path);
+    const index = dayIndex(match[2]);
+    if (index === null || today - index < DEL_KEEP[match[1]] - 1) {
+      return { error: "bad-patch-del" };
+    }
+  }
+  return { error: null };
+};
+
+/* Глубокий обход d: зарезервированные ключи и ключи, ломающие прототип. */
+const walkReserved = (value, depth = 0) => {
+  if (depth > 64) return "bad-patch";
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      if (walkReserved(item, depth + 1)) return "bad-patch";
+    }
+    return null;
+  }
+  if (!isPlainObject(value)) return null;
+  for (const [key, child] of Object.entries(value)) {
+    if (RESERVED_KEYS.has(key) || DANGEROUS_KEYS.has(key)) return "bad-patch";
+    if (walkReserved(child, depth + 1)) return "bad-patch";
+  }
+  return null;
+};
+
+/* d.practice.*.code на любом уровне → 400: код практики не уезжает в облако. */
+const hasPracticeCode = (value, depth = 0) => {
+  if (depth > 64) return true;
+  if (Array.isArray(value)) return value.some((item) => hasPracticeCode(item, depth + 1));
+  if (!isPlainObject(value)) return false;
+  return Object.entries(value).some(
+    ([key, child]) => key === "code" || hasPracticeCode(child, depth + 1)
+  );
+};
+
+/* applyPatch(stored, patch) → { data, setCount, delCount, skipped }
+   Граница функции (H4): только раскладка значений, удаления и счётчики.
+   rev, валидация и запись — снаружи. Входы не мутируются: первый шаг — копия. */
+export const applyPatch = (stored, patch) => {
+  const counter = { set: 0, skipped: 0 };
+
+  const mergeInto = (target, value) => {
+    if (Array.isArray(value)) {
+      counter.set += value.length;
+      return value;
+    }
+    if (!value || typeof value !== "object") {
+      counter.set += 1;
+      return value;
+    }
+    if (Array.isArray(target)) {
+      const next = target.slice();
+      for (const [id, item] of Object.entries(value)) {
+        const index = next.findIndex((entry) => entry && entry.id === id);
+        if (index < 0) {
+          counter.skipped += 1;
+          continue;
+        }
+        next[index] = mergeInto(next[index], item);
+      }
+      return next;
+    }
+    const next = isPlainObject(target) ? { ...target } : {};
+    for (const [key, child] of Object.entries(value)) {
+      next[key] = mergeInto(next[key], child);
+    }
+    return next;
+  };
+
+  const data = JSON.parse(JSON.stringify(isPlainObject(stored) ? stored : {}));
+  const d = isPlainObject(patch && patch.d) ? patch.d : {};
+  for (const [key, value] of Object.entries(d)) {
+    data[key] = mergeInto(data[key], value);
+  }
+
+  const removeDay = (section, day) => {
+    if (!isPlainObject(section) || !(day in section)) return 0;
+    delete section[day];
+    return 1;
+  };
+
+  let delCount = 0;
+  const del = patch && Array.isArray(patch.del) ? patch.del : [];
+  for (const path of del) {
+    const match = typeof path === "string" ? DEL_PATH.exec(path) : null;
+    if (!match) continue; /* формат проверяет validateDel до раскладки */
+    if (match[1] === "daily") delCount += removeDay(data.daily, match[2]);
+    else if (match[1] === "quizDaily") delCount += removeDay(data.quizDaily, match[2]);
+    else delCount += removeDay(data.series && data.series.days, match[2]);
+  }
+
+  return { data, setCount: counter.set, delCount, skipped: counter.skipped };
+};
+
+/* Диагностика клиента: в лог уходят только известные поля, строки обрезаются,
+   огромные/неизвестные поля игнорируются (§6.10.2). */
+const sanitizeDiag = (body) => {
+  const client = {};
+  const text = (value, max) => (typeof value === "string" ? value.slice(0, max) : "");
+  const phase = text(body.phase, 8);
+  if (phase === "save" || phase === "load") client.phase = phase;
+  const code = text(body.code, 24);
+  if (/^[a-z0-9-]+$/.test(code)) client.code = code;
+  if (DIAG_KINDS.has(body.kind)) client.kind = body.kind;
+  const why = text(body.why, 16);
+  if (/^[a-z-]+$/.test(why)) client.why = why;
+  if (Array.isArray(body.sections)) {
+    client.sections = body.sections
+      .filter((item) => typeof item === "string" && /^[a-z0-9_]{1,24}$/.test(item))
+      .slice(0, 8);
+  }
+  for (const key of DIAG_NUMBERS) {
+    const raw = body[key];
+    if (raw === null || raw === undefined || raw === "") continue;
+    const value = Number(raw);
+    if (Number.isFinite(value) && value >= 0 && value <= 1e9) client[key] = value;
+  }
+  return client;
+};
+
+/* Патч: порядок обязателен — SELECT → parse → поколение сброса → rev →
+   валидация → applyPatch → del → rev+1 → CAS. */
+const handlePatchSave = async (env, user, body, info, patch) => {
+  info.kind = "patch";
+  info.why = fullWhy(body.why);
+  info.base = isNonNegativeInt(body.base) ? body.base : null;
+  info.baseReset = isNonNegativeInt(body.baseReset) ? body.baseReset : null;
+  info.patchBytes = new TextEncoder().encode(JSON.stringify(patch)).length;
+
+  const existing = await env.DB.prepare("SELECT data FROM progress WHERE user_id = ?")
+    .bind(user.id)
+    .first();
+  if (!existing) {
+    info.error = "no-base";
+    return json({ error: "no-base" }, 409);
+  }
+
+  let stored = null;
+  try {
+    stored = JSON.parse(existing.data);
+  } catch (error) {
+    stored = null;
+  }
+  if (!isPlainObject(stored)) {
+    info.error = "no-base";
+    return json({ error: "no-base" }, 409);
+  }
+
+  const base = body.base;
+  const baseReset = body.baseReset;
+  const existingRev = storedRev(stored.rev);
+  const existingReset = Number(stored.resetAt) || 0;
+  info.rev = existingRev;
+
+  /* Поколение сброса — до rev и до CAS, на обеих ветках (B2). Иначе сброс
+     с другого устройства вернулся бы конфликтом ревизии, а не сбросом. */
+  if (!isNonNegativeInt(base) || !isNonNegativeInt(baseReset)) {
+    info.error = "bad-patch";
+    return json({ error: "bad-patch" }, 400);
+  }
+  if (existingReset > baseReset) {
+    info.error = "stale-after-reset";
+    return json({ error: "stale-after-reset", resetAt: existingReset }, 409);
+  }
+  if (existingReset < baseReset) {
+    info.error = "patch-reset";
+    return json({ error: "patch-reset" }, 409);
+  }
+
+  if (base !== existingRev) {
+    info.error = "revision-conflict";
+    return json({ error: "revision-conflict", rev: existingRev }, 409);
+  }
+
+  if (!isPlainObject(patch) || !isPlainObject(patch.d)) {
+    info.error = "bad-patch";
+    return json({ error: "bad-patch" }, 400);
+  }
+  const delCheck = validateDel(patch.del);
+  if (delCheck.error) {
+    info.error = delCheck.error;
+    return json({ error: delCheck.error }, 400);
+  }
+  const walkError = walkReserved(patch.d) || (hasPracticeCode(patch.d.practice) ? "bad-patch" : null);
+  if (walkError) {
+    info.error = walkError;
+    return json({ error: walkError }, 400);
+  }
+
+  info.sections = Object.keys(patch.d).slice(0, 8);
+
+  const applied = applyPatch(stored, patch);
+  if (applied.skipped > 0) {
+    /* Набор id разреженной карты разошёлся с base: не частичное применение. */
+    info.error = "bad-patch";
+    info.skipped = applied.skipped;
+    return json({ error: "bad-patch" }, 400);
+  }
+
+  const data = applied.data;
+  data.rev = existingRev + 1;
+  const serialized = JSON.stringify(data);
+  if (serialized.length > MAX_BODY) {
+    info.error = "too-large";
+    return json({ error: "too-large" }, 413);
+  }
+
+  const now = new Date().toISOString();
+  const result = await env.DB.prepare(
+    "UPDATE progress SET data = ?, updated_at = ? WHERE user_id = ? AND data = ?"
+  )
+    .bind(serialized, now, user.id, existing.data)
+    .run();
+  const changes = result && result.meta ? Number(result.meta.changes) || 0 : 0;
+
+  if (changes === 0) {
+    /* Между SELECT и UPDATE строку успел переписать другой клиент. */
+    const fresh = await env.DB.prepare("SELECT data FROM progress WHERE user_id = ?")
+      .bind(user.id)
+      .first();
+    let freshRev = 0;
+    if (fresh) {
+      try {
+        freshRev = storedRev(JSON.parse(fresh.data).rev);
+      } catch (error) {
+        freshRev = 0;
+      }
+    }
+    info.error = "revision-conflict";
+    info.rev = freshRev;
+    return json({ error: "revision-conflict", rev: freshRev }, 409);
+  }
+
+  info.rev = data.rev;
+  info.setCount = applied.setCount;
+  info.delCount = applied.delCount;
+  info.skipped = applied.skipped;
+  return json({ ok: true, rev: data.rev, updatedAt: now });
+};
+
+/* Синхронизация снимка: mode:"load" | mode:"save" (полный снимок или патч).
+   Патч добавляется обратно совместимо: старые тела {progress|gz} не меняются. */
 const handleProgress = async (request, env, info = {}) => {
   if (request.method !== "POST") {
     return json({ error: "method-not-allowed" }, 405);
   }
 
   const raw = await request.text();
-  info.bytes = raw.length;
-  if (raw.length > MAX_BODY) {
+  /* bytes — в байтах UTF-8, а не в символах: кириллица в заголовках плана
+     иначе занижает метрику размера тела. */
+  info.bytes = new TextEncoder().encode(raw).length;
+  if (info.bytes > MAX_BODY) {
+    info.error = "too-large";
     return json({ error: "too-large" }, 413);
   }
 
@@ -1230,9 +1545,11 @@ const handleProgress = async (request, env, info = {}) => {
   try {
     body = JSON.parse(raw);
   } catch (error) {
+    info.error = "bad-json";
     return json({ error: "bad-json" }, 400);
   }
   if (!body || typeof body !== "object") {
+    info.error = "bad-body";
     return json({ error: "bad-body" }, 400);
   }
   info.mode = body.mode || null;
@@ -1240,37 +1557,67 @@ const handleProgress = async (request, env, info = {}) => {
 
   const user = await verifyInitData(body.initData, env.BOT_TOKEN);
   if (!user) {
+    info.error = "unauthorized";
     return json({ error: "unauthorized" }, 401);
   }
 
   if (body.mode === "load") {
+    info.kind = "load";
     const row = await env.DB.prepare(
       "SELECT data, updated_at FROM progress WHERE user_id = ?"
     )
       .bind(user.id)
       .first();
 
+    let progress = null;
+    let rev = 0;
+    if (row) {
+      progress = JSON.parse(row.data);
+      if (progress && typeof progress === "object") {
+        rev = storedRev(progress.rev);
+        /* rev — служебный: клиент видит его верхним уровнем, а progress
+           остаётся байт-в-байт таким, каким его сохранили. */
+        delete progress.rev;
+      }
+    }
+    info.rev = rev;
+
     return json({
-      progress: row ? JSON.parse(row.data) : null,
+      progress,
+      rev,
       updatedAt: row ? row.updated_at : null,
     });
   }
 
   if (body.mode === "save") {
+    const hasPatch = body.patch !== undefined;
+    /* patch несовместим с progress/gz в одном теле (400 bad-body). */
+    if (hasPatch && (body.progress !== undefined || body.gz !== undefined)) {
+      info.error = "bad-body";
+      return json({ error: "bad-body" }, 400);
+    }
+    if (hasPatch) {
+      return handlePatchSave(env, user, body, info, body.patch);
+    }
+
     let progress = body.progress;
+    let gzipped = false;
     if ((!progress || typeof progress !== "object") && typeof body.gz === "string") {
       try {
         progress = await decodeGzipJson(body.gz);
+        gzipped = true;
       } catch (error) {
+        info.error = "bad-gzip";
         return json({ error: "bad-gzip" }, 400);
       }
     }
     if (!progress || typeof progress !== "object") {
+      info.error = "bad-progress";
       return json({ error: "bad-progress" }, 400);
     }
 
-    const data = JSON.stringify(progress);
-    if (data.length > MAX_BODY) {
+    if (JSON.stringify(progress).length > MAX_BODY) {
+      info.error = "too-large";
       return json({ error: "too-large" }, 413);
     }
 
@@ -1278,6 +1625,7 @@ const handleProgress = async (request, env, info = {}) => {
       .bind(user.id)
       .first();
 
+    let nextRev = 1;
     if (existing) {
       let stored = null;
       try {
@@ -1293,9 +1641,25 @@ const handleProgress = async (request, env, info = {}) => {
          офлайн-устройство) не может отменить уже случившийся сброс, даже
          если его updatedAt новее. */
       if (storedReset > incomingReset) {
+        info.error = "stale-after-reset";
         return json({ error: "stale-after-reset", resetAt: storedReset }, 409);
       }
+      nextRev = storedRev(stored && stored.rev) + 1;
     }
+
+    /* rev — внутри data (не колонка D1): +1 на каждую принятую запись. */
+    const data = JSON.stringify({ ...progress, rev: nextRev });
+    if (data.length > MAX_BODY) {
+      info.error = "too-large";
+      return json({ error: "too-large" }, 413);
+    }
+
+    info.kind = gzipped ? "full-gz" : "full";
+    info.why = fullWhy(body.why);
+    info.base = null;
+    info.baseReset = null;
+    info.rev = nextRev;
+    info.sections = null;
 
     const now = new Date().toISOString();
     await env.DB.prepare(
@@ -1306,9 +1670,17 @@ const handleProgress = async (request, env, info = {}) => {
       .bind(user.id, data, now)
       .run();
 
-    return json({ ok: true, updatedAt: now });
+    return json({ ok: true, rev: nextRev, updatedAt: now });
   }
 
+  /* Диагностический канал: ответ 200, полезные поля — в лог как client.
+     Раньше такой mode падал в bad-mode, поэтому это расширение, не дубль. */
+  if (typeof body.mode === "string" && body.mode.startsWith("diag-")) {
+    info.client = sanitizeDiag(body);
+    return json({ ok: true });
+  }
+
+  info.error = "bad-mode";
   return json({ error: "bad-mode" }, 400);
 };
 
