@@ -316,6 +316,40 @@ await test("сбой записи сообщает код диагностико
   cleanup();
 });
 
+/* Замер канала: первый таймаут записи отправляет зонды разного размера,
+   чтобы по логу понять, при каком размере тела рвётся канал. */
+await test("таймаут записи запускает замер канала", async () => {
+  installStorage();
+  installTelegram();
+
+  const modes = [];
+  installFetch(async (url, options) => {
+    const body = JSON.parse(options.body);
+    modes.push(body.mode);
+    if (String(body.mode).startsWith("diag-")) return respond({ ok: false });
+    const error = new TypeError("timeout?");
+    error.code = "timeout";
+    throw error;
+  });
+
+  const { doc, emit } = createFakeDocument();
+  const badge = createBadge();
+  const setup = makeSetup(badge, doc);
+  setup.setupCloud();
+  await settle(30);
+  emit("javaquiz:changed");
+  await settle(2200);
+
+  for (const size of [1024, 4096, 16384]) {
+    assert(
+      modes.includes(`diag-size-${size}`),
+      `зонд ${size} не ушёл: ${modes.join(",")}`
+    );
+  }
+
+  cleanup();
+});
+
 /* Ответ сервера потерян, а запись дошла: три сбоя подряд не должны красить
    значок, если облако уже содержит наш снимок (updatedAt не меньше). */
 await test("потерянный ответ: запись дошла — значит, синхронизировано", async () => {

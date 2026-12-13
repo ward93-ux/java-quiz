@@ -1,18 +1,18 @@
 /* Синхронизация прогресса через Cloudflare Worker + D1.
    Работает только внутри Telegram: Worker проверяет подпись initData. */
 
-import { TOPICS } from "./data.js?v=0.294";
-import { API } from "./config.js?v=0.294";
-import { isTelegram } from "./telegram.js?v=0.294";
+import { TOPICS } from "./data.js?v=0.295";
+import { API } from "./config.js?v=0.295";
+import { isTelegram } from "./telegram.js?v=0.295";
 import {
   isStorageWriteFailed,
   isStorageCorrupted,
   isAllowEmptyPush,
   consumeAllowEmptyPush,
   mergeTheory,
-} from "./storage.js?v=0.294";
-import { mergePlan } from "./daily-plan.js?v=0.294";
-import { mergeSeries, normalizeSeries } from "./daily-series.js?v=0.294";
+} from "./storage.js?v=0.295";
+import { mergePlan } from "./daily-plan.js?v=0.295";
+import { mergeSeries, normalizeSeries } from "./daily-series.js?v=0.295";
 
 export { isTelegram };
 
@@ -599,8 +599,38 @@ export const hasPending = () => {
 /* Диагностика без ответа: код ошибки уходит обычным запросом, который
    долетает до Worker'а даже когда ответ клиенту не возвращается. Воркер
    пишет mode в sync-лог, поэтому код виден в хвосте без изменений воркера. */
+/* Замер канала: после первого таймаута записи отправляем запросы-зонды
+   разного размера. Ответы не нужны — важно, какие из них долетят до
+   Cloudflare: это видно в sync-логе по mode. Так мы узнаём, при каком размере
+   тела рвётся канал, не трогая владельца. */
+let transportProbed = false;
+const probeTransport = () => {
+  if (transportProbed || !isTelegram()) return;
+  transportProbed = true;
+  [1024, 4096, 16384].forEach((size, index) => {
+    setTimeout(() => {
+      try {
+        const body = JSON.stringify({
+          mode: `diag-size-${size}`,
+          initData: initData(),
+          junk: "x".repeat(size),
+        });
+        fetch(API_URL, {
+          method: "POST",
+          headers: { "content-type": "text/plain;charset=UTF-8" },
+          body,
+          keepalive: true,
+        }).catch(() => {});
+      } catch (error) {
+        /* зонд не должен ничего ломать */
+      }
+    }, index * 400);
+  });
+};
+
 const reportedProblems = new Set();
 export const reportCloudProblem = (kind, code) => {
+  if (kind === "save" && String(code) === "timeout") probeTransport();
   try {
     if (!isTelegram()) return;
     const reason = String(code === undefined || code === null ? "unknown" : code).replace(/[^a-z0-9]+/gi, "").slice(0, 24) || "unknown";
