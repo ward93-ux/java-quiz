@@ -1,8 +1,8 @@
 /* Практика: тонкий фасад. Хаб — practice-hub.js, задача — task-session.js. */
 
-import { blockById } from "../practice-blocks.js?v=0.299";
-import { blockState, clampPracticeScroll } from "../practice-state.js?v=0.299";
-import { loadPractice, loadPracticeLast } from "../storage.js?v=0.299";
+import { blockById } from "../practice-blocks.js?v=0.300";
+import { blockState, clampPracticeScroll } from "../practice-state.js?v=0.300";
+import { loadPractice, loadPracticeLast } from "../storage.js?v=0.300";
 import {
   practiceHubHtml,
   practiceFocusInfo,
@@ -10,8 +10,8 @@ import {
   focusPracticeElement,
   capturePracticeReturn,
   restorePracticeReturn,
-} from "./practice-hub.js?v=0.299";
-import { destroyTaskEditor, setTaskFallback } from "./task-session.js?v=0.299";
+} from "./practice-hub.js?v=0.300";
+import { destroyTaskEditor, setTaskFallback } from "./task-session.js?v=0.300";
 
 export const renderPractice = ({ app, state, announce }) => {
   destroyTaskEditor();
@@ -41,5 +41,5 @@ export const renderPractice = ({ app, state, announce }) => {
 
 setTaskFallback(renderPractice);
 
-export * from "./task-session.js?v=0.299";
+export * from "./task-session.js?v=0.300";
 export { practiceHubHtml, capturePracticeReturn, restorePracticeReturn };

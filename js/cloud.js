@@ -1,9 +1,9 @@
 /* Синхронизация прогресса через Cloudflare Worker + D1.
    Работает только внутри Telegram: Worker проверяет подпись initData. */
 
-import { TOPICS } from "./data.js?v=0.299";
-import { API } from "./config.js?v=0.299";
-import { isTelegram } from "./telegram.js?v=0.299";
+import { TOPICS } from "./data.js?v=0.300";
+import { API } from "./config.js?v=0.300";
+import { isTelegram } from "./telegram.js?v=0.300";
 import {
   isStorageWriteFailed,
   isStorageCorrupted,
@@ -11,10 +11,10 @@ import {
   consumeAllowEmptyPush,
   mergeTheory,
   SCHEMA_VERSION,
-} from "./storage.js?v=0.299";
-import { mergePlan } from "./daily-plan.js?v=0.299";
-import { mergeSeries, normalizeSeries } from "./daily-series.js?v=0.299";
-import { diffSnapshots, extrasFrom } from "./cloud-patch.js?v=0.299";
+} from "./storage.js?v=0.300";
+import { mergePlan } from "./daily-plan.js?v=0.300";
+import { mergeSeries, normalizeSeries } from "./daily-series.js?v=0.300";
+import { diffSnapshots, extrasFrom } from "./cloud-patch.js?v=0.300";
 
 export { isTelegram };
 
@@ -68,7 +68,7 @@ const requestHost = () => {
   }
 };
 
-const request = async (payload, { keepalive = false, deadlineMs } = {}) => {
+const request = async (payload, { keepalive = false, deadlineMs, timeoutMs } = {}) => {
   const startedAt = Date.now();
   /* keepalive — чтобы браузер не рвал запрос вместе со страницей. Сигнал
      совместим с keepalive (проверено: AbortError приходит), поэтому фоновая
@@ -80,7 +80,9 @@ const request = async (payload, { keepalive = false, deadlineMs } = {}) => {
     ? Number(deadlineMs) > 0
       ? Number(deadlineMs)
       : BACKGROUND_DEADLINE
-    : REQUEST_TIMEOUT;
+    : Number(timeoutMs) > 0
+      ? Number(timeoutMs)
+      : REQUEST_TIMEOUT;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), limit);
 
@@ -518,6 +520,7 @@ const BASE_VERSION = 1;
 const BASE_RESERVED = ["rev", "lastCid", "lastU"];
 /* Порог — 4 096 Б (ТЗ §6.2). 1 200 Б — метрика, а не порог: патч на 1,3–4,0 КБ
    всё равно выгоднее полного снимка (AC-37). */
+const PATCH_TIMEOUT = 6000;
 export const PATCH_MAX = 4096;
 export const PATCH_ENABLED = true;
 const DEL_MAX = 32;
@@ -843,7 +846,9 @@ const savePatch = async (plan, snapshot, options, startedAt) => {
   });
 
   try {
-    const ack = await request(body, options);
+    /* Патч маленький: если ответа нет 6 с, он, скорее всего, потерян —
+       подтвердим чтением и не будем ждать полный срок. */
+    const ack = await request(body, { ...options, timeoutMs: PATCH_TIMEOUT });
     const ackRev = ackRevOf(ack);
     if (ackRev !== null && ackRev >= body.base) {
       /* База = отправленный снимок + неизвестные секции прежней базы (H-1):

@@ -429,6 +429,72 @@ await test("потерянный ответ: запись дошла — зна�
   cleanup();
 });
 
+/* Ответ потерялся, а запись дошла: вместо ожидания полного срока и слепого
+   повтора клиент сразу сверяется чтением и снимает «сохраняю». */
+await test("таймаут записи: сверка чтением даёт зелёный сразу", async () => {
+  installStorage();
+  installTelegram();
+  local.set("java-quiz.updated.v1", "111");
+
+  let loads = 0;
+  installFetch(async (url, options) => {
+    const body = JSON.parse(options.body);
+    if (body.mode === "load") {
+      loads += 1;
+      /* Сервер помнит последнюю запись: updatedAt берём из локального хранилища. */
+      const updatedAt = Number(local.get("java-quiz.updated.v1")) || 0;
+      return respond({ progress: { updatedAt, progress: { topics: {} }, attempts: 1, correct: 1 }, rev: 5 });
+    }
+    if (String(body.mode).startsWith("diag-")) return respond({ ok: true });
+    const error = new TypeError("timeout?");
+    error.code = "timeout";
+    throw error;
+  });
+
+  const { doc, emit } = createFakeDocument();
+  const badge = createBadge();
+  const setup = makeSetup(badge, doc);
+  setup.setupCloud();
+  await settle(40);
+  emit("javaquiz:changed");
+
+  const synced = await waitUntil(() => badge.dataset.state === "synced" && loads >= 2, 1500);
+  assert(synced, `после сверки: state=${badge.dataset.state}, loads=${loads}`);
+  assert(setup.getLastCloudError() === "", `ошибка осталась: ${setup.getLastCloudError()}`);
+
+  cleanup();
+});
+
+await test("таймаут записи без подтверждения: обычная логика повторов", async () => {
+  installStorage();
+  installTelegram();
+  local.set("java-quiz.updated.v1", "200");
+
+  installFetch(async (url, options) => {
+    const body = JSON.parse(options.body);
+    if (body.mode === "load") {
+      return respond({ progress: { updatedAt: 100, progress: { topics: {} } }, rev: 5 });
+    }
+    if (String(body.mode).startsWith("diag-")) return respond({ ok: true });
+    const error = new TypeError("timeout?");
+    error.code = "timeout";
+    throw error;
+  });
+
+  const { doc, emit } = createFakeDocument();
+  const badge = createBadge();
+  const setup = makeSetup(badge, doc);
+  setup.setupCloud();
+  await settle(40);
+  emit("javaquiz:changed");
+  await settle(200);
+
+  assert(badge.dataset.state === "saving", `ожидалось «сохраняю»: ${badge.dataset.state}`);
+  assert(setup.getLastCloudError() === "", "первый сбой не должен поднимать баннер");
+
+  cleanup();
+});
+
 /* ---------- напоминания: кэш, ретраи, single in-flight ---------- */
 
 await test("remind set сохраняет настройку в кэш и в сеть", async () => {
@@ -1007,10 +1073,15 @@ await test("S11: потерянный ack (200 с битым телом) — б�
   assert(await waitUntil(() => badge.dataset.state === "synced", 3000), `не синхронизировалось: ${badge.dataset.state}`);
 
   assert(fulls(calls).length === 0, "потерянный ack привёл к полному снимку");
-  assert(baseRev() === 4, `база после восстановления: ${baseRev()}`);
+  /* Потерянный ack теперь ловится сверкой чтением: запись уже в облаке,
+     база догоняет по загруженному rev без лишнего конфликта и повторов. */
+  assert(baseRev() === 3, `база после восстановления: ${baseRev()}`);
   const patchList = patches(calls);
-  assert(patchList.length === 4, `патчей: ${patchList.length}`);
-  assert(patchList[patchList.length - 1].body.base === 3, `последний патч от base=${patchList[patchList.length - 1].body.base}`);
+  assert(patchList.length === 2, `патчей: ${patchList.length}`);
+  assert(
+    patchList[patchList.length - 1].body.base === 2,
+    `последний патч от base=${patchList[patchList.length - 1].body.base}`
+  );
 });
 
 await test("S9: newMode не ломает патч; 10 сценариев M1 — 10/10 ≤1200 (AC-31/37)", async () => {

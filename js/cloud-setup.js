@@ -12,7 +12,7 @@ import {
   clearExplanationSrs,
   clearPractice,
   clearPracticeLast,
-} from "./storage.js?v=0.299";
+} from "./storage.js?v=0.300";
 import {
   loadCloud,
   mergeSnapshots,
@@ -25,9 +25,9 @@ import {
   getLastSyncDiag,
   setForceFullNextSave,
   consumeUnconfirmedSave,
-} from "./cloud.js?v=0.299";
-import { setupTelegram } from "./telegram.js?v=0.299";
-import { syncIcon } from "./icons.js?v=0.299";
+} from "./cloud.js?v=0.300";
+import { setupTelegram } from "./telegram.js?v=0.300";
+import { syncIcon } from "./icons.js?v=0.300";
 
 const STORAGE_BLOCKED_STATUS = "Облако не обновлено — сначала восстановите сохранение";
 const EMPTY_BLOCKED_STATUS = "Облако не обновлено — пустой прогресс не отправлен";
@@ -412,6 +412,29 @@ const setupCloud = () => {
       const hard =
         Boolean(error.status && HARD_SAVE_STATUSES.includes(error.status)) ||
         error.code === "too-large";
+      /* Нет ответа или 5xx — «вердикта нет»: запись могла дойти. */
+      const ambiguous = !error.status || Number(error.status) >= 500;
+
+      const applyFailure = () => {
+        saveFailures += 1;
+        if (typeof navigator !== "undefined" && navigator.onLine === false) {
+          lastSaveError = message;
+          showOffline();
+          return;
+        }
+        if (!hard && saveFailures < SAVE_FAILURE_THRESHOLD) {
+          /* Один моргнувший запрос — ещё не «облако недоступно»: держим
+             «сохраняю» и не поднимаем баннер, повторим сами. */
+          setCloudBadge("saving", `Повторяем сохранение в облако (${saveFailures} из ${SAVE_FAILURE_THRESHOLD})`);
+          return;
+        }
+        confirmInCloud().then((confirmed) => {
+          if (confirmed) return;
+          lastSaveError = message;
+          setCloudBadge("error", `Сохранение не удалось: ${message}`);
+        });
+      };
+
       if (error.background && !hard) {
         /* Отправка в фоне не подтвердилась: WebView уснул, ответ мог не дойти,
            а запрос при этом сохранён. Значок не красим и баннер не поднимаем —
@@ -421,24 +444,18 @@ const setupCloud = () => {
         setCloudBadge("saving", "Сохраним, когда вернёмся в приложение");
         return;
       }
-      saveFailures += 1;
-      if (typeof navigator !== "undefined" && navigator.onLine === false) {
-        lastSaveError = message;
-        showOffline();
+
+      /* Ответ мог потеряться, а запись уже в облаке. Вместо ожидания полного
+         срока и слепого повтора — дешёвое чтение (622 Б) и сверка updatedAt:
+         подтвердилось — зелёный сразу, нет — обычная логика повторов. */
+      if (!hard && ambiguous) {
+        confirmInCloud().then((confirmed) => {
+          if (!confirmed) applyFailure();
+        });
         return;
       }
-      if (!hard && saveFailures < SAVE_FAILURE_THRESHOLD) {
-        /* Один моргнувший запрос — ещё не «облако недоступно»: держим
-           «сохраняю» и не поднимаем баннер, повторим сами. */
-        setCloudBadge("saving", `Повторяем сохранение в облако (${saveFailures} из ${SAVE_FAILURE_THRESHOLD})`);
-        return;
-      }
-      /* Сначала проверяем, не дошла ли запись на самом деле. */
-      confirmInCloud().then((confirmed) => {
-        if (confirmed) return;
-        lastSaveError = message;
-        setCloudBadge("error", `Сохранение не удалось: ${message}`);
-      });
+
+      applyFailure();
       return;
     } else {
       lastSaveError = "";
