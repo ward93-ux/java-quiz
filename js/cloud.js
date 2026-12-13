@@ -1,18 +1,18 @@
 /* Синхронизация прогресса через Cloudflare Worker + D1.
    Работает только внутри Telegram: Worker проверяет подпись initData. */
 
-import { TOPICS } from "./data.js?v=0.296";
-import { API } from "./config.js?v=0.296";
-import { isTelegram } from "./telegram.js?v=0.296";
+import { TOPICS } from "./data.js?v=0.297";
+import { API } from "./config.js?v=0.297";
+import { isTelegram } from "./telegram.js?v=0.297";
 import {
   isStorageWriteFailed,
   isStorageCorrupted,
   isAllowEmptyPush,
   consumeAllowEmptyPush,
   mergeTheory,
-} from "./storage.js?v=0.296";
-import { mergePlan } from "./daily-plan.js?v=0.296";
-import { mergeSeries, normalizeSeries } from "./daily-series.js?v=0.296";
+} from "./storage.js?v=0.297";
+import { mergePlan } from "./daily-plan.js?v=0.297";
+import { mergeSeries, normalizeSeries } from "./daily-series.js?v=0.297";
 
 export { isTelegram };
 
@@ -20,7 +20,9 @@ const API_URL = API.progress;
 const REMIND_URL = API.remind;
 const PENDING_KEY = "java-quiz.pending.v1";
 const REMIND_CACHE_KEY = "java-quiz.remind.v1";
-const SAVE_DELAY = 2000;
+/* Пауза перед отправкой: серия быстрых изменений схлопывается в одну
+   запись. На медленном канале каждая секунда ожидания заметна, поэтому 0,8 с. */
+const SAVE_DELAY = 800;
 /* Канал может быть медленным: мелкий запрос уходит одним пакетом мгновенно,
    а 6 КБ с повторами доезжают за ~10 с — ровно к нашему прежнему сроку.
    Поэтому срок с запасом: обрывать запрос, который вот-вот дойдёт, нельзя. */
