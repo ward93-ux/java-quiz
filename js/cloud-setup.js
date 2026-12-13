@@ -12,7 +12,7 @@ import {
   clearExplanationSrs,
   clearPractice,
   clearPracticeLast,
-} from "./storage.js?v=0.287";
+} from "./storage.js?v=0.288";
 import {
   loadCloud,
   mergeSnapshots,
@@ -20,9 +20,9 @@ import {
   scheduleSave,
   flushCloud,
   hasPending,
-} from "./cloud.js?v=0.287";
-import { setupTelegram } from "./telegram.js?v=0.287";
-import { syncIcon } from "./icons.js?v=0.287";
+} from "./cloud.js?v=0.288";
+import { setupTelegram } from "./telegram.js?v=0.288";
+import { syncIcon } from "./icons.js?v=0.288";
 
 const STORAGE_BLOCKED_STATUS = "Облако не обновлено — сначала восстановите сохранение";
 const EMPTY_BLOCKED_STATUS = "Облако не обновлено — пустой прогресс не отправлен";
@@ -44,6 +44,12 @@ export const createCloudSetup = ({
      значит, что прогресс не сохраняется. */
   let lastLoadError = "";
   let lastSaveError = "";
+  /* Сколько записей подряд не удалось. Красный значок — про устойчивую
+     проблему, а не про один моргнувший запрос: первая-вторая неудача
+     остаются «сохраняю», как и принято для чтения. */
+  let saveFailures = 0;
+  const SAVE_FAILURE_THRESHOLD = 3;
+  const HARD_SAVE_STATUSES = [401, 403, 413];
 
 const CLOUD_ICON_STATES = ["synced", "saving", "offline", "error", "initial"];
 
@@ -129,6 +135,10 @@ const setupCloud = () => {
       applySnapshot(mergeSnapshots(snapshot(), remote));
       render();
     }
+    /* Чтение удалось — канал жив. Старую ошибку записи не тащим в интерфейс:
+       следующий push либо подтвердит успех, либо снова её поставит. */
+    lastSaveError = "";
+    saveFailures = 0;
     setCloudBadge("synced", "Прогресс синхронизирован с Telegram");
   };
 
@@ -193,6 +203,7 @@ const setupCloud = () => {
   const onCloudResult = (error) => {
     if (error && error.status === 409) {
       lastSaveError = "";
+      saveFailures = 0;
       setCloudBadge("saving", "Облако сброшено на другом устройстве — применяю");
       loadCloud()
         .then((remote) => {
@@ -229,15 +240,37 @@ const setupCloud = () => {
     }
 
     if (error) {
-      lastSaveError = error.message || String(error);
-      if (typeof navigator !== "undefined" && navigator.onLine === false) {
-        showOffline();
-      } else {
-        setCloudBadge("error", `Сохранение не удалось: ${lastSaveError}`);
+      const message = error.message || String(error);
+      const hard =
+        Boolean(error.status && HARD_SAVE_STATUSES.includes(error.status)) ||
+        error.code === "too-large";
+      if (error.background && !hard) {
+        /* Отправка в фоне не подтвердилась: WebView уснул, ответ мог не дойти,
+           а запрос при этом сохранён. Значок не красим и баннер не поднимаем —
+           подтвердим чтением или следующей отправкой. */
+        saveFailures = 0;
+        lastSaveError = "";
+        setCloudBadge("saving", "Сохраним, когда вернёмся в приложение");
+        return;
       }
+      saveFailures += 1;
+      if (typeof navigator !== "undefined" && navigator.onLine === false) {
+        lastSaveError = message;
+        showOffline();
+        return;
+      }
+      if (!hard && saveFailures < SAVE_FAILURE_THRESHOLD) {
+        /* Один моргнувший запрос — ещё не «облако недоступно»: держим
+           «сохраняю» и не поднимаем баннер, повторим сами. */
+        setCloudBadge("saving", `Повторяем сохранение в облако (${saveFailures} из ${SAVE_FAILURE_THRESHOLD})`);
+        return;
+      }
+      lastSaveError = message;
+      setCloudBadge("error", `Сохранение не удалось: ${message}`);
     } else {
       lastSaveError = "";
       lastLoadError = "";
+      saveFailures = 0;
       lastSaveOkAt = Date.now();
       loadState = "ready";
       clearLoadRetry();

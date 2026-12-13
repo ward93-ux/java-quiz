@@ -175,7 +175,7 @@ await test("load упал + save ok → значок зелёный, банне�
   cleanup();
 });
 
-await test("save упал → красный значок и баннер", async () => {
+await test("один сбой записи не красит значок и не поднимает баннер", async () => {
   installStorage();
   installTelegram();
   installFetch(async () => {
@@ -188,15 +188,43 @@ await test("save упал → красный значок и баннер", asyn
   setup.setupCloud();
 
   emit("javaquiz:changed");
-  const failedState = await waitUntil(() => badge.dataset.state === "error");
-  assert(failedState, `значок после save-fail: ${badge.dataset.state}`);
+  await settle(60);
+  assert(badge.dataset.state !== "error", `один сбой уже покрасил значок: ${badge.dataset.state}`);
+  assert(
+    buildBanner({ telegram: true, error: setup.getLastCloudError(), online: true }) === null,
+    "баннер «Облако недоступно» показан после одного сбоя"
+  );
+
+  cleanup();
+});
+
+await test("три сбоя подряд → красный значок и баннер с причиной", async () => {
+  installStorage();
+  installTelegram();
+  installFetch(async () => {
+    throw new Error("Load failed");
+  });
+
+  const { doc, emit } = createFakeDocument();
+  const badge = createBadge();
+  const setup = makeSetup(badge, doc);
+  setup.setupCloud();
+
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    emit("javaquiz:changed");
+    await settle(80);
+  }
+
+  assert(badge.dataset.state === "error", `значок после трёх сбоев: ${badge.dataset.state}`);
   assert(
     setup.getLastCloudError().includes("Load failed"),
     `ошибка записи не записана: ${setup.getLastCloudError()}`
   );
+  const banner = buildBanner({ telegram: true, error: setup.getLastCloudError(), online: true });
+  assert(banner !== null, "баннер «Облако недоступно» не показан при устойчивой ошибке");
   assert(
-    buildBanner({ telegram: true, error: setup.getLastCloudError(), online: true }) !== null,
-    "баннер «Облако недоступно» не показан при ошибке записи"
+    banner.text.includes("Причина: нет связи"),
+    `причина не названа: ${banner.text}`
   );
 
   cleanup();

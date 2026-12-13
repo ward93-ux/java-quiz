@@ -1,18 +1,18 @@
 /* Синхронизация прогресса через Cloudflare Worker + D1.
    Работает только внутри Telegram: Worker проверяет подпись initData. */
 
-import { TOPICS } from "./data.js?v=0.287";
-import { API } from "./config.js?v=0.287";
-import { isTelegram } from "./telegram.js?v=0.287";
+import { TOPICS } from "./data.js?v=0.288";
+import { API } from "./config.js?v=0.288";
+import { isTelegram } from "./telegram.js?v=0.288";
 import {
   isStorageWriteFailed,
   isStorageCorrupted,
   isAllowEmptyPush,
   consumeAllowEmptyPush,
   mergeTheory,
-} from "./storage.js?v=0.287";
-import { mergePlan } from "./daily-plan.js?v=0.287";
-import { mergeSeries, normalizeSeries } from "./daily-series.js?v=0.287";
+} from "./storage.js?v=0.288";
+import { mergePlan } from "./daily-plan.js?v=0.288";
+import { mergeSeries, normalizeSeries } from "./daily-series.js?v=0.288";
 
 export { isTelegram };
 
@@ -22,6 +22,12 @@ const PENDING_KEY = "java-quiz.pending.v1";
 const REMIND_CACHE_KEY = "java-quiz.remind.v1";
 const SAVE_DELAY = 2000;
 const REQUEST_TIMEOUT = 10000;
+/* Отправка в фоне (keepalive) не может ждать ответа вечно: iOS усыпляет
+   WebView, запрос доходит, а ответа клиент не получает. Без срока попытка
+   висит, `saving` не снимается, и все следующие сохранения встают в очередь
+   навсегда — значок при этом залипает. Поэтому у фоновой попытки есть срок:
+   по нему очередь освобождается, а статус не красится (см. cloud-setup). */
+const BACKGROUND_DEADLINE = 15000;
 const RETRY_DELAYS = [2000, 10000, 60000];
 const REMIND_TTL = 30 * 1000;
 const REMIND_RETRY_DELAYS = [1000, 3000];
@@ -53,10 +59,27 @@ const requestHost = () => {
   }
 };
 
-const request = async (payload, { keepalive = false } = {}) => {
+/* Ждём задачу, но не дольше срока. Сам запрос не отменяем — он совместим
+   с keepalive; нам важно освободить очередь и не врать статусом. */
+const withDeadline = (task, ms) => {
+  let timer = null;
+  const guard = new Promise((resolve, reject) => {
+    timer = setTimeout(() => {
+      const error = new Error("deadline");
+      error.code = "deadline";
+      error.background = true;
+      reject(error);
+    }, ms);
+  });
+  return Promise.race([task, guard]).finally(() => {
+    if (timer) clearTimeout(timer);
+  });
+};
+
+const request = async (payload, { keepalive = false, deadlineMs } = {}) => {
   const startedAt = Date.now();
   /* keepalive — для отправки на hidden: браузер не рвёт запрос вместе со
-     страницей. С ним signal/abort несовместим, таймаут тоже не считаем. */
+     страницей. С ним signal/abort несовместим, поэтому срок считаем отдельно. */
   const persistent = Boolean(keepalive) || isHidden();
   const controller = persistent ? null : new AbortController();
   const timer = controller
@@ -66,7 +89,7 @@ const request = async (payload, { keepalive = false } = {}) => {
       }, REQUEST_TIMEOUT)
     : null;
 
-  try {
+  const send = async () => {
     const response = await fetch(API_URL, {
       method: "POST",
       headers: { "content-type": "text/plain;charset=UTF-8" },
@@ -80,6 +103,14 @@ const request = async (payload, { keepalive = false } = {}) => {
       throw error;
     }
     return await response.json();
+  };
+
+  try {
+    if (persistent) {
+      const deadline = Number(deadlineMs) > 0 ? Number(deadlineMs) : BACKGROUND_DEADLINE;
+      return await withDeadline(send(), deadline);
+    }
+    return await send();
   } catch (error) {
     if (error && error.name === "AbortError") {
       const timeout = new Error(`timeout ${requestHost()} ${Date.now() - startedAt}ms`);
@@ -583,12 +614,17 @@ const attemptSave = async (getSnapshot, onDone, timings) => {
       return;
     }
 
-    await saveCloud(payload, { keepalive: Boolean(timings && timings.keepalive) });
+    await saveCloud(payload, {
+      keepalive: Boolean(timings && timings.keepalive),
+      deadlineMs: timings && timings.deadlineMs,
+    });
     if (queued) {
-      /* Новый снимок появился, пока шёл запрос. Не объявляем synced:
+      /* Новый снимок появился, пока шёл запрос. Этот уже в облаке — сообщаем
+         успех, иначе значок остаётся красным после удачной записи, хотя
          следующий attempt уйдёт из finally. */
       queuedAfter = true;
       setPending(true);
+      if (onDone) onDone(null);
     } else {
       setPending(false);
       consumeAllowEmptyPush();
@@ -596,6 +632,13 @@ const attemptSave = async (getSnapshot, onDone, timings) => {
       if (onDone) onDone(null);
     }
   } catch (error) {
+    /* Отправка в фоне не подтвердилась — это не повод красить значок:
+       WebView мог уснуть, а запрос при этом дошёл. Помечаем, чтобы
+       интерфейс отличил «не знаем» от «точно не сохранили». */
+    if (error && typeof error === "object" && (Boolean(timings && timings.keepalive) || isHidden())) {
+      error.background = true;
+    }
+
     if (error && error.code === "too-large") {
       queued = null;
       setPending(false);
@@ -625,7 +668,10 @@ const attemptSave = async (getSnapshot, onDone, timings) => {
       if (retryIndex < delays.length) {
         clearTimeout(retryTimer);
         retryTimer = setTimeout(() => {
-          attemptSave(getSnapshot, onDone, timings);
+          /* Повтор из фона — уже обычная отправка: keepalive не наследуем.
+             Иначе зависший фоновый запрос повторяется с тем же keepalive
+             и навсегда держит очередь сохранений. */
+          attemptSave(getSnapshot, onDone, { ...timings, keepalive: false });
         }, delays[retryIndex]);
         retryIndex += 1;
       }

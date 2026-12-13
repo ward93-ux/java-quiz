@@ -626,7 +626,13 @@ await test("очередь: новый снимок во время сохран
     .map((call) => call.body.progress.practice["l0-t1"].code);
   assert(saves === 2, `ожидалось 2 сохранения, получено ${saves}`);
   assert(savedCodes.join(",") === "A,B", `порядок снимков: ${savedCodes.join(",")}`);
-  assert(results.length === 1 && results[0] === null, `onDone: ${results.map((value) => value && value.message)}`);
+  /* Обе отправки удались: успех сообщается и для первой (снимок уже в
+     облаке), и для второй. Раньше при очереди успех не сообщался вовсе —
+     из-за этого залипал красный значок после удачной записи. */
+  assert(
+    results.length === 2 && results.every((value) => value === null),
+    `onDone: ${results.map((value) => (value && value.message) || "null").join(",")}`
+  );
 
   globalThis.fetch = originalFetch;
   removeTelegram();
@@ -968,6 +974,81 @@ await test("#47: applySnapshot пишет валидные plan/series и не �
   assert(withoutFields.series.countedDays === 2, "снимок без полей стёр серию");
   resetStorageState();
   removeTelegram();
+});
+
+/* Зависшая фоновая отправка не должна держать очередь: iOS получает запрос,
+   но ответа клиенту не отдаёт. Без срока `saving` остаётся true навсегда, и
+   ни одна следующая запись не уходит — значок залипает. */
+await test("зависший keepalive освобождает очередь по сроку", async () => {
+  removeTelegram();
+  installTelegram();
+  calls.length = 0;
+  local.clear();
+
+  const originalFetch = globalThis.fetch;
+  let hanging = true;
+  globalThis.fetch = async (url, options) => {
+    calls.push({ url, options });
+    if (hanging) return new Promise(() => {});
+    return { ok: true, status: 200, json: async () => ({ ok: true, updatedAt: "now" }) };
+  };
+
+  const results = [];
+  scheduleSave(
+    () => snapshot(),
+    (error) => results.push(error),
+    { saveDelay: 0, retryDelays: [], keepalive: true, deadlineMs: 60 }
+  );
+  assert(await waitUntil(() => results.length === 1, 500), "срок не сработал — очередь держится");
+  const error = results[0];
+  assert(error && error.code === "deadline", `ошибка срока: ${error && error.code}`);
+  assert(error.background === true, "ошибка срока не помечена как фоновая");
+
+  /* Очередь свободна: обычная запись должна уйти */
+  hanging = false;
+  scheduleSave(() => snapshot(), (done) => results.push(done), { saveDelay: 0, retryDelays: [] });
+  assert(await waitUntil(() => calls.length === 2, 500), "следующая запись не ушла после срока");
+  assert(await waitUntil(() => results.length === 2 && results[1] === null, 500), "успех не подтверждён");
+
+  globalThis.fetch = originalFetch;
+  removeTelegram();
+});
+
+/* Повтор после неудачной фоновой отправки — обычный запрос, без keepalive.
+   Иначе зависший фоновый повтор навсегда занимает очередь. */
+await test("повтор после фонового сбоя уходит без keepalive", async () => {
+  removeTelegram();
+  installTelegram();
+  calls.length = 0;
+  local.clear();
+
+  const originalFetch = globalThis.fetch;
+  let attempt = 0;
+  globalThis.fetch = async (url, options) => {
+    attempt += 1;
+    calls.push({ url, options });
+    if (attempt === 1) throw new TypeError("Load failed");
+    return { ok: true, status: 200, json: async () => ({ ok: true, updatedAt: "now" }) };
+  };
+
+  const previousDocument = globalThis.document;
+  globalThis.document = { visibilityState: "hidden", addEventListener: () => {}, dispatchEvent: () => {} };
+
+  try {
+    globalThis.localStorage.setItem("java-quiz.pending.v1", "1");
+    const results = [];
+    flushCloud(() => snapshot(), (error) => results.push(error), { retryDelays: [40] });
+    assert(await waitUntil(() => calls.length === 1, 500), "первая отправка не ушла");
+    assert(calls[0].options.keepalive === true, "первая отправка без keepalive");
+
+    globalThis.document.visibilityState = "visible";
+    assert(await waitUntil(() => calls.length === 2, 1000), "повтор не ушёл");
+    assert(!calls[1].options.keepalive, "повтор ушёл с keepalive — может зависнуть в очереди");
+  } finally {
+    globalThis.document = previousDocument;
+    globalThis.fetch = originalFetch;
+    removeTelegram();
+  }
 });
 
 console.log(`\n${passed} / ${passed + failed} проверок прошло`);

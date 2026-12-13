@@ -1,13 +1,13 @@
 /* Чистая модель экрана «Мой прогресс»: без DOM, без записи в storage.
    Вход — уже прочитанные объекты; `due` приходит числом из экрана (F04). */
 
-import { LESSONS, TOPICS } from "./data.js?v=0.287";
-import { PRACTICE_TASKS } from "./practice.js?v=0.287";
-import { GOAL_PERCENT } from "./lecture-state.js?v=0.287";
-import { dayKey } from "./storage.js?v=0.287";
-import { mskDayKey, seriesCalendar } from "./daily-series.js?v=0.287";
-import { levelProgress } from "./xp.js?v=0.287";
-import { plural } from "./util.js?v=0.287";
+import { LESSONS, TOPICS } from "./data.js?v=0.288";
+import { PRACTICE_TASKS } from "./practice.js?v=0.288";
+import { GOAL_PERCENT } from "./lecture-state.js?v=0.288";
+import { dayKey } from "./storage.js?v=0.288";
+import { mskDayKey, seriesCalendar } from "./daily-series.js?v=0.288";
+import { levelProgress } from "./xp.js?v=0.288";
+import { plural } from "./util.js?v=0.288";
 
 const WINDOW_DAYS = 14;
 const WEEK_DAYS = 7;
@@ -235,14 +235,31 @@ const buildGroups = (progress, srs, now) =>
 
 /* ---------- баннер ---------- */
 
+/* Человеческая причина вместо технического кода: иначе «Облако недоступно»
+   не отличить от «подпись истекла» и от «нет связи». */
+const CLOUD_REASON_RULES = [
+  [/timeout|deadline/i, "нет ответа от облака"],
+  [/http-40[13]|unauthorized|expired|forbidden/i, "облако отклонило подпись"],
+  [/http-5\d\d/i, "сбой на сервере облака"],
+  [/load failed|failed to fetch|network|offline/i, "нет связи"],
+  [/too-large|слишком большой/i, "прогресс больше лимита облака"],
+];
+
+const cloudReason = (error) => {
+  const text = String(error || "");
+  const rule = CLOUD_REASON_RULES.find(([pattern]) => pattern.test(text));
+  return rule ? rule[1] : "";
+};
+
 const buildBanner = (cloud) => {
   const config = cloud || {};
   if (config.online === false) return null;
   if (!config.telegram || !config.error) return null;
+  const reason = cloudReason(config.error);
   return {
     kind: "cloud",
     title: "Облако недоступно",
-    text: "Прогресс сохранён на устройстве. Синхронизируем позже.",
+    text: `Прогресс сохранён на устройстве. Синхронизируем позже.${reason ? ` Причина: ${reason}.` : ""}`,
   };
 };
 

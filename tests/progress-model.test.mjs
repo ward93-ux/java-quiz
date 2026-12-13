@@ -389,10 +389,15 @@ test("AC-208: три комбинации cloud", () => {
   const banner = buildBanner({ telegram: true, error: "timeout", online: true });
   assert(banner.kind === "cloud", "kind");
   assert(banner.title === "Облако недоступно", banner.title);
+  /* Причина называется человеческими словами: «нет ответа от облака» —
+     чтобы «Облако недоступно» не путали с «нет связи» и «подпись истекла». */
   assert(
-    banner.text === "Прогресс сохранён на устройстве. Синхронизируем позже.",
+    banner.text.startsWith("Прогресс сохранён на устройстве. Синхронизируем позже."),
     banner.text
   );
+  assert(banner.text.includes("Причина: нет ответа от облака"), banner.text);
+  const unknown = buildBanner({ telegram: true, error: "нечто", online: true });
+  assert(unknown.text === "Прогресс сохранён на устройстве. Синхронизируем позже.", unknown.text);
 });
 
 test("модель: баннер по cloud из входа", () => {
