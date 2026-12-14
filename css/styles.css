@@ -5787,6 +5787,130 @@ html.is-theme-changing .stat-strip {
    <span class="cloud-badge" id="cloud-badge" hidden></span>
    ============================================================================ */
 
+/* ---------- Заглушка доступа ---------- */
+
+/* Заглушка видна только на странице приложения и только когда затвор решил denied. */
+html[data-gate-page] .gate { display: none; }
+html[data-gate-page][data-access="denied"] .gate { display: flex; }
+
+/* Оболочку скрываем только на странице приложения и только при denied. */
+html[data-gate-page][data-access="denied"] .topbar,
+html[data-gate-page][data-access="denied"] .h2-compact,
+html[data-gate-page][data-access="denied"] .app,
+html[data-gate-page][data-access="denied"] .app-nav,
+html[data-gate-page][data-access="denied"] .footer,
+html[data-gate-page][data-access="denied"] .splash,
+html[data-gate-page][data-access="denied"] #modal-root,
+html[data-gate-page][data-access="denied"] #toast-root { display: none; }
+
+.gate {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding:
+    calc(20px + max(env(safe-area-inset-top, 0px), var(--gate-top, 0px)))
+    20px
+    calc(22px + max(env(safe-area-inset-bottom, 0px), var(--gate-bottom, 0px)));
+  background: var(--bg);
+  color: var(--text);
+  box-sizing: border-box;
+}
+
+.gate__brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  color: var(--text);
+}
+
+.gate__mark {
+  display: block;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+  color: var(--accent);
+}
+
+.gate__name {
+  font-size: var(--fs-16);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.025em;
+  white-space: nowrap;
+}
+
+.gate__soon {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding-top: 8px;
+}
+
+.gate__scene {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 0;
+}
+
+.gate__art {
+  display: block;
+  width: 100%;
+  max-width: 350px;
+  height: auto;
+}
+
+.gate__title {
+  margin: 0;
+  font-size: var(--fs-32);
+  font-weight: 700;
+  line-height: 1.06;
+  letter-spacing: -0.03em;
+  color: var(--text);
+}
+
+.gate__sub {
+  margin: 10px 0 0;
+  font-size: var(--fs-14);
+  line-height: 1.5;
+  color: var(--text-2);
+  text-wrap: balance;
+}
+
+.gate-art__win { fill: var(--surface); stroke: var(--line); stroke-width: 1; }
+.gate-art__rule { stroke: var(--line); stroke-width: 1; }
+.gate-art__dot { fill: var(--line-2); }
+.gate-art__bar { fill: var(--line-2); }
+.gate-art__caret { fill: var(--accent); }
+.gate-art__saucer,
+.gate-art__handle { fill: none; stroke: var(--line-2); stroke-width: 1.5; }
+.gate-art__body,
+.gate-art__rim { fill: var(--surface); stroke: var(--line-2); stroke-width: 1.5; }
+.gate-art__coffee { fill: var(--surface-2); }
+.gate-art__desk { stroke: var(--line); stroke-width: 1; }
+.gate-art__mark {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 7.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.gate-art__steam { fill: none; stroke-linecap: round; stroke-width: 2; }
+.gate-art__steam--a { stroke: var(--accent); stroke-width: 2.4; }
+.gate-art__steam--b { stroke: var(--text-3); }
+.gate-art__steam--c { stroke: var(--line-2); }
+
+@media (max-width: 340px) {
+  .gate { padding-left: 16px; padding-right: 16px; }
+  .gate__title { font-size: var(--fs-24); }
+  .gate__sub { font-size: var(--fs-13); }
+  .gate__scene { padding: 4px 0; }
+}
+
 /* ---------- Утилиты ---------- */
 
 .sr-only {

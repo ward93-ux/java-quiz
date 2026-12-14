@@ -98,6 +98,8 @@ jobs:
         run: node tests/theory-navigation.test.mjs
       - name: theory-css.test.mjs
         run: node tests/theory-css.test.mjs
+      - name: gate.test.mjs
+        run: node tests/gate.test.mjs
 
   tasks:
     name: Задачи практики (javac)
@@ -140,3 +142,5 @@ jobs:
         run: echo "CHROME=$(find "$HOME/.cache/ms-playwright" -name chrome -type f | head -1)" >> "$GITHUB_ENV"
       - name: smoke
         run: node tests/smoke.mjs
+      - name: gate-headless.test.mjs
+        run: node tests/gate-headless.test.mjs

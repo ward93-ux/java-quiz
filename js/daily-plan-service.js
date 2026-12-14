@@ -3,13 +3,13 @@
    repeat-choice); здесь только адаптеры storage/lecture-state и запуск
    генерации на новый МСК-день. */
 
-import { TOPICS } from "./data.js?v=0.300";
-import { EXPLANATION_CODE_EXERCISES } from "./explanation-code-content.js?v=0.300";
-import { EXPLANATION_TERMS } from "./explanation-content.js?v=0.300";
-import { explanationCodeQuestion } from "./explanation-code-state.js?v=0.300";
-import { explanationUnlocked } from "./explanation-state.js?v=0.300";
-import { explanationSrsQuestion } from "./explanation-srs-state.js?v=0.300";
-import { lectureStates } from "./lecture-state.js?v=0.300";
+import { TOPICS } from "./data.js?v=0.301";
+import { EXPLANATION_CODE_EXERCISES } from "./explanation-code-content.js?v=0.301";
+import { EXPLANATION_TERMS } from "./explanation-content.js?v=0.301";
+import { explanationCodeQuestion } from "./explanation-code-state.js?v=0.301";
+import { explanationUnlocked } from "./explanation-state.js?v=0.301";
+import { explanationSrsQuestion } from "./explanation-srs-state.js?v=0.301";
+import { lectureStates } from "./lecture-state.js?v=0.301";
 import {
   applyAvailability,
   buildPlan,
@@ -17,9 +17,9 @@ import {
   mskDayKey,
   normalizePlan,
   planTotals,
-} from "./daily-plan.js?v=0.300";
-import { computeCurrent, dayStatus, recordDay } from "./daily-series.js?v=0.300";
-import { planState } from "./daily-plan-state.js?v=0.300";
+} from "./daily-plan.js?v=0.301";
+import { computeCurrent, dayStatus, recordDay } from "./daily-series.js?v=0.301";
+import { planState } from "./daily-plan-state.js?v=0.301";
 import {
   dueEntries,
   explanationSrsDue,
@@ -30,7 +30,7 @@ import {
   loadSeries,
   savePlan,
   saveSeries,
-} from "./storage.js?v=0.300";
+} from "./storage.js?v=0.301";
 
 export const planContent = () => ({
   terms: EXPLANATION_TERMS,

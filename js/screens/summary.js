@@ -1,11 +1,11 @@
 /* Конспект лекции: полоса прочтения, блоки 18/16/13 и липкая панель. */
 
-import { LECTURES } from "../lectures.js?v=0.300";
-import { escapeHtml, plural } from "../util.js?v=0.300";
-import { lectureState } from "../lecture-state.js?v=0.300";
-import { THEORY } from "../theory-cards.js?v=0.300";
-import { theoryStats } from "../theory-state.js?v=0.300";
-import { loadTheory } from "../storage.js?v=0.300";
+import { LECTURES } from "../lectures.js?v=0.301";
+import { escapeHtml, plural } from "../util.js?v=0.301";
+import { lectureState } from "../lecture-state.js?v=0.301";
+import { THEORY } from "../theory-cards.js?v=0.301";
+import { theoryStats } from "../theory-state.js?v=0.301";
+import { loadTheory } from "../storage.js?v=0.301";
 
 const pluralBlock = (n) => plural(n, "блок", "блока", "блоков");
 

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-gate-page>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -35,14 +35,16 @@
       } catch (error) {}
     })();
   </script>
-  <link rel="stylesheet" href="css/styles.css?v=0.300" />
-  <script src="js/vendor/telegram-web-app.js?v=0.300"></script>
+  <link rel="stylesheet" href="css/styles.css?v=0.301" />
+  <script src="js/vendor/telegram-web-app.js?v=0.301"></script>
+  <script src="js/gate.js?v=0.301"></script>
   <script>
     /* splash skip/top до первого paint: smoke/css-baseline/preview/off/admin/non-home */
     (function () {
       try {
         var q = new URLSearchParams(location.search);
         var skip =
+          document.documentElement.dataset.access === "denied" ||
           q.has("smoke") ||
           q.has("css-baseline") ||
           q.has("preview") ||
@@ -148,7 +150,7 @@
     <footer class="footer">
       <span>Учебный тренажёр · вопросы с пояснениями</span>
       <span class="footer__hint">Клавиши 1–4 — выбор, Enter — ответ/дальше</span>
-      <span class="footer__version" title="Версия приложения">0.300</span>
+      <span class="footer__version" title="Версия приложения">0.301</span>
     </footer>
 
     <nav class="app-nav" id="app-nav" aria-label="Разделы">
@@ -166,6 +168,55 @@
       </button>
     </nav>
   </div>
+
+  <section class="gate" id="gate" aria-labelledby="gate-title">
+    <div class="gate__brand">
+      <svg class="gate__mark" viewBox="0 0 64 64" fill="none" aria-hidden="true" focusable="false">
+        <g fill="none" stroke="currentColor" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M11.5 15L30.5 32L11.5 49"/>
+          <path d="M40.5 49H52.5"/>
+        </g>
+      </svg>
+      <span class="gate__name">Java Time</span>
+    </div>
+    <div class="gate__soon">
+      <div class="gate__scene">
+        <svg class="gate__art" viewBox="0 0 350 330" role="img" aria-label="Чашка кофе с паром на столе и окно терминала Java Time с курсором">
+          <g class="gate-art__win">
+            <rect x="190" y="44" width="140" height="104" rx="12" />
+          </g>
+          <line class="gate-art__rule" x1="190" y1="66" x2="330" y2="66" />
+          <g class="gate-art__dot">
+            <circle cx="203" cy="55" r="1.8" />
+            <circle cx="212" cy="55" r="1.8" />
+            <circle cx="221" cy="55" r="1.8" />
+          </g>
+          <g class="gate-art__bar">
+            <rect x="204" y="82" width="70" height="5" rx="2.5" />
+            <rect x="204" y="96" width="104" height="5" rx="2.5" />
+            <rect x="204" y="110" width="56" height="5" rx="2.5" />
+            <rect x="204" y="124" width="84" height="5" rx="2.5" />
+          </g>
+          <rect class="gate-art__caret" x="294" y="122.5" width="8" height="8" rx="1.5" />
+          <line class="gate-art__desk" x1="28" y1="318" x2="322" y2="318" />
+          <ellipse class="gate-art__saucer" cx="116" cy="300" rx="82" ry="8" />
+          <path class="gate-art__handle" d="M178 225 C204 222 204 266 178 264" />
+          <path class="gate-art__body" d="M54 207 V266 Q54 292 80 292 H152 Q178 292 178 266 V207" />
+          <ellipse class="gate-art__rim" cx="116" cy="207" rx="62" ry="12" />
+          <ellipse class="gate-art__coffee" cx="116" cy="208.5" rx="51" ry="8" />
+          <path class="gate-art__steam gate-art__steam--a" d="M82 186 C70 166 94 152 82 130 C72 112 92 100 84 82" />
+          <path class="gate-art__steam gate-art__steam--b" d="M116 182 C104 164 128 150 116 128 C106 112 126 100 118 86" />
+          <path class="gate-art__steam gate-art__steam--c" d="M150 186 C138 168 162 154 150 132 C140 116 160 104 152 90" />
+          <g class="gate-art__mark" transform="translate(98.4 238.4) scale(0.55)">
+            <path d="M11.5 15L30.5 32L11.5 49" />
+            <path d="M40.5 49H52.5" />
+          </g>
+        </svg>
+      </div>
+      <p class="gate__title" id="gate-title" role="heading" aria-level="1">Мы скоро<br>вернёмся</p>
+      <p class="gate__sub">Скоро вернёмся — загляните чуть позже.</p>
+    </div>
+  </section>
 
   <div id="modal-root"></div>
   <div id="toast-root" class="toast-root" aria-live="polite"></div>
@@ -255,6 +306,6 @@
       } catch (error) {}
     })();
   </script>
-  <script type="module" src="js/app.js?v=0.300"></script>
+  <script type="module" src="js/app.js?v=0.301"></script>
 </body>
 </html>
