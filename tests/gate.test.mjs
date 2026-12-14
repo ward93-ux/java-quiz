@@ -193,7 +193,7 @@ test("T-09: разметка #gate, копия, семантика, только
   const subMatch = gateHtml.match(/<p[^>]*class="gate__sub"[^>]*>([\s\S]*?)<\/p>/);
   assert(subMatch, "нет .gate__sub");
   const subText = subMatch[1].replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
-  assert(subText === "Скоро вернёмся — загляните чуть позже.", `подпись: «${subText}»`);
+  assert(subText === "Загляните чуть позже.", `подпись: «${subText}»`);
 
   assert(!/<h1/i.test(html), "в index.html есть <h1>");
   assert(!/<\s*a\b/i.test(gateHtml), "в #gate есть <a>");

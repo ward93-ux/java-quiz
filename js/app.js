@@ -1,12 +1,12 @@
-import { TOPICS } from "./data.js?v=0.301";
-import { startPerf, markAppReady } from "./perf.js?v=0.301";
+import { TOPICS } from "./data.js?v=0.302";
+import { startPerf, markAppReady } from "./perf.js?v=0.302";
 import {
   initSplash,
   appReady as splashAppReady,
   tStable as splashTStable,
-} from "./splash.js?v=0.301";
-import { LECTURES } from "./lectures.js?v=0.301";
-import { escapeHtml, shuffle } from "./util.js?v=0.301";
+} from "./splash.js?v=0.302";
+import { LECTURES } from "./lectures.js?v=0.302";
+import { escapeHtml, shuffle } from "./util.js?v=0.302";
 import {
   loadProgress,
   saveProgress,
@@ -21,17 +21,17 @@ import {
   markSeriesDayNotified,
   migrateStorage,
   storageProbe,
-} from "./storage.js?v=0.301";
+} from "./storage.js?v=0.302";
 import {
   encodeProgress,
   decodeProgress,
   mergeProgress,
-} from "./share.js?v=0.301";
-import { PRACTICE_TASKS } from "./practice.js?v=0.301";
-import { ALL_PRACTICE_TASKS, BLOCK_TASKS, blockById } from "./practice-blocks.js?v=0.301";
-import { blockState, resetTaskAssist } from "./practice-state.js?v=0.301";
-import { lectureState, practiceForLecture } from "./lecture-state.js?v=0.301";
-import { THEORY } from "./theory-cards.js?v=0.301";
+} from "./share.js?v=0.302";
+import { PRACTICE_TASKS } from "./practice.js?v=0.302";
+import { ALL_PRACTICE_TASKS, BLOCK_TASKS, blockById } from "./practice-blocks.js?v=0.302";
+import { blockState, resetTaskAssist } from "./practice-state.js?v=0.302";
+import { lectureState, practiceForLecture } from "./lecture-state.js?v=0.302";
+import { THEORY } from "./theory-cards.js?v=0.302";
 import {
   buildTheorySession,
   newTheoryAttempt,
@@ -40,9 +40,9 @@ import {
   theoryAttemptRecord,
   theoryStats,
   allTheoryCardsDone
-} from "./theory-state.js?v=0.301";
-import { mechanicFor, isUsableCheck } from "./theory-mechanics.js?v=0.301";
-import { loadTheory, recordTheoryCard, ensureLectureRead } from "./storage.js?v=0.301";
+} from "./theory-state.js?v=0.302";
+import { mechanicFor, isUsableCheck } from "./theory-mechanics.js?v=0.302";
+import { loadTheory, recordTheoryCard, ensureLectureRead } from "./storage.js?v=0.302";
 import {
   showModal,
   toast,
@@ -50,7 +50,7 @@ import {
   clearHash,
   isModalOpen,
   closeModal,
-} from "./ui.js?v=0.301";
+} from "./ui.js?v=0.302";
 import {
   isTelegram,
   setBackButton,
@@ -59,7 +59,7 @@ import {
   isFullscreen,
   isFullscreenSupported,
   requestFullscreen,
-} from "./telegram.js?v=0.301";
+} from "./telegram.js?v=0.302";
 import {
   chromeMetrics,
   entryVisible,
@@ -67,22 +67,22 @@ import {
   isCompactScreen,
   isBrandlineScreen,
   isBareScreen,
-} from "./h2.js?v=0.301";
-import { getReminders, setReminders, readRemindCache } from "./cloud.js?v=0.301";
-import { renderProgress as renderProgressScreen, toggleLessonGroup, resetLessonGroups } from "./screens/progress.js?v=0.301";
-import { renderHome as renderHomeScreen } from "./screens/home.js?v=0.301";
-import { renderPlan as renderPlanScreen, openRepeatChoice } from "./screens/plan.js?v=0.301";
-import { renderBlock as renderBlockScreen } from "./screens/block.js?v=0.301";
-import { renderLecture as renderLectureScreen, showLectureLockSheet } from "./screens/lecture.js?v=0.301";
-import { renderSummary as renderSummaryScreen } from "./screens/summary.js?v=0.301";
-import { renderTheory as renderTheoryScreen } from "./screens/theory.js?v=0.301";
-import { renderQuiz as renderQuizScreen, renderResult as renderResultScreen } from "./screens/quiz.js?v=0.301";
-import { createQuizFlow } from "./screens/quiz-flow.js?v=0.301";
-import { setupShell } from "./app-shell.js?v=0.301";
-import { createCloudSetup } from "./cloud-setup.js?v=0.301";
-import { setupEvents } from "./events.js?v=0.301";
-import { NAV_SCREENS, isExplanationScreen as IS_EXPLANATION_SCREEN, SCREEN_REGISTRY } from "./screen-registry.js?v=0.301";
-import { createTopbar } from "./topbar.js?v=0.301";
+} from "./h2.js?v=0.302";
+import { getReminders, setReminders, readRemindCache } from "./cloud.js?v=0.302";
+import { renderProgress as renderProgressScreen, toggleLessonGroup, resetLessonGroups } from "./screens/progress.js?v=0.302";
+import { renderHome as renderHomeScreen } from "./screens/home.js?v=0.302";
+import { renderPlan as renderPlanScreen, openRepeatChoice } from "./screens/plan.js?v=0.302";
+import { renderBlock as renderBlockScreen } from "./screens/block.js?v=0.302";
+import { renderLecture as renderLectureScreen, showLectureLockSheet } from "./screens/lecture.js?v=0.302";
+import { renderSummary as renderSummaryScreen } from "./screens/summary.js?v=0.302";
+import { renderTheory as renderTheoryScreen } from "./screens/theory.js?v=0.302";
+import { renderQuiz as renderQuizScreen, renderResult as renderResultScreen } from "./screens/quiz.js?v=0.302";
+import { createQuizFlow } from "./screens/quiz-flow.js?v=0.302";
+import { setupShell } from "./app-shell.js?v=0.302";
+import { createCloudSetup } from "./cloud-setup.js?v=0.302";
+import { setupEvents } from "./events.js?v=0.302";
+import { NAV_SCREENS, isExplanationScreen as IS_EXPLANATION_SCREEN, SCREEN_REGISTRY } from "./screen-registry.js?v=0.302";
+import { createTopbar } from "./topbar.js?v=0.302";
 import {
   canOpenPracticeTask,
   navigationContext,
@@ -90,8 +90,8 @@ import {
   practiceHistoryContext,
   practiceHistoryEntry,
   practiceParentFor,
-} from "./navigation.js?v=0.301";
-import { explanationIcon } from "./icons.js?v=0.301";
+} from "./navigation.js?v=0.302";
+import { explanationIcon } from "./icons.js?v=0.302";
 import {
   dailyView,
   isPlanComplete,
@@ -100,32 +100,32 @@ import {
   planCodeSetId,
   planItemQuestion,
   planTotals,
-} from "./daily-plan-service.js?v=0.301";
-import { planFinalModel, planRunModel } from "./plan-run.js?v=0.301";
-import { explanationSrsQuestion } from "./explanation-srs-state.js?v=0.301";
-import { leftovers, repeatTarget } from "./repeat-choice.js?v=0.301";
-import { levelProgress, xpFrom, xpInputs } from "./xp.js?v=0.301";
+} from "./daily-plan-service.js?v=0.302";
+import { planFinalModel, planRunModel } from "./plan-run.js?v=0.302";
+import { explanationSrsQuestion } from "./explanation-srs-state.js?v=0.302";
+import { leftovers, repeatTarget } from "./repeat-choice.js?v=0.302";
+import { levelProgress, xpFrom, xpInputs } from "./xp.js?v=0.302";
 import {
   explanationProgress,
   explanationUnlockedNow,
   setExplanationPreview,
-} from "./explanation-state.js?v=0.301";
-import { normalizeExplanationSection } from "./explanation-hub.js?v=0.301";
-import { normalizeExplanationPhraseMode } from "./explanation-phrase-state.js?v=0.301";
-import { createExplanationFlow } from "./explanation-flow.js?v=0.301";
-import { createExplanationCodeFlow } from "./explanation-code-flow.js?v=0.301";
-import { createExplanationPhraseFlow } from "./explanation-phrase-flow.js?v=0.301";
-import { createExplanationMixedFlow } from "./explanation-mixed-flow.js?v=0.301";
-import { createExplanationSrsFlow } from "./explanation-srs-flow.js?v=0.301";
+} from "./explanation-state.js?v=0.302";
+import { normalizeExplanationSection } from "./explanation-hub.js?v=0.302";
+import { normalizeExplanationPhraseMode } from "./explanation-phrase-state.js?v=0.302";
+import { createExplanationFlow } from "./explanation-flow.js?v=0.302";
+import { createExplanationCodeFlow } from "./explanation-code-flow.js?v=0.302";
+import { createExplanationPhraseFlow } from "./explanation-phrase-flow.js?v=0.302";
+import { createExplanationMixedFlow } from "./explanation-mixed-flow.js?v=0.302";
+import { createExplanationSrsFlow } from "./explanation-srs-flow.js?v=0.302";
 import {
   renderExplanationHub,
   renderExplanationSection,
   renderExplanationSession,
-} from "./screens/explanation.js?v=0.301";
-import { renderExplanationCodeSession } from "./screens/explanation-code.js?v=0.301";
-import { renderExplanationPhraseSession } from "./screens/explanation-phrase.js?v=0.301";
-import { renderExplanationMixedSession } from "./screens/explanation-mixed.js?v=0.301";
-import { renderExplanationSrsSession } from "./screens/explanation-srs.js?v=0.301";
+} from "./screens/explanation.js?v=0.302";
+import { renderExplanationCodeSession } from "./screens/explanation-code.js?v=0.302";
+import { renderExplanationPhraseSession } from "./screens/explanation-phrase.js?v=0.302";
+import { renderExplanationMixedSession } from "./screens/explanation-mixed.js?v=0.302";
+import { renderExplanationSrsSession } from "./screens/explanation-srs.js?v=0.302";
 import {
   taskById,
   capturePracticeReturn,
@@ -136,7 +136,7 @@ import {
   flushTaskDraft,
   destroyTaskEditor,
   runTaskCheck as runTaskCheckScreen,
-} from "./screens/practice.js?v=0.301";
+} from "./screens/practice.js?v=0.302";
 
 (() => {
   "use strict";
