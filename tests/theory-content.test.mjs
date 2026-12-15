@@ -1,4 +1,4 @@
-/* Контент теории (#126): 55 стабильных id, ссылки карточек на блоки,
+/* Контент теории (#126): 70 стабильных id, ссылки карточек на блоки,
    форма check, read-only и распределение механик лекций 1–2. */
 
 import { LECTURES } from "../js/lectures.js";
@@ -29,8 +29,8 @@ const BLOCKS = LECTURES.flatMap((lecture) =>
 );
 const ID_RE = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 
-test("55 блоков summary имеют уникальные стабильные id", () => {
-  assert(BLOCKS.length === 55, `блоков ${BLOCKS.length}`);
+test("70 блоков summary имеют уникальные стабильные id", () => {
+  assert(BLOCKS.length === 70, `блоков ${BLOCKS.length}`);
   const ids = BLOCKS.map((entry) => entry.block.id);
   ids.forEach((id) => assert(typeof id === "string" && ID_RE.test(id), `битый id: ${id}`));
   assert(new Set(ids).size === ids.length, "id блоков не уникальны");
@@ -109,7 +109,7 @@ const printTypes = (label, cards, types) =>
       `output ${types.output || 0}, bug ${types.bug || 0}, read-only ${types["read-only"] || 0}`
   );
 
-test("распределение лекций 1–6: индивидуальный состав", () => {
+test("распределение лекций 1–7: индивидуальный состав", () => {
   const plans = [
     { id: 0, total: 8, choice: 5, gap: 0, output: 0, bug: 1, readOnly: 2 },
     { id: 1, total: 9, choice: 5, gap: 1, output: 1, bug: 0, readOnly: 2 },
@@ -117,6 +117,7 @@ test("распределение лекций 1–6: индивидуальны�
     { id: 3, total: 8, choice: 3, gap: 1, output: 1, bug: 2, readOnly: 1 },
     { id: 4, total: 12, choice: 2, gap: 5, output: 1, bug: 2, readOnly: 2 },
     { id: 5, total: 11, choice: 1, gap: 1, output: 3, bug: 4, readOnly: 2 },
+    { id: 6, total: 15, choice: 3, gap: 2, output: 8, bug: 2, readOnly: 0 },
   ];
   plans.forEach((plan) => {
     const cards = THEORY[plan.id].cards;
@@ -127,7 +128,7 @@ test("распределение лекций 1–6: индивидуальны�
     assert((types.gap || 0) === plan.gap, `лекция ${plan.id}: gap ${types.gap || 0}`);
     assert((types.output || 0) === plan.output, `лекция ${plan.id}: output ${types.output || 0}`);
     assert((types.bug || 0) === plan.bug, `лекция ${plan.id}: bug ${types.bug || 0}`);
-    assert(types["read-only"] === plan.readOnly, `лекция ${plan.id}: read-only ${types["read-only"]}`);
+    assert((types["read-only"] || 0) === plan.readOnly, `лекция ${plan.id}: read-only ${types["read-only"] || 0}`);
   });
 
   const blockIds = (lectureId) =>
@@ -155,13 +156,13 @@ test("кодовые проверки: gap, output и bug валидны", () =>
   });
 
   const gaps = codeCards.filter((card) => card.check.type === "gap");
-  assert(gaps.length === 9, `gap: ${gaps.length}`);
+  assert(gaps.length === 11, `gap: ${gaps.length}`);
   gaps.forEach((card) => {
     assert((card.check.code.match(/\{\{\}\}/g) || []).length === 1, `${card.id}: не один {{}}`);
   });
 
   const outputs = codeCards.filter((card) => card.check.type === "output");
-  assert(outputs.length === 6, `output: ${outputs.length}`);
+  assert(outputs.length === 14, `output: ${outputs.length}`);
   outputs.forEach((card) => assert(card.check.answer === 0, `${card.id}: answer=${card.check.answer}`));
   const outputAnswers = Object.fromEntries(outputs.map((card) => [card.id, card.check.options[0]]));
   assert(outputAnswers["strong-typing"] === "55", "lecture 2 output: 55");
@@ -170,9 +171,17 @@ test("кодовые проверки: gap, output и bug валидны", () =>
   assert(outputAnswers["static-counter"] === "2", "lecture 6 counter: 2");
   assert(outputAnswers["static-method"] === "10", "lecture 6 method: 10");
   assert(outputAnswers["static-block"] === "3", "lecture 6 block: 3");
+  assert(outputAnswers["if-else"] === "Несовершеннолетний", "lecture 7 if-else");
+  assert(outputAnswers["else-if"] === "Хорошо", "lecture 7 else-if");
+  assert(outputAnswers["nested-if"] === "Число положительное и чётное.", "lecture 7 nested-if");
+  assert(outputAnswers["conditions-logic"] === "true", "lecture 7 conditions-logic");
+  assert(outputAnswers["ternary"] === "Совершеннолетний", "lecture 7 ternary");
+  assert(outputAnswers["switch-break"] === "Вторник Среда", "lecture 7 switch-break");
+  assert(outputAnswers["do-while"] === "0 1 2", "lecture 7 do-while");
+  assert(outputAnswers["nested-loops"] === "2 3 3 4", "lecture 7 nested-loops");
 
   const bugs = codeCards.filter((card) => card.check.type === "bug");
-  assert(bugs.length === 10, `bug: ${bugs.length}`);
+  assert(bugs.length === 12, `bug: ${bugs.length}`);
   const bugAnswers = Object.fromEntries(bugs.map((card) => [card.id, card.check.answer]));
   assert(bugAnswers.syntax === 3, `syntax answer=${bugAnswers.syntax}`);
   assert(bugAnswers["declaration-init"] === 4, `declaration-init answer=${bugAnswers["declaration-init"]}`);
@@ -184,6 +193,8 @@ test("кодовые проверки: gap, output и bug валидны", () =>
   assert(bugAnswers["final-variable"] === 4, "final-variable: 4");
   assert(bugAnswers["final-method"] === 5, "final-method: 5");
   assert(bugAnswers["access-modifiers"] === 4, "access-modifiers: 4");
+  assert(bugAnswers["break-continue"] === 4, "break-continue: 4");
+  assert(bugAnswers["block-scope"] === 4, "block-scope: 4");
 
   bugs
     .filter((card) =>
@@ -209,6 +220,31 @@ test("у каждой проверки ровно 2 подсказки и explai
         `${card.id}: bug explain без «строка N»`
       );
     }
+  });
+});
+
+test("лекция 7: 15 карточек, ответы кодовых проверок", () => {
+  const deck = THEORY[6];
+  assert(deck && deck.cards.length === 15, `карточек: ${deck && deck.cards.length}`);
+  const slideBlocks = LECTURES.find((lecture) => lecture.id === 6).summary.map((block) => block.id);
+  assert(deck.cards.map((card) => card.id).join(",") === slideBlocks.join(","), "id карточек не совпали с блоками");
+  const types = typeCounts(deck.cards);
+  assert(types.choice === 3, `choice ${types.choice}`);
+  assert((types.gap || 0) === 2, `gap ${types.gap || 0}`);
+  assert((types.output || 0) === 8, `output ${types.output || 0}`);
+  assert((types.bug || 0) === 2, `bug ${types.bug || 0}`);
+  assert((types["read-only"] || 0) === 0, `read-only ${types["read-only"] || 0}`);
+  deck.cards
+    .filter((card) => ["output", "gap"].includes(card.check.type))
+    .forEach((card) => assert(card.check.answer === 0, `${card.id}: answer=${card.check.answer}`));
+  const byId = Object.fromEntries(deck.cards.map((card) => [card.id, card]));
+  assert(byId["break-continue"].check.answer === 4, "break-continue: не 4");
+  assert(byId["block-scope"].check.answer === 4, "block-scope: не 4");
+  deck.cards.forEach((card) => {
+    const check = card.check;
+    const texts = [check.prompt, check.explain, ...(check.hints || []), ...(check.options || [])];
+    texts.forEach((text) => assert(!String(text).includes("\n"), `${card.id}: перенос строки`));
+    assert(Array.isArray(check.hints) && check.hints.length === 2, `${card.id}: hints`);
   });
 });
 

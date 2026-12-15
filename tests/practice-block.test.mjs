@@ -67,11 +67,30 @@ const words = (text) => String(text || "").trim().split(/\s+/).filter(Boolean).l
 
 /* ---------- Реестры: лекционная практика не изменилась ---------- */
 
-test("реестр лекционной практики: задачи и лекции 3–6 на месте", () => {
+test("реестр лекционной практики: задачи и лекции 3–7 на месте", () => {
   assert(PRACTICE_TASKS.length === PRACTICE_TOTAL, `PRACTICE_TASKS: ${PRACTICE_TASKS.length} ≠ ${PRACTICE_TOTAL}`);
   assert(practiceForLecture(2).length === 8, `лекция 3: ${practiceForLecture(2).length}`);
   assert(practiceForLecture(3).length === 6, `лекция 4: ${practiceForLecture(3).length}`);
+  assert(practiceForLecture(6).length === 8, `лекция 7: ${practiceForLecture(6).length}`);
   assert(PRACTICE_TASKS.every((task) => !("required" in task)), "в старые задачи добавлено поле required");
+});
+
+test("лекция 7: 8 задач l1-t1…l1-t8, lecture 7, level 2, описания «Лекция 7.»", () => {
+  const tasks = practiceForLecture(6);
+  assert(tasks.length === 8, `задач: ${tasks.length}`);
+  assert(
+    tasks.map((task) => task.id).join(",") === "l1-t1,l1-t2,l1-t3,l1-t4,l1-t5,l1-t6,l1-t7,l1-t8",
+    tasks.map((task) => task.id).join(",")
+  );
+  tasks.forEach((task) => {
+    assert(task.lecture === 7, `${task.id}: lecture=${task.lecture}`);
+    assert(task.level === 2, `${task.id}: level=${task.level}`);
+    assert(task.description.startsWith("Лекция 7."), `${task.id}: описание «${task.description.slice(0, 30)}»`);
+  });
+  assert(
+    PRACTICE_TASKS.every((task) => !task.description.includes("Лекция 9")),
+    "осталось описание «Лекция 9»"
+  );
 });
 
 test("лекция 5 есть в данных и получила 6 задач", () => {

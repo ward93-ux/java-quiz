@@ -2,7 +2,7 @@
    Оболочка кэшируется при установке; HTML — network-first (чтобы обновления
    приезжали сразу), ассеты — stale-while-revalidate. */
 
-const CACHE = "java-quiz-v0.302";
+const CACHE = "java-quiz-v0.303";
 
 const BASE_ASSETS = [
   "./",

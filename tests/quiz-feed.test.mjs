@@ -52,7 +52,7 @@ test("Q-03: код сохранён у всех вопросов, где он е
   const inSource = ALL_QUESTIONS.filter((q) => q.code).length;
   const inFeed = QUIZ_FEED.filter((q) => q.code).length;
   assert(inSource === inFeed, `код: банк ${inSource} ≠ фид ${inFeed}`);
-  assert(inSource === 14, `ожидалось 14 вопросов с кодом, в банке ${inSource}`);
+  assert(inSource === 25, `ожидалось 25 вопросов с кодом, в банке ${inSource}`);
 });
 
 test("Q-04: у каждого вопроса 4 варианта и корректный индекс", () => {

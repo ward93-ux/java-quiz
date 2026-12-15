@@ -57,6 +57,7 @@ const CLS = Array.from({ length: 6 }, (_, index) => `cls-t${index + 1}`);
 const OBJ = Array.from({ length: 6 }, (_, index) => `obj-t${index + 1}`);
 const FP = Array.from({ length: 10 }, (_, index) => `fp-t${index + 1}`);
 const ST = Array.from({ length: 6 }, (_, index) => `st-t${index + 1}`);
+const L1 = Array.from({ length: 8 }, (_, index) => `l1-t${index + 1}`);
 
 const topicsAll = (best) => Object.fromEntries(TOPIC_IDS.map((id) => [id, { best }]));
 const readAll = () => ({ 0: { readAt: 1 }, 1: { readAt: 1 }, 2: { readAt: 1 }, 3: { readAt: 1 }, 4: { readAt: 1 } });
@@ -86,12 +87,12 @@ const PROFILES = {
     practice: [...L0, ...CLS],
   },
   "SEED-ALL": {
-    read: { 0: { readAt: 1 }, 1: { readAt: 1 }, 2: { readAt: 1 }, 3: { readAt: 1 }, 4: { readAt: 1 }, 5: { readAt: 1 } },
+    read: { 0: { readAt: 1 }, 1: { readAt: 1 }, 2: { readAt: 1 }, 3: { readAt: 1 }, 4: { readAt: 1 }, 5: { readAt: 1 }, 6: { readAt: 1 } },
     topics: topicsAll(95),
     attempts: 200,
     correct: 190,
-    exams: { 0: 90, 1: 90, 2: 90, 3: 90, 4: 90, 5: 90 },
-    practice: [...L0, ...CLS, ...OBJ, ...ST, ...FP],
+    exams: { 0: 90, 1: 90, 2: 90, 3: 90, 4: 90, 5: 90, 6: 90 },
+    practice: [...L0, ...CLS, ...OBJ, ...ST, ...FP, ...L1],
   },
   "SEED-BLOCK-DONE": {
     read: readAll(),
@@ -399,7 +400,7 @@ test("AC-33: S8 fallback с блоками [] и с пустым курсом", 
 
 /* ---------- AC-34 ---------- */
 
-test("AC-34: вопросы 27/51/33/21/24/22, всего 178, accuracy из progress", () => {
+test("AC-34: вопросы 27/51/33/21/24/22/21, всего 199, accuracy из progress", () => {
   const mid = modelFor("SEED-MID");
   assert(mid.stats.questionsTotal === QUESTIONS_TOTAL, `questionsTotal=${mid.stats.questionsTotal}`);
   assert(
@@ -522,20 +523,20 @@ test("AC-68: SCHEMA_VERSION 4, старый набор ключей читает
 
 /* ---------- AC-38/39: маршрут ---------- */
 
-test("AC-38: 6 строк 01–06, мета по plural, статусы, min-height", () => {
+test("AC-38: 7 строк 01–07, мета по plural, статусы, min-height", () => {
   const html = renderFor("SEED-LECTURE1");
   const rows = [...html.matchAll(/class="route-row[^"]*" data-action="open-lecture" data-lecture="(\d)"/g)];
-  assert(rows.length === 6, `строк: ${rows.length}`);
+  assert(rows.length === 7, `строк: ${rows.length}`);
   const nums = [...html.matchAll(/<span class="route-row__num">(\d\d)<\/span>/g)].map((m) => m[1]);
-  assert(nums.join(",") === "01,02,03,04,05,06", `номера: ${nums.join(",")}`);
+  assert(nums.join(",") === "01,02,03,04,05,06,07", `номера: ${nums.join(",")}`);
   const statuses = [...html.matchAll(/<span class="route-row__status[^"]*">([^<]+)<\/span>/g)].map((m) =>
     m[1].trim()
   );
-  assert(statuses.join(",") === "пройдена,начать,закрыта,закрыта,закрыта,закрыта", `статусы: ${statuses.join(",")}`);
+  assert(statuses.join(",") === "пройдена,начать,закрыта,закрыта,закрыта,закрыта,закрыта", `статусы: ${statuses.join(",")}`);
   const metas = [...html.matchAll(/<span class="route-row__meta">([^<]+)<\/span>/g)].map((m) => m[1]);
   assert(
     metas.join("|") ===
-      "3 темы · 27 вопросов|6 тем · 51 вопрос|3 темы · 33 вопроса · 0 / 8 практики|2 темы · 21 вопрос · 0 / 6 практики|3 темы · 24 вопроса · 0 / 6 практики|3 темы · 22 вопроса · 0 / 6 практики",
+      "3 темы · 27 вопросов|6 тем · 51 вопрос|3 темы · 33 вопроса · 0 / 8 практики|2 темы · 21 вопрос · 0 / 6 практики|3 темы · 24 вопроса · 0 / 6 практики|3 темы · 22 вопроса · 0 / 6 практики|2 темы · 21 вопрос · 0 / 8 практики",
     `мета: ${metas.join("|")}`
   );
   const css = readFileSync(join(ROOT, "css/styles.css"), "utf8");
@@ -548,7 +549,7 @@ test("AC-39: причины у закрытых строк, у открытых 
     m[1].trim()
   );
   assert(
-    reasons.join(",") === "нужен экзамен лекции 1,нужен экзамен лекции 2,нужен экзамен лекции 3,нужен экзамен лекции 4,нужен экзамен лекции 5",
+    reasons.join(",") === "нужен экзамен лекции 1,нужен экзамен лекции 2,нужен экзамен лекции 3,нужен экзамен лекции 4,нужен экзамен лекции 5,нужен экзамен лекции 6",
     `причины: ${reasons.join(",")}`
   );
   const model = modelFor("SEED-MID");
@@ -566,7 +567,7 @@ test("AC-41: сегменты у открытых, линия-печать у п
   /* #124 вариант C: у пройденных вместо сегментов одна линия-печать. */
   const seals = (gate.match(/route-row__line--seal/g) || []).length;
   assert(seals === 4, `линий-печатей: ${seals}`);
-  assert(segs.join(",") === "4,4", `сегменты GATE: ${segs.join(",")}`);
+  assert(segs.join(",") === "4,4,4", `сегменты GATE: ${segs.join(",")}`);
 
   const lecture1 = renderFor("SEED-LECTURE1");
   const segs2 = [...lecture1.matchAll(/<span class="route-row__seg" aria-hidden="true">([\s\S]*?)<\/span>/g)].map(

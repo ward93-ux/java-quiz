@@ -98,5 +98,33 @@ test("у задач есть валидная проверка вывода", ()
   }
 });
 
+test("лекция 7: 15 блоков, id, описание, takeaway, readMinutes 6", () => {
+  const lecture = LECTURES.find((item) => item.id === 6);
+  assert(lecture, "нет конспекта лекции 7");
+  assert(lecture.title === "Условия и циклы", `title=${lecture.title}`);
+  assert(
+    lecture.description ===
+      "Как программа выбирает ветку через if, else и else if, switch и тернарный оператор, как сравнивать и объединять условия. Как повторять действия циклами for, while и do-while и управлять ими.",
+    `description=${lecture.description}`
+  );
+  assert(
+    lecture.takeaway ===
+      "Условия управляют выбором ветки, циклы — повторением действий. break завершает текущий цикл, continue пропускает итерацию, а do-while выполняет тело хотя бы один раз. Переменная видна только внутри блока, где объявлена.",
+    `takeaway=${lecture.takeaway}`
+  );
+  assert(lecture.readMinutes === 6, `readMinutes=${lecture.readMinutes}`);
+  assert(lecture.summary.length === 15, `блоков ${lecture.summary.length}`);
+  assert(
+    lecture.summary.map((block) => block.id).join(",") ===
+      "conditions-intro,if-else,else-if,nested-if,conditions-logic,ternary,switch,switch-break,for-loop,while-loop,do-while,break-continue,nested-loops,iteration,block-scope",
+    "порядок id не совпал с §4"
+  );
+  const ID_RE = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
+  lecture.summary.forEach((block) => {
+    assert(ID_RE.test(block.id), `битый id: ${block.id}`);
+    assert(words(block.text) >= 8, `${block.id}: короткий текст`);
+  });
+});
+
 console.log(`\n${passed} / ${passed + failed} проверок прошло`);
 if (failed) process.exit(1);

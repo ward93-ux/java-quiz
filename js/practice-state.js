@@ -3,16 +3,16 @@
    ключа storage: java-quiz.practice.v1 и java-quiz.exams.v1. Новых ключей,
    флагов прохождения и миграций нет: всё вычисляется из записей по id. */
 
-import { LECTURES } from "./lectures.js?v=0.302";
-import { PRACTICE_LEVELS, PRACTICE_TASKS } from "./practice.js?v=0.302";
+import { LECTURES } from "./lectures.js?v=0.303";
+import { PRACTICE_TASKS } from "./practice.js?v=0.303";
 import {
   PRACTICE_BLOCKS,
   blockById,
   blockForTask,
-} from "./practice-blocks.js?v=0.302";
-import { dayIndex, isValidSrs } from "./practice-srs.js?v=0.302";
-import { plural, pluralTaskAcc } from "./util.js?v=0.302";
-import { loadExamBest, loadPractice } from "./storage.js?v=0.302";
+} from "./practice-blocks.js?v=0.303";
+import { dayIndex, isValidSrs } from "./practice-srs.js?v=0.303";
+import { plural, pluralTaskAcc } from "./util.js?v=0.303";
+import { loadExamBest, loadPractice } from "./storage.js?v=0.303";
 
 export const BLOCK_PASS_PERCENT = 75;
 
@@ -146,16 +146,12 @@ export const blockUnlocked = (block, snapshot = readSnapshot()) =>
    Все числа хаба считаются здесь и принимают tasks/practice/now явно:
    экран только собирает разметку, тесты проверяют арифметику без DOM. */
 
-/* 9 — номер из Excel-плана; в приложении это лекция 8 (ещё не написана).
-   Данные задач не меняются — меняется только подпись в интерфейсе. */
-const LEVEL_TWO_LECTURE = 9;
-
 const asPracticeRecord = (record) =>
   record && typeof record === "object" && !Array.isArray(record) ? record : {};
 
 const solvedIn = (record) => asPracticeRecord(record).solved === true;
 
-/* Номер лекции приложения для задачи: 9 → 8 в подписях, 3 и 4 без изменений. */
+/* Номер лекции приложения для задачи: 3, 4, 7 — как есть. */
 export const practiceTaskLecture = (task) => {
   if (!task) return null;
   const lecture = Number(task.lecture);
@@ -169,43 +165,24 @@ export const practiceTaskLecture = (task) => {
   }
   /* у задач блока номера лекции нет: blockForTask — единственный источник */
   if (blockForTask(task.id)) return null;
-  if (task.level === 2) return LEVEL_TWO_LECTURE;
+  if (task.level === 2) return 7;
   return task.level === 1 ? 4 : 3;
 };
 
-export const practiceLectureUi = (lecture) =>
-  Number(lecture) === LEVEL_TWO_LECTURE ? 8 : Number(lecture);
+export const practiceLectureUi = (lecture) => Number(lecture);
 
 export const practiceLectureTitle = (lecture) => {
   const number = Number(lecture);
   const ui = practiceLectureUi(number);
   const lesson = LECTURES.find((item) => item.id + 1 === ui);
-  if (lesson) return lesson.title;
-  if (number === LEVEL_TWO_LECTURE) {
-    const level = PRACTICE_LEVELS.find((item) => item.id === 2);
-    if (level) return level.title;
-  }
-  return `Лекция ${ui}`;
+  return lesson ? lesson.title : `Лекция ${ui}`;
 };
 
-/* Шапка секции: «Лекция 3» + название; уровня 2 — «Практика · Условия и циклы ·
-   для лекции 8», пока лекции 8 нет в LECTURES. */
+/* Шапка секции: «Лекция 3» + название. */
 export const practiceSectionMeta = (lecture) => {
   const number = Number(lecture);
   const ui = practiceLectureUi(number);
   const title = practiceLectureTitle(number);
-  const lesson = LECTURES.find((item) => item.id + 1 === ui);
-  if (number === LEVEL_TWO_LECTURE && !lesson) {
-    const sub = `для лекции ${ui}`;
-    return {
-      lecture: number,
-      uiLecture: ui,
-      kicker: "Практика",
-      title,
-      sub,
-      ariaLabel: `Практика · ${title} · ${sub}`,
-    };
-  }
   return {
     lecture: number,
     uiLecture: ui,
@@ -216,7 +193,7 @@ export const practiceSectionMeta = (lecture) => {
   };
 };
 
-/* Секции по номеру лекции (3, 4, 9); context — номер лекции или null (вся практика).
+/* Секции по номеру лекции (3, 4, 7); context — номер лекции или null (вся практика).
    Счётчик «решено / всего» — по всем задачам секции, не по видимым строкам. */
 export const practiceSections = ({
   tasks = PRACTICE_TASKS,
@@ -239,8 +216,8 @@ export const practiceSections = ({
   });
 };
 
-/* Порядок задач хаба: лекция 3 → 4 → 8 (внутренне 9), внутри лекции —
-   исходный порядок PRACTICE_TASKS. В контенте лекция 9 лежит между 3 и 4,
+/* Порядок задач хаба: лекция 3 → 4 → 5 → 6 → 7, внутри лекции —
+   исходный порядок PRACTICE_TASKS. В контенте лекция 7 лежит в конце,
    поэтому сводка, «Продолжить» и очередь повтора сортируются явно. */
 export const practiceOrderedTasks = (tasks = PRACTICE_TASKS) =>
   (tasks || []).slice().sort((a, b) => {

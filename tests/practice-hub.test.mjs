@@ -66,6 +66,7 @@ const {
   practiceRowState,
   practiceReview,
   practiceSections,
+  practiceSectionMeta,
   practiceStatusLine,
   practiceSummary,
   practiceTaskLecture,
@@ -143,15 +144,15 @@ test("AC-01: 34 лекционных + 10 задач блока = 44, блок �
   );
 });
 
-test("AC-70: номера лекций UI — 3, 4, 8 (внутренне 9)", () => {
+test("AC-70: номера лекций UI — 3, 4, 7", () => {
   equal(practiceLectureUi(3), 3, "3");
   equal(practiceLectureUi(4), 4, "4");
-  equal(practiceLectureUi(9), 8, "9 → 8");
-  equal(practiceTaskLecture({ id: "l1-t1", lecture: 9 }), 9, "внутренний номер");
+  equal(practiceLectureUi(7), 7, "7 → 7");
+  equal(practiceTaskLecture({ id: "l1-t1", lecture: 7 }), 7, "внутренний номер");
   equal(practiceTaskLecture({ id: "fp-t1", level: 1 }), null, "задача блока");
   equal(practiceLectureTitle(3), "Переменные и примитивы", "лекция 3");
   equal(practiceLectureTitle(4), "Классы и методы", "лекция 4");
-  equal(practiceLectureTitle(9), "Условия и циклы", "уровень 2");
+  equal(practiceLectureTitle(7), "Условия и циклы", "лекция 7");
 });
 
 test("AC-03/AC-07: practiceReview — сегодня, скоро и общий счёт", () => {
@@ -198,7 +199,7 @@ test("AC-08/AC-20: practiceEmptyKind — пустые состояния по к
   );
 });
 
-test("AC-03/AC-70: порядок задач 3 → 4 → 5 → 6 → 8, внутри — исходный", () => {
+test("AC-03/AC-70: порядок задач 3 → 4 → 5 → 6 → 7, внутри — исходный", () => {
   const ordered = practiceOrderedTasks().map((task) => task.id);
   equal(ordered[0], "l0-t1", "первая");
   equal(ordered[7], "l0-t12", "8-я");
@@ -291,7 +292,7 @@ test("AC-01/02: пять секций по порядку, счётчики 4/12
   equal(sections[1].lecture, 4, "вторая");
   equal(sections[2].lecture, 5, "третья");
   equal(sections[3].lecture, 6, "четвёртая");
-  equal(sections[4].lecture, 9, "пятая");
+  equal(sections[4].lecture, 7, "пятая");
   equal(`${sections[0].solved} / ${sections[0].total}`, "4 / 8", "лекция 3");
   equal(`${sections[1].solved} / ${sections[1].total}`, "2 / 6", "лекция 4");
   equal(`${sections[2].solved} / ${sections[2].total}`, "0 / 6", "лекция 5");
@@ -300,24 +301,49 @@ test("AC-01/02: пять секций по порядку, счётчики 4/12
   assert(sections[0].tasks.every((task) => practiceTaskLecture(task) === 3), "состав 3");
 });
 
-test("AC-70: секция уровня 2 — «Практика · Условия и циклы · для лекции 8»", () => {
+test("AC-70: секция лекции 7 — «Лекция 7 · Условия и циклы»", () => {
   const html = render({}, { ...F1 });
-  includes(html, 'data-lecture="9"', "внутренний номер сохранён");
-  includes(html, "Практика · Условия и циклы · для лекции 8", "aria-label");
-  includes(html, "<span>Практика</span>", "кикер");
+  includes(html, 'data-lecture="7"', "номер лекции 7");
+  includes(html, "Лекция 7 · Условия и циклы", "aria-label");
+  includes(html, "<span>Лекция 7</span>", "кикер");
   includes(html, 'class="practice-section__count">1 / 8<', "счётчик");
   includes(html, "Условия и циклы", "название");
-  includes(html, "для лекции 8", "подпись");
+  excludes(html, "для лекции 8", "старая подпись");
   excludes(html, "Лекция 9", "номера 9 в UI нет");
 });
 
-test("AC-05: секции в разметке идут 3 → 4 → 5 → 8", () => {
+test("AC-08: секция лекции 7 — подпись, 8 задач, последняя в порядке", () => {
+  const meta = practiceSectionMeta(7);
+  assert(
+    JSON.stringify(meta) ===
+      JSON.stringify({
+        lecture: 7,
+        uiLecture: 7,
+        kicker: "Лекция 7",
+        title: "Условия и циклы",
+        sub: "",
+        ariaLabel: "Лекция 7 · Условия и циклы",
+      }),
+    `meta: ${JSON.stringify(meta)}`
+  );
+  equal(practiceLectureTitle(7), "Условия и циклы", "название лекции 7");
+  const sections = practiceSections({ practice: {} });
+  const last = sections[sections.length - 1];
+  equal(last.lecture, 7, "последняя секция");
+  equal(last.total, 8, "задач в секции 7");
+});
+
+test("AC-05: секции в разметке идут 3 → 4 → 5 → 6 → 7", () => {
   const html = render();
   const i3 = html.indexOf('data-lecture="3"');
   const i4 = html.indexOf('data-lecture="4"');
   const i5 = html.indexOf('data-lecture="5"');
-  const i9 = html.indexOf('data-lecture="9"');
-  assert(i3 >= 0 && i4 > i3 && i5 > i4 && i9 > i5, `порядок: ${i3}/${i4}/${i5}/${i9}`);
+  const i6 = html.indexOf('data-lecture="6"');
+  const i7 = html.indexOf('data-lecture="7"');
+  assert(
+    i3 >= 0 && i4 > i3 && i5 > i4 && i6 > i5 && i7 > i6,
+    `порядок: ${i3}/${i4}/${i5}/${i6}/${i7}`
+  );
   includes(html, "Лекция 3", "кикер 3");
   includes(html, "Лекция 4", "кикер 4");
 });
@@ -448,12 +474,12 @@ test("AC-01/05: продолжение ведёт в l0-t1/l0-t5 с метой �
   includes(full, "Лекция 3 · ~5 мин", "мета");
 });
 
-test("AC-70: мета «Продолжить» для уровня 2 — Лекция 8", () => {
+test("AC-70: мета «Продолжить» для лекции 7 — Лекция 7", () => {
   const practice = solvedAll(ALL_PRACTICE_TASKS.filter((task) => task.id !== "l1-t1").map((task) => task.id));
   delete practice["l1-t1"];
   const html = render({}, practice);
   includes(html, 'data-task="l1-t1"', "продолжение l1-t1");
-  includes(html, "Лекция 8 · ~7 мин", "мета");
+  includes(html, "Лекция 7 · ~7 мин", "мета");
   equal(PRACTICE_TASKS.find((task) => task.id === "l1-t1").minutes, 7, "минуты задачи");
 });
 
@@ -587,8 +613,8 @@ test("AC-03: фильтр «Повторить» — лид, секции, 5 с�
   const first = chunkFor(html, "l0-t4");
   includes(first, "Лекция 3 · решено 3 дня назад", "мета сегодня");
   includes(first, "повтор сегодня", "aria");
-  const lecture8 = chunkFor(html, "l1-t1");
-  includes(lecture8, "Лекция 8 · решено 3 дня назад", "мета уровня 2");
+  const lecture7 = chunkFor(html, "l1-t1");
+  includes(lecture7, "Лекция 7 · решено 3 дня назад", "мета лекции 7");
   const soon = chunkFor(html, "l0-t1");
   includes(soon, "practice-badge--soon", "бейдж завтра");
   includes(soon, "Лекция 3 · решено 6 дней назад", "мета скоро");

@@ -38,8 +38,8 @@ test("следующая/предыдущая лекция без id < 3", () =>
   equal(nextLectureId(99), null, "неизвестная");
 });
 
-test("канонический номер практики: UI 8 → внутренний 9", () => {
-  equal(practiceLectureForUi(8), 9, "8→9");
+test("канонический номер практики: UI 7 → внутренний 7", () => {
+  equal(practiceLectureForUi(7), 7, "7→7");
   equal(practiceLectureForUi(4), 4, "4→4");
   equal(practiceLectureForUi(0), null, "0→null");
 });
@@ -48,14 +48,21 @@ test("текущий контент без дублей и неизвестны�
   equal(courseValidation().length, 0, "ошибки валидации");
 });
 
-test("валидатор ловит lecture: 8 и lecture: 9 на одной UI-лекции", () => {
+test("валидатор ловит дубль задачи", () => {
   const tasks = [
     ...PRACTICE_TASKS,
-    { id: "future-t8", lecture: 8, level: 2 },
-    { id: "future-t9", lecture: 9, level: 2 },
+    { id: "l0-t1", lecture: 3, level: 0 },
   ];
   const errors = courseValidation({ tasks });
-  assert(errors.some((error) => error.includes("UI-лекцию 8")), "дубль не найден");
+  assert(errors.some((error) => error.includes("дубль задачи: l0-t1")), "дубль задачи не найден");
+});
+
+test("практика лекции 7: номера 6→7 (UI), nextLectureId(5)=6, nextLectureId(6)=null, previousLectureId(6)=5", () => {
+  equal(practiceLectureForUi(7), 7, "UI 7");
+  equal(COURSE_LECTURES[6].uiId, 7, "uiId лекции 7");
+  equal(nextLectureId(5), 6, "5→6");
+  equal(nextLectureId(6), null, "6→null");
+  equal(previousLectureId(6), 5, "6←5");
 });
 
 test("валидатор ловит неизвестную лекцию блока", () => {

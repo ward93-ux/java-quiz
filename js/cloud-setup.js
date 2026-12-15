@@ -12,7 +12,7 @@ import {
   clearExplanationSrs,
   clearPractice,
   clearPracticeLast,
-} from "./storage.js?v=0.302";
+} from "./storage.js?v=0.303";
 import {
   loadCloud,
   mergeSnapshots,
@@ -25,9 +25,9 @@ import {
   getLastSyncDiag,
   setForceFullNextSave,
   consumeUnconfirmedSave,
-} from "./cloud.js?v=0.302";
-import { setupTelegram } from "./telegram.js?v=0.302";
-import { syncIcon } from "./icons.js?v=0.302";
+} from "./cloud.js?v=0.303";
+import { setupTelegram } from "./telegram.js?v=0.303";
+import { syncIcon } from "./icons.js?v=0.303";
 
 const STORAGE_BLOCKED_STATUS = "Облако не обновлено — сначала восстановите сохранение";
 const EMPTY_BLOCKED_STATUS = "Облако не обновлено — пустой прогресс не отправлен";

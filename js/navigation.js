@@ -1,13 +1,13 @@
 /* Чистые контексты навигации: что показать в шапке и какой экран вернуть. */
 
-import { LECTURES } from "./lectures.js?v=0.302";
-import { PRACTICE_TASKS } from "./practice.js?v=0.302";
-import { blockById } from "./practice-blocks.js?v=0.302";
-import { EXPLANATION_SETS } from "./explanation-content.js?v=0.302";
-import { EXPLANATION_CODE_SETS } from "./explanation-code-content.js?v=0.302";
-import { EXPLANATION_PHRASE_SETS } from "./explanation-phrase-content.js?v=0.302";
-import { explanationPhraseModeTitle } from "./explanation-phrase-state.js?v=0.302";
-import { explanationSection } from "./explanation-hub.js?v=0.302";
+import { LECTURES } from "./lectures.js?v=0.303";
+import { PRACTICE_TASKS } from "./practice.js?v=0.303";
+import { blockById } from "./practice-blocks.js?v=0.303";
+import { EXPLANATION_SETS } from "./explanation-content.js?v=0.303";
+import { EXPLANATION_CODE_SETS } from "./explanation-code-content.js?v=0.303";
+import { EXPLANATION_PHRASE_SETS } from "./explanation-phrase-content.js?v=0.303";
+import { explanationPhraseModeTitle } from "./explanation-phrase-state.js?v=0.303";
+import { explanationSection } from "./explanation-hub.js?v=0.303";
 
 const lectureTitle = (id) => {
   const content = LECTURES.find((item) => item.id === Number(id));
@@ -23,7 +23,7 @@ const lectureLabel = (id) => {
    Экран один, контекстов два. Все значения нормализуются здесь, чтобы
    popstate/reload и обработчики кликов не расходились:
    filter — "all" | "unresolved" | "review";
-   lecture — 0-based id лекции, у которой есть задачи (2, 3, 8), иначе null;
+   lecture — 0-based id лекции, у которой есть задачи (2, 3, 4, 5, 6), иначе null;
    parent — "home" | "lecture", иначе null. */
 
 const PRACTICE_LECTURES = new Set(
@@ -40,7 +40,7 @@ export const normalizePracticeParent = (value) =>
   PRACTICE_PARENTS.includes(value) ? value : null;
 
 /* id лекции — как в LECTURES (0-based): 2 → лекция 3, 3 → лекция 4,
-   8 → практика «Условия и циклы» (задачи с внутренним lecture: 9). */
+   6 → практика «Условия и циклы» (задачи с lecture: 7). */
 export const normalizePracticeLecture = (value) => {
   if (value === null || value === undefined || value === "") return null;
   const id = Number(value);

@@ -79,7 +79,7 @@ test("порог темы 75", () => {
   assert(topicPassed({ topics: { computer: { best: 74 } } }, "computer") === false, "74 прошло");
 });
 
-test("конспекты: 6 лекций с блоками", () => {
+test("конспекты: 7 лекций с блоками", () => {
   assert(LECTURES.length === LECTURES_TOTAL, `лекций: ${LECTURES.length} ≠ ${LECTURES_TOTAL}`);
   for (const lecture of LECTURES) {
     assert(lecture.id >= 0 && lecture.id < LECTURES_TOTAL, `id: ${lecture.id}`);
@@ -117,6 +117,39 @@ test("у лекции 1–2 нет практики", () => {
   assert(practiceForLecture(0).length === 0, "у лекции 1 есть задачи");
   assert(practiceForLecture(1).length === 0, "у лекции 2 есть задачи");
   assert(practiceForLecture(2).length > 0, "у лекции 3 нет задач");
+});
+
+test("лекция 7 закрыта до завершения лекции 6", () => {
+  local.clear();
+  assert(lectureState(6).unlocked === false, "лекция 7 открыта на чистом профиле");
+  seedTopics(5, 100);
+  seedTheory(5);
+  markLectureRead(5);
+  saveExamBest(5, 100);
+  markTasksSolved(practiceForLecture(5).map((task) => task.id));
+  assert(lectureState(5).complete === true, "лекция 6 не завершилась");
+  assert(lectureState(6).unlocked === true, "лекция 7 не открылась после лекции 6");
+});
+
+test("лекция 7: 8 задач практики обязательны", () => {
+  local.clear();
+  assert(practiceForLecture(6).length === 8, `задач: ${practiceForLecture(6).length}`);
+  seedTopics(6, 100);
+  seedTheory(6);
+  markLectureRead(6);
+  saveExamBest(6, 100);
+  assert(lectureState(6).complete === false, "завершилась без практики");
+  markTasksSolved(practiceForLecture(6).map((task) => task.id));
+  assert(lectureState(6).complete === true, "не завершилась с практикой");
+});
+
+test("лекция 7: раннее открытие по прогрессу практики (hasProgress)", () => {
+  local.clear();
+  assert(lectureState(6).unlocked === false, "открыта на пустом профиле");
+  markTasksSolved(["l1-t1"]);
+  assert(lectureState(6).unlocked === true, "не открылась после l1-t1");
+  assert(lectureState(6).complete === false, "завершилась после одной задачи");
+  assert(lectureState(5).complete === false, "лекция 6 завершилась без прохождения");
 });
 
 console.log(`\n${passed} / ${passed + failed} проверок прошло`);

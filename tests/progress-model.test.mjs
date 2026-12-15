@@ -81,6 +81,8 @@ const ALL_TOPIC_IDS = [
   "static",
   "final",
   "access",
+  "conditions",
+  "loops",
 ];
 
 /* ---------- сводка ---------- */
@@ -256,7 +258,7 @@ test("SEED-P1: шаги — computer, languages, basics (порядок TOPICS)"
     result.steps.map((step) => step.topicId).join(",")
   );
   assert(result.steps[0].title === "Как работает компьютер", result.steps[0].title);
-  assert(result.weakCount === 20, `weakCount: ${result.weakCount}`);
+  assert(result.weakCount === 22, `weakCount: ${result.weakCount}`);
   assert(result.allPassed === false, "allPassed");
 });
 
@@ -304,11 +306,11 @@ test("начатые слабые идут по возрастанию best", ()
 
 /* ---------- группы ---------- */
 
-test("6 групп с total 3 / 6 / 3 / 2 / 3 / 3, порядок лекций", () => {
+test("7 групп с total 3 / 6 / 3 / 2 / 3 / 3 / 2, порядок лекций", () => {
   const groups = model().groups;
-  assert(groups.length === 6, `groups: ${groups.length}`);
-  assert(groups.map((group) => group.total).join(",") === "3,6,3,2,3,3", groups.map((group) => group.total).join(","));
-  assert(groups.map((group) => group.lessonId).join(",") === "0,1,2,3,4,5", "lessonId");
+  assert(groups.length === 7, `groups: ${groups.length}`);
+  assert(groups.map((group) => group.total).join(",") === "3,6,3,2,3,3,2", groups.map((group) => group.total).join(","));
+  assert(groups.map((group) => group.lessonId).join(",") === "0,1,2,3,4,5,6", "lessonId");
 });
 
 test("группа 1: заголовок, note, right, нумерация 01/02/03", () => {
@@ -432,8 +434,8 @@ test("границы: чужой id темы игнорируется", () => {
   const result = model({
     progress: { topics: { alien: { best: 100, attempts: 2 }, computer: { best: 11, attempts: 1 } }, attempts: 9, correct: 1 },
   });
-  assert(result.groups.reduce((sum, group) => sum + group.topics.length, 0) === 20, "не 20 тем");
-  assert(result.weakCount === 20, `weakCount: ${result.weakCount}`);
+  assert(result.groups.reduce((sum, group) => sum + group.topics.length, 0) === 22, "не 22 темы");
+  assert(result.weakCount === 22, `weakCount: ${result.weakCount}`);
 });
 
 test("модель не мутирует входные объекты", () => {

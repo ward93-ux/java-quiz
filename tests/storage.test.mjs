@@ -401,24 +401,24 @@ test("облако не затирает локальный код", () => {
 
 test("прочитанная лекция и экзамен попадают в снимок", () => {
   reset();
-  markLectureRead(6);
-  saveExamBest(6, 80);
+  markLectureRead(7);
+  saveExamBest(7, 80);
   const cloud = snapshot();
-  assert(cloud.lectures["6"].readAt > 0, "нет отметки прочтения");
-  assert(cloud.exams["6"] === 80, "нет результата экзамена");
+  assert(cloud.lectures["7"].readAt > 0, "нет отметки прочтения");
+  assert(cloud.exams["7"] === 80, "нет результата экзамена");
 });
 
 test("снимок не откатывает прочтение и лучший экзамен", () => {
   reset();
-  markLectureRead(6);
-  saveExamBest(6, 80);
+  markLectureRead(7);
+  saveExamBest(7, 80);
   applySnapshot({
-    lectures: { "6": { readAt: 1 } },
-    exams: { "6": 60 },
+    lectures: { "7": { readAt: 1 } },
+    exams: { "7": 60 },
     updatedAt: 1,
   });
-  assert(loadLectureRead()["6"].readAt > 1000, "прочтение откатилось");
-  assert(loadExamBest()["6"] === 80, "лучший экзамен откатился");
+  assert(loadLectureRead()["7"].readAt > 1000, "прочтение откатилось");
+  assert(loadExamBest()["7"] === 80, "лучший экзамен откатился");
 });
 
 test("прогресс «Разбора» попадает в облачный снимок", () => {

@@ -2,13 +2,13 @@
    LECTURES — источник порядка и названий лекций; practice-state — правила
    номера практики. Манифест не хранит прогресс и не меняет storage. */
 
-import { LECTURES } from "./lectures.js?v=0.302";
-import { PRACTICE_TASKS } from "./practice.js?v=0.302";
-import { PRACTICE_BLOCKS } from "./practice-blocks.js?v=0.302";
+import { LECTURES } from "./lectures.js?v=0.303";
+import { PRACTICE_TASKS } from "./practice.js?v=0.303";
+import { PRACTICE_BLOCKS } from "./practice-blocks.js?v=0.303";
 import {
   practiceLectureUi,
   practiceTaskLecture,
-} from "./practice-state.js?v=0.302";
+} from "./practice-state.js?v=0.303";
 
 export const COURSE_LECTURES = LECTURES.map((lecture) => ({
   id: Number(lecture.id),
@@ -32,11 +32,11 @@ export const previousLectureId = (id) => {
   return index > 0 ? COURSE_LECTURES[index - 1].id : null;
 };
 
-/* Внутренний номер практики для UI-лекции: 8 — «Условия и циклы» (9 в данных).
+/* Внутренний номер практики для UI-лекции: теперь UI = внутренний.
    Возвращает null для неизвестной лекции. */
 export const practiceLectureForUi = (uiId) => {
   const number = Number(uiId);
-  return number === 8 ? 9 : Number.isInteger(number) && number > 0 ? number : null;
+  return Number.isInteger(number) && number > 0 ? number : null;
 };
 
 /* Проверка контента перед добавлением лекций 5–8.
@@ -55,8 +55,8 @@ export const courseValidation = ({
     if (!lecture.title) errors.push(`пустое название: ${lecture.id}`);
   }
 
-  /* Один UI-номер = один внутренний номер. Иначе lecture: 8 и lecture: 9
-     дадут две секции «Лекция 8». */
+  /* Один UI-номер = один внутренний номер: UI совпадает с внутренним,
+     поэтому валидатор ловит только реальные дубли задач и блоков. */
   const internalByUi = new Map();
   const taskIds = new Set();
   for (const task of tasks) {

@@ -2,7 +2,7 @@
    Карточка — один блок LECTURES[lectureId].summary по стабильному id.
    Текст, heading и code блока здесь не дублируются: источник — lectures.js.
    Наличие THEORY[lecture] — флаг выкатки: лекция без записи живёт старым
-   конспектом. В v1 контент есть у лекций 0–3 (человеческие 1–4). */
+   конспектом. В v1 контент есть у лекций 0–6 (человеческие 1–7). */
 
 export const THEORY_VERSION = 1;
 
@@ -1005,6 +1005,321 @@ export const THEORY = {
         role: "reference",
         reason:
           "Итоговая памятка по выбору модификатора: справочная, проверка дублировала бы предыдущие карточки"
+      }
+    ]
+  },
+  6: {
+    v: 1,
+    cards: [
+      {
+        id: "conditions-intro",
+        block: "conditions-intro",
+        check: {
+          type: "choice",
+          prompt: "Что даёт условие в if и while?",
+          options: [
+            "Значение true или false",
+            "Текст сообщения, которое выведет программа",
+            "Количество повторений тела цикла",
+            "Номер строки, где начинается блок"
+          ],
+          answer: 0,
+          explain: "Условие — выражение, которое проверяется на истинность и даёт true или false. От него зависит, выполнится ли блок кода.",
+          hints: [
+            "Условие — это выражение, а не готовый вывод программы.",
+            "Вспомни, какое значение получает if после сравнения чисел."
+          ],
+          narrow: 1,
+        }
+      },
+      {
+        id: "if-else",
+        block: "if-else",
+        check: {
+          type: "output",
+          prompt: "Что выведет код?",
+          code: "class Main {\n    public static void main(String[] args) {\n        int age = 16;\n        if (age >= 18) System.out.println(\"Совершеннолетний\");\n        else System.out.println(\"Несовершеннолетний\");\n    }\n}",
+          options: [
+            "Несовершеннолетний",
+            "Совершеннолетний",
+            "Ошибка компиляции"
+          ],
+          answer: 0,
+          explain: "age = 16, условие age >= 18 ложно, поэтому выполняется ветка else и печатается «Несовершеннолетний».",
+          hints: [
+            "Сравни значение age с порогом 18.",
+            "Если условие ложно, выполняется блок else."
+          ],
+          narrow: 1,
+        }
+      },
+      {
+        id: "else-if",
+        block: "else-if",
+        check: {
+          type: "output",
+          prompt: "Что выведет код?",
+          code: "class Main {\n    public static void main(String[] args) {\n        int score = 82;\n        if (score >= 90) System.out.println(\"Отлично\");\n        else if (score >= 75) System.out.println(\"Хорошо\");\n    }\n}",
+          options: [
+            "Хорошо",
+            "Отлично",
+            "Нужно повторить",
+            "Ошибка компиляции"
+          ],
+          answer: 0,
+          explain: "82 меньше 90, поэтому ветка «Отлично» не выполняется. Условие else if (82 >= 75) истинно, печатается «Хорошо».",
+          hints: [
+            "Сначала проверь первое условие score >= 90.",
+            "82 не проходит порог 90, но проходит порог 75."
+          ],
+          narrow: 1,
+        }
+      },
+      {
+        id: "nested-if",
+        block: "nested-if",
+        check: {
+          type: "output",
+          prompt: "Что выведет код?",
+          code: "class Main {\n    public static void main(String[] args) {\n        int number = 10;\n        if (number > 0)\n            if (number % 2 == 0) System.out.println(\"Число положительное и чётное.\");\n    }\n}",
+          options: [
+            "Число положительное и чётное.",
+            "Число положительное, но нечётное.",
+            "Ничего не выводится",
+            "Ошибка компиляции"
+          ],
+          answer: 0,
+          explain: "Внешний if проверяет 10 > 0, внутренний — 10 % 2 == 0. Оба условия истинны, поэтому печатается строка про положительное чётное.",
+          hints: [
+            "Сначала проверь внешнее условие, потом внутреннее.",
+            "Для числа 10 оба условия истинны."
+          ],
+          narrow: 1,
+        }
+      },
+      {
+        id: "conditions-logic",
+        block: "conditions-logic",
+        check: {
+          type: "output",
+          prompt: "Что выведет код?",
+          code: "class Main {\n    public static void main(String[] args) {\n        int age = 20;\n        boolean adult = age >= 18 && age < 65;\n        System.out.println(adult);\n    }\n}",
+          options: [
+            "true",
+            "false",
+            "0",
+            "Ошибка компиляции"
+          ],
+          answer: 0,
+          explain: "age = 20: age >= 18 истинно и age < 65 истинно, поэтому оператор && даёт true.",
+          hints: [
+            "Проверь оба условия через &&.",
+            "20 больше 18 и меньше 65."
+          ],
+          narrow: 1,
+        }
+      },
+      {
+        id: "ternary",
+        block: "ternary",
+        check: {
+          type: "output",
+          prompt: "Что выведет код?",
+          code: "class Main {\n    public static void main(String[] args) {\n        int age = 20;\n        String result = (age >= 18) ? \"Совершеннолетний\" : \"Несовершеннолетний\";\n        System.out.println(result);\n    }\n}",
+          options: [
+            "Совершеннолетний",
+            "Несовершеннолетний",
+            "20",
+            "Ошибка компиляции"
+          ],
+          answer: 0,
+          explain: "age = 20, условие age >= 18 истинно, поэтому тернарный оператор выбирает первое значение — «Совершеннолетний».",
+          hints: [
+            "Проверь, истинно ли age >= 18.",
+            "Тернарный оператор возвращает одно из двух значений, а не число."
+          ],
+          narrow: 1,
+        }
+      },
+      {
+        id: "switch",
+        block: "switch",
+        check: {
+          type: "choice",
+          prompt: "Какая ветка switch выполнится, если ни один case не совпал?",
+          options: [
+            "default",
+            "Первый case",
+            "Последний case",
+            "Ошибка компиляции"
+          ],
+          answer: 0,
+          explain: "Ветка default выполняется, когда значение выражения не совпало ни с одним case; она необязательна, но закрывает такой случай.",
+          hints: [
+            "Ищи ветку, которая не привязана к конкретному значению.",
+            "Она страхует switch от несовпавших вариантов."
+          ],
+          narrow: 1,
+        }
+      },
+      {
+        id: "switch-break",
+        block: "switch-break",
+        check: {
+          type: "output",
+          prompt: "Что выведет код?",
+          code: "class Main {\n    public static void main(String[] args) {\n        int day = 2;\n        switch (day) { case 1: System.out.println(\"Понедельник\"); case 2: System.out.println(\"Вторник\");\n            case 3: System.out.println(\"Среда\"); }\n    }\n}",
+          options: [
+            "Вторник Среда",
+            "Только Вторник",
+            "Понедельник Вторник Среда",
+            "Ничего не выводится"
+          ],
+          answer: 0,
+          explain: "Совпал case 2, но break нет: выполнение проваливается в case 3 и печатает ещё «Среда». Вывод — «Вторник» и «Среда».",
+          hints: [
+            "Подумай, что будет после печати «Вторник».",
+            "Без break switch продолжает выполнять следующие case."
+          ],
+          narrow: 1,
+        }
+      },
+      {
+        id: "for-loop",
+        block: "for-loop",
+        check: {
+          type: "gap",
+          prompt: "Что вписать вместо {{}}, чтобы вывелись числа 0, 1, 2, 3, 4?",
+          code: "class Main {\n    public static void main(String[] args) {\n        for (int i = 0; i < 5; {{}}) System.out.println(i);\n    }\n}",
+          options: [
+            "i++",
+            "i--",
+            "i += 2"
+          ],
+          answer: 0,
+          explain: "i++ увеличивает счётчик на 1 после каждой итерации; при условии i < 5 печатаются 0, 1, 2, 3, 4.",
+          hints: [
+            "Нужно увеличивать i на единицу.",
+            "Условие i < 5 требует движения от 0 к 5."
+          ],
+          narrow: 1,
+        }
+      },
+      {
+        id: "while-loop",
+        block: "while-loop",
+        check: {
+          type: "gap",
+          prompt: "Что вписать вместо {{}}, чтобы цикл вывел 0, 1, 2, 3, 4?",
+          code: "class Main {\n    public static void main(String[] args) {\n        int i = 0;\n        while ({{}}) System.out.println(i++);\n    }\n}",
+          options: [
+            "i < 5",
+            "i <= 5",
+            "i > 5"
+          ],
+          answer: 0,
+          explain: "При i < 5 тело выполняется для 0, 1, 2, 3, 4; i++ печатает значение и увеличивает счётчик.",
+          hints: [
+            "Счётчик начинается с 0 и должен дойти до 4.",
+            "При i <= 5 напечаталось бы и 5."
+          ],
+          narrow: 1,
+        }
+      },
+      {
+        id: "do-while",
+        block: "do-while",
+        check: {
+          type: "output",
+          prompt: "Что выведет код?",
+          code: "class Main {\n    public static void main(String[] args) {\n        int i = 0;\n        do { System.out.println(i); i++; } while (i < 3);\n    }\n}",
+          options: [
+            "0 1 2",
+            "0 1 2 3",
+            "1 2 3"
+          ],
+          answer: 0,
+          explain: "do-while сначала печатает i и увеличивает его, затем проверяет i < 3. Печатаются 0, 1, 2.",
+          hints: [
+            "Тело выполняется до проверки условия.",
+            "После i = 2 счётчик станет 3, и цикл остановится."
+          ],
+          narrow: 1,
+        }
+      },
+      {
+        id: "break-continue",
+        block: "break-continue",
+        check: {
+          type: "bug",
+          prompt: "В какой строке ошибка компиляции?",
+          code: "class Main {\n    public static void main(String[] args) {\n        int i = 0;\n        continue;\n    }\n}",
+          answer: 4,
+          explain: "Строка 4: continue вне цикла. Эта команда работает только внутри цикла и переводит к следующей итерации.",
+          hints: [
+            "continue можно использовать только внутри цикла.",
+            "Проверь, есть ли вокруг строки 4 цикл."
+          ],
+          narrow: [2, 3, 4],
+        }
+      },
+      {
+        id: "nested-loops",
+        block: "nested-loops",
+        check: {
+          type: "output",
+          prompt: "Что выведет код?",
+          code: "class Main {\n    public static void main(String[] args) {\n        for (int i = 1; i <= 2; i++)\n            for (int j = 1; j <= 2; j++) System.out.println(i + j);\n    }\n}",
+          options: [
+            "2 3 3 4",
+            "1 2 2 4",
+            "2 3 4 5"
+          ],
+          answer: 0,
+          explain: "Для i = 1 внутренний цикл печатает 1+1=2 и 1+2=3, для i = 2 — 3 и 4. Итого 2, 3, 3, 4.",
+          hints: [
+            "Для каждого i внутренний цикл заново проходит j = 1 и 2.",
+            "Сложи i и j для пар (1,1), (1,2), (2,1), (2,2)."
+          ],
+          narrow: 1,
+        }
+      },
+      {
+        id: "iteration",
+        block: "iteration",
+        check: {
+          type: "choice",
+          prompt: "Что такое итерация цикла?",
+          options: [
+            "Однократное выполнение тела цикла",
+            "Проверка условия перед началом цикла",
+            "Обновление счётчика в заголовке for",
+            "Выход из цикла по команде break"
+          ],
+          answer: 0,
+          explain: "Итерация — один проход цикла с выполнением тела. Цикл for с пятью повторениями проходит пять итераций.",
+          hints: [
+            "Это один проход по телу цикла.",
+            "Пять повторений — пять итераций."
+          ],
+          narrow: 1,
+        }
+      },
+      {
+        id: "block-scope",
+        block: "block-scope",
+        check: {
+          type: "bug",
+          prompt: "В какой строке код не скомпилируется?",
+          code: "class Main {\n    public static void main(String[] args) {\n        for (int i = 0; i < 3; i++) { }\n        System.out.println(i);\n    }\n}",
+          answer: 4,
+          explain: "Строка 4: переменная i объявлена в заголовке for и видна только внутри цикла, поэтому после цикла она недоступна.",
+          hints: [
+            "Вспомни, где объявлена переменная i.",
+            "Переменная из заголовка for существует только внутри цикла."
+          ],
+          narrow: [2, 3, 4],
+        }
       }
     ]
   }

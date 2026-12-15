@@ -330,7 +330,8 @@ test("фильтр в истории: неизвестное значение н
 test("AC-21/B22: контекст валиден только для лекции с задачами", () => {
   assert(normalizePracticeLecture(2) === 2, "лекция 3");
   assert(normalizePracticeLecture(3) === 3, "лекция 4");
-  assert(normalizePracticeLecture(8) === 8, "практика лекции 8 (lecture: 9)");
+  assert(normalizePracticeLecture(6) === 6, "практика лекции 7 (lecture: 7)");
+  assert(normalizePracticeLecture(8) === null, "старый контекст UI-лекции 8 → общий хаб");
   assert(normalizePracticeLecture(0) === null, "лекция 1 без задач");
   assert(normalizePracticeLecture(1) === null, "лекция 2 без задач");
   assert(normalizePracticeLecture("nope") === null, "мусор");

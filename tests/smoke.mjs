@@ -611,6 +611,21 @@ try {
     evaluate("document.querySelector(\".route-row[data-lecture='1']\")?.classList.contains('is-locked') === true")
   );
 
+  await check("главная: 7 строк маршрута, лекция 7 «Условия и циклы»", () =>
+    evaluate(`(() => {
+      const rows = [...document.querySelectorAll('.route-row[data-lecture]')];
+      const nums = [...document.querySelectorAll('.route-row__num')].map((n) => n.textContent.trim());
+      const row = document.querySelector('.route-row[data-lecture="6"]');
+      const meta = row?.querySelector('.route-row__meta')?.textContent.trim() || '';
+      const status = row?.querySelector('.route-row__status')?.textContent.trim() || '';
+      const title = row?.querySelector('.route-row__title')?.textContent.trim() || '';
+      const ok = rows.length === 7 && nums.join(',') === '01,02,03,04,05,06,07' &&
+        Boolean(row) && meta === '2 темы · 21 вопрос · 0 / 8 практики' && status === 'закрыта' &&
+        title === 'Условия и циклы';
+      return { ok, value: \`rows=\${rows.length}, meta=\${meta}, status=\${status}, title=\${title}\` };
+    })()`)
+  );
+
   await check("разбор: до экзамена 4 вкладки нет", async () => {
     const tabs = await evaluate("document.querySelectorAll('.app-nav__item').length");
     const nav = await evaluate("!!document.querySelector('[data-action=nav-explanation]')");
@@ -800,6 +815,19 @@ try {
   await check("навигация: практика", () => evaluate("!!document.querySelector('[data-action=nav-practice]')"));
   await evaluate("document.querySelector('[data-action=nav-practice]').click()");
   await sleep(400);
+  await check("хаб практики: секция лекции 7 — 8 задач, без «для лекции 8»", () =>
+    evaluate(`(() => {
+      const section = document.querySelector('.practice-section[data-lecture="7"]');
+      const rows = section ? section.querySelectorAll('.task-row').length : 0;
+      const kicker = section?.querySelector('.practice-section__kicker span')?.textContent.trim() || '';
+      const count = section?.querySelector('.practice-section__count')?.textContent.trim() || '';
+      const title = section?.querySelector('.practice-section__title')?.textContent.trim() || '';
+      const html = document.querySelector('.practice-hub')?.innerHTML || '';
+      const ok = Boolean(section) && rows === 8 && kicker === 'Лекция 7' && title === 'Условия и циклы' && count === '0 / 8' &&
+        !html.includes('для лекции 8') && !html.includes('Лекция 8') && !html.includes('Лекция 9');
+      return { ok, value: \`rows=\${rows}, kicker=\${kicker}, count=\${count}, title=\${title}\` };
+    })()`)
+  );
   await check("практика: 26 задач", async () => {
     const count = await evaluate("document.querySelectorAll('.task-row').length");
     const expected = await evaluate("import('/js/practice.js').then(m => m.PRACTICE_TASKS.length)");
@@ -2364,6 +2392,26 @@ try {
       return {
         ok: kicker === 'Теория · лекция 6' && count === '1 / 11' && steps === 11 &&
             title === 'Три разных вопроса' && options === 4 && check && check.disabled === true,
+        value: \`\${kicker} · \${count} · \${steps} · \${title} · options=\${options}\`
+      };
+    })()`)
+  );
+
+  await send("Page.navigate", { url: `${BASE}/?preview=theory&lecture=6&smoke=theory-l7` });
+  await sleep(1500);
+  await evaluate("localStorage.clear(); location.reload()");
+  await sleep(1500);
+  await check("теория: лекция 7 (id 6) — 15 делений и первая карточка", () =>
+    evaluate(`(() => {
+      const kicker = document.querySelector('.theory-head__kicker')?.textContent.trim() || '';
+      const count = document.querySelector('.theory-head__count')?.textContent.trim() || '';
+      const steps = document.querySelectorAll('.theory-steps i').length;
+      const title = document.querySelector('.theory-card__title')?.textContent.trim() || '';
+      const options = document.querySelectorAll('.theory-option').length;
+      const check = document.querySelector('[data-action=theory-check]');
+      return {
+        ok: kicker === 'Теория · лекция 7' && count === '1 / 15' && steps === 15 &&
+            title === 'Поток выполнения' && options === 4 && check && check.disabled === true,
         value: \`\${kicker} · \${count} · \${steps} · \${title} · options=\${options}\`
       };
     })()`)

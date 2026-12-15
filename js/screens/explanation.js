@@ -2,24 +2,24 @@
    Разделы «Код» и «Фразы» — отдельные панели из screens/explanation-code.js
    и screens/explanation-phrase.js; экран раздела выбирает нужную. */
 
-import { EXPLANATION_SETS, EXPLANATION_TERMS } from "../explanation-content.js?v=0.302";
+import { EXPLANATION_SETS, EXPLANATION_TERMS } from "../explanation-content.js?v=0.303";
 import {
   explanationNextSetId,
   explanationProgress,
   explanationSet,
   explanationSummary,
   isExplanationPreview,
-} from "../explanation-state.js?v=0.302";
+} from "../explanation-state.js?v=0.303";
 import {
   EXPLANATION_SECTIONS,
   explanationHubModel,
   explanationSection,
   normalizeExplanationSection,
-} from "../explanation-hub.js?v=0.302";
-import { loadExplanation } from "../storage.js?v=0.302";
-import { escapeHtml, plural } from "../util.js?v=0.302";
-import { progressBar, renderExplanationCodeSection } from "./explanation-code.js?v=0.302";
-import { renderExplanationPhraseSection } from "./explanation-phrase.js?v=0.302";
+} from "../explanation-hub.js?v=0.303";
+import { loadExplanation } from "../storage.js?v=0.303";
+import { escapeHtml, plural } from "../util.js?v=0.303";
+import { progressBar, renderExplanationCodeSection } from "./explanation-code.js?v=0.303";
+import { renderExplanationPhraseSection } from "./explanation-phrase.js?v=0.303";
 
 const LETTERS = ["A", "B", "C", "D"];
 const MIXED_SIZE = 7;

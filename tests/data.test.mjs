@@ -188,6 +188,57 @@ test("объяснения неверных вариантов корректн�
   });
 });
 
+test("лекция 7: 2 темы, 21 вопрос, формат вопросов", () => {
+  const conditions = TOPICS.find((topic) => topic.id === "conditions");
+  const loops = TOPICS.find((topic) => topic.id === "loops");
+  assert(conditions, "нет темы conditions");
+  assert(loops, "нет темы loops");
+  assert(conditions.questions.length === 10, `conditions: ${conditions.questions.length}`);
+  assert(loops.questions.length === 11, `loops: ${loops.questions.length}`);
+  for (const topic of [conditions, loops]) {
+    assert(topic.lesson === 6, `${topic.id}: lesson=${topic.lesson}`);
+    assert(topic.source === "лекция 7", `${topic.id}: source=${topic.source}`);
+  }
+  const fresh = [...conditions.questions, ...loops.questions];
+  for (const question of fresh) {
+    assert(question.options.length === 4, `${question.q}: вариантов ${question.options.length}`);
+    assert(question.correct === 0, `${question.q}: correct=${question.correct}`);
+    assert(question.explain.trim().length >= 20, `${question.q}: короткий explain`);
+    assert(Array.isArray(question.wrong) && question.wrong.length === 4, `${question.q}: wrong не из 4`);
+    assert(question.wrong[0] === null, `${question.q}: wrong[0] не null`);
+    for (let index = 1; index < question.wrong.length; index += 1) {
+      assert(
+        typeof question.wrong[index] === "string" && question.wrong[index].trim().length > 5,
+        `${question.q}: пустой wrong[${index}]`
+      );
+    }
+    for (const value of [question.q, question.explain, ...question.options, ...question.wrong.slice(1)]) {
+      assert(!String(value).includes("\n"), `${question.q}: перенос строки в тексте`);
+    }
+  }
+  const codeQuestions = fresh.filter((question) => question.code);
+  assert(codeQuestions.length === 11, "код не у 11 новых вопросов");
+  assert(
+    codeQuestions.map((question) => question.q).join("|") ===
+      [
+        "Что выведет код проверки возраста через if-else?",
+        "Что выведет код с тернарным оператором?",
+        "Что выведет switch без break?",
+        "Что выведет вложенный if для числа 10?",
+        "Что выведет switch с default при неизвестном дне?",
+        "Что выведет код с цепочкой else if?",
+        "Что выведет код со сравнением строк и отрицанием?",
+        "Что выведет цикл for от 0 до 2?",
+        "Что выведет цикл for с continue для чётных?",
+        "Что выведет do-while для 0, 1, 2?",
+        "В какой строке ошибка компиляции?",
+      ].join("|"),
+    "набор кодовых вопросов не совпал с §5"
+  );
+  const texts = ALL_QUESTIONS.map((question) => question.q.trim());
+  assert(new Set(texts).size === texts.length, "дубли q по банку");
+});
+
 console.log(`\n${passed} / ${passed + failed} проверок прошло`);
 if (failed > 0) {
   console.error(`\n${failed} проверок упало`);

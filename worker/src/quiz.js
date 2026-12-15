@@ -46,7 +46,7 @@ export const makeRng = (seed) => {
 };
 
 /* Шаффл один раз при создании поста: порядок и верный индекс попадают в снимок.
-   Без шаффла «A» верна в 172 из 178 вопросов — см. tests/quiz-feed.test.mjs (Q-05). */
+   Без шаффла «A» верна в 193 из 199 вопросов — см. tests/quiz-feed.test.mjs (Q-05). */
 export const shuffleQuestion = (question, rng = Math.random) => {
   const order = question.options.map((_, index) => index);
   for (let i = order.length - 1; i > 0; i -= 1) {
