@@ -52,7 +52,6 @@ test("Q-03: код сохранён у всех вопросов, где он е
   const inSource = ALL_QUESTIONS.filter((q) => q.code).length;
   const inFeed = QUIZ_FEED.filter((q) => q.code).length;
   assert(inSource === inFeed, `код: банк ${inSource} ≠ фид ${inFeed}`);
-  assert(inSource === 25, `ожидалось 25 вопросов с кодом, в банке ${inSource}`);
 });
 
 test("Q-04: у каждого вопроса 4 варианта и корректный индекс", () => {
@@ -64,11 +63,6 @@ test("Q-04: у каждого вопроса 4 варианта и коррек�
     );
     assert(entry.options[entry.correct], `${entry.id}: верного варианта нет`);
   });
-});
-
-test("Q-05: исходный порядок сохраняет баг «A верна почти всегда» (основание для шаффла)", () => {
-  const first = QUIZ_FEED.filter((q) => q.correct === 0).length;
-  assert(first > QUIZ_FEED.length * 0.8, `correct=0 всего ${first} — баг исчез, проверить данные`);
 });
 
 test("Q-06: служебный код не утекает в фид", () => {

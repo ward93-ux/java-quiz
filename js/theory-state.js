@@ -2,12 +2,18 @@
    финал и агрегаты. Без DOM, localStorage и Date.now по умолчанию — время
    передаётся аргументом, поэтому тесты детерминированы. */
 
-import { theoryDeck } from "./theory-cards.js?v=0.304";
+import { theoryDeck } from "./theory-cards.js?v=0.305";
 
 export const THEORY_MODES = Object.freeze(["session", "single", "due", "replay"]);
 
-export const theoryCards = (lectureId) => {
-  const deck = theoryDeck(lectureId);
+const deckOf = (lectureId, theory) => {
+  if (!theory) return theoryDeck(lectureId);
+  const deck = theory[Number(lectureId)];
+  return deck && Array.isArray(deck.cards) ? deck : null;
+};
+
+export const theoryCards = (lectureId, theory = null) => {
+  const deck = deckOf(lectureId, theory);
   return deck ? deck.cards.slice() : [];
 };
 
@@ -20,14 +26,14 @@ export const theoryRecord = (progress, cardId) => {
 export const isTheoryCardDone = (progress, cardId) =>
   Boolean(theoryRecord(progress, cardId) && theoryRecord(progress, cardId).done);
 
-export const allTheoryCardsDone = (lectureId, progress) => {
-  const cards = theoryCards(lectureId);
+export const allTheoryCardsDone = (lectureId, progress, theory = null) => {
+  const cards = theoryCards(lectureId, theory);
   return cards.length > 0 && cards.every((card) => isTheoryCardDone(progress, card.id));
 };
 
-export const dueTheoryCardIds = (lectureId, progress, now = Date.now()) => {
+export const dueTheoryCardIds = (lectureId, progress, now = Date.now(), theory = null) => {
   const at = Number(now);
-  return theoryCards(lectureId)
+  return theoryCards(lectureId, theory)
     .filter((card) => {
       const record = theoryRecord(progress, card.id);
       const srs = record && record.srs;
@@ -44,9 +50,10 @@ export const buildTheorySession = ({
   progress = {},
   cardId = null,
   mode = "session",
-  now = Date.now()
+  now = Date.now(),
+  theory = null
 } = {}) => {
-  const cards = theoryCards(lectureId);
+  const cards = theoryCards(lectureId, theory);
   const ids = cards.map((card) => card.id);
   const total = ids.length;
   const base = { lectureId, cards, mode, total, cardId: null };
@@ -64,7 +71,7 @@ export const buildTheorySession = ({
   }
 
   if (mode === "due") {
-    const due = dueTheoryCardIds(lectureId, progress, now);
+    const due = dueTheoryCardIds(lectureId, progress, now, theory);
     if (due.length) {
       return { ...base, queue: due, index: 0, finished: false, mode: "due", cardId: due[0] };
     }
@@ -169,8 +176,8 @@ export const theoryAttemptRecord = (attempt) => {
 
 /* ---------- Агрегаты финала (за всё время) ---------- */
 
-export const theoryStats = (lectureId, progress = {}) => {
-  const cards = theoryCards(lectureId);
+export const theoryStats = (lectureId, progress = {}, theory = null) => {
+  const cards = theoryCards(lectureId, theory);
   let done = 0;
   let firstTry = 0;
   let withHelp = 0;
@@ -202,4 +209,5 @@ export const theoryStats = (lectureId, progress = {}) => {
   };
 };
 
-export const isTheoryFinished = (lectureId, progress) => allTheoryCardsDone(lectureId, progress);
+export const isTheoryFinished = (lectureId, progress, theory = null) =>
+  allTheoryCardsDone(lectureId, progress, theory);

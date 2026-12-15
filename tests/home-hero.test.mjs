@@ -39,7 +39,14 @@ globalThis.localStorage = {
 };
 
 const { buildHomeModel, renderHome } = await import("../js/screens/home.js?v=0.170");
-const { lectureStates } = await import("../js/lecture-state.js?v=0.170");
+const { lectureStates, PASS_PERCENT } = await import("../js/lecture-state.js?v=0.170");
+const { LECTURES } = await import("../js/lectures.js?v=0.170");
+const { PRACTICE_TASKS, PRACTICE_BLOCKS } = await import("../js/practice.js?v=0.170").then(async (practice) => ({
+  PRACTICE_TASKS: practice.PRACTICE_TASKS,
+  PRACTICE_BLOCKS: (await import("../js/practice-blocks.js?v=0.170")).PRACTICE_BLOCKS,
+}));
+const { plural } = await import("../js/util.js?v=0.170");
+const FIXTURE = await import("./fixtures/course.mjs");
 const { blockStates } = await import("../js/practice-state.js?v=0.170");
 const { loadProgress, loadDraft, migrateStorage, SCHEMA_VERSION } = await import("../js/storage.js?v=0.170");
 const { TOPICS, ALL_QUESTIONS } = await import("../js/data.js?v=0.170");
@@ -52,6 +59,18 @@ TOPICS.forEach((topic) => {
 });
 
 const { TOPIC_IDS, QUESTIONS_TOTAL, QUESTIONS_BY_LECTURE } = await import("./counts.mjs");
+
+const questionsWord = (count) => plural(count, "вопрос", "вопроса", "вопросов");
+const topicsWord = (count) => plural(count, "тема", "темы", "тем");
+const topicsFor = (lessonId) => TOPICS.filter((topic) => topic.lesson === lessonId);
+const questionCountFor = (lessonId) =>
+  topicsFor(lessonId).reduce((sum, topic) => sum + topic.questions.length, 0);
+const practiceTotalFor = (lectureId) =>
+  PRACTICE_TASKS.filter((task) => task.lecture === lectureId + 1).length;
+const blockTasks = PRACTICE_BLOCKS.flatMap((block) => block.tasks || []);
+const block = PRACTICE_BLOCKS[0];
+const requiredCount = block.tasks.filter((task) => task.required !== false).length;
+const optionalCount = block.tasks.filter((task) => task.required === false).length;
 const L0 = Array.from({ length: 12 }, (_, index) => `l0-t${index + 1}`);
 const CLS = Array.from({ length: 6 }, (_, index) => `cls-t${index + 1}`);
 const OBJ = Array.from({ length: 6 }, (_, index) => `obj-t${index + 1}`);
@@ -59,10 +78,18 @@ const FP = Array.from({ length: 10 }, (_, index) => `fp-t${index + 1}`);
 const ST = Array.from({ length: 6 }, (_, index) => `st-t${index + 1}`);
 const L1 = Array.from({ length: 8 }, (_, index) => `l1-t${index + 1}`);
 
+const ALL_PRACTICE_IDS = [
+  ...PRACTICE_TASKS.map((task) => task.id),
+  ...PRACTICE_BLOCKS.flatMap((item) => item.tasks.map((task) => task.id)),
+];
+const GATE_LECTURE_IDS = LECTURES.slice(0, 5).map((lecture) => lecture.id);
+const ALL_LECTURE_IDS = LECTURES.map((lecture) => lecture.id);
 const topicsAll = (best) => Object.fromEntries(TOPIC_IDS.map((id) => [id, { best }]));
-const readAll = () => ({ 0: { readAt: 1 }, 1: { readAt: 1 }, 2: { readAt: 1 }, 3: { readAt: 1 }, 4: { readAt: 1 } });
-const readFirst = () => ({ 0: { readAt: 1 } });
-const allExams = (best) => ({ 0: best, 1: best, 2: best, 3: best, 4: best });
+const readAll = () => Object.fromEntries(GATE_LECTURE_IDS.map((id) => [id, { readAt: 1 }]));
+const readEveryLecture = () => Object.fromEntries(ALL_LECTURE_IDS.map((id) => [id, { readAt: 1 }]));
+const readFirst = () => ({ [LECTURES[0].id]: { readAt: 1 } });
+const allExams = (best) => Object.fromEntries(GATE_LECTURE_IDS.map((id) => [id, best]));
+const everyExam = (best) => Object.fromEntries(ALL_LECTURE_IDS.map((id) => [id, best]));
 
 const PROFILES = {
   "SEED-MID": {
@@ -87,12 +114,12 @@ const PROFILES = {
     practice: [...L0, ...CLS],
   },
   "SEED-ALL": {
-    read: { 0: { readAt: 1 }, 1: { readAt: 1 }, 2: { readAt: 1 }, 3: { readAt: 1 }, 4: { readAt: 1 }, 5: { readAt: 1 }, 6: { readAt: 1 } },
+    read: readEveryLecture(),
     topics: topicsAll(95),
     attempts: 200,
     correct: 190,
-    exams: { 0: 90, 1: 90, 2: 90, 3: 90, 4: 90, 5: 90, 6: 90 },
-    practice: [...L0, ...CLS, ...OBJ, ...ST, ...FP, ...L1],
+    exams: everyExam(90),
+    practice: ALL_PRACTICE_IDS,
   },
   "SEED-BLOCK-DONE": {
     read: readAll(),
@@ -231,13 +258,19 @@ test("AC-26: S1 due и S1+draft review", () => {
 test("AC-27: SEED-MID — S2 «в процессе», пустой — «начать»", () => {
   const mid = modelFor("SEED-MID");
   assert(mid.hero.mode === "topics", `mode=${mid.hero.mode}`);
-  assert(mid.hero.title === "Как выбрать язык", `title=${mid.hero.title}`);
-  assert(mid.hero.meta === "в процессе · 3 темы · 27 вопросов", `meta=${mid.hero.meta}`);
+  const currentId = mid.currentLectureId;
+  const topicsCount = topicsFor(currentId).length;
+  const asked = questionCountFor(currentId);
+  assert(mid.hero.title === LECTURES[currentId].title, `title=${mid.hero.title}`);
+  assert(
+    mid.hero.meta === `в процессе · ${topicsCount} ${topicsWord(topicsCount)} · ${asked} ${questionsWord(asked)}`,
+    `meta=${mid.hero.meta}`
+  );
   assert(mid.hero.meter.value === 0, `meter=${mid.hero.meter.value}`);
-  assert(mid.hero.meterRow.left === "темы 0 / 3", `meterRow=${mid.hero.meterRow.left}`);
+  assert(mid.hero.meterRow.left === `темы 0 / ${topicsCount}`, `meterRow=${mid.hero.meterRow.left}`);
   assert(mid.hero.cta === "Продолжить", `cta=${mid.hero.cta}`);
   assert(mid.hero.action === "open-lecture", `action=${mid.hero.action}`);
-  assert(mid.hero.actionData.lecture === "0", `lecture=${mid.hero.actionData.lecture}`);
+  assert(mid.hero.actionData.lecture === String(currentId), `lecture=${mid.hero.actionData.lecture}`);
 
   writeProfile(null);
   const empty = buildHomeModel({
@@ -270,12 +303,12 @@ test("AC-28: S3 — конспект, не экзамен", () => {
 test("#126: S3 с теорией — «Открыть теорию», а не конспект", () => {
   const lecture = {
     id: 1,
-    title: "Java и её характеристики",
+    title: FIXTURE.LECTURES[1].title,
     read: false,
     unlocked: true,
     complete: false,
     allTopics: true,
-    topics: [{ id: "tools", title: "JVM, JRE и JDK", best: 80, passed: true }],
+    topics: [{ id: FIXTURE.TOPICS[2].id, title: FIXTURE.TOPICS[2].title, best: 80, passed: true }],
     practice: { total: 0, solved: 0, done: true },
     exam: { best: null, passed: false },
   };
@@ -285,9 +318,9 @@ test("#126: S3 с теорией — «Открыть теорию», а не к
     due: 0,
     draft: null,
     progress: loadProgress(),
-    questionsByLecture: { 1: 51 },
-    questionsTotal: 51,
-    theory: { 1: { total: 9, done: 0, firstTry: 0, withHelp: 0, readOnly: 2, finished: false } },
+    questionsByLecture: { 1: 5 },
+    questionsTotal: 5,
+    theory: { 1: { total: 3, done: 0, firstTry: 0, withHelp: 0, readOnly: 0, finished: false } },
   });
   assert(model.hero.mode === "theory", `mode=${model.hero.mode}`);
   assert(model.hero.cta === "Открыть теорию", `cta=${model.hero.cta}`);
@@ -301,9 +334,9 @@ test("#126: S3 с теорией — «Открыть теорию», а не к
     due: 0,
     draft: null,
     progress: loadProgress(),
-    questionsByLecture: { 1: 51 },
-    questionsTotal: 51,
-    theory: { 1: { total: 9, done: 9, firstTry: 6, withHelp: 1, readOnly: 2, finished: true } },
+    questionsByLecture: { 1: 5 },
+    questionsTotal: 5,
+    theory: { 1: { total: 3, done: 3, firstTry: 2, withHelp: 1, readOnly: 0, finished: true } },
   });
   assert(replay.hero.cta === "Повторить теорию", `cta=${replay.hero.cta}`);
   assert(replay.hero.actionData.mode === "replay", "нет replay");
@@ -313,30 +346,36 @@ test("#126: S3 с теорией — «Открыть теорию», а не к
 
 test("AC-29: S4 — экзамен лекции 1", () => {
   const model = modelFor("SEED-EXAM");
+  const currentId = model.currentLectureId;
+  const topicsCount = topicsFor(currentId).length;
   assert(model.hero.mode === "exam", `mode=${model.hero.mode}`);
-  assert(model.hero.title === "Экзамен · Лекция 1", `title=${model.hero.title}`);
-  assert(model.hero.meta === "темы 3 / 3 · порог 75%", `meta=${model.hero.meta}`);
+  assert(model.hero.title === `Экзамен · Лекция ${currentId + 1}`, `title=${model.hero.title}`);
+  assert(model.hero.meta === `темы ${topicsCount} / ${topicsCount} · порог ${PASS_PERCENT}%`, `meta=${model.hero.meta}`);
   assert(model.hero.cta === "Начать экзамен", `cta=${model.hero.cta}`);
   assert(model.hero.action === "lecture-exam", `action=${model.hero.action}`);
-  assert(model.hero.actionData.lecture === "0", `lecture=${model.hero.actionData.lecture}`);
+  assert(model.hero.actionData.lecture === String(currentId), `lecture=${model.hero.actionData.lecture}`);
 });
 
 /* ---------- AC-30: S5 ---------- */
 
 test("AC-30: SEED-BLOCK-DONE — S5 практика лекции 4", () => {
   const model = modelFor("SEED-BLOCK-DONE");
+  const currentId = model.currentLectureId;
   assert(model.hero.mode === "practice", `mode=${model.hero.mode}`);
-  assert(model.hero.meta === "практика 0 / 6", `meta=${model.hero.meta}`);
+  assert(model.hero.meta === `практика 0 / ${practiceTotalFor(currentId)}`, `meta=${model.hero.meta}`);
   assert(model.hero.cta === "К практике", `cta=${model.hero.cta}`);
   assert(model.hero.action === "open-lecture-practice", `action=${model.hero.action}`);
-  assert(model.hero.actionData.lecture === "3", `lecture=${model.hero.actionData.lecture}`);
+  assert(model.hero.actionData.lecture === String(currentId), `lecture=${model.hero.actionData.lecture}`);
 });
 
 /* ---------- AC-31: S6 × 3 ---------- */
 
 test("AC-31: hero ведёт в 05, практика — milestone между 04 и 05", () => {
   const available = modelFor("SEED-GATE");
-  assert(available.hero.title === "Объекты", `title=${available.hero.title}`);
+  assert(
+    available.hero.title === available.lectures[available.currentLectureId].title,
+    `title=${available.hero.title}`
+  );
   assert(
     available.hero.action === "open-lecture-practice" || available.hero.action === "open-lecture",
     `action=${available.hero.action}`
@@ -344,11 +383,17 @@ test("AC-31: hero ведёт в 05, практика — milestone между 04
 
   const gate = renderFor("SEED-GATE");
   assert(/class="practice-milestone[^"]*"[^>]*data-state="available"/.test(gate), "GATE: нет available milestone");
-  assert(gate.includes("Первая практика"), "GATE: нет названия практики");
-  assert(gate.includes("6 обязательных · 4 по желанию"), "GATE: нет меты практики");
+  assert(gate.includes(block.title), "GATE: нет названия практики");
+  assert(gate.includes(`${requiredCount} обязательных · ${optionalCount} по желанию`), "GATE: нет меты практики");
   const route = gate.slice(gate.indexOf('<div class="rows">'));
-  assert(route.indexOf('data-lecture="3"') < route.indexOf("practice-milestone"), "практика не после 04");
-  assert(route.indexOf("practice-milestone") < route.indexOf('data-lecture="4"'), "практика не перед 05");
+  assert(
+    route.indexOf(`data-lecture="${block.afterLectureId}"`) < route.indexOf("practice-milestone"),
+    "практика не после своей лекции"
+  );
+  assert(
+    route.indexOf("practice-milestone") < route.indexOf(`data-lecture="${block.afterLectureId + 1}"`),
+    "практика не перед следующей лекцией"
+  );
 
   const inProgress = renderFor("SEED-BLOCK-INPROGRESS");
   assert(/class="practice-milestone[^"]*"[^>]*data-state="in-progress"/.test(inProgress), "in-progress milestone");
@@ -357,7 +402,7 @@ test("AC-31: hero ведёт в 05, практика — milestone между 04
   const accepted = renderFor("SEED-BLOCK-ACCEPTED");
   assert(/class="practice-milestone[^"]*"[^>]*data-state="accepted"[^>]*data-focus="optional"/.test(accepted), "accepted milestone/focus");
   assert(accepted.includes("принята"), "accepted статус");
-  assert(accepted.includes("Обязательные закрыты — осталось 4 необязательных"), "accepted reason");
+  assert(accepted.includes(`Обязательные закрыты — осталось ${optionalCount} необязательных`), "accepted reason");
 });
 
 /* ---------- AC-32: S7 ---------- */
@@ -365,9 +410,9 @@ test("AC-31: hero ведёт в 05, практика — milestone между 04
 test("AC-32: SEED-ALL — S7 через blockDone", () => {
   const model = modelFor("SEED-ALL");
   assert(model.hero.mode === "allDone", `mode=${model.hero.mode}`);
-  assert(model.hero.blockId === "first-practice", `blockId=${model.hero.blockId}`);
-  assert(model.hero.title === "Первая практика", `title=${model.hero.title}`);
-  assert(model.hero.meta === "Все 10 задач решены", `meta=${model.hero.meta}`);
+  assert(model.hero.blockId === block.id, `blockId=${model.hero.blockId}`);
+  assert(model.hero.title === block.title, `title=${model.hero.title}`);
+  assert(model.hero.meta === `Все ${block.tasks.length} задач решены`, `meta=${model.hero.meta}`);
   assert(model.hero.meter === null, "meter должен быть null");
   assert(model.hero.cta === "К практике", `cta=${model.hero.cta}`);
   assert(model.hero.action === "nav-practice", `action=${model.hero.action}`);
@@ -381,7 +426,7 @@ test("AC-33: S8 fallback с блоками [] и с пустым курсом", 
   const noBlocks = modelFor("SEED-ALL", { blocks: [] });
   assert(noBlocks.hero.mode === "fallback", `mode=${noBlocks.hero.mode}`);
   assert(noBlocks.hero.title === "Все темы подряд", `title=${noBlocks.hero.title}`);
-  assert(noBlocks.hero.meta === `${QUESTIONS_TOTAL} вопросов`, `meta=${noBlocks.hero.meta}`);
+  assert(noBlocks.hero.meta === `${QUESTIONS_TOTAL} ${questionsWord(QUESTIONS_TOTAL)}`, `meta=${noBlocks.hero.meta}`);
   assert(noBlocks.hero.cta === "Начать", `cta=${noBlocks.hero.cta}`);
   assert(noBlocks.hero.action === "start", `action=${noBlocks.hero.action}`);
 
@@ -400,7 +445,7 @@ test("AC-33: S8 fallback с блоками [] и с пустым курсом", 
 
 /* ---------- AC-34 ---------- */
 
-test("AC-34: вопросы 27/51/33/21/24/22/21, всего 199, accuracy из progress", () => {
+test("AC-34: вопросы по лекциям из данных, всего вопросов и accuracy из progress", () => {
   const mid = modelFor("SEED-MID");
   assert(mid.stats.questionsTotal === QUESTIONS_TOTAL, `questionsTotal=${mid.stats.questionsTotal}`);
   assert(
@@ -424,19 +469,16 @@ test("AC-34: вопросы 27/51/33/21/24/22/21, всего 199, accuracy из 
 /* ---------- AC-35: число модели = число в разметке ---------- */
 
 test("AC-35: .is-now у currentLectureId, числа маршрута и hero совпадают", () => {
-  [
-    ["SEED-MID", 0],
-    ["SEED-EXAM", 0],
-    ["SEED-BLOCK-DONE", 3],
-  ].forEach(([name, expectedId]) => {
+  ["SEED-MID", "SEED-EXAM", "SEED-BLOCK-DONE"].forEach((name) => {
     const model = modelFor(name);
     const html = renderFor(name);
+    const expectedId = model.currentLectureId;
     const nowRow = html.match(
       /class="route-row is-now"[^>]*data-action="open-lecture" data-lecture="(\d+)"/
     );
     assert(Boolean(nowRow), `${name}: нет .is-now`);
     assert(Number(nowRow[1]) === expectedId, `${name}: is-now=${nowRow[1]}`);
-    assert(model.currentLectureId === expectedId, `${name}: current=${model.currentLectureId}`);
+    assert(expectedId !== null, `${name}: current=${model.currentLectureId}`);
 
     const lecture = model.lectures[expectedId];
     const rowHtml = html.slice(html.indexOf(nowRow[0]), html.indexOf("</button>", html.indexOf(nowRow[0])));
@@ -453,7 +495,7 @@ test("AC-35: .is-now у currentLectureId, числа маршрута и hero с
     if (model.hero.mode === "topics") {
       expectedHero = [lecture.topicsTotal, lecture.questions];
     } else if (model.hero.mode === "exam") {
-      expectedHero = [lecture.topicsTotal, lecture.topicsTotal, 75];
+      expectedHero = [lecture.topicsTotal, lecture.topicsTotal, PASS_PERCENT];
     } else if (model.hero.mode === "practice") {
       expectedHero = [lecture.practiceSolved, lecture.practiceTotal];
     }
@@ -523,22 +565,31 @@ test("AC-68: SCHEMA_VERSION 4, старый набор ключей читает
 
 /* ---------- AC-38/39: маршрут ---------- */
 
-test("AC-38: 7 строк 01–07, мета по plural, статусы, min-height", () => {
+test("AC-38: строки маршрута по числу лекций, мета по plural, статусы, min-height", () => {
   const html = renderFor("SEED-LECTURE1");
-  const rows = [...html.matchAll(/class="route-row[^"]*" data-action="open-lecture" data-lecture="(\d)"/g)];
-  assert(rows.length === 7, `строк: ${rows.length}`);
-  const nums = [...html.matchAll(/<span class="route-row__num">(\d\d)<\/span>/g)].map((m) => m[1]);
-  assert(nums.join(",") === "01,02,03,04,05,06,07", `номера: ${nums.join(",")}`);
+  const rows = [...html.matchAll(/class="route-row[^"]*" data-action="open-lecture" data-lecture="(\d+)"/g)];
+  assert(rows.length === LECTURES.length, `строк: ${rows.length}`);
+  const nums = [...html.matchAll(/<span class="route-row__num">(\d+)<\/span>/g)].map((m) => m[1]);
+  assert(
+    nums.join(",") === LECTURES.map((lecture) => String(lecture.id + 1).padStart(2, "0")).join(","),
+    `номера: ${nums.join(",")}`
+  );
   const statuses = [...html.matchAll(/<span class="route-row__status[^"]*">([^<]+)<\/span>/g)].map((m) =>
     m[1].trim()
   );
-  assert(statuses.join(",") === "пройдена,начать,закрыта,закрыта,закрыта,закрыта,закрыта", `статусы: ${statuses.join(",")}`);
-  const metas = [...html.matchAll(/<span class="route-row__meta">([^<]+)<\/span>/g)].map((m) => m[1]);
-  assert(
-    metas.join("|") ===
-      "3 темы · 27 вопросов|6 тем · 51 вопрос|3 темы · 33 вопроса · 0 / 8 практики|2 темы · 21 вопрос · 0 / 6 практики|3 темы · 24 вопроса · 0 / 6 практики|3 темы · 22 вопроса · 0 / 6 практики|2 темы · 21 вопрос · 0 / 8 практики",
-    `мета: ${metas.join("|")}`
+  const expectedStatuses = LECTURES.map((_, index) =>
+    index === 0 ? "пройдена" : index === 1 ? "начать" : "закрыта"
   );
+  assert(statuses.join(",") === expectedStatuses.join(","), `статусы: ${statuses.join(",")}`);
+  const metas = [...html.matchAll(/<span class="route-row__meta">([^<]+)<\/span>/g)].map((m) => m[1]);
+  const expectedMetas = LECTURES.map((lecture, index) => {
+    const topicsCount = topicsFor(lecture.id).length;
+    const asked = questionCountFor(lecture.id);
+    const practiceTotal = practiceTotalFor(lecture.id);
+    const practice = practiceTotal > 0 ? ` · 0 / ${practiceTotal} практики` : "";
+    return `${topicsCount} ${topicsWord(topicsCount)} · ${asked} ${questionsWord(asked)}${practice}`;
+  });
+  assert(metas.join("|") === expectedMetas.join("|"), `мета: ${metas.join("|")}`);
   const css = readFileSync(join(ROOT, "css/styles.css"), "utf8");
   assert(/\.route-row\s*\{[^}]*min-height: 62px/.test(css), "у .route-row нет min-height 62");
 });
@@ -548,34 +599,43 @@ test("AC-39: причины у закрытых строк, у открытых 
   const reasons = [...html.matchAll(/<span class="route-row__reason">([^<]+)<\/span>/g)].map((m) =>
     m[1].trim()
   );
-  assert(
-    reasons.join(",") === "нужен экзамен лекции 1,нужен экзамен лекции 2,нужен экзамен лекции 3,нужен экзамен лекции 4,нужен экзамен лекции 5,нужен экзамен лекции 6",
-    `причины: ${reasons.join(",")}`
+  const expectedReasons = LECTURES.slice(1).map(
+    (lecture) => `нужен экзамен лекции ${lecture.id}`
   );
+  assert(reasons.join(",") === expectedReasons.join(","), `причины: ${reasons.join(",")}`);
   const model = modelFor("SEED-MID");
   assert(model.lectures[0].reason === null, "у открытой лекции есть причина");
-  assert(model.lectures[1].reason === "нужен экзамен лекции 1", `reason=${model.lectures[1].reason}`);
+  assert(model.lectures[1].reason === `нужен экзамен лекции ${LECTURES[1].id}`, `reason=${model.lectures[1].reason}`);
 });
 
 /* ---------- AC-41: сегменты ---------- */
 
 test("AC-41: сегменты у открытых, линия-печать у пройденных, у закрытых ничего", () => {
+  const gateModel = modelFor("SEED-GATE");
   const gate = renderFor("SEED-GATE");
   const segs = [...gate.matchAll(/<span class="route-row__seg" aria-hidden="true">([\s\S]*?)<\/span>/g)].map(
     (m) => (m[1].match(/<i/g) || []).length
   );
   /* #124 вариант C: у пройденных вместо сегментов одна линия-печать. */
   const seals = (gate.match(/route-row__line--seal/g) || []).length;
-  assert(seals === 4, `линий-печатей: ${seals}`);
-  assert(segs.join(",") === "4,4,4", `сегменты GATE: ${segs.join(",")}`);
+  const expectedSeals = gateModel.lectures.filter((lecture) => lecture.complete).length;
+  assert(seals === expectedSeals, `линий-печатей: ${seals}`);
+  const expectedSegs = gateModel.lectures
+    .filter((lecture) => lecture.unlocked && !lecture.complete)
+    .map((lecture) => lecture.steps.length);
+  assert(segs.join(",") === expectedSegs.join(","), `сегменты GATE: ${segs.join(",")}`);
 
+  const lecture1Model = modelFor("SEED-LECTURE1");
   const lecture1 = renderFor("SEED-LECTURE1");
   const segs2 = [...lecture1.matchAll(/<span class="route-row__seg" aria-hidden="true">([\s\S]*?)<\/span>/g)].map(
     (m) => (m[1].match(/<i/g) || []).length
   );
-  /* Первая лекция пройдена — у неё линия-печать, сегменты остались у второй. */
+  /* Первая лекция пройдена — у неё линия-печать, сегменты остались у следующей. */
   assert((lecture1.match(/route-row__line--seal/g) || []).length === 1, "нет линии-печати у пройденной");
-  assert(segs2.join(",") === "3", `сегменты LECTURE1: ${segs2.join(",")}`);
+  const expectedSegs2 = lecture1Model.lectures
+    .filter((lecture) => lecture.unlocked && !lecture.complete)
+    .map((lecture) => lecture.steps.length);
+  assert(segs2.join(",") === expectedSegs2.join(","), `сегменты LECTURE1: ${segs2.join(",")}`);
   assert(/class="route-row[^"]*is-done/.test(lecture1), "у пройденной строки нет класса is-done");
   assert(lecture1.includes('class="is-now"'), "нет первого невыполненного сегмента");
 });
@@ -585,19 +645,31 @@ test("AC-41: сегменты у открытых, линия-печать у п
 test("AC-42: блок — available и locked", () => {
   const gate = renderFor("SEED-GATE");
   assert(/class="practice-milestone[^"]*"[^>]*data-action="open-practice-block"[^>]*data-block="first-practice"[^>]*data-state="available"/.test(gate), "GATE: нет available milestone");
-  assert(gate.includes("6 обязательных · 4 по желанию"), "GATE: мета практики не та");
-  assert(gate.includes("Блок закроют 6 обязательных задач"), "GATE: нет причины available");
+  assert(
+    gate.includes(`${requiredCount} обязательных · ${optionalCount} по желанию`),
+    "GATE: мета практики не та"
+  );
+  assert(
+    gate.includes(`Блок закроют ${requiredCount} обязательных задач`),
+    "GATE: нет причины available"
+  );
 
   const mid = renderFor("SEED-MID");
   assert(/class="practice-milestone[^"]*"[^>]*data-state="locked"/.test(mid), "MID: нет locked milestone");
-  assert(mid.includes("Откроется после экзамена лекции 4 — порог 75%"), "MID: причина locked не та");
+  assert(
+    mid.includes(`Откроется после экзамена лекции ${block.unlock.lectureId + 1} — порог ${PASS_PERCENT}%`),
+    "MID: причина locked не та"
+  );
   assert(mid.includes("закрыта"), "MID: нет статуса «закрыта»");
 });
 
 test("AC-43: accepted — focus=optional и строка про необязательные", () => {
   const html = renderFor("SEED-BLOCK-ACCEPTED");
   assert(/data-state="accepted"[^>]*data-focus="optional"/.test(html), "нет data-focus=optional");
-  assert(html.includes("Обязательные закрыты — осталось 4 необязательных"), "нет строки accepted");
+  assert(
+    html.includes(`Обязательные закрыты — осталось ${optionalCount} необязательных`),
+    "нет строки accepted"
+  );
   assert(html.includes("принята"), "нет статуса «принята»");
 });
 
@@ -609,7 +681,7 @@ test("AC-44/AC-05: отдельной строки «Повторение» не
   assert(!/train-row[^>]*data-action="review"/.test(html), "reviewRow вернулся");
   assert(!html.includes("На сегодня всё повторено"), "вернулась копия reviewRow");
   assert(/class="train-row" data-action="start" data-topic="all"/.test(html), "нет start/all");
-  assert(html.includes(`${QUESTIONS_TOTAL} вопросов`), "нет «178 вопросов»");
+  assert(html.includes(`${QUESTIONS_TOTAL} ${questionsWord(QUESTIONS_TOTAL)}`), "нет числа вопросов");
   assert(html.includes("Случайные вопросы из всех лекций — проверка перед зачётом."), "нет копии all");
 
   writeProfile(PROFILES["SEED-MID"]);
@@ -647,7 +719,7 @@ test("AC-53: пустой профиль — «Ур. 1», «—», план дн
   renderHome({ app });
   const html = app.innerHTML;
   /* #47: старые числа лекций/вопросов со стрипа ушли (AC-23). */
-  assert(!html.includes(">0 / 6<"), "вернулось «0 / 6 лекций»");
+  assert(!html.includes(`>0 / ${LECTURES.length}<`), "вернулся счётчик лекций в стрипе");
   assert(!html.includes(`>${QUESTIONS_TOTAL}</span><span class="stat-strip__label"`), "вернулись вопросы в стрипе");
   assert(html.includes("Ур. 1"), "нет «Ур. 1»");
   assert(html.includes('class="stat-strip stat-strip--r"'), "нет стрипа R");
@@ -660,6 +732,41 @@ test("AC-53: пустой профиль — «Ур. 1», «—», план дн
   assert(html.includes('data-screen-focus'), "нет data-screen-focus");
   assert(html.includes('class="meter" aria-hidden="true"'), "meter без aria-hidden");
   assert(html.includes('class="route-row__seg" aria-hidden="true"'), "сегменты без aria-hidden");
+});
+
+/* ---------- #135: модель работает на синтетической фикстуре ---------- */
+
+test("#135: hero topics и мета считаются из синтетической фикстуры курса", () => {
+  const fixtureTopics = FIXTURE.TOPICS.filter((topic) => topic.lesson === 0);
+  const asked = fixtureTopics.reduce((sum, topic) => sum + topic.questions.length, 0);
+  const lecture = {
+    id: 0,
+    title: FIXTURE.LECTURES[0].title,
+    read: false,
+    unlocked: true,
+    complete: false,
+    allTopics: false,
+    topics: fixtureTopics.map((topic) => ({ id: topic.id, title: topic.title, best: null, passed: false })),
+    practice: { total: 0, solved: 0, done: true },
+    exam: { best: null, passed: false },
+  };
+  const model = buildHomeModel({
+    lectures: [lecture],
+    blocks: [],
+    due: 0,
+    draft: null,
+    progress: null,
+    questionsByLecture: { 0: asked },
+    questionsTotal: asked,
+  });
+  assert(model.hero.mode === "topics", `mode=${model.hero.mode}`);
+  assert(model.hero.title === FIXTURE.LECTURES[0].title, `title=${model.hero.title}`);
+  assert(
+    model.hero.meta === `начать · ${fixtureTopics.length} ${topicsWord(fixtureTopics.length)} · ${asked} ${questionsWord(asked)}`,
+    `meta=${model.hero.meta}`
+  );
+  assert(model.hero.meterRow.left === `темы 0 / ${fixtureTopics.length}`, `meter=${model.hero.meterRow.left}`);
+  assert(model.stats.questionsTotal === asked, `questionsTotal=${model.stats.questionsTotal}`);
 });
 
 /* ---------- Итог ---------- */

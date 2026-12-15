@@ -2,12 +2,12 @@
    Блок — отдельная сущность после лекции: без номера лекции, со своим
    прогрессом по обязательным и необязательным задачам. */
 
-import { PRACTICE_BLOCKS, blockById } from "../practice-blocks.js?v=0.304";
-import { blockState } from "../practice-state.js?v=0.304";
-import { PASS_PERCENT } from "../lecture-state.js?v=0.304";
-import { loadExamBest } from "../storage.js?v=0.304";
-import { escapeHtml, plural } from "../util.js?v=0.304";
-import { chevronIcon } from "../icons.js?v=0.304";
+import { PRACTICE_BLOCKS, blockById } from "../practice-blocks.js?v=0.305";
+import { blockState } from "../practice-state.js?v=0.305";
+import { PASS_PERCENT } from "../lecture-state.js?v=0.305";
+import { loadExamBest } from "../storage.js?v=0.305";
+import { escapeHtml, plural } from "../util.js?v=0.305";
+import { chevronIcon } from "../icons.js?v=0.305";
 
 const KEYWORD_TERMS = new Set(["static", "return", "int", "double", "void", "class", "main", "public", "new", "Math"]);
 

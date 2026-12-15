@@ -4,7 +4,19 @@ import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const { PRACTICE_TOTAL } = await import("./counts.mjs");
+import {
+  LECTURES as FIXTURE_LESSONS,
+  TOPICS as FIXTURE_TOPICS,
+  PRACTICE_TASKS as FIXTURE_PRACTICE,
+} from "./fixtures/course.mjs";
+
+const PRACTICE_TOTAL = FIXTURE_PRACTICE.length;
+const [T0, T1, T2] = FIXTURE_TOPICS;
+const COURSE = {
+  lessons: FIXTURE_LESSONS,
+  topics: FIXTURE_TOPICS,
+  practiceTasks: FIXTURE_PRACTICE,
+};
 
 let passed = 0;
 let failed = 0;
@@ -49,7 +61,7 @@ const shiftKey = (daysAgo) => {
 };
 
 const SEED_P1 = {
-  progress: { topics: { computer: { best: 11, attempts: 1 } }, attempts: 9, correct: 1 },
+  progress: { topics: { [T0.id]: { best: 11, attempts: 1 } }, attempts: 9, correct: 1 },
   daily: { [shiftKey(0)]: 9 },
   quizDaily: { [shiftKey(0)]: { n: 9, c: 1 } },
   practice: {},
@@ -58,37 +70,15 @@ const SEED_P1 = {
 };
 
 const model = (overrides = {}) =>
-  buildProgressModel({ ...SEED_P1, now: NOW, ...overrides });
+  buildProgressModel({ ...SEED_P1, ...COURSE, now: NOW, ...overrides });
 
-const ALL_TOPIC_IDS = [
-  "computer",
-  "languages",
-  "choosing",
-  "basics",
-  "tools",
-  "bytecode",
-  "typing",
-  "styles",
-  "memory",
-  "variables",
-  "primitives",
-  "codesnips",
-  "classes",
-  "methods",
-  "objects",
-  "constructors",
-  "accessors",
-  "static",
-  "final",
-  "access",
-  "conditions",
-  "loops",
-];
+const FIXTURE_TOPIC_IDS = FIXTURE_TOPICS.map((topic) => topic.id);
 
 /* ---------- сводка ---------- */
 
 test("пустой профиль: empty, «—», нули, 0 / задачи", () => {
   const result = buildProgressModel({
+    ...COURSE,
     progress: { topics: {}, attempts: 0, correct: 0 },
     due: 0,
     now: NOW,
@@ -145,20 +135,19 @@ test("нет ответов за неделю — «за неделю: нет о
 test("задачи считаются только по PRACTICE_TASKS и только решённые", () => {
   const result = model({
     practice: {
-      "l0-t1": { solved: true, code: "" },
-      "l0-t2": { solved: true },
-      "l0-t3": { solved: false },
-      "first-practice": { solved: true },
+      [FIXTURE_PRACTICE[0].id]: { solved: true, code: "" },
+      [FIXTURE_PRACTICE[1].id]: { solved: false },
+      "unknown-task": { solved: true },
     },
   });
-  assert(result.summary.tasks.solved === 2, `solved: ${result.summary.tasks.solved}`);
+  assert(result.summary.tasks.solved === 1, `solved: ${result.summary.tasks.solved}`);
   assert(result.summary.tasks.total === PRACTICE_TOTAL, "total");
 });
 
 test("due берётся из входа, а не считается из srs (F04)", () => {
   const srs = {
-    "computer:0": { streak: 1, due: NOW - 1000 },
-    "computer:1": { streak: 1, due: NOW - 1000 },
+    [`${T0.id}:0`]: { streak: 1, due: NOW - 1000 },
+    [`${T0.id}:1`]: { streak: 1, due: NOW - 1000 },
   };
   const result = model({ srs, due: 3 });
   assert(result.summary.due === 3, `due: ${result.summary.due}`);
@@ -221,6 +210,7 @@ test("aria-label спарклайна", () => {
 
 test("SEED-P4: старые данные — не empty, 14 чёрточек, серия 0", () => {
   const result = buildProgressModel({
+    ...COURSE,
     progress: { topics: {}, attempts: 12, correct: 5 },
     daily: { [shiftKey(100)]: 12 },
     due: 0,
@@ -242,7 +232,7 @@ test("битые значения daily (строка/NaN) считаются н
 
 test("окно не ломается на границе года", () => {
   const now = new Date(2026, 0, 2, 12).getTime();
-  const activity = buildProgressModel({ due: 0, now }).activity;
+  const activity = buildProgressModel({ ...COURSE, due: 0, now }).activity;
   assert(activity.days.length === 14, "14");
   assert(activity.days[13].key === "2026-01-02", activity.days[13].key);
   assert(activity.days[0].key === "2025-12-20", activity.days[0].key);
@@ -250,38 +240,42 @@ test("окно не ломается на границе года", () => {
 
 /* ---------- шаги ---------- */
 
-test("SEED-P1: шаги — computer, languages, basics (порядок TOPICS)", () => {
+test("SEED-P1: шаги — первые темы фикстуры в порядке курса", () => {
   const result = model();
   assert(result.steps.length === 3, `steps: ${result.steps.length}`);
   assert(
-    result.steps.map((step) => step.topicId).join(",") === "computer,languages,basics",
+    result.steps.map((step) => step.topicId).join(",") === FIXTURE_TOPICS.map((topic) => topic.id).join(","),
     result.steps.map((step) => step.topicId).join(",")
   );
-  assert(result.steps[0].title === "Как работает компьютер", result.steps[0].title);
-  assert(result.weakCount === 22, `weakCount: ${result.weakCount}`);
+  assert(result.steps[0].title === T0.title, result.steps[0].title);
+  assert(result.weakCount === FIXTURE_TOPICS.length, `weakCount: ${result.weakCount}`);
   assert(result.allPassed === false, "allPassed");
 });
 
 test("SEED-P1: note и cta шагов", () => {
   const result = model();
-  assert(result.steps[0].note === "11% · до цели 6 вопросов", result.steps[0].note);
+  const gap = Math.max(1, Math.ceil((T0.questions.length * (75 - 11)) / 100));
+  assert(
+    result.steps[0].note === `11% · до цели ${gap} ${gap === 1 ? "вопрос" : gap < 5 ? "вопроса" : "вопросов"}`,
+    result.steps[0].note
+  );
   assert(result.steps[0].cta === "тренировать →", result.steps[0].cta);
   assert(result.steps[1].note === "не начато · цель 75%", result.steps[1].note);
   assert(result.steps[1].cta === "начать →", result.steps[1].cta);
 });
 
 test("до цели минимум 1 вопрос", () => {
-  const progress = { topics: { computer: { best: 74, attempts: 2 } }, attempts: 9, correct: 7 };
-  const result = buildSteps(progress);
+  const progress = { topics: { [T0.id]: { best: 74, attempts: 2 } }, attempts: 9, correct: 7 };
+  const result = buildSteps(progress, FIXTURE_TOPICS);
   assert(result.steps[0].note === "74% · до цели 1 вопрос", result.steps[0].note);
 });
 
 test("все темы на пороге: allPassed, строк нет, счётчик 0", () => {
   const topics = {};
-  ALL_TOPIC_IDS.forEach((id, index) => {
+  FIXTURE_TOPIC_IDS.forEach((id, index) => {
     topics[id] = { best: 75 + (index % 4) * 5, attempts: 2 };
   });
-  const result = buildProgressModel({ progress: { topics, attempts: 28, correct: 21 }, now: NOW });
+  const result = buildProgressModel({ ...COURSE, progress: { topics, attempts: 28, correct: 21 }, now: NOW });
   assert(result.allPassed === true, "allPassed");
   assert(result.steps.length === 0, `steps: ${result.steps.length}`);
   assert(result.weakCount === 0, `weakCount: ${result.weakCount}`);
@@ -290,14 +284,14 @@ test("все темы на пороге: allPassed, строк нет, счёт�
 test("начатые слабые идут по возрастанию best", () => {
   const progress = {
     topics: {
-      computer: { best: 40, attempts: 2 },
-      languages: { best: 20, attempts: 2 },
-      basics: { best: 60, attempts: 2 },
+      [T0.id]: { best: 40, attempts: 2 },
+      [T1.id]: { best: 20, attempts: 2 },
+      [T2.id]: { best: 60, attempts: 2 },
     },
     attempts: 10,
     correct: 4,
   };
-  const result = buildSteps(progress);
+  const result = buildSteps(progress, FIXTURE_TOPICS);
   assert(
     result.steps.map((step) => step.best).join(",") === "20,40,60",
     result.steps.map((step) => step.best).join(",")
@@ -306,47 +300,71 @@ test("начатые слабые идут по возрастанию best", ()
 
 /* ---------- группы ---------- */
 
-test("7 групп с total 3 / 6 / 3 / 2 / 3 / 3 / 2, порядок лекций", () => {
+test("группы по лекциям фикстуры: total из данных, порядок лекций", () => {
   const groups = model().groups;
-  assert(groups.length === 7, `groups: ${groups.length}`);
-  assert(groups.map((group) => group.total).join(",") === "3,6,3,2,3,3,2", groups.map((group) => group.total).join(","));
-  assert(groups.map((group) => group.lessonId).join(",") === "0,1,2,3,4,5,6", "lessonId");
+  assert(groups.length === FIXTURE_LESSONS.length, `groups: ${groups.length}`);
+  const expectedTotals = FIXTURE_LESSONS.map(
+    (lesson) => FIXTURE_TOPICS.filter((topic) => topic.lesson === lesson.id).length
+  );
+  assert(
+    groups.map((group) => group.total).join(",") === expectedTotals.join(","),
+    groups.map((group) => group.total).join(",")
+  );
+  assert(
+    groups.map((group) => group.lessonId).join(",") === FIXTURE_LESSONS.map((lesson) => lesson.id).join(","),
+    "lessonId"
+  );
 });
 
-test("группа 1: заголовок, note, right, нумерация 01/02/03", () => {
+test("группа 1: заголовок, note, right, нумерация из данных", () => {
   const group = model().groups[0];
-  assert(group.title === "Как выбрать язык", group.title);
-  assert(group.note === "0 из 3 на пороге 75%", group.note);
-  assert(group.right === "0 / 3", group.right);
+  const lessonTopics = FIXTURE_TOPICS.filter((topic) => topic.lesson === FIXTURE_LESSONS[0].id);
+  assert(group.title === FIXTURE_LESSONS[0].title, group.title);
+  assert(group.note === `0 из ${lessonTopics.length} на пороге 75%`, group.note);
+  assert(group.right === `0 / ${lessonTopics.length}`, group.right);
   assert(
-    group.topics.map((topic) => topic.topicId).join(",") === "computer,languages,choosing",
+    group.topics.map((topic) => topic.topicId).join(",") === lessonTopics.map((topic) => topic.id).join(","),
     group.topics.map((topic) => topic.topicId).join(",")
   );
-  assert(group.topics.map((topic) => topic.num).join(",") === "01,02,03", "нумерация");
+  assert(
+    group.topics.map((topic) => topic.num).join(",") ===
+      lessonTopics.map((_, index) => String(index + 1).padStart(2, "0")).join(","),
+    "нумерация"
+  );
 });
 
 test("все пройдено: группы «N из N», right «N / N»", () => {
   const topics = {};
-  ALL_TOPIC_IDS.forEach((id) => {
+  FIXTURE_TOPIC_IDS.forEach((id) => {
     topics[id] = { best: 80, attempts: 2 };
   });
-  const groups = buildGroups({ topics }, {}, NOW);
+  const groups = buildGroups({ topics }, {}, NOW, COURSE);
   assert(groups.every((group) => group.passed === group.total), "passed");
-  assert(groups[0].note === "3 из 3 на пороге 75%", groups[0].note);
-  assert(groups[0].right === "3 / 3", groups[0].right);
+  const lessonTopics = FIXTURE_TOPICS.filter((topic) => topic.lesson === FIXTURE_LESSONS[0].id);
+  assert(
+    groups[0].note === `${lessonTopics.length} из ${lessonTopics.length} на пороге 75%`,
+    groups[0].note
+  );
+  assert(groups[0].right === `${lessonTopics.length} / ${lessonTopics.length}`, groups[0].right);
 });
 
 test("уровни тем: none / low / warm / goal и right", () => {
   const progress = {
     topics: {
-      computer: { best: 40, attempts: 2 },
-      languages: { best: 60, attempts: 2 },
-      choosing: { best: 75, attempts: 2 },
+      [T0.id]: { best: 40, attempts: 2 },
+      [T1.id]: { best: 60, attempts: 2 },
+      [T2.id]: { best: 75, attempts: 2 },
     },
   };
-  const group = buildGroups(progress, {}, NOW)[0];
-  const levels = group.topics.map((topic) => `${topic.topicId}:${topic.level}:${topic.right}`);
-  assert(levels.join(",") === "computer:low:40%,languages:warm:60%,choosing:goal:75%", levels.join(","));
+  const groups = buildGroups(progress, {}, NOW, COURSE);
+  const levels = groups.flatMap((group) =>
+    group.topics.map((topic) => `${topic.topicId}:${topic.level}:${topic.right}`)
+  );
+  assert(
+    levels.join(",") ===
+      `${T0.id}:low:40%,${T1.id}:warm:60%,${T2.id}:goal:75%`,
+    levels.join(",")
+  );
 });
 
 test("meta темы: начатая и неначатая", () => {
@@ -359,23 +377,23 @@ test("meta темы: начатая и неначатая", () => {
 
 test("SRS в мете: «повторить: N» и «в повторении: N»", () => {
   const srs = {
-    "computer:0": { streak: 1, due: NOW - 1000 },
-    "computer:1": { streak: 1, due: NOW - 1000 },
-    "computer:2": { streak: 1, due: NOW + 86400000 },
+    [`${T0.id}:0`]: { streak: 1, due: NOW - 1000 },
+    [`${T0.id}:1`]: { streak: 1, due: NOW - 1000 },
+    [`${T0.id}:2`]: { streak: 1, due: NOW + 86400000 },
   };
   const group = model({ srs }).groups[0];
   assert(group.topics[0].meta === "11% · 1 попытка · повторить: 2", group.topics[0].meta);
 
-  const future = { 'computer:0': { streak: 2, due: NOW + 86400000 } };
+  const future = { [`${T0.id}:0`]: { streak: 2, due: NOW + 86400000 } };
   const futureMeta = model({ srs: future }).groups[0].topics[0].meta;
   assert(futureMeta === "11% · 1 попытка · в повторении: 1", futureMeta);
 });
 
 test("topicSrsStats: scheduled / due / avgStreak", () => {
-  const topic = { id: "computer", questions: [{}, {}, {}] };
+  const topic = { id: "topic-x", questions: [{}, {}, {}] };
   const srs = {
-    "computer:0": { streak: 2, due: NOW - 1 },
-    "computer:1": { streak: 4, due: NOW + 1000 },
+    "topic-x:0": { streak: 2, due: NOW - 1 },
+    "topic-x:1": { streak: 4, due: NOW + 1000 },
   };
   const stats = topicSrsStats(srs, topic, NOW);
   assert(stats.scheduled === 2, `scheduled: ${stats.scheduled}`);
@@ -432,19 +450,22 @@ test("границы: NaN в attempts не падает", () => {
 
 test("границы: чужой id темы игнорируется", () => {
   const result = model({
-    progress: { topics: { alien: { best: 100, attempts: 2 }, computer: { best: 11, attempts: 1 } }, attempts: 9, correct: 1 },
+    progress: { topics: { alien: { best: 100, attempts: 2 }, [T0.id]: { best: 11, attempts: 1 } }, attempts: 9, correct: 1 },
   });
-  assert(result.groups.reduce((sum, group) => sum + group.topics.length, 0) === 22, "не 22 темы");
-  assert(result.weakCount === 22, `weakCount: ${result.weakCount}`);
+  assert(
+    result.groups.reduce((sum, group) => sum + group.topics.length, 0) === FIXTURE_TOPICS.length,
+    "чужой id попал в группы"
+  );
+  assert(result.weakCount === FIXTURE_TOPICS.length, `weakCount: ${result.weakCount}`);
 });
 
 test("модель не мутирует входные объекты", () => {
-  const progress = { topics: { computer: { best: 11, attempts: 1 } }, attempts: 9, correct: 1 };
+  const progress = { topics: { [T0.id]: { best: 11, attempts: 1 } }, attempts: 9, correct: 1 };
   const daily = { [shiftKey(0)]: 9 };
-  const srs = { "computer:0": { streak: 1, due: NOW - 1000 } };
+  const srs = { [`${T0.id}:0`]: { streak: 1, due: NOW - 1000 } };
   const quizDaily = { [shiftKey(0)]: { n: 9, c: 1 } };
   const before = JSON.stringify({ progress, daily, srs, quizDaily });
-  buildProgressModel({ progress, daily, srs, quizDaily, due: 2, now: NOW });
+  buildProgressModel({ ...COURSE, progress, daily, srs, quizDaily, due: 2, now: NOW });
   assert(JSON.stringify({ progress, daily, srs, quizDaily }) === before, "вход изменён");
 });
 

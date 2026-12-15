@@ -12,7 +12,7 @@
    - lessons — список LESSONS из data.js; если передан, сверяется с lectures;
    - levels  — PRACTICE_LEVELS; если передан, проверяются level у задач. */
 
-import { MECHANICS } from "./theory-mechanics.js?v=0.304";
+import { MECHANICS } from "./theory-mechanics.js?v=0.305";
 
 const ID_RE = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 const PRACTICE_CHECK_TYPES = new Set(["exact", "containsAll"]);

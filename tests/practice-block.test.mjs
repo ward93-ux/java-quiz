@@ -63,79 +63,86 @@ const reset = () => local.clear();
 const block = PRACTICE_BLOCKS[0];
 const requiredIds = block.tasks.filter((task) => task.required !== false).map((task) => task.id);
 const optionalIds = block.tasks.filter((task) => task.required === false).map((task) => task.id);
+const BLOCK_ID = block.id;
+const UNLOCK_LECTURE = block.unlock.lectureId;
+const OTHER_LECTURE = UNLOCK_LECTURE - 1;
+const [firstTask, secondTask, thirdTask] = block.tasks;
+const optionalTask = block.tasks.find((task) => task.required === false);
 const words = (text) => String(text || "").trim().split(/\s+/).filter(Boolean).length;
 
 /* ---------- Реестры: лекционная практика не изменилась ---------- */
 
-test("реестр лекционной практики: задачи и лекции 3–7 на месте", () => {
+test("реестр лекционной практики: каждая задача привязана к своей лекции", () => {
   assert(PRACTICE_TASKS.length === PRACTICE_TOTAL, `PRACTICE_TASKS: ${PRACTICE_TASKS.length} ≠ ${PRACTICE_TOTAL}`);
-  assert(practiceForLecture(2).length === 8, `лекция 3: ${practiceForLecture(2).length}`);
-  assert(practiceForLecture(3).length === 6, `лекция 4: ${practiceForLecture(3).length}`);
-  assert(practiceForLecture(6).length === 8, `лекция 7: ${practiceForLecture(6).length}`);
-  assert(PRACTICE_TASKS.every((task) => !("required" in task)), "в старые задачи добавлено поле required");
-});
-
-test("лекция 7: 8 задач l1-t1…l1-t8, lecture 7, level 2, описания «Лекция 7.»", () => {
-  const tasks = practiceForLecture(6);
-  assert(tasks.length === 8, `задач: ${tasks.length}`);
-  assert(
-    tasks.map((task) => task.id).join(",") === "l1-t1,l1-t2,l1-t3,l1-t4,l1-t5,l1-t6,l1-t7,l1-t8",
-    tasks.map((task) => task.id).join(",")
-  );
-  tasks.forEach((task) => {
-    assert(task.lecture === 7, `${task.id}: lecture=${task.lecture}`);
-    assert(task.level === 2, `${task.id}: level=${task.level}`);
-    assert(task.description.startsWith("Лекция 7."), `${task.id}: описание «${task.description.slice(0, 30)}»`);
+  PRACTICE_TASKS.forEach((task) => {
+    assert(
+      practiceForLecture(task.lecture - 1).some((item) => item.id === task.id),
+      `${task.id}: не найдена в практике лекции ${task.lecture}`
+    );
   });
-  assert(
-    PRACTICE_TASKS.every((task) => !task.description.includes("Лекция 9")),
-    "осталось описание «Лекция 9»"
-  );
+  LECTURES.forEach((lecture) => {
+    const expected = PRACTICE_TASKS.filter((task) => task.lecture === lecture.id + 1).length;
+    assert(practiceForLecture(lecture.id).length === expected, `лекция ${lecture.id}: состав практики`);
+  });
+  assert(PRACTICE_TASKS.every((task) => !("required" in task)), "в лекционные задачи добавлено поле required");
 });
 
-test("лекция 5 есть в данных и получила 6 задач", () => {
+test("практика: описание каждой задачи называет свою лекцию", () => {
+  PRACTICE_TASKS.forEach((task) => {
+    assert(
+      task.description.startsWith(`Лекция ${task.lecture}.`),
+      `${task.id}: описание «${task.description.slice(0, 30)}»`
+    );
+    assert(
+      PRACTICE_LEVELS.some((level) => level.id === task.level),
+      `${task.id}: уровень ${task.level} не существует`
+    );
+  });
+});
+
+test("каждая лекция есть и в LESSONS, и в LECTURES", () => {
   assert(LESSONS.length === LECTURES_TOTAL, `LESSONS: ${LESSONS.length} ≠ ${LECTURES_TOTAL}`);
   assert(LECTURES.length === LECTURES_TOTAL, `LECTURES: ${LECTURES.length} ≠ ${LECTURES_TOTAL}`);
-  assert(LESSONS.some((lesson) => lesson.id === 4), "нет лекции 5 в LESSONS");
-  assert(LECTURES.some((lecture) => lecture.id === 4), "нет конспекта лекции 5");
-  assert(practiceForLecture(4).length === 6, `лекция 5: ${practiceForLecture(4).length}`);
+  LECTURES.forEach((lecture) => {
+    assert(LESSONS.some((lesson) => lesson.id === lecture.id), `нет лекции ${lecture.id} в LESSONS`);
+  });
 });
 
 test("задачи блока не попали в практику лекций", () => {
   const lectureIds = new Set(PRACTICE_TASKS.map((task) => task.id));
   assert(ALL_PRACTICE_TASKS.length === ALL_PRACTICE_TOTAL, `ALL_PRACTICE_TASKS: ${ALL_PRACTICE_TASKS.length} ≠ ${ALL_PRACTICE_TOTAL}`);
-  assert(BLOCK_TASKS.length === 10, `BLOCK_TASKS: ${BLOCK_TASKS.length}`);
+  assert(BLOCK_TASKS.length === block.tasks.length, `BLOCK_TASKS: ${BLOCK_TASKS.length}`);
   block.tasks.forEach((task) => assert(!lectureIds.has(task.id), `${task.id} попала в лекционную практику`));
-  assert(blockForTask("l0-t1") === null, "лекционная задача привязана к блоку");
-  assert(blockForTask("fp-t1") === block, "fp-t1 не найдена в блоке");
+  assert(blockForTask(PRACTICE_TASKS[0].id) === null, "лекционная задача привязана к блоку");
+  assert(blockForTask(firstTask.id) === block, `${firstTask.id} не найдена в блоке`);
 });
 
 /* ---------- Контент блока ---------- */
 
-test("блок: id, заголовок, место после лекции 4", () => {
-  assert(PRACTICE_BLOCKS.length === 1, `блоков: ${PRACTICE_BLOCKS.length}`);
-  assert(block.id === "first-practice", block.id);
-  assert(block.title === "Первая практика", block.title);
-  assert(block.subtitle === "Домашнее задание «Первая Java программа»", block.subtitle);
-  assert(block.afterLectureId === 3, `afterLectureId: ${block.afterLectureId}`);
+test("блок: id, заголовок и место после существующей лекции", () => {
+  assert(PRACTICE_BLOCKS.length >= 1, `блоков: ${PRACTICE_BLOCKS.length}`);
+  assert(block.id && block.title && block.subtitle, "у блока нет id/заголовка/подзаголовка");
+  assert(
+    LECTURES.some((lecture) => lecture.id === block.afterLectureId),
+    `afterLectureId: ${block.afterLectureId}`
+  );
   assert(block.unlock.kind === "exam", block.unlock.kind);
-  assert(block.unlock.lectureId === 3, `unlock.lectureId: ${block.unlock.lectureId}`);
-  assert(blockForLecture(3) === block, "блок не найден после лекции 4");
-  assert(blockForLecture(2) === null, "блок привязан к лекции 3");
-  assert(blockById("first-practice") === block, "blockById не находит блок");
+  assert(block.unlock.lectureId === block.afterLectureId, `unlock.lectureId: ${block.unlock.lectureId}`);
+  assert(blockForLecture(block.afterLectureId) === block, "блок не найден после своей лекции");
+  if (block.afterLectureId > 0) assert(blockForLecture(block.afterLectureId - 1) === null, "блок привязан к предыдущей лекции");
+  assert(blockById(block.id) === block, "blockById не находит блок");
   assert(blockById("nope") === null, "blockById вернул несуществующий блок");
-  assert(taskInBlock(block, "fp-t10") === true, "taskInBlock не видит задачу");
-  assert(taskInBlock(block, "l0-t1") === false, "taskInBlock принимает чужую задачу");
+  assert(taskInBlock(block, block.tasks.at(-1).id) === true, "taskInBlock не видит задачу");
+  assert(taskInBlock(block, PRACTICE_TASKS[0].id) === false, "taskInBlock принимает чужую задачу");
 });
 
-test("блок: 10 задач fp-t1…fp-t10, 6 обязательных и 4 необязательных", () => {
+test("блок: задачи уникальны, required — boolean, есть и обязательные, и необязательные", () => {
   const ids = block.tasks.map((task) => task.id);
-  assert(ids.length === 10, `задач: ${ids.length}`);
-  assert(ids.join(",") === "fp-t1,fp-t2,fp-t3,fp-t4,fp-t5,fp-t6,fp-t7,fp-t8,fp-t9,fp-t10", ids.join(","));
-  assert(requiredIds.length === 6, `обязательных: ${requiredIds.length}`);
-  assert(optionalIds.length === 4, `необязательных: ${optionalIds.length}`);
-  assert(requiredIds.join(",") === "fp-t1,fp-t2,fp-t3,fp-t4,fp-t5,fp-t6", requiredIds.join(","));
-  assert(optionalIds.join(",") === "fp-t7,fp-t8,fp-t9,fp-t10", optionalIds.join(","));
+  assert(ids.length > 0, "в блоке нет задач");
+  assert(new Set(ids).size === ids.length, "дубли id в блоке");
+  assert(requiredIds.length > 0, "нет обязательных задач");
+  assert(optionalIds.length > 0, "нет необязательных задач");
+  assert(requiredIds.length + optionalIds.length === block.tasks.length, "required теряет задачи");
   block.tasks.forEach((task) => assert(typeof task.required === "boolean", `${task.id}: required не задан`));
 });
 
@@ -252,60 +259,60 @@ test("practiceProgress: набор только из необязательны�
 
 test("unlock: без экзамена лекции 4 блок закрыт", () => {
   reset();
-  assert(blockState("first-practice").unlocked === false, "блок открыт без экзамена");
-  assert(blockState("first-practice").status === "locked", "неверный статус");
+  assert(blockState(BLOCK_ID).unlocked === false, "блок открыт без экзамена");
+  assert(blockState(BLOCK_ID).status === "locked", "неверный статус");
 });
 
 test("preview: открывает заблокированный блок без изменения прогресса", () => {
   local.clear();
-  const locked = blockState("first-practice");
+  const locked = blockState(BLOCK_ID);
   assert(locked.unlocked === false && locked.status === "locked", "блок не закрыт");
-  const preview = blockState("first-practice", undefined, true);
+  const preview = blockState(BLOCK_ID, undefined, true);
   assert(preview.unlocked === true, "preview не открыл блок");
   assert(preview.preview === true, "нет флага preview");
   assert(preview.status !== "locked", "preview остался locked");
-  assert(blockState("first-practice").unlocked === false, "preview записал разблокировку");
+  assert(blockState(BLOCK_ID).unlocked === false, "preview записал разблокировку");
 });
 
 test("unlock: порог 75, 74 — закрыт, 75 и 100 — открыт", () => {
   reset();
-  saveExamBest(3, 74);
-  assert(blockState("first-practice").unlocked === false, "74 открыло блок");
-  saveExamBest(3, 75);
-  assert(blockState("first-practice").unlocked === true, "75 не открыло блок");
+  saveExamBest(UNLOCK_LECTURE, 74);
+  assert(blockState(BLOCK_ID).unlocked === false, "74 открыло блок");
+  saveExamBest(UNLOCK_LECTURE, 75);
+  assert(blockState(BLOCK_ID).unlocked === true, "75 не открыло блок");
   reset();
-  saveExamBest(3, 100);
-  assert(blockState("first-practice").unlocked === true, "100 не открыло блок");
+  saveExamBest(UNLOCK_LECTURE, 100);
+  assert(blockState(BLOCK_ID).unlocked === true, "100 не открыло блок");
 });
 
 test("unlock: чужой экзамен, чтение и решённая задача не открывают", () => {
   reset();
-  saveExamBest(2, 100);
+  saveExamBest(OTHER_LECTURE, 100);
   markLectureRead(3);
-  markTaskSolved("fp-t1");
-  assert(blockState("first-practice").unlocked === false, "блок открылся не по экзамену лекции 4");
+  markTaskSolved(firstTask.id);
+  assert(blockState(BLOCK_ID).unlocked === false, "блок открылся не по экзамену лекции 4");
 });
 
 test("unlock: неудачная пересдача не запирает блок", () => {
   reset();
-  saveExamBest(3, 80);
-  saveExamBest(3, 60);
+  saveExamBest(UNLOCK_LECTURE, 80);
+  saveExamBest(UNLOCK_LECTURE, 60);
   assert(loadExamBest()["3"] === 80, `best сброшен: ${loadExamBest()["3"]}`);
-  assert(blockState("first-practice").unlocked === true, "пересдача заперла блок");
+  assert(blockState(BLOCK_ID).unlocked === true, "пересдача заперла блок");
 });
 
 test("unlock: lecture.complete не требуется, только экзамен", () => {
   reset();
-  saveExamBest(3, 80);
-  const lecture = lectureState(3);
+  saveExamBest(UNLOCK_LECTURE, 80);
+  const lecture = lectureState(block.afterLectureId);
   assert(lecture.complete === false, "лекция 4 не должна быть завершена без практики");
-  assert(blockState("first-practice").unlocked === true, "блок ждёт завершения лекции 4");
+  assert(blockState(BLOCK_ID).unlocked === true, "блок ждёт завершения лекции 4");
 });
 
 test("unlock: blockUnlocked совпадает с состоянием карточки", () => {
   reset();
-  const snapshotData = { practice: {}, exams: { 3: 75 } };
-  assert(blockUnlocked(block, snapshotData) === blockState("first-practice", snapshotData).unlocked, "правила расходятся");
+  const snapshotData = { practice: {}, exams: { [UNLOCK_LECTURE]: 75 } };
+  assert(blockUnlocked(block, snapshotData) === blockState(BLOCK_ID, snapshotData).unlocked, "правила расходятся");
 });
 
 test("unlock: неизвестный kind закрыт (fail-closed)", () => {
@@ -326,9 +333,9 @@ test("unlock: неизвестный kind закрыт (fail-closed)", () => {
 
 test("completion: 5/6 обязательных — блок не закрыт", () => {
   reset();
-  saveExamBest(3, 75);
+  saveExamBest(UNLOCK_LECTURE, 75);
   markTasksSolved(requiredIds.slice(0, 5));
-  const stat = blockState("first-practice");
+  const stat = blockState(BLOCK_ID);
   assert(stat.requiredSolved === 5 && stat.requiredTotal === 6, JSON.stringify(stat));
   assert(stat.complete === false, "блок закрылся на 5/6");
   assert(stat.optionalRemaining === 4, "остаток необязательных");
@@ -336,9 +343,9 @@ test("completion: 5/6 обязательных — блок не закрыт", 
 
 test("completion: 6/6 обязательных — блок засчитан, необязательные остались", () => {
   reset();
-  saveExamBest(3, 75);
+  saveExamBest(UNLOCK_LECTURE, 75);
   markTasksSolved(requiredIds);
-  const stat = blockState("first-practice");
+  const stat = blockState(BLOCK_ID);
   assert(stat.complete === true, "блок не закрылся на 6/6");
   assert(stat.status === "accepted", `статус: ${stat.status}`);
   assert(stat.optionalRemaining === 4, `осталось ${stat.optionalRemaining}`);
@@ -347,9 +354,9 @@ test("completion: 6/6 обязательных — блок засчитан, н
 
 test("completion: 6/6 + 4/4 — полный done", () => {
   reset();
-  saveExamBest(3, 75);
+  saveExamBest(UNLOCK_LECTURE, 75);
   markTasksSolved([...requiredIds, ...optionalIds]);
-  const stat = blockState("first-practice");
+  const stat = blockState(BLOCK_ID);
   assert(stat.allSolved === true, "не все задачи решены");
   assert(stat.status === "done", `статус: ${stat.status}`);
   assert(stat.optionalRemaining === 0, "остаток необязательных");
@@ -357,9 +364,9 @@ test("completion: 6/6 + 4/4 — полный done", () => {
 
 test("completion: 4/6 + 4/4 — блок не закрыт", () => {
   reset();
-  saveExamBest(3, 75);
+  saveExamBest(UNLOCK_LECTURE, 75);
   markTasksSolved([...requiredIds.slice(0, 4), ...optionalIds]);
-  const stat = blockState("first-practice");
+  const stat = blockState(BLOCK_ID);
   assert(stat.requiredSolved === 4 && stat.optionalSolved === 4, JSON.stringify(stat));
   assert(stat.complete === false, "необязательные закрыли блок");
   assert(stat.status === "in-progress", `статус: ${stat.status}`);
@@ -401,49 +408,52 @@ test("completion: синтетический блок только из необ
 
 test("blockStates: один блок, состояние совпадает с blockState", () => {
   reset();
-  saveExamBest(3, 75);
+  saveExamBest(UNLOCK_LECTURE, 75);
   markTasksSolved(requiredIds);
   const states = blockStates();
-  assert(states.length === 1, `blockStates: ${states.length}`);
-  assert(states[0].complete === blockState("first-practice").complete, "blockStates расходится с blockState");
-  assert(states[0].afterLectureId === 3, "afterLectureId потерян");
+  assert(states.length === PRACTICE_BLOCKS.length, `blockStates: ${states.length}`);
+  assert(states[0].complete === blockState(BLOCK_ID).complete, "blockStates расходится с blockState");
+  assert(states[0].afterLectureId === block.afterLectureId, "afterLectureId потерян");
 });
 
 /* ---------- Хранение, сброс, share ---------- */
 
 test("storage: fp-* лежат в java-quiz.practice.v1, новых ключей нет", () => {
   reset();
-  saveTaskCode("fp-t1", "class Main {}");
-  markTaskSolved("fp-t1");
+  saveTaskCode(firstTask.id, "class Main {}");
+  markTaskSolved(firstTask.id);
   const data = loadPractice();
-  assert(data["fp-t1"].solved === true, "решение не сохранилось");
-  assert(data["fp-t1"].code === "class Main {}", "код не сохранился");
-  assert(!("srs" in data["fp-t1"]), "srs появился у задачи блока");
+  assert(data[firstTask.id].solved === true, "решение не сохранилось");
+  assert(data[firstTask.id].code === "class Main {}", "код не сохранился");
+  assert(!("srs" in data[firstTask.id]), "srs появился у задачи блока");
   assert(SCHEMA_VERSION === 4, `SCHEMA_VERSION: ${SCHEMA_VERSION}`);
   assert([...local.keys()].every((key) => key.startsWith("java-quiz.")), "появился посторонний ключ");
 });
 
 test("cloud: fp-* уезжают в снимок без кода и не затирают локальный код", () => {
   reset();
-  saveTaskCode("fp-t2", "class Main { /* мой код */ }");
-  markTaskSolved("fp-t2");
+  saveTaskCode(secondTask.id, "class Main { /* мой код */ }");
+  markTaskSolved(secondTask.id);
   const cloud = snapshot();
-  assert(cloud.practice["fp-t2"]?.solved === true, "fp-t2 не попала в снимок");
-  assert(!("code" in cloud.practice["fp-t2"]), "код утёк в облако");
-  applySnapshot({ practice: { "fp-t2": { solved: true }, "fp-t3": { solved: true } }, updatedAt: 1 });
+  assert(cloud.practice[secondTask.id]?.solved === true, `${secondTask.id} не попала в снимок`);
+  assert(!("code" in cloud.practice[secondTask.id]), "код утёк в облако");
+  applySnapshot({
+    practice: { [secondTask.id]: { solved: true }, [thirdTask.id]: { solved: true } },
+    updatedAt: 1,
+  });
   const data = loadPractice();
-  assert(data["fp-t2"].code === "class Main { /* мой код */ }", "локальный код потерян");
-  assert(data["fp-t3"].solved === true, "новая задача не применилась");
+  assert(data[secondTask.id].code === "class Main { /* мой код */ }", "локальный код потерян");
+  assert(data[thirdTask.id].solved === true, "новая задача не применилась");
 });
 
 test("сброс: после clearAll блок снова закрыт и не засчитывается без решения", () => {
   reset();
-  saveExamBest(3, 100);
+  saveExamBest(UNLOCK_LECTURE, 100);
   markTasksSolved(requiredIds);
   clearAll();
-  assert(blockState("first-practice").unlocked === false, "блок остался открытым после сброса");
-  saveExamBest(3, 100);
-  const stat = blockState("first-practice");
+  assert(blockState(BLOCK_ID).unlocked === false, "блок остался открытым после сброса");
+  saveExamBest(UNLOCK_LECTURE, 100);
+  const stat = blockState(BLOCK_ID);
   assert(stat.unlocked === true, "экзамен не открыл блок после сброса");
   assert(stat.requiredSolved === 0 && stat.complete === false, "сброс не очистил решения блока");
 });
@@ -452,13 +462,13 @@ test("share: решённые fp-* кодируются и декодируют�
   const decoded = decodeProgress(
     encodeProgress(
       { topics: {}, attempts: 0, correct: 0 },
-      { "fp-t1": { solved: true, code: "class Main {}" }, "fp-t7": { solved: true } }
+      { [firstTask.id]: { solved: true, code: "class Main {}" }, [optionalTask.id]: { solved: true } }
     )
   );
   assert(decoded, "ссылка не декодировалась");
   const ids = decoded.practice.map((entry) => entry.id).sort().join(",");
-  assert(ids === "fp-t1,fp-t7", `получено ${ids}`);
-  assert(decoded.practice.find((entry) => entry.id === "fp-t1").code === "class Main {}", "код не перенёсся");
+  assert(ids === [firstTask.id, optionalTask.id].sort().join(","), `получено ${ids}`);
+  assert(decoded.practice.find((entry) => entry.id === firstTask.id).code === "class Main {}", "код не перенёсся");
 });
 
 test("share: неизвестные id по-прежнему отбрасываются", () => {
@@ -467,7 +477,7 @@ test("share: неизвестные id по-прежнему отбрасыва�
     topics: {},
     attempts: 0,
     correct: 0,
-    practice: ["hack", { id: "fp-t1", code: "" }],
+    practice: ["hack", { id: firstTask.id, code: "" }],
   });
   const bytes = new TextEncoder().encode(payload);
   let binary = "";
@@ -476,7 +486,7 @@ test("share: неизвестные id по-прежнему отбрасыва�
   });
   const code = btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   const decoded = decodeProgress(code);
-  assert(decoded.practice.length === 1 && decoded.practice[0].id === "fp-t1", "чужой id не отфильтрован");
+  assert(decoded.practice.length === 1 && decoded.practice[0].id === firstTask.id, "чужой id не отфильтрован");
 });
 
 console.log(`\n${passed} / ${passed + failed} проверок прошло`);

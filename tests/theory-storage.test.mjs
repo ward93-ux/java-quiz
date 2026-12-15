@@ -45,6 +45,8 @@ globalThis.localStorage = {
 };
 
 const IDS = THEORY[1].cards.map((card) => card.id);
+/* Лекция без теории не зависит от размера курса: берём id после последней. */
+const NO_THEORY_ID = Math.max(...Object.keys(THEORY).map(Number)) + 1;
 const READ_ONLY = THEORY[1].cards.filter((card) => card.check === null).map((card) => card.id);
 
 const reset = () => {
@@ -243,7 +245,7 @@ test("clearAll удаляет ключ теории", () => {
 
 test("ensureLectureRead: read только когда все карточки done", () => {
   reset();
-  assert(markLectureRead(7) === true, "markLectureRead лекции без теории сломан");
+  assert(markLectureRead(NO_THEORY_ID) === true, "markLectureRead лекции без теории сломан");
   assert(markLectureRead(1) === false, "markLectureRead не заблокирован теорией");
   assert(!loadLectureRead()["1"], "read поставлен раньше времени");
   doneAll();
@@ -255,7 +257,7 @@ test("ensureLectureRead: read только когда все карточки do
   reset();
   recordTheoryCard("java-wora", { done: true, ok: 1, bad: 0, hint: 0, revealed: false }, 1000);
   assert(ensureLectureRead(1) === false, "ensure на неполной лекции");
-  assert(ensureLectureRead(7) === false, "ensure у лекции без теории");
+  assert(ensureLectureRead(NO_THEORY_ID) === false, "ensure у лекции без теории");
 });
 
 test("старый read не сбрасывается и не мешает теории", () => {

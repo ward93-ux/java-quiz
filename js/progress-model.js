@@ -1,13 +1,13 @@
 /* Чистая модель экрана «Мой прогресс»: без DOM, без записи в storage.
    Вход — уже прочитанные объекты; `due` приходит числом из экрана (F04). */
 
-import { LESSONS, TOPICS } from "./data.js?v=0.304";
-import { PRACTICE_TASKS } from "./practice.js?v=0.304";
-import { GOAL_PERCENT } from "./lecture-state.js?v=0.304";
-import { dayKey } from "./storage.js?v=0.304";
-import { mskDayKey, seriesCalendar } from "./daily-series.js?v=0.304";
-import { levelProgress } from "./xp.js?v=0.304";
-import { plural } from "./util.js?v=0.304";
+import { LESSONS, TOPICS } from "./data.js?v=0.305";
+import { PRACTICE_TASKS } from "./practice.js?v=0.305";
+import { GOAL_PERCENT } from "./lecture-state.js?v=0.305";
+import { dayKey } from "./storage.js?v=0.305";
+import { mskDayKey, seriesCalendar } from "./daily-series.js?v=0.305";
+import { levelProgress } from "./xp.js?v=0.305";
+import { plural } from "./util.js?v=0.305";
 
 const WINDOW_DAYS = 14;
 const WEEK_DAYS = 7;
@@ -129,8 +129,8 @@ const buildActivity = (daily, quizDaily, now) => {
 
 /* ---------- «Следующие шаги» ---------- */
 
-const buildSteps = (progress) => {
-  const weak = TOPICS.filter((topic) => {
+const buildSteps = (progress, topics = TOPICS) => {
+  const weak = topics.filter((topic) => {
     const best = bestOf(progress, topic.id);
     return best === null || best < GOAL_PERCENT;
   });
@@ -191,9 +191,9 @@ const topicLevel = (best) => {
   return "goal";
 };
 
-const buildGroups = (progress, srs, now) =>
-  LESSONS.map((lesson) => {
-    const topics = TOPICS.filter((topic) => topic.lesson === lesson.id);
+const buildGroups = (progress, srs, now, { lessons = LESSONS, topics: courseTopics = TOPICS } = {}) =>
+  lessons.map((lesson) => {
+    const topics = courseTopics.filter((topic) => topic.lesson === lesson.id);
     if (!topics.length) return null;
 
     const rows = topics.map((topic, index) => {
@@ -347,10 +347,13 @@ const buildProgressModel = ({
   series = null,
   xp = 0,
   cloud = { telegram: false, error: "", online: true },
+  lessons = LESSONS,
+  topics = TOPICS,
+  practiceTasks = PRACTICE_TASKS,
 } = {}) => {
   const attempts = asInt(progress.attempts);
   const correct = Math.min(asInt(progress.correct), attempts);
-  const solved = PRACTICE_TASKS.filter((task) => practice && practice[task.id]?.solved).length;
+  const solved = practiceTasks.filter((task) => practice && practice[task.id]?.solved).length;
   const dueTotal = asInt(due);
 
   const activity = buildActivity(daily, quizDaily, now);
@@ -358,7 +361,7 @@ const buildProgressModel = ({
   const xpLine = levelLine(xp);
   const quizWeek = sumQuiz(activity.days.slice(-WEEK_DAYS), quizDaily);
   const quizPrevWeek = sumQuiz(activity.days.slice(0, WEEK_DAYS), quizDaily);
-  const { steps, weakCount, allPassed } = buildSteps(progress);
+  const { steps, weakCount, allPassed } = buildSteps(progress, topics);
   const examRecord = recordOf(progress, "exam");
   const examBest = examRecord && Number.isFinite(Number(examRecord.best)) ? Number(examRecord.best) : null;
 
@@ -370,7 +373,7 @@ const buildProgressModel = ({
       accuracyLine: accuracyLine(quizWeek, quizPrevWeek),
       attempts,
       attemptsLabel: plural(attempts, "ответ", "ответа", "ответов"),
-      tasks: { solved, total: PRACTICE_TASKS.length },
+      tasks: { solved, total: practiceTasks.length },
       due: dueTotal,
     },
     activity,
@@ -379,7 +382,7 @@ const buildProgressModel = ({
     steps,
     weakCount,
     allPassed,
-    groups: buildGroups(progress, srs, now),
+    groups: buildGroups(progress, srs, now, { lessons, topics }),
     more: { examBest },
     banner: buildBanner(cloud),
   };

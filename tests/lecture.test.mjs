@@ -1,4 +1,5 @@
-/* Правила лекций: порог 75, завершение, разблокировка. */
+/* Правила лекций: порог 75, завершение, разблокировка.
+   Ожидания вычисляются из данных: новая лекция не требует правок теста. */
 
 let passed = 0;
 let failed = 0;
@@ -29,7 +30,6 @@ globalThis.localStorage = {
 const { TOPICS } = await import("../js/data.js");
 const { LECTURES } = await import("../js/lectures.js");
 const { THEORY } = await import("../js/theory-cards.js");
-const { LECTURES_TOTAL } = await import("./counts.mjs");
 const { PRACTICE_TASKS } = await import("../js/practice.js");
 const {
   loadProgress,
@@ -48,7 +48,9 @@ const {
 
 /* Лекция с теорией закрывается только когда все карточки done. */
 const seedTheory = (lectureId) => {
-  THEORY[lectureId].cards.forEach((card) => {
+  const deck = THEORY[lectureId];
+  if (!deck) return;
+  deck.cards.forEach((card) => {
     recordTheoryCard(
       card.id,
       {
@@ -73,22 +75,37 @@ const seedTopics = (lesson, best) => {
   saveProgress(progress);
 };
 
+const completeLecture = (lectureId) => {
+  seedTopics(lectureId, 100);
+  seedTheory(lectureId);
+  markLectureRead(lectureId);
+  saveExamBest(lectureId, 100);
+  markTasksSolved(practiceForLecture(lectureId).map((task) => task.id));
+};
+
+const lastLectureId = LECTURES.length - 1;
+const lectureWithPractice = LECTURES.filter(
+  (lecture) => practiceForLecture(lecture.id).length > 0
+).at(-1);
+const lectureWithoutPractice = LECTURES.find(
+  (lecture) => practiceForLecture(lecture.id).length === 0
+);
+
 test("порог темы 75", () => {
   assert(PASS_PERCENT === 75, `PASS_PERCENT: ${PASS_PERCENT}`);
-  assert(topicPassed({ topics: { computer: { best: 75 } } }, "computer") === true, "75 не прошло");
-  assert(topicPassed({ topics: { computer: { best: 74 } } }, "computer") === false, "74 прошло");
+  assert(topicPassed({ topics: { [TOPICS[0].id]: { best: 75 } } }, TOPICS[0].id) === true, "75 не прошло");
+  assert(topicPassed({ topics: { [TOPICS[0].id]: { best: 74 } } }, TOPICS[0].id) === false, "74 прошло");
 });
 
-test("конспекты: 7 лекций с блоками", () => {
-  assert(LECTURES.length === LECTURES_TOTAL, `лекций: ${LECTURES.length} ≠ ${LECTURES_TOTAL}`);
-  for (const lecture of LECTURES) {
-    assert(lecture.id >= 0 && lecture.id < LECTURES_TOTAL, `id: ${lecture.id}`);
+test("конспекты: все лекции с блоками", () => {
+  LECTURES.forEach((lecture, index) => {
+    assert(lecture.id === index, `id: ${lecture.id}`);
     assert(Array.isArray(lecture.summary) && lecture.summary.length >= 6, `блоков: ${lecture.summary.length}`);
     assert(lecture.description, "нет описания");
-  }
+  });
 });
 
-test("лекция 0 завершается чтением, темами и экзаменом", () => {
+test("первая лекция завершается чтением, темами и экзаменом", () => {
   local.clear();
   seedTopics(0, 100);
   seedTheory(0);
@@ -102,54 +119,65 @@ test("лекция 0 завершается чтением, темами и эк
 
 test("практика обязательна там, где есть задачи", () => {
   local.clear();
-  const lectureId = 4;
-  seedTopics(lectureId, 100);
-  seedTheory(lectureId);
-  markLectureRead(lectureId);
-  saveExamBest(lectureId, 100);
-  assert(lectureState(lectureId).complete === false, "завершилась без практики");
-  const tasks = practiceForLecture(lectureId);
-  markTasksSolved(tasks.map((task) => task.id));
-  assert(lectureState(lectureId).complete === true, "не завершилась с практикой");
+  const target = lectureWithPractice;
+  assert(target, "нет лекции с практикой");
+  seedTopics(target.id, 100);
+  seedTheory(target.id);
+  markLectureRead(target.id);
+  saveExamBest(target.id, 100);
+  assert(lectureState(target.id).complete === false, "завершилась без практики");
+  const tasksOfLecture = practiceForLecture(target.id);
+  markTasksSolved(tasksOfLecture.map((task) => task.id));
+  assert(lectureState(target.id).complete === true, "не завершилась с практикой");
 });
 
-test("у лекции 1–2 нет практики", () => {
-  assert(practiceForLecture(0).length === 0, "у лекции 1 есть задачи");
-  assert(practiceForLecture(1).length === 0, "у лекции 2 есть задачи");
-  assert(practiceForLecture(2).length > 0, "у лекции 3 нет задач");
+test("практика лекции совпадает с данными: 0 там, где задач нет", () => {
+  LECTURES.forEach((lecture) => {
+    const expected = PRACTICE_TASKS.filter((task) => task.lecture === lecture.id + 1).length;
+    assert(
+      practiceForLecture(lecture.id).length === expected,
+      `лекция ${lecture.id}: ${practiceForLecture(lecture.id).length} ≠ ${expected}`
+    );
+  });
+  assert(lectureWithoutPractice, "в курсе нет лекции без практики — инвариант не проверен");
+  assert(practiceForLecture(lectureWithoutPractice.id).length === 0, "у лекции без практики есть задачи");
 });
 
-test("лекция 7 закрыта до завершения лекции 6", () => {
+test("последняя лекция закрыта до завершения предыдущей", () => {
   local.clear();
-  assert(lectureState(6).unlocked === false, "лекция 7 открыта на чистом профиле");
-  seedTopics(5, 100);
-  seedTheory(5);
-  markLectureRead(5);
-  saveExamBest(5, 100);
-  markTasksSolved(practiceForLecture(5).map((task) => task.id));
-  assert(lectureState(5).complete === true, "лекция 6 не завершилась");
-  assert(lectureState(6).unlocked === true, "лекция 7 не открылась после лекции 6");
+  assert(lectureState(lastLectureId).unlocked === false, "последняя лекция открыта на чистом профиле");
+  completeLecture(lastLectureId - 1);
+  assert(lectureState(lastLectureId - 1).complete === true, "предыдущая лекция не завершилась");
+  assert(lectureState(lastLectureId).unlocked === true, "последняя лекция не открылась после предыдущей");
 });
 
-test("лекция 7: 8 задач практики обязательны", () => {
+test("практика лекции с задачами обязательна для завершения", () => {
   local.clear();
-  assert(practiceForLecture(6).length === 8, `задач: ${practiceForLecture(6).length}`);
-  seedTopics(6, 100);
-  seedTheory(6);
-  markLectureRead(6);
-  saveExamBest(6, 100);
-  assert(lectureState(6).complete === false, "завершилась без практики");
-  markTasksSolved(practiceForLecture(6).map((task) => task.id));
-  assert(lectureState(6).complete === true, "не завершилась с практикой");
+  const tasksOfLecture = practiceForLecture(lectureWithPractice.id);
+  assert(tasksOfLecture.length > 0, "у выбранной лекции нет задач");
+  seedTopics(lectureWithPractice.id, 100);
+  seedTheory(lectureWithPractice.id);
+  markLectureRead(lectureWithPractice.id);
+  saveExamBest(lectureWithPractice.id, 100);
+  assert(lectureState(lectureWithPractice.id).complete === false, "завершилась без практики");
+  markTasksSolved(tasksOfLecture.slice(0, -1).map((task) => task.id));
+  if (tasksOfLecture.length > 1) {
+    assert(lectureState(lectureWithPractice.id).complete === false, "завершилась с неполной практикой");
+  }
+  markTasksSolved(tasksOfLecture.map((task) => task.id));
+  assert(lectureState(lectureWithPractice.id).complete === true, "не завершилась с практикой");
 });
 
-test("лекция 7: раннее открытие по прогрессу практики (hasProgress)", () => {
+test("раннее открытие по прогрессу практики (hasProgress)", () => {
   local.clear();
-  assert(lectureState(6).unlocked === false, "открыта на пустом профиле");
-  markTasksSolved(["l1-t1"]);
-  assert(lectureState(6).unlocked === true, "не открылась после l1-t1");
-  assert(lectureState(6).complete === false, "завершилась после одной задачи");
-  assert(lectureState(5).complete === false, "лекция 6 завершилась без прохождения");
+  const target = lectureWithPractice;
+  assert(target.id > 0, "для проверки нужна не первая лекция");
+  assert(lectureState(target.id).unlocked === false, "открыта на пустом профиле");
+  const firstTask = practiceForLecture(target.id)[0];
+  markTasksSolved([firstTask.id]);
+  assert(lectureState(target.id).unlocked === true, "не открылась после решения задачи");
+  assert(lectureState(target.id).complete === false, "завершилась после одной задачи");
+  assert(lectureState(target.id - 1).complete === false, "предыдущая лекция завершилась без прохождения");
 });
 
 console.log(`\n${passed} / ${passed + failed} проверок прошло`);

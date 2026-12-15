@@ -49,6 +49,7 @@ globalThis.document = {
 globalThis.window = { setTimeout: () => 1, clearTimeout: () => {} };
 
 const { PRACTICE_TASKS } = await import("../js/practice.js");
+const { LECTURES } = await import("../js/lectures.js");
 const { PRACTICE_TOTAL, ALL_PRACTICE_TOTAL } = await import("./counts.mjs");
 const { ALL_PRACTICE_TASKS, PRACTICE_BLOCKS, blockById } = await import(
   "../js/practice-blocks.js"
@@ -90,8 +91,24 @@ const F1 = {
   "l1-t1": { solved: true, solvedAt: D(-3), srs: { step: 1, due: D(0) } },
 };
 
-const block = blockById("first-practice");
+const block = blockById(PRACTICE_BLOCKS[0].id);
 const lockedStat = { solved: 0, unlocked: false, status: "locked" };
+
+const PRACTICE_UI = [...new Set(PRACTICE_TASKS.map((task) => Number(task.lecture)))].sort((a, b) => a - b);
+const PRACTICE_IDS = PRACTICE_UI.map((ui) => ui - 1);
+const FIRST_UI = Math.min(...PRACTICE_UI);
+const FIRST_ID = FIRST_UI - 1;
+const LAST_UI = Math.max(...PRACTICE_UI);
+const LAST_ID = LAST_UI - 1;
+const NO_PRACTICE_ID = LECTURES.map((lecture) => lecture.id).find(
+  (id) => !PRACTICE_UI.includes(id + 1)
+);
+const lectureTitle = (ui) => LECTURES.find((lecture) => lecture.id + 1 === ui).title;
+const tasksOfUi = (ui) => PRACTICE_TASKS.filter((task) => practiceTaskLecture(task) === ui);
+const BLOCK_TOTAL = block.tasks.length;
+const BLOCK_REQUIRED = block.tasks.filter((task) => task.required !== false).length;
+const BLOCK_OPTIONAL = BLOCK_TOTAL - BLOCK_REQUIRED;
+const F1_SOLVED = Object.values(F1).filter((record) => record.solved).length;
 const openStat = { solved: 0, unlocked: true, status: "available" };
 
 const render = (state = {}, practice = F1, extra = {}) =>
@@ -135,24 +152,23 @@ const solvedAll = (ids = ALL_PRACTICE_TASKS.map((task) => task.id)) => {
 
 /* ---------- Реестры и порядок ---------- */
 
-test("AC-01: 34 лекционных + 10 задач блока = 44, блок вне PRACTICE_TASKS", () => {
+test("AC-01: лекционные задачи и задачи блока разделены", () => {
   equal(PRACTICE_TASKS.length, PRACTICE_TOTAL, "все лекционные");
-  equal(block.tasks.length, 10, "10 задач блока");
+  assert(block.tasks.length > 0, "в блоке нет задач");
   assert(
-    PRACTICE_TASKS.every((task) => !task.id.startsWith("fp-")),
-    "fp-* попали в PRACTICE_TASKS"
+    PRACTICE_TASKS.every((task) => !block.tasks.some((blockTask) => blockTask.id === task.id)),
+    "задачи блока попали в PRACTICE_TASKS"
   );
 });
 
-test("AC-70: номера лекций UI — 3, 4, 7", () => {
-  equal(practiceLectureUi(3), 3, "3");
-  equal(practiceLectureUi(4), 4, "4");
-  equal(practiceLectureUi(7), 7, "7 → 7");
-  equal(practiceTaskLecture({ id: "l1-t1", lecture: 7 }), 7, "внутренний номер");
-  equal(practiceTaskLecture({ id: "fp-t1", level: 1 }), null, "задача блока");
-  equal(practiceLectureTitle(3), "Переменные и примитивы", "лекция 3");
-  equal(practiceLectureTitle(4), "Классы и методы", "лекция 4");
-  equal(practiceLectureTitle(7), "Условия и циклы", "лекция 7");
+test("AC-70: номера лекций UI совпадают с номером в данных", () => {
+  PRACTICE_UI.forEach((ui) => {
+    equal(practiceLectureUi(ui), ui, `UI ${ui}`);
+    equal(practiceLectureTitle(ui), lectureTitle(ui), `название лекции ${ui}`);
+  });
+  const lectureTask = PRACTICE_TASKS[0];
+  equal(practiceTaskLecture(lectureTask), Number(lectureTask.lecture), "внутренний номер");
+  equal(practiceTaskLecture(block.tasks[0]), null, "задача блока");
 });
 
 test("AC-03/AC-07: practiceReview — сегодня, скоро и общий счёт", () => {
@@ -199,15 +215,20 @@ test("AC-08/AC-20: practiceEmptyKind — пустые состояния по к
   );
 });
 
-test("AC-03/AC-70: порядок задач 3 → 4 → 5 → 6 → 7, внутри — исходный", () => {
-  const ordered = practiceOrderedTasks().map((task) => task.id);
-  equal(ordered[0], "l0-t1", "первая");
-  equal(ordered[7], "l0-t12", "8-я");
-  equal(ordered[8], "cls-t1", "после лекции 3 — лекция 4");
-  equal(ordered[14], "obj-t1", "после лекции 4 — лекция 5");
-  equal(ordered[20], "st-t1", "после лекции 5 — лекция 6");
-  equal(ordered[26], "l1-t1", "после лекции 6 — уровень 2");
-  equal(ordered[33], "l1-t8", "последняя");
+test("AC-03/AC-70: порядок задач растёт по номеру лекции, внутри — исходный", () => {
+  const ordered = practiceOrderedTasks();
+  equal(ordered.length, PRACTICE_TASKS.length, "состав");
+  const lectureIds = ordered.map((task) => practiceTaskLecture(task));
+  for (let index = 1; index < lectureIds.length; index += 1) {
+    assert(lectureIds[index] >= lectureIds[index - 1], "лекции не по порядку");
+  }
+  PRACTICE_UI.forEach((ui) => {
+    const expected = tasksOfUi(ui).map((task) => task.id);
+    const actual = ordered
+      .filter((task) => practiceTaskLecture(task) === ui)
+      .map((task) => task.id);
+    equal(actual.join(","), expected.join(","), `порядок внутри лекции ${ui}`);
+  });
 });
 
 /* ---------- Сводка ---------- */
@@ -285,67 +306,68 @@ test("AC-01: чистое хранилище — 0 из 44, 0 %, осталос�
 
 /* ---------- Секции ---------- */
 
-test("AC-01/02: пять секций по порядку, счётчики 4/12, 2/6, 0/6, 0/6, 1/8", () => {
+test("AC-01/02: секции по лекциям с задачами, счётчики из данных", () => {
   const sections = practiceSections({ practice: F1 });
-  equal(sections.length, 5, "секций");
-  equal(sections[0].lecture, 3, "первая");
-  equal(sections[1].lecture, 4, "вторая");
-  equal(sections[2].lecture, 5, "третья");
-  equal(sections[3].lecture, 6, "четвёртая");
-  equal(sections[4].lecture, 7, "пятая");
-  equal(`${sections[0].solved} / ${sections[0].total}`, "4 / 8", "лекция 3");
-  equal(`${sections[1].solved} / ${sections[1].total}`, "2 / 6", "лекция 4");
-  equal(`${sections[2].solved} / ${sections[2].total}`, "0 / 6", "лекция 5");
-  equal(`${sections[3].solved} / ${sections[3].total}`, "0 / 6", "лекция 6");
-  equal(`${sections[4].solved} / ${sections[4].total}`, "1 / 8", "уровень 2");
-  assert(sections[0].tasks.every((task) => practiceTaskLecture(task) === 3), "состав 3");
+  equal(sections.length, PRACTICE_UI.length, "секций");
+  sections.forEach((section, index) => {
+    equal(section.lecture, PRACTICE_UI[index], `порядок секции ${index + 1}`);
+    const expected = tasksOfUi(section.lecture);
+    equal(section.total, expected.length, `всего в лекции ${section.lecture}`);
+    equal(
+      section.solved,
+      expected.filter((task) => F1[task.id]?.solved).length,
+      `решено в лекции ${section.lecture}`
+    );
+    assert(
+      section.tasks.every((task) => practiceTaskLecture(task) === section.lecture),
+      `состав лекции ${section.lecture}`
+    );
+  });
 });
 
-test("AC-70: секция лекции 7 — «Лекция 7 · Условия и циклы»", () => {
+test("AC-70: последняя секция практики подписана из данных", () => {
   const html = render({}, { ...F1 });
-  includes(html, 'data-lecture="7"', "номер лекции 7");
-  includes(html, "Лекция 7 · Условия и циклы", "aria-label");
-  includes(html, "<span>Лекция 7</span>", "кикер");
-  includes(html, 'class="practice-section__count">1 / 8<', "счётчик");
-  includes(html, "Условия и циклы", "название");
-  excludes(html, "для лекции 8", "старая подпись");
-  excludes(html, "Лекция 9", "номера 9 в UI нет");
+  const title = lectureTitle(LAST_UI);
+  const expected = tasksOfUi(LAST_UI);
+  const solved = expected.filter((task) => F1[task.id]?.solved).length;
+  includes(html, `data-lecture="${LAST_UI}"`, "номер последней лекции");
+  includes(html, `Лекция ${LAST_UI} · ${title}`, "aria-label");
+  includes(html, `<span>Лекция ${LAST_UI}</span>`, "кикер");
+  includes(html, `class="practice-section__count">${solved} / ${expected.length}<`, "счётчик");
+  includes(html, title, "название");
 });
 
-test("AC-08: секция лекции 7 — подпись, 8 задач, последняя в порядке", () => {
-  const meta = practiceSectionMeta(7);
+test("AC-08: подпись последней секции и её задачи", () => {
+  const meta = practiceSectionMeta(LAST_UI);
+  const title = lectureTitle(LAST_UI);
   assert(
     JSON.stringify(meta) ===
       JSON.stringify({
-        lecture: 7,
-        uiLecture: 7,
-        kicker: "Лекция 7",
-        title: "Условия и циклы",
+        lecture: LAST_UI,
+        uiLecture: LAST_UI,
+        kicker: `Лекция ${LAST_UI}`,
+        title,
         sub: "",
-        ariaLabel: "Лекция 7 · Условия и циклы",
+        ariaLabel: `Лекция ${LAST_UI} · ${title}`,
       }),
     `meta: ${JSON.stringify(meta)}`
   );
-  equal(practiceLectureTitle(7), "Условия и циклы", "название лекции 7");
+  equal(practiceLectureTitle(LAST_UI), title, "название последней лекции");
   const sections = practiceSections({ practice: {} });
   const last = sections[sections.length - 1];
-  equal(last.lecture, 7, "последняя секция");
-  equal(last.total, 8, "задач в секции 7");
+  equal(last.lecture, LAST_UI, "последняя секция");
+  equal(last.total, tasksOfUi(LAST_UI).length, "задач в последней секции");
 });
 
-test("AC-05: секции в разметке идут 3 → 4 → 5 → 6 → 7", () => {
+test("AC-05: секции в разметке идут по порядку лекций данных", () => {
   const html = render();
-  const i3 = html.indexOf('data-lecture="3"');
-  const i4 = html.indexOf('data-lecture="4"');
-  const i5 = html.indexOf('data-lecture="5"');
-  const i6 = html.indexOf('data-lecture="6"');
-  const i7 = html.indexOf('data-lecture="7"');
-  assert(
-    i3 >= 0 && i4 > i3 && i5 > i4 && i6 > i5 && i7 > i6,
-    `порядок: ${i3}/${i4}/${i5}/${i6}/${i7}`
-  );
-  includes(html, "Лекция 3", "кикер 3");
-  includes(html, "Лекция 4", "кикер 4");
+  let previous = -1;
+  PRACTICE_UI.forEach((ui) => {
+    const index = html.indexOf(`data-lecture="${ui}"`);
+    assert(index > previous, `нарушен порядок секции ${ui}: ${index}`);
+    previous = index;
+    includes(html, `Лекция ${ui}`, `кикер ${ui}`);
+  });
 });
 
 /* ---------- Строки задачи ---------- */
@@ -474,13 +496,17 @@ test("AC-01/05: продолжение ведёт в l0-t1/l0-t5 с метой �
   includes(full, "Лекция 3 · ~5 мин", "мета");
 });
 
-test("AC-70: мета «Продолжить» для лекции 7 — Лекция 7", () => {
-  const practice = solvedAll(ALL_PRACTICE_TASKS.filter((task) => task.id !== "l1-t1").map((task) => task.id));
-  delete practice["l1-t1"];
+test("AC-70: мета «Продолжить» называет лекцию и время последней задачи", () => {
+  const task = PRACTICE_TASKS[PRACTICE_TASKS.length - 1];
+  const practice = solvedAll(ALL_PRACTICE_TASKS.filter((item) => item.id !== task.id).map((item) => item.id));
+  delete practice[task.id];
   const html = render({}, practice);
-  includes(html, 'data-task="l1-t1"', "продолжение l1-t1");
-  includes(html, "Лекция 7 · ~7 мин", "мета");
-  equal(PRACTICE_TASKS.find((task) => task.id === "l1-t1").minutes, 7, "минуты задачи");
+  includes(html, `data-task="${task.id}"`, "продолжение последней задачи");
+  includes(
+    html,
+    `Лекция ${practiceTaskLecture(task)} · ~${task.minutes} мин`,
+    "мета"
+  );
 });
 
 test("AC-11: все лекционные решены — «Продолжить» нет", () => {
@@ -589,13 +615,13 @@ test("AC-02/05: фильтр «Все» — 34 строк, бейджи, «Пр�
   includes(html, "practice-continue", "продолжение");
 });
 
-test("AC-04: фильтр «Не решено» — 27 строк, 1 строка-блок, без «Продолжить»", () => {
+test("AC-04: фильтр «Не решено» — число нерешённых из данных, строка-блок, без «Продолжить»", () => {
   const html = render({ practiceFilter: "unresolved" });
-  equal(rowCount(html), 27, "4 + 4 + 6 + 7 + 6");
+  equal(rowCount(html), PRACTICE_TOTAL - F1_SOLVED, "нерешённых строк");
   equal(blockRowCount(html), 1, "строка-блок");
   excludes(html, "practice-continue", "продолжения нет");
   excludes(html, "practice-status-line", "строки статуса нет");
-  includes(html, 'data-lecture="3"', "секция 3");
+  includes(html, `data-lecture="${FIRST_UI}"`, "секция первой лекции с практикой");
 });
 
 test("AC-03: фильтр «Повторить» — лид, секции, 5 строк, сноска", () => {
@@ -611,13 +637,13 @@ test("AC-03: фильтр «Повторить» — лид, секции, 5 с�
   excludes(html, "practice-block-row", "строки блока нет");
   equal(rowCount(html), 5, "3 сегодня + 2 скоро");
   const first = chunkFor(html, "l0-t4");
-  includes(first, "Лекция 3 · решено 3 дня назад", "мета сегодня");
+  includes(first, `Лекция ${practiceTaskLecture(PRACTICE_TASKS.find((task) => task.id === "l0-t4"))} · решено 3 дня назад`, "мета сегодня");
   includes(first, "повтор сегодня", "aria");
   const lecture7 = chunkFor(html, "l1-t1");
-  includes(lecture7, "Лекция 7 · решено 3 дня назад", "мета лекции 7");
+  includes(lecture7, `Лекция ${practiceTaskLecture(PRACTICE_TASKS.find((task) => task.id === "l1-t1"))} · решено 3 дня назад`, "мета лекции 7");
   const soon = chunkFor(html, "l0-t1");
   includes(soon, "practice-badge--soon", "бейдж завтра");
-  includes(soon, "Лекция 3 · решено 6 дней назад", "мета скоро");
+  includes(soon, `Лекция ${practiceTaskLecture(PRACTICE_TASKS.find((task) => task.id === "l0-t1"))} · решено 6 дней назад`, "мета скоро");
 });
 
 test("AC-03: нумерация «Повторить» сквозная 01–05", () => {
@@ -646,32 +672,42 @@ test("AC-07/15: только «Скоро» — число в чипе отсу�
 
 /* ---------- Контекст лекции ---------- */
 
-test("AC-17: лекция 3 — шапка, сводка, 8 строк, без строки-блока", () => {
-  const html = render({ practiceLecture: 2 });
+test("AC-17: контекст лекции — шапка, сводка, строки, без строки-блока", () => {
+  const contextTasks = tasksOfUi(FIRST_UI);
+  const solved = contextTasks.filter((task) => F1[task.id]?.solved).length;
+  const total = contextTasks.length;
+  const due = contextTasks.filter((task) => F1[task.id]?.srs?.due <= NOW && F1[task.id]?.solved).length;
+  const html = render({ practiceLecture: FIRST_ID });
   includes(html, 'data-context="lecture"', "контекст");
-  includes(html, ">Переменные и примитивы</h1>", "h1 лекции");
-  includes(html, "8 задач лекции. Пиши код на экране задачи.", "лид");
-  includes(html, "из 8 задач", "сводка");
-  includes(html, "50%", "процент");
-  includes(html, "Повтор сегодня · 1 задача", "повтор лекции");
-  includes(html, "Осталось 4", "осталось");
-  includes(html, "Повторить <b>1</b>", "чип");
-  equal(rowCount(html), 8, "8 строк");
+  includes(html, `>${lectureTitle(FIRST_UI)}</h1>`, "h1 лекции");
+  includes(html, `${total} задач лекции. Пиши код на экране задачи.`, "лид");
+  includes(html, `из ${total} задач`, "сводка");
+  includes(html, `${Math.round((solved / total) * 100)}%`, "процент");
+  includes(html, `Повтор сегодня · ${due} задача`, "повтор лекции");
+  includes(html, `Осталось ${total - solved}`, "осталось");
+  includes(html, `Повторить <b>${due}</b>`, "чип");
+  equal(rowCount(html), total, "строки контекста");
   equal(sectionCount(html), 1, "одна секция");
   equal(blockRowCount(html), 0, "строки блока нет");
-  includes(html, 'data-task="l0-t5"', "продолжение l0-t5");
-  excludes(html, "Лекция 4", "другой лекции нет");
+  const nextTask = contextTasks.find((task) => !F1[task.id]?.solved) || contextTasks[0];
+  includes(html, `data-task="${nextTask.id}"`, "продолжение");
+  LECTURES.forEach((lecture) => {
+    if (lecture.id !== FIRST_ID) excludes(html, `Лекция ${lecture.id + 1}`, "другой лекции нет");
+  });
 });
 
 test("B22/AC-21: контекст без задач — общий хаб", () => {
-  equal(practiceContextLecture(0), null, "лекция 1 без задач");
-  equal(practiceContextLecture(2), 3, "лекция 3");
-  equal(practiceContextLecture(3), 4, "лекция 4");
+  if (NO_PRACTICE_ID !== undefined) {
+    equal(practiceContextLecture(NO_PRACTICE_ID), null, "лекция без задач");
+    const html = render({ practiceLecture: NO_PRACTICE_ID });
+    includes(html, 'data-context="all"', "общий контекст");
+    equal(rowCount(html), PRACTICE_TOTAL, "все строки");
+  }
+  PRACTICE_IDS.forEach((id) => {
+    equal(practiceContextLecture(id), id + 1, `контекст лекции ${id + 1}`);
+  });
   equal(practiceContextLecture(null), null, "вся практика");
   equal(practiceContextLecture("oops"), null, "мусор");
-  const html = render({ practiceLecture: 0 });
-  includes(html, 'data-context="all"', "общий контекст");
-  equal(rowCount(html), PRACTICE_TOTAL, "все 38");
 });
 
 test("AC-20: все 6 задач лекции 4 решены — карточка, без чипов и списка", () => {

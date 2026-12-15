@@ -1,5 +1,8 @@
 /* Контексты навигации: подписи и типы возврата. */
 
+import { LECTURES } from "../js/lectures.js";
+import { PRACTICE_TASKS } from "../js/practice.js";
+import { PRACTICE_BLOCKS } from "../js/practice-blocks.js";
 import { navigationContext, backDestination } from "../js/navigation.js";
 import {
   canOpenPracticeTask,
@@ -30,6 +33,16 @@ const assert = (condition, message) => {
   if (!condition) throw new Error(message);
 };
 
+const LECTURE = LECTURES[1];
+const PRACTICE_UI = [...new Set(PRACTICE_TASKS.map((task) => Number(task.lecture)))];
+const PRACTICE_IDS = PRACTICE_UI.map((ui) => ui - 1);
+const PRACTICE_ID = PRACTICE_IDS[0];
+const MISSING_UI = Math.max(...PRACTICE_UI) + 1;
+const NO_PRACTICE_UI = LECTURES.map((lecture) => lecture.id + 1).find(
+  (ui) => !PRACTICE_UI.includes(ui)
+);
+const BLOCK = PRACTICE_BLOCKS[0];
+
 test("главная без контекста", () => {
   assert(navigationContext({ screen: "home" }) === null, "на главной есть возврат");
 });
@@ -41,9 +54,9 @@ test("лекция ведёт к лекциям", () => {
 });
 
 test("лекция: shortText для 320 — «Лекция N»", () => {
-  const context = navigationContext({ screen: "lecture", lectureId: 2 });
-  assert(context.shortText === "Лекция 3", context.shortText);
-  assert(context.text === "Лекция 3 · Переменные и примитивы", context.text);
+  const context = navigationContext({ screen: "lecture", lectureId: LECTURE.id });
+  assert(context.shortText === `Лекция ${LECTURE.id + 1}`, context.shortText);
+  assert(context.text === `Лекция ${LECTURE.id + 1} · ${LECTURE.title}`, context.text);
 });
 
 test("лекция: битый id не даёт «Лекция NaN» (AC-21)", () => {
@@ -59,7 +72,7 @@ test("нелекционные контексты: shortText не задан (to
 
 /* D14 / N-13: aria называет действие — возврат на главную. */
 test("лекция: aria возврата — «Вернуться на главную»", () => {
-  const context = navigationContext({ screen: "lecture", lectureId: 2 });
+  const context = navigationContext({ screen: "lecture", lectureId: LECTURE.id });
   assert(context.aria === "Вернуться на главную", context.aria);
 });
 
@@ -186,16 +199,16 @@ test("задача из практики ведёт к практике", () => 
 });
 
 test("практический блок ведёт на главную", () => {
-  const context = navigationContext({ screen: "block", practiceBlock: "first-practice" });
+  const context = navigationContext({ screen: "block", practiceBlock: BLOCK.id });
   assert(context.kind === "block", context.kind);
-  assert(context.text === "Практика · Первая практика", context.text);
+  assert(context.text === `Практика · ${BLOCK.title}`, context.text);
   assert(context.aria === "Вернуться на главную", context.aria);
 });
 
 test("задача блока ведёт к практике, а не к лекции", () => {
-  const context = navigationContext({ screen: "task", returnBlock: "first-practice", returnLecture: null });
+  const context = navigationContext({ screen: "task", returnBlock: BLOCK.id, returnLecture: null });
   assert(context.kind === "task-block", context.kind);
-  assert(context.text === "Задача · Первая практика", context.text);
+  assert(context.text === `Задача · ${BLOCK.title}`, context.text);
   assert(context.aria === "Вернуться к «Первой практике»", context.aria);
 });
 
@@ -271,22 +284,22 @@ const deepEqual = (actual, expected, message) => {
 test("AC-17/19: parent контекста лекции задаёт aria возврата", () => {
   const fromLecture = navigationContext({
     screen: "practice",
-    practiceLecture: 2,
+    practiceLecture: PRACTICE_ID,
     practiceParent: "lecture",
   });
   assert(fromLecture.kind === "practice-lecture", fromLecture.kind);
-  assert(fromLecture.text === "Практика · Лекция 3", fromLecture.text);
+  assert(fromLecture.text === `Практика · Лекция ${PRACTICE_ID + 1}`, fromLecture.text);
   assert(fromLecture.aria === "Вернуться к лекции", fromLecture.aria);
 
   const fromHome = navigationContext({
     screen: "practice",
-    practiceLecture: 2,
+    practiceLecture: PRACTICE_ID,
     practiceParent: "home",
   });
   assert(fromHome.aria === "Вернуться на главную", fromHome.aria);
 
   /* неизвестный parent — прежнее поведение «к лекции» */
-  const legacy = navigationContext({ screen: "practice", practiceLecture: 2 });
+  const legacy = navigationContext({ screen: "practice", practiceLecture: PRACTICE_ID });
   assert(legacy.aria === "Вернуться к лекции", legacy.aria);
 });
 
@@ -304,11 +317,11 @@ test("AC-17: родитель входа — лекция, CTA главной �
 test("AC-31: запись history.state хаба хранит lecture/filter/parent", () => {
   deepEqual(
     practiceHistoryEntry({
-      practiceLecture: 2,
+      practiceLecture: PRACTICE_ID,
       practiceFilter: "review",
       practiceParent: "lecture",
     }),
-    { screen: "practice", lecture: 2, filter: "review", parent: "lecture" },
+    { screen: "practice", lecture: PRACTICE_ID, filter: "review", parent: "lecture" },
     "entry"
   );
   deepEqual(
@@ -328,12 +341,13 @@ test("фильтр в истории: неизвестное значение н
 });
 
 test("AC-21/B22: контекст валиден только для лекции с задачами", () => {
-  assert(normalizePracticeLecture(2) === 2, "лекция 3");
-  assert(normalizePracticeLecture(3) === 3, "лекция 4");
-  assert(normalizePracticeLecture(6) === 6, "практика лекции 7 (lecture: 7)");
-  assert(normalizePracticeLecture(8) === null, "старый контекст UI-лекции 8 → общий хаб");
-  assert(normalizePracticeLecture(0) === null, "лекция 1 без задач");
-  assert(normalizePracticeLecture(1) === null, "лекция 2 без задач");
+  PRACTICE_IDS.forEach((id) => {
+    assert(normalizePracticeLecture(id) === id, `лекция ${id + 1} с задачами`);
+  });
+  assert(normalizePracticeLecture(MISSING_UI - 1) === null, "номер вне практики → общий хаб");
+  if (NO_PRACTICE_UI !== undefined) {
+    assert(normalizePracticeLecture(NO_PRACTICE_UI - 1) === null, "лекция без задач");
+  }
   assert(normalizePracticeLecture("nope") === null, "мусор");
   assert(normalizePracticeLecture(null) === null, "null — общий хаб");
 });
@@ -341,19 +355,19 @@ test("AC-21/B22: контекст валиден только для лекци�
 test("popstate/reload: контекст нормализуется, changed = нужен replaceState", () => {
   const valid = practiceHistoryContext({
     screen: "practice",
-    lecture: 2,
+    lecture: PRACTICE_ID,
     filter: "review",
     parent: "lecture",
   });
   deepEqual(
     valid,
-    { screen: "practice", lecture: 2, filter: "review", parent: "lecture", changed: false },
+    { screen: "practice", lecture: PRACTICE_ID, filter: "review", parent: "lecture", changed: false },
     "валидная запись"
   );
 
   const broken = practiceHistoryContext({
     screen: "practice",
-    lecture: 1,
+    lecture: NO_PRACTICE_UI !== undefined ? NO_PRACTICE_UI - 1 : MISSING_UI - 1,
     filter: "unknown",
     parent: "nope",
   });

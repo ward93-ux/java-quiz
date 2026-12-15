@@ -3,16 +3,16 @@
    ключа storage: java-quiz.practice.v1 и java-quiz.exams.v1. Новых ключей,
    флагов прохождения и миграций нет: всё вычисляется из записей по id. */
 
-import { LECTURES } from "./lectures.js?v=0.304";
-import { PRACTICE_TASKS } from "./practice.js?v=0.304";
+import { LECTURES } from "./lectures.js?v=0.305";
+import { PRACTICE_TASKS } from "./practice.js?v=0.305";
 import {
   PRACTICE_BLOCKS,
   blockById,
   blockForTask,
-} from "./practice-blocks.js?v=0.304";
-import { dayIndex, isValidSrs } from "./practice-srs.js?v=0.304";
-import { plural, pluralTaskAcc } from "./util.js?v=0.304";
-import { loadExamBest, loadPractice } from "./storage.js?v=0.304";
+} from "./practice-blocks.js?v=0.305";
+import { dayIndex, isValidSrs } from "./practice-srs.js?v=0.305";
+import { plural, pluralTaskAcc } from "./util.js?v=0.305";
+import { loadExamBest, loadPractice } from "./storage.js?v=0.305";
 
 export const BLOCK_PASS_PERCENT = 75;
 
@@ -171,18 +171,18 @@ export const practiceTaskLecture = (task) => {
 
 export const practiceLectureUi = (lecture) => Number(lecture);
 
-export const practiceLectureTitle = (lecture) => {
+export const practiceLectureTitle = (lecture, lectures = LECTURES) => {
   const number = Number(lecture);
   const ui = practiceLectureUi(number);
-  const lesson = LECTURES.find((item) => item.id + 1 === ui);
+  const lesson = lectures.find((item) => item.id + 1 === ui);
   return lesson ? lesson.title : `Лекция ${ui}`;
 };
 
 /* Шапка секции: «Лекция 3» + название. */
-export const practiceSectionMeta = (lecture) => {
+export const practiceSectionMeta = (lecture, lectures = LECTURES) => {
   const number = Number(lecture);
   const ui = practiceLectureUi(number);
-  const title = practiceLectureTitle(number);
+  const title = practiceLectureTitle(number, lectures);
   return {
     lecture: number,
     uiLecture: ui,
@@ -199,20 +199,21 @@ export const practiceSections = ({
   tasks = PRACTICE_TASKS,
   practice = {},
   context = null,
+  lectures = LECTURES,
 } = {}) => {
   const records = asPracticeRecord(practice);
   const scoped =
     context === null || context === undefined
       ? tasks || []
       : (tasks || []).filter((task) => practiceTaskLecture(task) === Number(context));
-  const lectures = [...new Set(scoped.map(practiceTaskLecture).filter((value) => value !== null))].sort(
+  const lectureIds = [...new Set(scoped.map(practiceTaskLecture).filter((value) => value !== null))].sort(
     (a, b) => a - b
   );
 
-  return lectures.map((lecture) => {
+  return lectureIds.map((lecture) => {
     const list = scoped.filter((task) => practiceTaskLecture(task) === lecture);
     const solved = list.filter((task) => solvedIn(records[task.id])).length;
-    return { ...practiceSectionMeta(lecture), tasks: list, solved, total: list.length };
+    return { ...practiceSectionMeta(lecture, lectures), tasks: list, solved, total: list.length };
   });
 };
 
@@ -323,6 +324,7 @@ export const nextPracticeTask = ({
   state = {},
   practice = {},
   blockId = null,
+  tasks = PRACTICE_TASKS,
 } = {}) => {
   if (!task || state.previewBlock) return null;
   const block = blockId ? blockById(blockId) : blockForTask(task.id);
@@ -334,8 +336,8 @@ export const nextPracticeTask = ({
     const raw = state.practiceLecture;
     lecture = raw !== null && raw !== undefined ? Number(raw) : null;
     list = lecture === null
-      ? PRACTICE_TASKS
-      : PRACTICE_TASKS.filter((item) => practiceTaskLecture(item) === lecture);
+      ? tasks
+      : tasks.filter((item) => practiceTaskLecture(item) === lecture);
     list = practiceOrderedTasks(list);
   }
   const index = list.findIndex((item) => item.id === task.id);
@@ -359,7 +361,7 @@ export const practiceContinue = ({
   const records = asPracticeRecord(practice);
   const unresolved = practiceOrderedTasks(tasks).filter((task) => !solvedIn(records[task.id]));
   if (!unresolved.length) return null;
-  if (lastOpenedId && PRACTICE_TASKS.some((task) => task.id === lastOpenedId)) {
+  if (lastOpenedId && (tasks || PRACTICE_TASKS).some((task) => task.id === lastOpenedId)) {
     const candidate = unresolved.find((task) => task.id === lastOpenedId);
     if (candidate) return candidate;
   }
@@ -437,14 +439,14 @@ export const practiceEmptyKind = ({ context = null, filter = "all", summary } = 
 
 /* Контекст лекции из state.practiceLecture (0-based id): валиден только
    целый id, у которого есть задачи; иначе — вся практика (B22). */
-export const practiceContextLecture = (practiceLecture) => {
+export const practiceContextLecture = (practiceLecture, tasks = PRACTICE_TASKS) => {
   if (practiceLecture === null || practiceLecture === undefined || practiceLecture === "") {
     return null;
   }
   const id = Number(practiceLecture);
   if (!Number.isInteger(id) || id < 0) return null;
   const lecture = id + 1;
-  return PRACTICE_TASKS.some((task) => practiceTaskLecture(task) === lecture) ? lecture : null;
+  return (tasks || PRACTICE_TASKS).some((task) => practiceTaskLecture(task) === lecture) ? lecture : null;
 };
 
 /* Строка-блок «Первая практика»: прогресс, мета, статус, aria.

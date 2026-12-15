@@ -1,7 +1,7 @@
 /* Хаб практики: чистая разметка списков + фокус/позиция после пересборки.
    Числа и состояния считает practice-state.js; здесь только HTML и DOM-фокус. */
 
-import { ALL_PRACTICE_TASKS, blockById } from "../practice-blocks.js?v=0.304";
+import { ALL_PRACTICE_TASKS, blockById } from "../practice-blocks.js?v=0.305";
 import {
   clampPracticeScroll,
   practiceBlockInfo,
@@ -18,9 +18,9 @@ import {
   practiceSummary,
   practiceTaskLecture,
   practiceReturnTarget,
-} from "../practice-state.js?v=0.304";
-import { escapeHtml, plural, pluralTaskAcc } from "../util.js?v=0.304";
-import { blockIcon } from "../icons.js?v=0.304";
+} from "../practice-state.js?v=0.305";
+import { escapeHtml, plural, pluralTaskAcc } from "../util.js?v=0.305";
+import { blockIcon } from "../icons.js?v=0.305";
 
 const taskDifficulty = (task) => Math.min(3, Math.max(1, Number(task.difficulty) || 1));
 
@@ -219,12 +219,14 @@ export const practiceHubHtml = ({
   block = null,
   blockStat = null,
   lastOpenedId = null,
+  tasks = ALL_PRACTICE_TASKS,
+  lectures = null,
 } = {}) => {
-  const context = practiceContextLecture(state.practiceLecture);
-  const sections = practiceSections({ practice, context });
+  const context = practiceContextLecture(state.practiceLecture, tasks);
+  const sections = practiceSections({ practice, context, tasks, ...(lectures ? { lectures } : {}) });
   const lectureTasks = sections.flatMap((section) => section.tasks);
   const summary = practiceSummary({
-    tasks: context === null ? ALL_PRACTICE_TASKS : lectureTasks,
+    tasks: context === null ? tasks : lectureTasks,
     practice,
     now,
   });
@@ -293,7 +295,7 @@ export const practiceHubHtml = ({
     Boolean(blockInfo) &&
     (filter === "all" || blockInfo.unresolved > 0);
 
-  const headTitle = context === null ? "Практика" : practiceLectureTitle(context);
+  const headTitle = context === null ? "Практика" : practiceLectureTitle(context, lectures || undefined);
   const lead = isReview
     ? "Сначала сегодня, потом скоро — по интервалам."
     : context === null
