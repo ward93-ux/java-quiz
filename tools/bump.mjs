@@ -1,7 +1,7 @@
 /* Проставляет ?v=<версия> всем локальным скриптам, стилям и импортам модулей.
    Версия в формате 0.68. Запуск: node tools/bump.mjs 0.68 */
 
-import { readFileSync, writeFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { join, dirname, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -102,5 +102,26 @@ if (updatedFooter !== footer) {
 /* машинная версия для проверки при запуске */
 writeFileSync(join(ROOT, "version.json"), `${JSON.stringify({ version }, null, 0)}\n`);
 console.log("json: version.json");
+
+/* версия пакета: та же, что у приложения (semver: 0.311 → 0.311.0) */
+const pkgPath = join(ROOT, "package.json");
+const pkg = JSON.parse(readFileSync(pkgPath, "utf8"));
+if (pkg.version !== `${version}.0`) {
+  pkg.version = `${version}.0`;
+  writeFileSync(pkgPath, `${JSON.stringify(pkg, null, 2)}\n`);
+  console.log("json: package.json (версия)");
+}
+
+/* заголовки локальных доков (если лежат рядом) — чтобы не отставали */
+for (const doc of ["CONTEXT.md", "ROADMAP.md", "docs/HANDOFF.md", "docs/FEATURES.md"]) {
+  const docPath = join(ROOT, doc);
+  if (!existsSync(docPath)) continue;
+  const source = readFileSync(docPath, "utf8");
+  const updated = source.replace(/([Вв]ерсия приложения \*\*)[0-9]+\.[0-9]+(\*\*)/g, `$1${version}$2`);
+  if (updated !== source) {
+    writeFileSync(docPath, updated);
+    console.log("doc:", doc);
+  }
+}
 
 console.log(`Готово: версия ${version}`);

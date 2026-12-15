@@ -1,7 +1,7 @@
 /* #128: общая шапка пункта плана для трёх раннеров (вопрос/термин/код).
    Одна строка «ПЛАН ДНЯ · ТИП» + «N / M», под ней сегменты по пунктам. */
 
-import { escapeHtml } from "./util.js?v=0.311";
+import { escapeHtml } from "./util.js?v=0.312";
 
 export const planHeaderHtml = (run) => {
   if (!run) return "";

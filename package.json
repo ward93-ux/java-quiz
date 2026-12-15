@@ -1,6 +1,6 @@
 {
   "name": "java-quiz",
-  "version": "1.0.0",
+  "version": "0.312.0",
   "private": true,
   "type": "module",
   "description": "Java Time — тренажёр по основам Java: лекции, темы, вопросы, задачи практики и «Разбор»",
