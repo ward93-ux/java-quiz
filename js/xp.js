@@ -2,16 +2,16 @@
    Формула и пороги — ТЗ §4.6; адаптер xpInputs() — единственное место,
    которое читает прогресс. xpFrom/levelFor остаются чистыми. */
 
-import { BLOCK_TASKS } from "./practice-blocks.js?v=0.305";
-import { PRACTICE_TASKS } from "./practice.js?v=0.305";
-import { EXPLANATION_TERMS } from "./explanation-content.js?v=0.305";
-import { PASS_PERCENT, lectureStates } from "./lecture-state.js?v=0.305";
+import { BLOCK_TASKS } from "./practice-blocks.js?v=0.306";
+import { PRACTICE_TASKS } from "./practice.js?v=0.306";
+import { EXPLANATION_TERMS } from "./explanation-content.js?v=0.306";
+import { PASS_PERCENT, lectureStates } from "./lecture-state.js?v=0.306";
 import {
   loadExamBest,
   loadExplanation,
   loadPractice,
   loadSeries,
-} from "./storage.js?v=0.305";
+} from "./storage.js?v=0.306";
 
 export const XP_RULES = {
   lecture: 50,

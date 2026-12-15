@@ -25,10 +25,16 @@ const assert = (condition, message) => {
   if (!condition) throw new Error(message);
 };
 
+/* Устаревший фид лечится одной командой — подсказка в каждом расхождении. */
+const HINT = " — запусти npm run quiz:feed";
+
 const lessonByTopic = new Map(TOPICS.map((topic) => [topic.id, topic.lesson]));
 
 test("Q-01: размер и id фида совпадают с банком", () => {
-  assert(QUIZ_FEED.length === ALL_QUESTIONS.length, `фид ${QUIZ_FEED.length} ≠ банк ${ALL_QUESTIONS.length}`);
+  assert(
+    QUIZ_FEED.length === ALL_QUESTIONS.length,
+    `фид ${QUIZ_FEED.length} ≠ банк ${ALL_QUESTIONS.length}${HINT}`
+  );
   const ids = new Set(QUIZ_FEED.map((q) => q.id));
   assert(ids.size === QUIZ_FEED.length, "id не уникальны");
 });
@@ -36,22 +42,22 @@ test("Q-01: размер и id фида совпадают с банком", () 
 test("Q-02: каждый вопрос совпадает с источником по тексту и вариантам", () => {
   QUIZ_FEED.forEach((entry, index) => {
     const source = ALL_QUESTIONS[index];
-    assert(entry.q === source.q, `${entry.id}: текст вопроса разошёлся`);
+    assert(entry.q === source.q, `${entry.id}: текст вопроса разошёлся${HINT}`);
     assert(
       JSON.stringify(entry.options) === JSON.stringify(source.options),
-      `${entry.id}: варианты разошлись`
+      `${entry.id}: варианты разошлись${HINT}`
     );
-    assert(entry.correct === source.correct, `${entry.id}: индекс верного варианта разошёлся`);
-    assert(entry.explain === source.explain, `${entry.id}: объяснение разошлось`);
-    assert(entry.lecture === lessonByTopic.get(source.topicId) + 1, `${entry.id}: лекция`);
-    assert(entry.topic === source.topicTitle, `${entry.id}: тема`);
+    assert(entry.correct === source.correct, `${entry.id}: индекс верного варианта разошёлся${HINT}`);
+    assert(entry.explain === source.explain, `${entry.id}: объяснение разошлось${HINT}`);
+    assert(entry.lecture === lessonByTopic.get(source.topicId) + 1, `${entry.id}: лекция${HINT}`);
+    assert(entry.topic === source.topicTitle, `${entry.id}: тема${HINT}`);
   });
 });
 
 test("Q-03: код сохранён у всех вопросов, где он есть", () => {
   const inSource = ALL_QUESTIONS.filter((q) => q.code).length;
   const inFeed = QUIZ_FEED.filter((q) => q.code).length;
-  assert(inSource === inFeed, `код: банк ${inSource} ≠ фид ${inFeed}`);
+  assert(inSource === inFeed, `код: банк ${inSource} ≠ фид ${inFeed}${HINT}`);
 });
 
 test("Q-04: у каждого вопроса 4 варианта и корректный индекс", () => {

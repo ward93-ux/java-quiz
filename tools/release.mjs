@@ -63,6 +63,9 @@ const main = async () => {
   console.log(`\nРелиз v${from} → v${to}\n`);
 
   run(`node tools/bump.mjs ${to}`);
+  /* Фид квиза — производная банка вопросов: перегенерировать до тестов,
+     чтобы забыть про него было нельзя (#134e). */
+  run("node tools/gen-quiz-feed.mjs");
   run("npm test");
   /* Задачи практики: решение должно компилироваться и совпадать с проверкой */
   run("npm run tasks:java");
