@@ -2,12 +2,12 @@
    Без DOM, без storage, без Date.now()/Math.random() по умолчанию:
    день и время приходят аргументами, контент — параметром content. */
 
-import { TOPICS } from "./data.js?v=0.309";
-import { EXPLANATION_CODE_EXERCISES } from "./explanation-code-content.js?v=0.309";
-import { EXPLANATION_TERMS } from "./explanation-content.js?v=0.309";
-import { GOAL_PERCENT } from "./lecture-state.js?v=0.309";
-import { MSK_OFFSET_MS, mskDayKey } from "./daily-series.js?v=0.309";
-import { plural } from "./util.js?v=0.309";
+import { TOPICS } from "./data.js?v=0.310";
+import { EXPLANATION_CODE_EXERCISES } from "./explanation-code-content.js?v=0.310";
+import { EXPLANATION_TERMS } from "./explanation-content.js?v=0.310";
+import { GOAL_PERCENT } from "./lecture-state.js?v=0.310";
+import { MSK_OFFSET_MS, mskDayKey } from "./daily-series.js?v=0.310";
+import { plural } from "./util.js?v=0.310";
 
 export { MSK_OFFSET_MS, mskDayKey };
 

@@ -5,105 +5,30 @@ on:
     branches: [main]
   pull_request:
 
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+# Имена джобов = имена check-ов в GitHub (tests, tasks, audit, smoke):
+# по ним владелец настраивает required checks для main. Не переименовывать
+# без обновления настроек ветки.
 jobs:
-  unit:
-    name: Юнит-тесты (data, content, lecture, practice, explanation)
+  tests:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - name: data.test.mjs
-        run: node tests/data.test.mjs
-      - name: content.test.mjs
-        run: node tests/content.test.mjs
-      - name: check.test.mjs
-        run: node tests/check.test.mjs
-      - name: srs.test.mjs
-        run: node tests/srs.test.mjs
-      - name: share.test.mjs
-        run: node tests/share.test.mjs
-      - name: runner.test.mjs
-        run: node tests/runner.test.mjs
-      - name: quiz-feed.test.mjs
-        run: node tests/quiz-feed.test.mjs
-      - name: quiz-logic.test.mjs
-        run: node tests/quiz-logic.test.mjs
-      - name: design-check.mjs
-        run: node tools/design-check.mjs
-      - name: audit:design
-        run: npm run audit:design
-      - name: cloud.test.mjs
-        run: node tests/cloud.test.mjs
-      - name: storage.test.mjs
-        run: node tests/storage.test.mjs
-      - name: daily-plan.test.mjs
-        run: node tests/daily-plan.test.mjs
-      - name: daily-series.test.mjs
-        run: node tests/daily-series.test.mjs
-      - name: daily-plan-flow.test.mjs
-        run: node tests/daily-plan-flow.test.mjs
-      - name: daily-plan-storage.test.mjs
-        run: node tests/daily-plan-storage.test.mjs
-      - name: repeat.test.mjs
-        run: node tests/repeat.test.mjs
-      - name: xp.test.mjs
-        run: node tests/xp.test.mjs
-      - name: xp-strip.test.mjs
-        run: node tests/xp-strip.test.mjs
-      - name: lecture.test.mjs
-        run: node tests/lecture.test.mjs
-      - name: navigation.test.mjs
-        run: node tests/navigation.test.mjs
-      - name: practice-block.test.mjs
-        run: node tests/practice-block.test.mjs
-      - name: explanation.test.mjs
-        run: node tests/explanation.test.mjs
-      - name: explanation-code.test.mjs
-        run: node tests/explanation-code.test.mjs
-      - name: explanation-phrase.test.mjs
-        run: node tests/explanation-phrase.test.mjs
-      - name: explanation-mixed.test.mjs
-        run: node tests/explanation-mixed.test.mjs
-      - name: explanation-srs.test.mjs
-        run: node tests/explanation-srs.test.mjs
-      - name: content-source.test.mjs
-        run: node tests/content-source.test.mjs
-      - name: worker.test.mjs
-        run: node tests/worker.test.mjs
-      - name: tokens.test.mjs
-        run: node tests/tokens.test.mjs
-      - name: quiz-css.test.mjs
-        run: node tests/quiz-css.test.mjs
-      - name: lecture-css.test.mjs
-        run: node tests/lecture-css.test.mjs
-      - name: progress-css.test.mjs
-        run: node tests/progress-css.test.mjs
-      - name: css-structure.test.mjs
-        run: node tests/css-structure.test.mjs
-      - name: home-hero.test.mjs
-        run: node tests/home-hero.test.mjs
-      - name: practice-task-css.test.mjs
-        run: node tests/practice-task-css.test.mjs
-      - name: theory-content.test.mjs
-        run: node tests/theory-content.test.mjs
-      - name: theory-mechanics.test.mjs
-        run: node tests/theory-mechanics.test.mjs
-      - name: theory-state.test.mjs
-        run: node tests/theory-state.test.mjs
-      - name: theory-storage.test.mjs
-        run: node tests/theory-storage.test.mjs
-      - name: theory-navigation.test.mjs
-        run: node tests/theory-navigation.test.mjs
-      - name: theory-css.test.mjs
-        run: node tests/theory-css.test.mjs
-      - name: gate.test.mjs
-        run: node tests/gate.test.mjs
+      # Все не-headless tests/*.test.mjs (раннер сам находит файлы) + design-check
+      # и slop-audit --gate — те же гейты, что и в локальном npm test.
+      - name: npm test
+        run: npm test
 
   tasks:
-    name: Задачи практики (javac)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -117,8 +42,8 @@ jobs:
         run: node tools/tasks-java.mjs --all
 
   audit:
-    name: Дизайн-аудит
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -128,9 +53,8 @@ jobs:
         run: node tools/slop-audit.mjs --strict index.html css/styles.css
 
   smoke:
-    name: Smoke в headless Chrome
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -139,8 +63,15 @@ jobs:
       - name: Установить Chromium
         run: npx --yes playwright install --with-deps chromium
       - name: Найти Chrome
-        run: echo "CHROME=$(find "$HOME/.cache/ms-playwright" -name chrome -type f | head -1)" >> "$GITHUB_ENV"
+        run: |
+          CHROME=$(find "$HOME/.cache/ms-playwright" -name chrome -type f | head -1)
+          if [ -z "$CHROME" ] || [ ! -x "$CHROME" ]; then
+            echo "::error::Chrome не найден в кэше Playwright (CHROME пуст)"
+            exit 1
+          fi
+          echo "CHROME=$CHROME" >> "$GITHUB_ENV"
       - name: smoke
         run: node tests/smoke.mjs
-      - name: gate-headless.test.mjs
-        run: node tests/gate-headless.test.mjs
+      # Все *-headless.test.mjs; строки SKIP считаются ошибкой (нет Chrome/Node 22).
+      - name: headless-тесты
+        run: node tools/run-tests.mjs --headless

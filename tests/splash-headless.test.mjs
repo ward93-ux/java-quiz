@@ -101,6 +101,13 @@ const check = async (name, fn) => {
 };
 
 const TELEGRAM_STUB = `(() => {
+  /* Тест не должен ходить в боевой API (CORS-ошибка в консоли). */
+  const realFetch = window.fetch.bind(window);
+  window.fetch = (input, init) => {
+    const url = typeof input === "string" ? input : (input && input.url) || "";
+    if (url.includes("api.javatime.ru")) return Promise.reject(new TypeError("api отключён в тесте"));
+    return realFetch(input, init);
+  };
   const params = new URLSearchParams(location.search);
   const mode = params.get("fake") || "fullscreen";
   if (mode === "pwa") return;
@@ -263,9 +270,10 @@ const main = async () => {
   });
 
   const sizes = [
-    { width: 430, height: 932, pad: 24, mk: 96, title: 54, axisRight: 382 },
-    { width: 390, height: 844, pad: 22, mk: 92, title: 50, axisRight: 346 },
-    { width: 320, height: 568, pad: 20, mk: 80, title: 38, axisRight: 280 },
+    /* Кегли после #121: .sp-title — fs-48 на 430/390 и fs-40 на 320. */
+    { width: 430, height: 932, pad: 24, mk: 96, title: 48, axisRight: 382 },
+    { width: 390, height: 844, pad: 22, mk: 92, title: 48, axisRight: 346 },
+    { width: 320, height: 568, pad: 20, mk: 80, title: 40, axisRight: 280 },
   ];
 
   for (const size of sizes) {

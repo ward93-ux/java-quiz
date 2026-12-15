@@ -105,6 +105,13 @@ const check = async (name, fn) => {
 };
 
 const TELEGRAM_STUB = `(() => {
+  /* Тест не должен ходить в боевой API (CORS-ошибка в консоли). */
+  const realFetch = window.fetch.bind(window);
+  window.fetch = (input, init) => {
+    const url = typeof input === "string" ? input : (input && input.url) || "";
+    if (url.includes("api.javatime.ru")) return Promise.reject(new TypeError("api отключён в тесте"));
+    return realFetch(input, init);
+  };
   const fake = {
     initData: "query_id=h2-test",
     platform: "ios",
@@ -306,14 +313,18 @@ const main = async () => {
     };
   });
 
-  await check("430: content top T=105, --topbar-h=137, hero T+40", async () => {
+  await check("430: content top T=105, --topbar-h=137, первый блок T+40", async () => {
     const pad = await css(".app", "padding-top");
     const contentTop = await evaluate("getComputedStyle(document.documentElement).getPropertyValue('--h2-content-top').trim()");
     const topbarH = await evaluate("getComputedStyle(document.documentElement).getPropertyValue('--topbar-h').trim()");
-    const hero = await rect(".home-hero");
+    /* С #47 при видимой карточке плана герой скрыт — первым блоком становится она. */
+    const heroHidden = await evaluate("document.querySelector('.home-hero').hidden");
+    const block = await rect(heroHidden ? ".home-plan" : ".home-hero");
     return {
-      ok: pad === "105px" && contentTop === "105px" && topbarH === "137px" && hero && hero.y === 145,
-      value: `pad=${pad}, contentTop=${contentTop}, topbarH=${topbarH}, heroY=${hero && hero.y}`,
+      /* герой начинается на T+40, карточка плана — на T+44 (её верхний отступ). */
+      ok: pad === "105px" && contentTop === "105px" && topbarH === "137px" &&
+        block && block.y === (heroHidden ? 149 : 145),
+      value: `pad=${pad}, contentTop=${contentTop}, topbarH=${topbarH}, heroHidden=${heroHidden}, blockY=${block && block.y}`,
     };
   });
 
