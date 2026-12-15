@@ -2,6 +2,12 @@
    PASS/FAIL, список ошибок и матрица действий M1–M5
    (ТЗ волны 2, §8.3 п.2, 6.4; AC-41…AC-47, AC-88). */
 
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+
+/* Версия модулей берётся из version.json (см. #131). */
+const APP_VERSION = JSON.parse(readFileSync(new URL("../version.json", import.meta.url), "utf8")).version;
+
 let passed = 0;
 let failed = 0;
 
@@ -32,7 +38,7 @@ globalThis.localStorage = {
   clear: () => store.clear(),
 };
 
-const { buildResultModel, requiredCorrect } = await import("../js/screens/quiz.js?v=0.170");
+const { buildResultModel, requiredCorrect } = await import(`../js/screens/quiz.js?v=${APP_VERSION}`);
 
 const OPTIONS = ["Оперативная память RAM", "Регистры процессора", "Жёсткий диск и SSD", "Кэш процессора"];
 const CORRECT = 2;

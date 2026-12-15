@@ -3,6 +3,12 @@
    AC-20, AC-23, AC-35, AC-36). Модель чистая: DOM не нужен, localStorage
    стабим до импорта — модель не должна его читать. */
 
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+
+/* Версия модулей берётся из version.json (см. #131). */
+const APP_VERSION = JSON.parse(readFileSync(new URL("../version.json", import.meta.url), "utf8")).version;
+
 let passed = 0;
 let failed = 0;
 
@@ -33,7 +39,7 @@ globalThis.localStorage = {
   clear: () => store.clear(),
 };
 
-const { buildQuizModel } = await import("../js/screens/quiz.js?v=0.170");
+const { buildQuizModel } = await import(`../js/screens/quiz.js?v=${APP_VERSION}`);
 
 const question = (text, options, correct, wrong) => ({
   q: text,

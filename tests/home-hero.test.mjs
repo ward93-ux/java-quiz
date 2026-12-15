@@ -7,6 +7,10 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 
+/* Версия модулей берётся из version.json: импорт должен совпадать с приложением,
+   иначе тест получит другой экземпляр модуля (см. #131). */
+const APP_VERSION = JSON.parse(readFileSync(join(ROOT, "version.json"), "utf8")).version;
+
 let passed = 0;
 let failed = 0;
 
@@ -38,18 +42,18 @@ globalThis.localStorage = {
   clear: () => local.clear(),
 };
 
-const { buildHomeModel, renderHome } = await import("../js/screens/home.js?v=0.170");
-const { lectureStates, PASS_PERCENT } = await import("../js/lecture-state.js?v=0.170");
-const { LECTURES } = await import("../js/lectures.js?v=0.170");
-const { PRACTICE_TASKS, PRACTICE_BLOCKS } = await import("../js/practice.js?v=0.170").then(async (practice) => ({
+const { buildHomeModel, renderHome } = await import(`../js/screens/home.js?v=${APP_VERSION}`);
+const { lectureStates, PASS_PERCENT } = await import(`../js/lecture-state.js?v=${APP_VERSION}`);
+const { LECTURES } = await import(`../js/lectures.js?v=${APP_VERSION}`);
+const { PRACTICE_TASKS, PRACTICE_BLOCKS } = await import(`../js/practice.js?v=${APP_VERSION}`).then(async (practice) => ({
   PRACTICE_TASKS: practice.PRACTICE_TASKS,
-  PRACTICE_BLOCKS: (await import("../js/practice-blocks.js?v=0.170")).PRACTICE_BLOCKS,
+  PRACTICE_BLOCKS: (await import(`../js/practice-blocks.js?v=${APP_VERSION}`)).PRACTICE_BLOCKS,
 }));
-const { plural } = await import("../js/util.js?v=0.170");
+const { plural } = await import(`../js/util.js?v=${APP_VERSION}`);
 const FIXTURE = await import("./fixtures/course.mjs");
-const { blockStates } = await import("../js/practice-state.js?v=0.170");
-const { loadProgress, loadDraft, migrateStorage, SCHEMA_VERSION } = await import("../js/storage.js?v=0.170");
-const { TOPICS, ALL_QUESTIONS } = await import("../js/data.js?v=0.170");
+const { blockStates } = await import(`../js/practice-state.js?v=${APP_VERSION}`);
+const { loadProgress, loadDraft, migrateStorage, SCHEMA_VERSION } = await import(`../js/storage.js?v=${APP_VERSION}`);
+const { TOPICS, ALL_QUESTIONS } = await import(`../js/data.js?v=${APP_VERSION}`);
 
 /* Числа контента — из графа курса, чтобы новая лекция не ломала тест */
 const { TOPIC_IDS, QUESTIONS_TOTAL, QUESTIONS_BY_LECTURE } = await import("./counts.mjs");

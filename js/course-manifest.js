@@ -6,7 +6,7 @@
    Срезы/счётчики курса (темы, вопросы, теория, практика, courseStats) —
    в course-graph.js. */
 
-import { LECTURES } from "./lectures.js?v=0.310";
+import { LECTURES } from "./lectures.js?v=0.311";
 
 export const COURSE_LECTURES = LECTURES.map((lecture) => ({
   id: Number(lecture.id),

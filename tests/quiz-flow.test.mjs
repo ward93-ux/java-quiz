@@ -3,6 +3,12 @@
    (ТЗ волны 2, §8.3 п.4; AC-83…AC-87). Стабы ставятся ДО динамического
    импорта quiz-flow.js: js/ui.js читает #modal-root/#toast-root при импорте. */
 
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+
+/* Версия модулей берётся из version.json (см. #131). */
+const APP_VERSION = JSON.parse(readFileSync(new URL("../version.json", import.meta.url), "utf8")).version;
+
 let passed = 0;
 let failed = 0;
 
@@ -80,7 +86,7 @@ global.history = {
   },
 };
 
-const { createQuizFlow } = await import("../js/screens/quiz-flow.js?v=0.170");
+const { createQuizFlow } = await import(`../js/screens/quiz-flow.js?v=${APP_VERSION}`);
 
 /* ---------- Фикстуры ---------- */
 
