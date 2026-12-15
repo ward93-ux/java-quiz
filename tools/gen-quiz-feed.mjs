@@ -14,27 +14,15 @@ import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { ALL_QUESTIONS, TOPICS } from "../js/data.js";
+import { TOPICS } from "../js/data.js";
+import { buildQuizFeed } from "../js/course-validate.js";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const OUT = join(ROOT, "worker", "src", "quiz-feed.js");
 
-const lessonByTopic = new Map(TOPICS.map((topic) => [topic.id, topic.lesson]));
-
-const feed = ALL_QUESTIONS.map((question, index) => {
-  const entry = {
-    id: `${question.topicId}-${index}`,
-    lecture: lessonByTopic.get(question.topicId) + 1,
-    topic: question.topicTitle,
-    q: question.q,
-    options: question.options,
-    correct: question.correct,
-    explain: question.explain,
-  };
-  if (question.code) entry.code = question.code;
-  if (Array.isArray(question.wrong) && question.wrong.length) entry.wrong = question.wrong;
-  return entry;
-});
+/* Построитель фида общий с валидатором курса: проверка «фид = банк»
+   и генерация не могут разойтись. */
+const feed = buildQuizFeed(TOPICS);
 
 const header = `/* СГЕНЕРИРОВАНО: node tools/gen-quiz-feed.mjs — не правь руками.
    Источник: js/data.js (${feed.length} вопросов). Порядок вариантов исходный,

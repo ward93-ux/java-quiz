@@ -1,15 +1,30 @@
 /* Контракт курса: порядок лекций, канонический номер практики, дубли. */
 const { LECTURES_TOTAL } = await import("./counts.mjs");
 import { LECTURES } from "../js/lectures.js";
-import { PRACTICE_TASKS } from "../js/practice.js";
+import { LESSONS, TOPICS } from "../js/data.js";
+import { THEORY } from "../js/theory-cards.js";
+import { PRACTICE_LEVELS, PRACTICE_TASKS } from "../js/practice.js";
 import { PRACTICE_BLOCKS } from "../js/practice-blocks.js";
+import { QUIZ_FEED } from "../worker/src/quiz-feed.js";
+import { validateCourse } from "../js/course-validate.js";
 import {
   COURSE_LECTURES,
-  courseValidation,
   nextLectureId,
   practiceLectureForUi,
   previousLectureId,
 } from "../js/course-manifest.js";
+
+const realCourse = (overrides = {}) => ({
+  lectures: LECTURES,
+  topics: TOPICS,
+  theory: THEORY,
+  practice: PRACTICE_TASKS,
+  blocks: PRACTICE_BLOCKS,
+  feed: QUIZ_FEED,
+  lessons: LESSONS,
+  levels: PRACTICE_LEVELS,
+  ...overrides,
+});
 
 let passed = 0;
 let failed = 0;
@@ -45,7 +60,7 @@ test("канонический номер практики: UI 7 → внутр�
 });
 
 test("текущий контент без дублей и неизвестных блоков", () => {
-  equal(courseValidation().length, 0, "ошибки валидации");
+  equal(validateCourse(realCourse()).length, 0, "ошибки валидации");
 });
 
 test("валидатор ловит дубль задачи", () => {
@@ -53,7 +68,7 @@ test("валидатор ловит дубль задачи", () => {
     ...PRACTICE_TASKS,
     { id: "l0-t1", lecture: 3, level: 0 },
   ];
-  const errors = courseValidation({ tasks });
+  const errors = validateCourse(realCourse({ practice: tasks }));
   assert(errors.some((error) => error.includes("дубль задачи: l0-t1")), "дубль задачи не найден");
 });
 
@@ -70,7 +85,7 @@ test("валидатор ловит неизвестную лекцию блок
     ...PRACTICE_BLOCKS,
     { id: "future-block", afterLectureId: 999, unlock: {}, tasks: [] },
   ];
-  const errors = courseValidation({ blocks });
+  const errors = validateCourse(realCourse({ blocks }));
   assert(errors.some((error) => error.includes("неизвестной лекции")), "блок не проверен");
 });
 
