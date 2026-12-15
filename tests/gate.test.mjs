@@ -1,7 +1,7 @@
 /* Затвор доступа (мягкий) по Telegram-ID: текстовые проверки T-01…T-16.
    Запуск: node tests/gate.test.mjs. Браузер не нужен. */
 
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -294,6 +294,8 @@ test("T-11: CSS-контракт заглушки и page-scoped скрытие"
   assert(fsDefs === 12, `токенов --fs-*: ${fsDefs}`);
 
   ["docs/design.html", "promo.html", "admin/index.html"].forEach((file) => {
+    /* promo.html — локальный файл вне git (.gitignore): на CI его нет. */
+    if (!existsSync(join(ROOT, file))) return;
     const source = read(file);
     assert(!/data-gate-page/.test(source), `${file}: появился data-gate-page`);
     assert(!/js\/gate\.js/.test(source), `${file}: подключён js/gate.js`);

@@ -3,21 +3,21 @@
    ключа storage: java-quiz.practice.v1 и java-quiz.exams.v1. Новых ключей,
    флагов прохождения и миграций нет: всё вычисляется из записей по id. */
 
-import { LECTURES } from "./lectures.js?v=0.308";
-import { PRACTICE_TASKS } from "./practice.js?v=0.308";
+import { LECTURES } from "./lectures.js?v=0.309";
+import { PRACTICE_TASKS } from "./practice.js?v=0.309";
 import {
   practiceByLecture,
   taskLectureId,
-} from "./course-graph.js?v=0.308";
-import { uiLectureId } from "./course-manifest.js?v=0.308";
+} from "./course-graph.js?v=0.309";
+import { uiLectureId } from "./course-manifest.js?v=0.309";
 import {
   PRACTICE_BLOCKS,
   blockById,
   blockForTask,
-} from "./practice-blocks.js?v=0.308";
-import { dayIndex, isValidSrs } from "./practice-srs.js?v=0.308";
-import { plural, pluralTaskAcc } from "./util.js?v=0.308";
-import { loadExamBest, loadPractice } from "./storage.js?v=0.308";
+} from "./practice-blocks.js?v=0.309";
+import { dayIndex, isValidSrs } from "./practice-srs.js?v=0.309";
+import { plural, pluralTaskAcc } from "./util.js?v=0.309";
+import { loadExamBest, loadPractice } from "./storage.js?v=0.309";
 
 export const BLOCK_PASS_PERCENT = 75;
 
