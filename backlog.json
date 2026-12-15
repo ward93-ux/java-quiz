@@ -1,6 +1,26 @@
 {
   "issues": [
     {
+      "number": 128,
+      "title": "CI: запускать все тесты и защитить main проверкой",
+      "state": "closed",
+      "labels": [
+        "tech-debt",
+        "p1"
+      ],
+      "updatedAt": "2026-12-15T19:42:51Z",
+      "url": "https://github.com/ward93-ux/java-quiz/issues/128",
+      "body": "Часть эпика #127.\n\n## Проблема\n\n`.github/workflows/tests.yml` перечисляет тесты **вручную**: 40 файлов из 65. Вне CI остались, в частности, все четыре свежих `plan-session`, `plan-final`, `plan-outcome`, `plan-navigation` (это то, что сейчас в проде), а также `quiz`, `result`, `quiz-flow`, `summary`, `screen-registry`, `shell`, `telegram`, `splash`, `practice-task`, `practice-hub`, `practice-srs`, `progress-model`, `sync-state`, `course-manifest`, `code-highlight`, `compile-hints`, `lecture-model`, `backlog-snapshot`, `h2`.\n\nПричина — список скопирован из `package.json` и разошёлся с каталогом `tests/`. Любой новый `tests/*.test.mjs` тоже не попадёт в CI без правки YAML.\n\n## Почему это критично\n\nПубликация в GitHub Pages идёт **по push в `main`** — отдельного workflow с проверкой нет. Единственный гейт (`tools/release.mjs`) локальный и обходится прямым `git push`. Значит, регрессия в непокрытых CI сценариях доезжает до прода молча.\n\n## Что сделать\n\n1. `tools/run-tests.mjs`: собирает `tests/*.test.mjs` глобом, запускает последовательно, печатает сводку (`файлов / PASS / FAIL / время`) и выходит кодом 1 при первом провале.\n2. В `package.json` — `npm test` через этот раннер вместо цепочки из 70 `&&`.\n3. В `tests.yml` — один шаг `node tools/run-tests.mjs` вместо 40 шагов.\n4. В настройках ветки `main` — required check `tests`.\n\n## Критерии приёмки\n\n- Новый файл `tests/example.test.mjs` попадает в CI **без правки workflow**.\n- Красный тест блокирует merge в `main`.\n- Сводка одной строкой: `65 файлов, 1246 PASS, 0 FAIL, 18 с`.\n- Количество файлов в выводе совпадает с `ls tests/*.test.mjs | wc -l`.\n- Поведение приложения не меняется, тесты те же 1 246.\n\n## Не входит\n\nЕдиный раннер вместо 58 копий `test()`/`assert()` в самих файлах (отдельная задача). Граница ошибок (#133).",
+      "preview": "Часть эпика #127. ## Проблема `.github/workflows/tests.yml` перечисляет тесты **вручную**: 40 файлов из 65. Вне CI остались, в частности, вс",
+      "comments": [
+        {
+          "author": "ward93-ux",
+          "body": "Выпущено в **0.310**, CI зелёный (272 с).\n\n- `tools/run-tests.mjs`: глоб `tests/*.test.mjs` (69 файлов), каждый файл отдельным процессом, последовательно, таймаут 60 с (headless 300 с), `--bail`/`--verbose`/`--timeout`, режим `--headless` (только `*-headless.test.mjs`, `SKIP` = ошибка), сводка `66 из 69 файлов (3 headless → smoke), 1416 PASS, 0 FAIL, 23 с`.\n- `npm test` = раннер + `design-check` + `slop-audit --gate` (оба гейта сохранены).\n- CI: джоба `tests` — один шаг `npm test` (новый тест подхватывается без правки YAML); `smoke` — `smoke.mjs` + все три headless через `--headless`, шаг поиска Chrome падает без браузера; `tasks` и `audit` остались; concurrency с отменой.\n- Попутно починены два устаревших теста, которые раньше вообще не гонялись в CI: `splash-headless` (кегли заголовка после #121: 48/48/40) и `h2-headless` (герой скрыт карточкой плана #47 — проверяется первый видимый блок; CORS-ошибка в консоли убрана заглушкой fetch). Все три headless: 79 PASS / 0 FAIL, три прогона подряд.\n- Время CI: 3 м 52 с → 4 м 32 с (smoke-джоба теперь гоняет три headless-теста вместо одного); юнит-джоба ~25–45 с.\n- Осталось: required check `tests` (и при желании `smoke`, `tasks`, `audit`) — настройка ветки `main` в GitHub, руками.",
+          "createdAt": "2026-12-15T19:42:49Z"
+        }
+      ]
+    },
+    {
       "number": 138,
       "title": "verify-code-content: проверка выводов кодовых карточек/вопросов через JDK (P1)",
       "state": "closed",
@@ -258,20 +278,6 @@
       "url": "https://github.com/ward93-ux/java-quiz/issues/129",
       "body": "Часть эпика #127.\n\n## Проблема\n\n`POST /api/perf` принимает JSON и **сразу делает INSERT в D1** (`worker/src/index.js`, `handlePerf`). Проверок нет:\n\n- нет подписи `initData` и вообще идентификации;\n- нет лимита частоты и суточного лимита (в отличие от `/api/run`, где есть `run_hits` 20/мин и 1000/день);\n- единственное ограничение — размер тела 2 КБ.\n\nЛюбой скрипт в интернете может писать в `perf_events` сколько угодно.\n\n## Почему это критично\n\nКвота Cloudflare D1 Free — **100 000 записей в сутки на всю базу**, общая с таблицей `progress`. Выжигание квоты означает не только потерю телеметрии: запись в `progress` начинает падать, а приложение показывает красный значок облака — то есть у всех пользователей тихо перестаёт сохраняться прогресс. Это дыра в #88, которой не было ни в ревью, ни в списке задач.\n\nДополнительно: `handlePerf` вызывает `ensurePerfTable(env)` на каждый запрос — лишний DDL-путь в горячем маршруте.\n\n## Что сделать\n\n1. Требовать подпись: `verifyInitData(body.initData, env.BOT_TOKEN)`, иначе 401 (как в `/api/progress`). Клиент умеет её прикладывать — `js/perf.js` уже в Telegram.\n2. Ограничить запись: счётчик по образцу `run_hits` (например, 10 записей/мин и 300/сутки на хэш `CF-Connecting-IP + IP_SALT`) либо жёсткий лимит по `user_id`.\n3. Не полагаться на DDL в горячем пути: схема должна создаваться миграцией, а не `ensurePerfTable` на каждый POST.\n4. Ретенция: удалять `perf_events` старше 30 дней (cron уже есть — каждый час).\n5. Решить судьбу `GET /api/perf`: агрегаты за 14 дней публичны. Либо оставить осознанно, либо закрыть.\n\n## Критерии приёмки\n\n- `POST /api/perf` без `initData` → **401** (проверить curl'ом, как `/api/progress`).\n- Превышение частоты → **429**, запись не создаётся.\n- За сутки невозможно записать больше установленного лимита даже с валидной подписью.\n- `SELECT COUNT(*) FROM perf_events` за сутки не растёт от чужого цикла.\n- RUM в приложении продолжает работать (события приходят с подписью).\n- Тест воркера покрывает 401 и 429.\n\n## Не входит\n\nПолный пересчёт лимитов ёмкости — #88. Клиентская часть RUM (#111) не меняется, кроме передачи `initData`.",
       "preview": "Часть эпика #127. ## Проблема `POST /api/perf` принимает JSON и **сразу делает INSERT в D1** (`worker/src/index.js`, `handlePerf`). Проверок",
-      "comments": []
-    },
-    {
-      "number": 128,
-      "title": "CI: запускать все тесты и защитить main проверкой",
-      "state": "open",
-      "labels": [
-        "tech-debt",
-        "p1"
-      ],
-      "updatedAt": "2026-12-13T17:37:36Z",
-      "url": "https://github.com/ward93-ux/java-quiz/issues/128",
-      "body": "Часть эпика #127.\n\n## Проблема\n\n`.github/workflows/tests.yml` перечисляет тесты **вручную**: 40 файлов из 65. Вне CI остались, в частности, все четыре свежих `plan-session`, `plan-final`, `plan-outcome`, `plan-navigation` (это то, что сейчас в проде), а также `quiz`, `result`, `quiz-flow`, `summary`, `screen-registry`, `shell`, `telegram`, `splash`, `practice-task`, `practice-hub`, `practice-srs`, `progress-model`, `sync-state`, `course-manifest`, `code-highlight`, `compile-hints`, `lecture-model`, `backlog-snapshot`, `h2`.\n\nПричина — список скопирован из `package.json` и разошёлся с каталогом `tests/`. Любой новый `tests/*.test.mjs` тоже не попадёт в CI без правки YAML.\n\n## Почему это критично\n\nПубликация в GitHub Pages идёт **по push в `main`** — отдельного workflow с проверкой нет. Единственный гейт (`tools/release.mjs`) локальный и обходится прямым `git push`. Значит, регрессия в непокрытых CI сценариях доезжает до прода молча.\n\n## Что сделать\n\n1. `tools/run-tests.mjs`: собирает `tests/*.test.mjs` глобом, запускает последовательно, печатает сводку (`файлов / PASS / FAIL / время`) и выходит кодом 1 при первом провале.\n2. В `package.json` — `npm test` через этот раннер вместо цепочки из 70 `&&`.\n3. В `tests.yml` — один шаг `node tools/run-tests.mjs` вместо 40 шагов.\n4. В настройках ветки `main` — required check `tests`.\n\n## Критерии приёмки\n\n- Новый файл `tests/example.test.mjs` попадает в CI **без правки workflow**.\n- Красный тест блокирует merge в `main`.\n- Сводка одной строкой: `65 файлов, 1246 PASS, 0 FAIL, 18 с`.\n- Количество файлов в выводе совпадает с `ls tests/*.test.mjs | wc -l`.\n- Поведение приложения не меняется, тесты те же 1 246.\n\n## Не входит\n\nЕдиный раннер вместо 58 копий `test()`/`assert()` в самих файлах (отдельная задача). Граница ошибок (#133).",
-      "preview": "Часть эпика #127. ## Проблема `.github/workflows/tests.yml` перечисляет тесты **вручную**: 40 файлов из 65. Вне CI остались, в частности, вс",
       "comments": []
     },
     {
