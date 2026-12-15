@@ -94,17 +94,17 @@ const F1 = {
 const block = blockById(PRACTICE_BLOCKS[0].id);
 const lockedStat = { solved: 0, unlocked: false, status: "locked" };
 
-const PRACTICE_UI = [...new Set(PRACTICE_TASKS.map((task) => Number(task.lecture)))].sort((a, b) => a - b);
-const PRACTICE_IDS = PRACTICE_UI.map((ui) => ui - 1);
-const FIRST_UI = Math.min(...PRACTICE_UI);
-const FIRST_ID = FIRST_UI - 1;
-const LAST_UI = Math.max(...PRACTICE_UI);
-const LAST_ID = LAST_UI - 1;
+const PRACTICE_IDS = [...new Set(PRACTICE_TASKS.map((task) => practiceTaskLecture(task)).filter((id) => id !== null))].sort((a, b) => a - b);
+const PRACTICE_UI = PRACTICE_IDS.map((id) => id + 1);
+const FIRST_ID = PRACTICE_IDS[0];
+const FIRST_UI = FIRST_ID + 1;
+const LAST_ID = PRACTICE_IDS[PRACTICE_IDS.length - 1];
+const LAST_UI = LAST_ID + 1;
 const NO_PRACTICE_ID = LECTURES.map((lecture) => lecture.id).find(
-  (id) => !PRACTICE_UI.includes(id + 1)
+  (id) => !PRACTICE_IDS.includes(id)
 );
-const lectureTitle = (ui) => LECTURES.find((lecture) => lecture.id + 1 === ui).title;
-const tasksOfUi = (ui) => PRACTICE_TASKS.filter((task) => practiceTaskLecture(task) === ui);
+const lectureTitle = (lectureId) => LECTURES.find((lecture) => lecture.id === lectureId).title;
+const tasksOfId = (lectureId) => PRACTICE_TASKS.filter((task) => practiceTaskLecture(task) === lectureId);
 const BLOCK_TOTAL = block.tasks.length;
 const BLOCK_REQUIRED = block.tasks.filter((task) => task.required !== false).length;
 const BLOCK_OPTIONAL = BLOCK_TOTAL - BLOCK_REQUIRED;
@@ -161,14 +161,35 @@ test("AC-01: лекционные задачи и задачи блока раз
   );
 });
 
-test("AC-70: номера лекций UI совпадают с номером в данных", () => {
-  PRACTICE_UI.forEach((ui) => {
-    equal(practiceLectureUi(ui), ui, `UI ${ui}`);
-    equal(practiceLectureTitle(ui), lectureTitle(ui), `название лекции ${ui}`);
+test("#137: миграция lecture→lectureId не трогает id задач — старый прогресс читается", () => {
+  const stored = {
+    "l0-t1": { solved: true, solvedAt: D(-1) },
+    "cls-t1": { solved: true, solvedAt: D(-1) },
+  };
+  const summary = practiceSummary({ tasks: PRACTICE_TASKS, practice: stored, now: NOW });
+  equal(summary.solved, 2, "прогресс по task.id не потерян");
+  const sections = practiceSections({ practice: stored });
+  const first = sections.find((section) => section.lecture === FIRST_ID);
+  equal(first.solved, 1, "решённая задача старой лекции 3 осталась в её секции");
+  PRACTICE_TASKS.forEach((task) => {
+    assert(!("lecture" in task), `${task.id}: старый UI-номер в поле lecture`);
+    assert(Number.isInteger(task.lectureId) && task.lectureId >= 0, `${task.id}: lectureId`);
+  });
+  assert(
+    practiceTaskLecture(PRACTICE_TASKS[0]) === PRACTICE_TASKS[0].lectureId,
+    "practiceTaskLecture возвращает внутренний lectureId"
+  );
+});
+
+test("AC-70: UI-номер практики — только id + 1 на границе отображения", () => {
+  PRACTICE_IDS.forEach((id) => {
+    equal(practiceLectureUi(id), id + 1, `UI ${id + 1}`);
+    equal(practiceLectureTitle(id), lectureTitle(id), `название лекции ${id}`);
   });
   const lectureTask = PRACTICE_TASKS[0];
-  equal(practiceTaskLecture(lectureTask), Number(lectureTask.lecture), "внутренний номер");
+  equal(practiceTaskLecture(lectureTask), lectureTask.lectureId, "внутренний id");
   equal(practiceTaskLecture(block.tasks[0]), null, "задача блока");
+  assert(!("lecture" in lectureTask), "старое поле lecture осталось");
 });
 
 test("AC-03/AC-07: practiceReview — сегодня, скоро и общий счёт", () => {
@@ -222,12 +243,12 @@ test("AC-03/AC-70: порядок задач растёт по номеру ле
   for (let index = 1; index < lectureIds.length; index += 1) {
     assert(lectureIds[index] >= lectureIds[index - 1], "лекции не по порядку");
   }
-  PRACTICE_UI.forEach((ui) => {
-    const expected = tasksOfUi(ui).map((task) => task.id);
+  PRACTICE_IDS.forEach((id) => {
+    const expected = tasksOfId(id).map((task) => task.id);
     const actual = ordered
-      .filter((task) => practiceTaskLecture(task) === ui)
+      .filter((task) => practiceTaskLecture(task) === id)
       .map((task) => task.id);
-    equal(actual.join(","), expected.join(","), `порядок внутри лекции ${ui}`);
+    equal(actual.join(","), expected.join(","), `порядок внутри лекции ${id + 1}`);
   });
 });
 
@@ -308,15 +329,15 @@ test("AC-01: чистое хранилище — 0 из 44, 0 %, осталос�
 
 test("AC-01/02: секции по лекциям с задачами, счётчики из данных", () => {
   const sections = practiceSections({ practice: F1 });
-  equal(sections.length, PRACTICE_UI.length, "секций");
+  equal(sections.length, PRACTICE_IDS.length, "секций");
   sections.forEach((section, index) => {
-    equal(section.lecture, PRACTICE_UI[index], `порядок секции ${index + 1}`);
-    const expected = tasksOfUi(section.lecture);
-    equal(section.total, expected.length, `всего в лекции ${section.lecture}`);
+    equal(section.lecture, PRACTICE_IDS[index], `порядок секции ${index + 1}`);
+    const expected = tasksOfId(section.lecture);
+    equal(section.total, expected.length, `всего в лекции ${section.lecture + 1}`);
     equal(
       section.solved,
       expected.filter((task) => F1[task.id]?.solved).length,
-      `решено в лекции ${section.lecture}`
+      `решено в лекции ${section.lecture + 1}`
     );
     assert(
       section.tasks.every((task) => practiceTaskLecture(task) === section.lecture),
@@ -327,10 +348,10 @@ test("AC-01/02: секции по лекциям с задачами, счётч
 
 test("AC-70: последняя секция практики подписана из данных", () => {
   const html = render({}, { ...F1 });
-  const title = lectureTitle(LAST_UI);
-  const expected = tasksOfUi(LAST_UI);
+  const title = lectureTitle(LAST_ID);
+  const expected = tasksOfId(LAST_ID);
   const solved = expected.filter((task) => F1[task.id]?.solved).length;
-  includes(html, `data-lecture="${LAST_UI}"`, "номер последней лекции");
+  includes(html, `data-lecture="${LAST_ID}"`, "id последней лекции");
   includes(html, `Лекция ${LAST_UI} · ${title}`, "aria-label");
   includes(html, `<span>Лекция ${LAST_UI}</span>`, "кикер");
   includes(html, `class="practice-section__count">${solved} / ${expected.length}<`, "счётчик");
@@ -338,12 +359,12 @@ test("AC-70: последняя секция практики подписана
 });
 
 test("AC-08: подпись последней секции и её задачи", () => {
-  const meta = practiceSectionMeta(LAST_UI);
-  const title = lectureTitle(LAST_UI);
+  const meta = practiceSectionMeta(LAST_ID);
+  const title = lectureTitle(LAST_ID);
   assert(
     JSON.stringify(meta) ===
       JSON.stringify({
-        lecture: LAST_UI,
+        lecture: LAST_ID,
         uiLecture: LAST_UI,
         kicker: `Лекция ${LAST_UI}`,
         title,
@@ -352,21 +373,21 @@ test("AC-08: подпись последней секции и её задачи
       }),
     `meta: ${JSON.stringify(meta)}`
   );
-  equal(practiceLectureTitle(LAST_UI), title, "название последней лекции");
+  equal(practiceLectureTitle(LAST_ID), title, "название последней лекции");
   const sections = practiceSections({ practice: {} });
   const last = sections[sections.length - 1];
-  equal(last.lecture, LAST_UI, "последняя секция");
-  equal(last.total, tasksOfUi(LAST_UI).length, "задач в последней секции");
+  equal(last.lecture, LAST_ID, "последняя секция");
+  equal(last.total, tasksOfId(LAST_ID).length, "задач в последней секции");
 });
 
 test("AC-05: секции в разметке идут по порядку лекций данных", () => {
   const html = render();
   let previous = -1;
-  PRACTICE_UI.forEach((ui) => {
-    const index = html.indexOf(`data-lecture="${ui}"`);
-    assert(index > previous, `нарушен порядок секции ${ui}: ${index}`);
+  PRACTICE_IDS.forEach((id) => {
+    const index = html.indexOf(`data-lecture="${id}"`);
+    assert(index > previous, `нарушен порядок секции ${id + 1}: ${index}`);
     previous = index;
-    includes(html, `Лекция ${ui}`, `кикер ${ui}`);
+    includes(html, `Лекция ${id + 1}`, `кикер ${id + 1}`);
   });
 });
 
@@ -481,7 +502,7 @@ test("AC-10: fp-t1 и несуществующий id в practice-last игно�
 });
 
 test("AC-10: открыта задача лекции 4, контекст лекции 3 — l0-t5", () => {
-  const sections = practiceSections({ practice: F1, context: 3 });
+  const sections = practiceSections({ practice: F1, context: FIRST_ID });
   const tasks = sections.flatMap((section) => section.tasks);
   const task = practiceContinue({ tasks, practice: F1, lastOpenedId: "cls-t1" });
   equal(task && task.id, "l0-t5", "задача");
@@ -504,7 +525,7 @@ test("AC-70: мета «Продолжить» называет лекцию и 
   includes(html, `data-task="${task.id}"`, "продолжение последней задачи");
   includes(
     html,
-    `Лекция ${practiceTaskLecture(task)} · ~${task.minutes} мин`,
+    `Лекция ${practiceLectureUi(practiceTaskLecture(task))} · ~${task.minutes} мин`,
     "мета"
   );
 });
@@ -621,7 +642,7 @@ test("AC-04: фильтр «Не решено» — число нерешённ�
   equal(blockRowCount(html), 1, "строка-блок");
   excludes(html, "practice-continue", "продолжения нет");
   excludes(html, "practice-status-line", "строки статуса нет");
-  includes(html, `data-lecture="${FIRST_UI}"`, "секция первой лекции с практикой");
+  includes(html, `data-lecture="${FIRST_ID}"`, "секция первой лекции с практикой");
 });
 
 test("AC-03: фильтр «Повторить» — лид, секции, 5 строк, сноска", () => {
@@ -637,13 +658,13 @@ test("AC-03: фильтр «Повторить» — лид, секции, 5 с�
   excludes(html, "practice-block-row", "строки блока нет");
   equal(rowCount(html), 5, "3 сегодня + 2 скоро");
   const first = chunkFor(html, "l0-t4");
-  includes(first, `Лекция ${practiceTaskLecture(PRACTICE_TASKS.find((task) => task.id === "l0-t4"))} · решено 3 дня назад`, "мета сегодня");
+  includes(first, `Лекция ${practiceLectureUi(practiceTaskLecture(PRACTICE_TASKS.find((task) => task.id === "l0-t4")))} · решено 3 дня назад`, "мета сегодня");
   includes(first, "повтор сегодня", "aria");
   const lecture7 = chunkFor(html, "l1-t1");
-  includes(lecture7, `Лекция ${practiceTaskLecture(PRACTICE_TASKS.find((task) => task.id === "l1-t1"))} · решено 3 дня назад`, "мета лекции 7");
+  includes(lecture7, `Лекция ${practiceLectureUi(practiceTaskLecture(PRACTICE_TASKS.find((task) => task.id === "l1-t1")))} · решено 3 дня назад`, "мета лекции 7");
   const soon = chunkFor(html, "l0-t1");
   includes(soon, "practice-badge--soon", "бейдж завтра");
-  includes(soon, `Лекция ${practiceTaskLecture(PRACTICE_TASKS.find((task) => task.id === "l0-t1"))} · решено 6 дней назад`, "мета скоро");
+  includes(soon, `Лекция ${practiceLectureUi(practiceTaskLecture(PRACTICE_TASKS.find((task) => task.id === "l0-t1")))} · решено 6 дней назад`, "мета скоро");
 });
 
 test("AC-03: нумерация «Повторить» сквозная 01–05", () => {
@@ -673,13 +694,13 @@ test("AC-07/15: только «Скоро» — число в чипе отсу�
 /* ---------- Контекст лекции ---------- */
 
 test("AC-17: контекст лекции — шапка, сводка, строки, без строки-блока", () => {
-  const contextTasks = tasksOfUi(FIRST_UI);
+  const contextTasks = tasksOfId(FIRST_ID);
   const solved = contextTasks.filter((task) => F1[task.id]?.solved).length;
   const total = contextTasks.length;
   const due = contextTasks.filter((task) => F1[task.id]?.srs?.due <= NOW && F1[task.id]?.solved).length;
   const html = render({ practiceLecture: FIRST_ID });
   includes(html, 'data-context="lecture"', "контекст");
-  includes(html, `>${lectureTitle(FIRST_UI)}</h1>`, "h1 лекции");
+  includes(html, `>${lectureTitle(FIRST_ID)}</h1>`, "h1 лекции");
   includes(html, `${total} задач лекции. Пиши код на экране задачи.`, "лид");
   includes(html, `из ${total} задач`, "сводка");
   includes(html, `${Math.round((solved / total) * 100)}%`, "процент");
@@ -704,7 +725,7 @@ test("B22/AC-21: контекст без задач — общий хаб", () =
     equal(rowCount(html), PRACTICE_TOTAL, "все строки");
   }
   PRACTICE_IDS.forEach((id) => {
-    equal(practiceContextLecture(id), id + 1, `контекст лекции ${id + 1}`);
+    equal(practiceContextLecture(id), id, `контекст лекции ${id + 1}`);
   });
   equal(practiceContextLecture(null), null, "вся практика");
   equal(practiceContextLecture("oops"), null, "мусор");
@@ -953,7 +974,7 @@ test("next: следующая нерешённая, пропускает реш
 test("next: контекст лекции, блока и последней задачи", () => {
   const [first] = PRACTICE_TASKS;
   equal(
-    nextPracticeTask({ task: first, state: { practiceLecture: 3 }, practice: {} }).taskId,
+    nextPracticeTask({ task: first, state: { practiceLecture: FIRST_ID }, practice: {} }).taskId,
     PRACTICE_TASKS[1].id,
     "лекция 3"
   );

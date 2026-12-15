@@ -1,33 +1,19 @@
-/* Числа контента для тестов: считаются из данных, а не вбиты руками.
-   Добавили лекцию, тему, вопрос или задачу — тесты подстроятся сами,
-   а содержательные проверки остаются в своих файлах. */
+/* Обёртка над каноническим графом курса (#137): числа считает courseStats,
+   тесты не держат собственных копий контента. */
 
-const { LECTURES } = await import("../js/lectures.js");
-const { TOPICS, ALL_QUESTIONS } = await import("../js/data.js");
-const { PRACTICE_TASKS } = await import("../js/practice.js");
-const { PRACTICE_BLOCKS } = await import("../js/practice-blocks.js");
+const { courseStats } = await import("../js/course-graph.js");
 
-const blockTasks = (PRACTICE_BLOCKS || []).flatMap((block) => block.tasks || []);
+const stats = courseStats();
 
-export const LECTURES_TOTAL = LECTURES.length;
-export const TOPICS_TOTAL = TOPICS.length;
-export const QUESTIONS_TOTAL = ALL_QUESTIONS.length;
-export const PRACTICE_TOTAL = PRACTICE_TASKS.length;
-export const BLOCK_TASKS_TOTAL = blockTasks.length;
-export const ALL_PRACTICE_TOTAL = PRACTICE_TOTAL + BLOCK_TASKS_TOTAL;
-export const TOPIC_IDS = TOPICS.map((topic) => topic.id);
+export const LECTURES_TOTAL = stats.lectures;
+export const TOPICS_TOTAL = stats.topics;
+export const QUESTIONS_TOTAL = stats.questions;
+export const PRACTICE_TOTAL = stats.practice;
+export const BLOCK_TASKS_TOTAL = stats.blockTasks;
+export const ALL_PRACTICE_TOTAL = stats.allPractice;
+export const TOPIC_IDS = stats.topicIds;
+export const QUESTIONS_BY_LECTURE = stats.questionsByLecture;
 
-const byLecture = new Map();
-for (const topic of TOPICS) {
-  const lesson = Number(topic.lesson);
-  byLecture.set(lesson, (byLecture.get(lesson) || 0) + topic.questions.length);
-}
-
-/* Вопросы по лекциям в порядке id: [27, 51, …] */
-export const QUESTIONS_BY_LECTURE = Array.from({ length: LECTURES_TOTAL }, (_, id) =>
-  byLecture.get(id) || 0
-);
-
-/* Сколько задач практики у лекции (по полю lecture у задачи) */
-export const practiceCountForLecture = (lecture) =>
-  PRACTICE_TASKS.filter((task) => Number(task.lecture) === Number(lecture)).length;
+/* Сколько задач лекционной практики у лекции (lectureId 0-based). */
+export const practiceCountForLecture = (lectureId) =>
+  stats.tasksByLecture[Number(lectureId)] || 0;

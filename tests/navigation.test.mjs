@@ -34,12 +34,11 @@ const assert = (condition, message) => {
 };
 
 const LECTURE = LECTURES[1];
-const PRACTICE_UI = [...new Set(PRACTICE_TASKS.map((task) => Number(task.lecture)))];
-const PRACTICE_IDS = PRACTICE_UI.map((ui) => ui - 1);
+const PRACTICE_IDS = [...new Set(PRACTICE_TASKS.map((task) => task.lectureId))];
 const PRACTICE_ID = PRACTICE_IDS[0];
-const MISSING_UI = Math.max(...PRACTICE_UI) + 1;
-const NO_PRACTICE_UI = LECTURES.map((lecture) => lecture.id + 1).find(
-  (ui) => !PRACTICE_UI.includes(ui)
+const MISSING_ID = Math.max(...PRACTICE_IDS) + 1;
+const NO_PRACTICE_ID = LECTURES.map((lecture) => lecture.id).find(
+  (id) => !PRACTICE_IDS.includes(id)
 );
 const BLOCK = PRACTICE_BLOCKS[0];
 
@@ -344,9 +343,9 @@ test("AC-21/B22: контекст валиден только для лекци�
   PRACTICE_IDS.forEach((id) => {
     assert(normalizePracticeLecture(id) === id, `лекция ${id + 1} с задачами`);
   });
-  assert(normalizePracticeLecture(MISSING_UI - 1) === null, "номер вне практики → общий хаб");
-  if (NO_PRACTICE_UI !== undefined) {
-    assert(normalizePracticeLecture(NO_PRACTICE_UI - 1) === null, "лекция без задач");
+  assert(normalizePracticeLecture(MISSING_ID) === null, "id вне практики → общий хаб");
+  if (NO_PRACTICE_ID !== undefined) {
+    assert(normalizePracticeLecture(NO_PRACTICE_ID) === null, "лекция без задач");
   }
   assert(normalizePracticeLecture("nope") === null, "мусор");
   assert(normalizePracticeLecture(null) === null, "null — общий хаб");
@@ -367,7 +366,7 @@ test("popstate/reload: контекст нормализуется, changed = н
 
   const broken = practiceHistoryContext({
     screen: "practice",
-    lecture: NO_PRACTICE_UI !== undefined ? NO_PRACTICE_UI - 1 : MISSING_UI - 1,
+    lecture: NO_PRACTICE_ID !== undefined ? NO_PRACTICE_ID : MISSING_ID,
     filter: "unknown",
     parent: "nope",
   });

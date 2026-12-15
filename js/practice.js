@@ -1,7 +1,8 @@
 /* Практика: задачи по уровням. Проверка — по выводу программы.
    Поля задачи:
    - level — уровень из PRACTICE_LEVELS;
-   - lecture — номер лекции курса (3 — переменные, 4 — классы и методы, 7 — условия и циклы);
+   - lectureId — 0-based id лекции курса (2 — переменные, 3 — классы и методы, 6 — условия и циклы);
+     UI-номер (id + 1) показывается только на экране;
    - difficulty — сложность 1–3;
    - minutes — примерное время решения.
    Заготовка уже содержит почти весь код: на телефоне нужно править 1–2 строки. */
@@ -34,7 +35,7 @@ export const PRACTICE_TASKS = [
   {
     id: "l0-t1",
     level: 0,
-    lecture: 3,
+    lectureId: 2,
     difficulty: 1,
     minutes: 5,
     title: "Hello, World!",
@@ -50,7 +51,7 @@ export const PRACTICE_TASKS = [
   {
     id: "l0-t2",
     level: 0,
-    lecture: 3,
+    lectureId: 2,
     difficulty: 1,
     minutes: 5,
     title: "Две строки",
@@ -68,7 +69,7 @@ export const PRACTICE_TASKS = [
   {
     id: "l0-t3",
     level: 0,
-    lecture: 3,
+    lectureId: 2,
     difficulty: 1,
     minutes: 5,
     title: "Число без кавычек",
@@ -84,7 +85,7 @@ export const PRACTICE_TASKS = [
   {
     id: "l0-t4",
     level: 0,
-    lecture: 3,
+    lectureId: 2,
     difficulty: 1,
     minutes: 5,
     title: "Выражение",
@@ -99,7 +100,7 @@ export const PRACTICE_TASKS = [
   {
     id: "l0-t5",
     level: 0,
-    lecture: 3,
+    lectureId: 2,
     difficulty: 1,
     minutes: 5,
     title: "Переменная int",
@@ -116,7 +117,7 @@ export const PRACTICE_TASKS = [
   {
     id: "l0-t7",
     level: 0,
-    lecture: 3,
+    lectureId: 2,
     difficulty: 1,
     minutes: 5,
     title: "Сумма переменных",
@@ -135,7 +136,7 @@ export const PRACTICE_TASKS = [
   {
     id: "l0-t9",
     level: 0,
-    lecture: 3,
+    lectureId: 2,
     difficulty: 1,
     minutes: 5,
     title: "Дробное число: найди баг",
@@ -154,7 +155,7 @@ export const PRACTICE_TASKS = [
   {
     id: "l0-t12",
     level: 0,
-    lecture: 3,
+    lectureId: 2,
     difficulty: 2,
     minutes: 7,
     title: "Деление double: найди баг",
@@ -178,7 +179,7 @@ export const PRACTICE_TASKS = [
   {
     id: "l1-t1",
     level: 2, // id сохранён ради прогресса и старых ссылок
-    lecture: 7,
+    lectureId: 6,
     difficulty: 1,
     minutes: 7,
     title: "Чётное или нечётное",
@@ -207,7 +208,7 @@ export const PRACTICE_TASKS = [
   {
     id: "l1-t2",
     level: 2, // id сохранён ради прогресса и старых ссылок
-    lecture: 7,
+    lectureId: 6,
     difficulty: 1,
     minutes: 7,
     title: "Максимум из двух",
@@ -238,7 +239,7 @@ export const PRACTICE_TASKS = [
   {
     id: "l1-t3",
     level: 2, // id сохранён ради прогресса и старых ссылок
-    lecture: 7,
+    lectureId: 6,
     difficulty: 2,
     minutes: 10,
     title: "Знак числа",
@@ -269,7 +270,7 @@ export const PRACTICE_TASKS = [
   {
     id: "l1-t4",
     level: 2, // id сохранён ради прогресса и старых ссылок
-    lecture: 7,
+    lectureId: 6,
     difficulty: 1,
     minutes: 7,
     title: "Сумма от 1 до 10",
@@ -297,7 +298,7 @@ export const PRACTICE_TASKS = [
   {
     id: "l1-t5",
     level: 2, // id сохранён ради прогресса и старых ссылок
-    lecture: 7,
+    lectureId: 6,
     difficulty: 2,
     minutes: 10,
     title: "Таблица умножения на 3",
@@ -318,7 +319,7 @@ export const PRACTICE_TASKS = [
   {
     id: "l1-t6",
     level: 2, // id сохранён ради прогресса и старых ссылок
-    lecture: 7,
+    lectureId: 6,
     difficulty: 2,
     minutes: 10,
     title: "Факториал 5",
@@ -347,7 +348,7 @@ export const PRACTICE_TASKS = [
   {
     id: "l1-t7",
     level: 2, // id сохранён ради прогресса и старых ссылок
-    lecture: 7,
+    lectureId: 6,
     difficulty: 1,
     minutes: 7,
     title: "Обратный отсчёт",
@@ -373,7 +374,7 @@ export const PRACTICE_TASKS = [
   {
     id: "l1-t8",
     level: 2, // id сохранён ради прогресса и старых ссылок
-    lecture: 7,
+    lectureId: 6,
     difficulty: 3,
     minutes: 12,
     title: "Сумма цифр числа",
@@ -408,7 +409,7 @@ export const PRACTICE_TASKS = [
   {
     id: "cls-t1",
     level: 1,
-    lecture: 4,
+    lectureId: 3,
     difficulty: 1,
     minutes: 8,
     title: "Класс и объект",
@@ -447,7 +448,7 @@ class Main {
   {
     id: "cls-t2",
     level: 1,
-    lecture: 4,
+    lectureId: 3,
     difficulty: 2,
     minutes: 8,
     title: "Метод объекта",
@@ -492,7 +493,7 @@ class Main {
   {
     id: "cls-t3",
     level: 1,
-    lecture: 4,
+    lectureId: 3,
     difficulty: 2,
     minutes: 10,
     title: "Статический метод",
@@ -531,7 +532,7 @@ class Main {
   {
     id: "cls-t4",
     level: 1,
-    lecture: 4,
+    lectureId: 3,
     difficulty: 2,
     minutes: 8,
     title: "Среднее двух чисел",
@@ -570,7 +571,7 @@ class Main {
   {
     id: "cls-t5",
     level: 1,
-    lecture: 4,
+    lectureId: 3,
     difficulty: 2,
     minutes: 8,
     title: "Метод возвращает строку",
@@ -607,7 +608,7 @@ class Main {
   {
     id: "cls-t6",
     level: 1,
-    lecture: 4,
+    lectureId: 3,
     difficulty: 2,
     minutes: 10,
     title: "Поле и метод",
@@ -654,7 +655,7 @@ class Main {
 {
   "id": "obj-t1",
   "level": 1,
-  "lecture": 5,
+  "lectureId": 4,
   "difficulty": 1,
   "minutes": 8,
   "title": "Car: год выпуска",
@@ -673,7 +674,7 @@ class Main {
 {
   "id": "obj-t2",
   "level": 1,
-  "lecture": 5,
+  "lectureId": 4,
   "difficulty": 1,
   "minutes": 8,
   "title": "Rectangle: собери метод площади",
@@ -692,7 +693,7 @@ class Main {
 {
   "id": "obj-t3",
   "level": 1,
-  "lecture": 5,
+  "lectureId": 4,
   "difficulty": 1,
   "minutes": 8,
   "title": "Book: сеттер пишет не в то поле",
@@ -711,7 +712,7 @@ class Main {
 {
   "id": "obj-t4",
   "level": 1,
-  "lecture": 5,
+  "lectureId": 4,
   "difficulty": 2,
   "minutes": 10,
   "title": "BankAccount: пополнение и списание перепутаны",
@@ -730,7 +731,7 @@ class Main {
 {
   "id": "obj-t5",
   "level": 1,
-  "lecture": 5,
+  "lectureId": 4,
   "difficulty": 1,
   "minutes": 8,
   "title": "Point: сеттер меняет не ту координату",
@@ -749,7 +750,7 @@ class Main {
 {
   "id": "obj-t6",
   "level": 1,
-  "lecture": 5,
+  "lectureId": 4,
   "difficulty": 2,
   "minutes": 12,
   "title": "Circle: собери площади и длину",
@@ -769,7 +770,7 @@ class Main {
 {
   "id": "st-t1",
   "level": 1,
-  "lecture": 6,
+  "lectureId": 5,
   "difficulty": 1,
   "minutes": 8,
   "title": "Company: общее название",
@@ -788,7 +789,7 @@ class Main {
 {
   "id": "st-t2",
   "level": 1,
-  "lecture": 6,
+  "lectureId": 5,
   "difficulty": 1,
   "minutes": 10,
   "title": "MathConstants: константы и статические методы",
@@ -807,7 +808,7 @@ class Main {
 {
   "id": "st-t3",
   "level": 2,
-  "lecture": 6,
+  "lectureId": 5,
   "difficulty": 2,
   "minutes": 12,
   "title": "Library: найди ошибку доступа",
@@ -826,7 +827,7 @@ class Main {
 {
   "id": "st-t4",
   "level": 1,
-  "lecture": 6,
+  "lectureId": 5,
   "difficulty": 2,
   "minutes": 12,
   "title": "University: собери статический метод",
@@ -845,7 +846,7 @@ class Main {
 {
   "id": "st-t5",
   "level": 2,
-  "lecture": 6,
+  "lectureId": 5,
   "difficulty": 3,
   "minutes": 14,
   "title": "GameSettings: найди баг в статическом методе",
@@ -864,7 +865,7 @@ class Main {
 {
   "id": "st-t6",
   "level": 2,
-  "lecture": 6,
+  "lectureId": 5,
   "difficulty": 2,
   "minutes": 15,
   "title": "Person: собери вывод",

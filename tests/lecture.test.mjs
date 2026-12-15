@@ -133,7 +133,7 @@ test("практика обязательна там, где есть задач
 
 test("практика лекции совпадает с данными: 0 там, где задач нет", () => {
   LECTURES.forEach((lecture) => {
-    const expected = PRACTICE_TASKS.filter((task) => task.lecture === lecture.id + 1).length;
+    const expected = PRACTICE_TASKS.filter((task) => task.lectureId === lecture.id).length;
     assert(
       practiceForLecture(lecture.id).length === expected,
       `лекция ${lecture.id}: ${practiceForLecture(lecture.id).length} ≠ ${expected}`

@@ -76,12 +76,12 @@ test("реестр лекционной практики: каждая зада�
   assert(PRACTICE_TASKS.length === PRACTICE_TOTAL, `PRACTICE_TASKS: ${PRACTICE_TASKS.length} ≠ ${PRACTICE_TOTAL}`);
   PRACTICE_TASKS.forEach((task) => {
     assert(
-      practiceForLecture(task.lecture - 1).some((item) => item.id === task.id),
-      `${task.id}: не найдена в практике лекции ${task.lecture}`
+      practiceForLecture(task.lectureId).some((item) => item.id === task.id),
+      `${task.id}: не найдена в практике лекции ${task.lectureId + 1}`
     );
   });
   LECTURES.forEach((lecture) => {
-    const expected = PRACTICE_TASKS.filter((task) => task.lecture === lecture.id + 1).length;
+    const expected = PRACTICE_TASKS.filter((task) => task.lectureId === lecture.id).length;
     assert(practiceForLecture(lecture.id).length === expected, `лекция ${lecture.id}: состав практики`);
   });
   assert(PRACTICE_TASKS.every((task) => !("required" in task)), "в лекционные задачи добавлено поле required");
@@ -90,7 +90,7 @@ test("реестр лекционной практики: каждая зада�
 test("практика: описание каждой задачи называет свою лекцию", () => {
   PRACTICE_TASKS.forEach((task) => {
     assert(
-      task.description.startsWith(`Лекция ${task.lecture}.`),
+      task.description.startsWith(`Лекция ${task.lectureId + 1}.`),
       `${task.id}: описание «${task.description.slice(0, 30)}»`
     );
     assert(

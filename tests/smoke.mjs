@@ -632,7 +632,7 @@ try {
       const title = row?.querySelector('.route-row__title')?.textContent.trim() || '';
       const topics = TOPICS.filter((topic) => topic.lesson === last.id);
       const questions = topics.reduce((sum, topic) => sum + topic.questions.length, 0);
-      const practice = PRACTICE_TASKS.filter((task) => Number(task.lecture) === last.id + 1).length;
+      const practice = PRACTICE_TASKS.filter((task) => task.lectureId === last.id).length;
       const expectedMeta = \`\${topics.length} \${plural(topics.length, 'тема', 'темы', 'тем')} · \${questions} \${plural(questions, 'вопрос', 'вопроса', 'вопросов')}\${practice > 0 ? \` · 0 / \${practice} практики\` : ''}\`;
       const expectedNums = LECTURES.map((lecture, index) => String(index + 1).padStart(2, '0')).join(',');
       const ok = rows.length === LECTURES.length && nums.join(',') === expectedNums &&
@@ -834,17 +834,18 @@ try {
     evaluate(`(async () => {
       const { LECTURES } = await import('/js/lectures.js');
       const { PRACTICE_TASKS } = await import('/js/practice.js');
-      const practiceUi = [...new Set(PRACTICE_TASKS.map((task) => Number(task.lecture)))].sort((a, b) => a - b);
-      const lastUi = practiceUi[practiceUi.length - 1];
-      const section = document.querySelector('.practice-section[data-lecture="' + lastUi + '"]');
+      const practiceIds = [...new Set(PRACTICE_TASKS.map((task) => task.lectureId))].sort((a, b) => a - b);
+      const lastId = practiceIds[practiceIds.length - 1];
+      const lastUi = lastId + 1;
+      const section = document.querySelector('.practice-section[data-lecture="' + lastId + '"]');
       const rows = section ? section.querySelectorAll('.task-row').length : 0;
       const kicker = section?.querySelector('.practice-section__kicker span')?.textContent.trim() || '';
       const count = section?.querySelector('.practice-section__count')?.textContent.trim() || '';
       const title = section?.querySelector('.practice-section__title')?.textContent.trim() || '';
-      const expectedRows = PRACTICE_TASKS.filter((task) => Number(task.lecture) === lastUi).length;
-      const expectedTitle = LECTURES.find((lecture) => lecture.id + 1 === lastUi)?.title || '';
-      const sectionUi = [...document.querySelectorAll('.practice-section')].map((node) => Number(node.dataset.lecture));
-      const unknown = sectionUi.filter((ui) => !practiceUi.includes(ui));
+      const expectedRows = PRACTICE_TASKS.filter((task) => task.lectureId === lastId).length;
+      const expectedTitle = LECTURES.find((lecture) => lecture.id === lastId)?.title || '';
+      const sectionIds = [...document.querySelectorAll('.practice-section')].map((node) => Number(node.dataset.lecture));
+      const unknown = sectionIds.filter((id) => !practiceIds.includes(id));
       const ok = Boolean(section) && rows === expectedRows && kicker === 'Лекция ' + lastUi &&
         title === expectedTitle && count === '0 / ' + expectedRows && unknown.length === 0;
       return { ok, value: \`rows=\${rows}, kicker=\${kicker}, count=\${count}, title=\${title}\` };
@@ -1200,7 +1201,7 @@ try {
   await sleep(500);
   await check("практика лекции: хаб лекции", async () => {
     const lecture3 = await evaluate(
-      "import('/js/practice.js').then(m => m.PRACTICE_TASKS.filter(t => Number(t.lecture) === 3).length)"
+      "import('/js/course-graph.js').then(m => m.practiceForLecture(2).length)"
     );
     return evaluate(`(() => {
       const hub = document.querySelector('.practice-hub');

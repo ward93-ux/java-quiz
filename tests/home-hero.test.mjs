@@ -51,14 +51,9 @@ const { blockStates } = await import("../js/practice-state.js?v=0.170");
 const { loadProgress, loadDraft, migrateStorage, SCHEMA_VERSION } = await import("../js/storage.js?v=0.170");
 const { TOPICS, ALL_QUESTIONS } = await import("../js/data.js?v=0.170");
 
-/* Числа контента — из данных, чтобы новая лекция не ломала тест */
-const LOCAL_QUESTIONS_BY_LECTURE = {};
-TOPICS.forEach((topic) => {
-  LOCAL_QUESTIONS_BY_LECTURE[topic.lesson] =
-    (LOCAL_QUESTIONS_BY_LECTURE[topic.lesson] || 0) + topic.questions.length;
-});
-
+/* Числа контента — из графа курса, чтобы новая лекция не ломала тест */
 const { TOPIC_IDS, QUESTIONS_TOTAL, QUESTIONS_BY_LECTURE } = await import("./counts.mjs");
+const LOCAL_QUESTIONS_BY_LECTURE = QUESTIONS_BY_LECTURE;
 
 const questionsWord = (count) => plural(count, "вопрос", "вопроса", "вопросов");
 const topicsWord = (count) => plural(count, "тема", "темы", "тем");
@@ -66,7 +61,7 @@ const topicsFor = (lessonId) => TOPICS.filter((topic) => topic.lesson === lesson
 const questionCountFor = (lessonId) =>
   topicsFor(lessonId).reduce((sum, topic) => sum + topic.questions.length, 0);
 const practiceTotalFor = (lectureId) =>
-  PRACTICE_TASKS.filter((task) => task.lecture === lectureId + 1).length;
+  PRACTICE_TASKS.filter((task) => task.lectureId === lectureId).length;
 const blockTasks = PRACTICE_BLOCKS.flatMap((block) => block.tasks || []);
 const block = PRACTICE_BLOCKS[0];
 const requiredCount = block.tasks.filter((task) => task.required !== false).length;

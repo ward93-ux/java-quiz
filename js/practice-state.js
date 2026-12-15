@@ -3,16 +3,21 @@
    ключа storage: java-quiz.practice.v1 и java-quiz.exams.v1. Новых ключей,
    флагов прохождения и миграций нет: всё вычисляется из записей по id. */
 
-import { LECTURES } from "./lectures.js?v=0.306";
-import { PRACTICE_TASKS } from "./practice.js?v=0.306";
+import { LECTURES } from "./lectures.js?v=0.307";
+import { PRACTICE_TASKS } from "./practice.js?v=0.307";
+import {
+  practiceByLecture,
+  taskLectureId,
+} from "./course-graph.js?v=0.307";
+import { uiLectureId } from "./course-manifest.js?v=0.307";
 import {
   PRACTICE_BLOCKS,
   blockById,
   blockForTask,
-} from "./practice-blocks.js?v=0.306";
-import { dayIndex, isValidSrs } from "./practice-srs.js?v=0.306";
-import { plural, pluralTaskAcc } from "./util.js?v=0.306";
-import { loadExamBest, loadPractice } from "./storage.js?v=0.306";
+} from "./practice-blocks.js?v=0.307";
+import { dayIndex, isValidSrs } from "./practice-srs.js?v=0.307";
+import { plural, pluralTaskAcc } from "./util.js?v=0.307";
+import { loadExamBest, loadPractice } from "./storage.js?v=0.307";
 
 export const BLOCK_PASS_PERCENT = 75;
 
@@ -151,49 +156,37 @@ const asPracticeRecord = (record) =>
 
 const solvedIn = (record) => asPracticeRecord(record).solved === true;
 
-/* Номер лекции приложения для задачи: 3, 4, 7 — как есть. */
-export const practiceTaskLecture = (task) => {
-  if (!task) return null;
-  const lecture = Number(task.lecture);
-  if (
-    task.lecture !== null &&
-    task.lecture !== undefined &&
-    Number.isFinite(lecture) &&
-    lecture > 0
-  ) {
-    return lecture;
-  }
-  /* у задач блока номера лекции нет: blockForTask — единственный источник */
-  if (blockForTask(task.id)) return null;
-  if (task.level === 2) return 7;
-  return task.level === 1 ? 4 : 3;
+/* Внутренний lectureId задачи (0-based) или null у задач блока.
+   Номер по level больше не угадывается: единственный источник — lectureId. */
+export const practiceTaskLecture = (task) => taskLectureId(task);
+
+/* UI-номер лекции (id + 1) — только для подписей на экране. */
+export const practiceLectureUi = (lectureId) => uiLectureId(lectureId);
+
+export const practiceLectureTitle = (lectureId, lectures = LECTURES) => {
+  const id = Number(lectureId);
+  const lesson = lectures.find((item) => item.id === id);
+  if (lesson) return lesson.title;
+  const ui = uiLectureId(lectureId);
+  return `Лекция ${ui === null ? "" : ui}`.trim();
 };
 
-export const practiceLectureUi = (lecture) => Number(lecture);
-
-export const practiceLectureTitle = (lecture, lectures = LECTURES) => {
-  const number = Number(lecture);
-  const ui = practiceLectureUi(number);
-  const lesson = lectures.find((item) => item.id + 1 === ui);
-  return lesson ? lesson.title : `Лекция ${ui}`;
-};
-
-/* Шапка секции: «Лекция 3» + название. */
-export const practiceSectionMeta = (lecture, lectures = LECTURES) => {
-  const number = Number(lecture);
-  const ui = practiceLectureUi(number);
-  const title = practiceLectureTitle(number, lectures);
+/* Шапка секции: «Лекция 3» + название. lecture — внутренний id. */
+export const practiceSectionMeta = (lectureId, lectures = LECTURES) => {
+  const id = Number(lectureId);
+  const ui = uiLectureId(id);
+  const title = practiceLectureTitle(id, lectures);
   return {
-    lecture: number,
+    lecture: id,
     uiLecture: ui,
-    kicker: `Лекция ${ui}`,
+    kicker: `Лекция ${ui === null ? "" : ui}`.trim(),
     title,
     sub: "",
-    ariaLabel: `Лекция ${ui} · ${title}`,
+    ariaLabel: `Лекция ${ui === null ? "" : ui} · ${title}`,
   };
 };
 
-/* Секции по номеру лекции (3, 4, 7); context — номер лекции или null (вся практика).
+/* Секции по lectureId; context — id лекции или null (вся практика).
    Счётчик «решено / всего» — по всем задачам секции, не по видимым строкам. */
 export const practiceSections = ({
   tasks = PRACTICE_TASKS,
@@ -205,21 +198,20 @@ export const practiceSections = ({
   const scoped =
     context === null || context === undefined
       ? tasks || []
-      : (tasks || []).filter((task) => practiceTaskLecture(task) === Number(context));
+      : practiceByLecture(context, tasks || []);
   const lectureIds = [...new Set(scoped.map(practiceTaskLecture).filter((value) => value !== null))].sort(
     (a, b) => a - b
   );
 
   return lectureIds.map((lecture) => {
-    const list = scoped.filter((task) => practiceTaskLecture(task) === lecture);
+    const list = practiceByLecture(lecture, scoped);
     const solved = list.filter((task) => solvedIn(records[task.id])).length;
     return { ...practiceSectionMeta(lecture, lectures), tasks: list, solved, total: list.length };
   });
 };
 
-/* Порядок задач хаба: лекция 3 → 4 → 5 → 6 → 7, внутри лекции —
-   исходный порядок PRACTICE_TASKS. В контенте лекция 7 лежит в конце,
-   поэтому сводка, «Продолжить» и очередь повтора сортируются явно. */
+/* Порядок задач хаба: по lectureId лекций, внутри лекции —
+   исходный порядок PRACTICE_TASKS. Задачи блока без lectureId — в конце. */
 export const practiceOrderedTasks = (tasks = PRACTICE_TASKS) =>
   (tasks || []).slice().sort((a, b) => {
     const left = practiceTaskLecture(a);
@@ -337,7 +329,7 @@ export const nextPracticeTask = ({
     lecture = raw !== null && raw !== undefined ? Number(raw) : null;
     list = lecture === null
       ? tasks
-      : tasks.filter((item) => practiceTaskLecture(item) === lecture);
+      : practiceByLecture(lecture, tasks);
     list = practiceOrderedTasks(list);
   }
   const index = list.findIndex((item) => item.id === task.id);
@@ -437,16 +429,15 @@ export const practiceEmptyKind = ({ context = null, filter = "all", summary } = 
   return null;
 };
 
-/* Контекст лекции из state.practiceLecture (0-based id): валиден только
-   целый id, у которого есть задачи; иначе — вся практика (B22). */
+/* Контекст лекции из state.practiceLecture (0-based lectureId): валиден
+   только целый id, у которого есть задачи; иначе — вся практика (B22). */
 export const practiceContextLecture = (practiceLecture, tasks = PRACTICE_TASKS) => {
   if (practiceLecture === null || practiceLecture === undefined || practiceLecture === "") {
     return null;
   }
   const id = Number(practiceLecture);
   if (!Number.isInteger(id) || id < 0) return null;
-  const lecture = id + 1;
-  return (tasks || PRACTICE_TASKS).some((task) => practiceTaskLecture(task) === lecture) ? lecture : null;
+  return practiceByLecture(id, tasks || PRACTICE_TASKS).length > 0 ? id : null;
 };
 
 /* Строка-блок «Первая практика»: прогресс, мета, статус, aria.
@@ -459,11 +450,11 @@ export const practiceBlockInfo = (block, stat) => {
   const requiredTotal = tasks.filter((task) => task.required !== false).length;
   const optionalTotal = total - requiredTotal;
   const unlock = block.unlock || {};
-  const afterLectureFour = unlock.kind === "exam" && Number(unlock.lectureId) === 3;
+  const unlockUi = unlock.kind === "exam" ? uiLectureId(unlock.lectureId) : null;
   const status = stat.unlocked
     ? "доступна"
-    : afterLectureFour
-      ? "после экзамена лекции 4"
+    : unlockUi !== null
+      ? `после экзамена лекции ${unlockUi}`
       : "закрыта";
 
   return {

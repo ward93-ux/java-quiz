@@ -1,22 +1,29 @@
 /* Чистые контексты навигации: что показать в шапке и какой экран вернуть. */
 
-import { LECTURES } from "./lectures.js?v=0.306";
-import { PRACTICE_TASKS } from "./practice.js?v=0.306";
-import { blockById } from "./practice-blocks.js?v=0.306";
-import { EXPLANATION_SETS } from "./explanation-content.js?v=0.306";
-import { EXPLANATION_CODE_SETS } from "./explanation-code-content.js?v=0.306";
-import { EXPLANATION_PHRASE_SETS } from "./explanation-phrase-content.js?v=0.306";
-import { explanationPhraseModeTitle } from "./explanation-phrase-state.js?v=0.306";
-import { explanationSection } from "./explanation-hub.js?v=0.306";
+import { courseLecture, uiLectureId } from "./course-manifest.js?v=0.307";
+import { practiceLectureIds } from "./course-graph.js?v=0.307";
+import { blockById } from "./practice-blocks.js?v=0.307";
+import { EXPLANATION_SETS } from "./explanation-content.js?v=0.307";
+import { EXPLANATION_CODE_SETS } from "./explanation-code-content.js?v=0.307";
+import { EXPLANATION_PHRASE_SETS } from "./explanation-phrase-content.js?v=0.307";
+import { explanationPhraseModeTitle } from "./explanation-phrase-state.js?v=0.307";
+import { explanationSection } from "./explanation-hub.js?v=0.307";
 
 const lectureTitle = (id) => {
-  const content = LECTURES.find((item) => item.id === Number(id));
+  const content = courseLecture(id);
   return content ? content.title : "";
 };
 
 const lectureLabel = (id) => {
   const title = lectureTitle(id);
-  return `Лекция ${Number(id) + 1}${title ? ` · ${title}` : ""}`;
+  const ui = uiLectureId(id);
+  return `Лекция ${ui === null ? "" : ui}${title ? ` · ${title}` : ""}`.trim();
+};
+
+/* UI-номер для подписей: единственная конвертация id → id + 1. */
+const uiLectureNumber = (id) => {
+  const ui = uiLectureId(id);
+  return ui === null ? Number(id) + 1 : ui;
 };
 
 /* ---------- Хаб практики (#85): чистые правила контекста и истории ----------
@@ -26,9 +33,8 @@ const lectureLabel = (id) => {
    lecture — 0-based id лекции, у которой есть задачи (2, 3, 4, 5, 6), иначе null;
    parent — "home" | "lecture", иначе null. */
 
-const PRACTICE_LECTURES = new Set(
-  PRACTICE_TASKS.map((task) => Number(task.lecture)).filter(Number.isFinite)
-);
+/* id лекций с практикой — из графа курса (#137), 0-based. */
+const PRACTICE_LECTURES = new Set(practiceLectureIds());
 
 export const PRACTICE_FILTERS = ["all", "unresolved", "review"];
 export const PRACTICE_PARENTS = ["home", "lecture"];
@@ -39,13 +45,13 @@ export const normalizePracticeFilter = (value) =>
 export const normalizePracticeParent = (value) =>
   PRACTICE_PARENTS.includes(value) ? value : null;
 
-/* id лекции — как в LECTURES (0-based): 2 → лекция 3, 3 → лекция 4,
-   6 → практика «Условия и циклы» (задачи с lecture: 7). */
+/* id лекции — как в LECTURES (0-based). Валиден только id лекции с задачами
+   практики; UI-номер на экране получается через course-manifest.uiLectureId. */
 export const normalizePracticeLecture = (value) => {
   if (value === null || value === undefined || value === "") return null;
   const id = Number(value);
   if (!Number.isInteger(id) || id < 0) return null;
-  return PRACTICE_LECTURES.has(id + 1) ? id : null;
+  return PRACTICE_LECTURES.has(id) ? id : null;
 };
 
 /* Родитель контекста: явный аргумент важнее сохранённого, сохранённый —
@@ -105,7 +111,7 @@ export const navigationContext = (state) => {
       kind: "lecture",
       text: valid ? lectureLabel(lectureId) : "Лекция",
       /* v0.191: на 320 подпись сокращается до «Лекция N» (AC-10). */
-      shortText: valid ? `Лекция ${lectureId + 1}` : "Лекция",
+      shortText: valid ? `Лекция ${uiLectureNumber(lectureId)}` : "Лекция",
       aria: "Вернуться на главную",
     };
   }
@@ -115,24 +121,24 @@ export const navigationContext = (state) => {
     const valid = Number.isInteger(lectureId);
     return {
       kind: "theory",
-      text: valid ? `Теория · Лекция ${lectureId + 1}` : "Теория",
-      shortText: valid ? `Теория · Лекция ${lectureId + 1}` : "Теория",
-      aria: valid ? `Вернуться к лекции ${lectureId + 1}` : "Вернуться к лекции",
+      text: valid ? `Теория · Лекция ${uiLectureNumber(lectureId)}` : "Теория",
+      shortText: valid ? `Теория · Лекция ${uiLectureNumber(lectureId)}` : "Теория",
+      aria: valid ? `Вернуться к лекции ${uiLectureNumber(lectureId)}` : "Вернуться к лекции",
     };
   }
 
   if (state.screen === "summary") {
     return {
       kind: "summary",
-      text: `Конспект · Лекция ${Number(state.lectureId) + 1}`,
-      aria: `Вернуться к лекции ${Number(state.lectureId) + 1}`,
+      text: `Конспект · Лекция ${uiLectureNumber(state.lectureId)}`,
+      aria: `Вернуться к лекции ${uiLectureNumber(state.lectureId)}`,
     };
   }
 
   if (state.screen === "practice" && state.practiceLecture !== null && state.practiceLecture !== undefined) {
     return {
       kind: "practice-lecture",
-      text: `Практика · Лекция ${Number(state.practiceLecture) + 1}`,
+      text: `Практика · Лекция ${uiLectureNumber(state.practiceLecture)}`,
       /* C2/AC-19: подпись возврата зависит от входа — лекция или главная. */
       aria:
         state.practiceParent === "home"
@@ -151,7 +157,7 @@ export const navigationContext = (state) => {
         kind: "quiz",
         text:
           examLecture !== null && examLecture !== undefined
-            ? `Экзамен · Лекция ${Number(examLecture) + 1}`
+            ? `Экзамен · Лекция ${uiLectureNumber(examLecture)}`
             : state.title || "Экзамен",
         aria: "Выйти из квиза",
       };
@@ -173,10 +179,10 @@ export const navigationContext = (state) => {
     if (state.mode === "exam") {
       text =
         examLecture !== null && examLecture !== undefined
-          ? `Экзамен · Лекция ${Number(examLecture) + 1}`
+          ? `Экзамен · Лекция ${uiLectureNumber(examLecture)}`
           : state.title || "Экзамен";
     } else if (topicLecture !== null && topicLecture !== undefined) {
-      text = `Лекция ${Number(topicLecture) + 1} · результат`;
+      text = `Лекция ${uiLectureNumber(topicLecture)} · результат`;
     } else {
       text = `${state.title || "Все темы подряд"} · результат`;
     }
@@ -209,7 +215,7 @@ export const navigationContext = (state) => {
       return {
         kind: "task-lecture",
         text: `Задача · ${lectureLabel(state.returnLecture)}`,
-        aria: `Вернуться к лекции ${Number(state.returnLecture) + 1}`,
+        aria: `Вернуться к лекции ${uiLectureNumber(state.returnLecture)}`,
       };
     }
     return {

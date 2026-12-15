@@ -10,6 +10,7 @@ import { PRACTICE_BLOCKS } from "../js/practice-blocks.js";
 import { QUIZ_FEED } from "../worker/src/quiz-feed.js";
 import { buildQuizFeed, validateCourse } from "../js/course-validate.js";
 import { COURSE_LECTURES } from "../js/course-manifest.js";
+import { courseStats, practiceLectureIds } from "../js/course-graph.js";
 import { buildHomeModel } from "../js/screens/home.js";
 import { practiceSections } from "../js/practice-state.js";
 import { buildTheorySession } from "../js/theory-state.js";
@@ -74,16 +75,8 @@ test("манифест и модель главной видят все лекц
     due: 0,
     draft: null,
     progress: null,
-    questionsByLecture: Object.fromEntries(
-      LECTURES.map((lecture) => [
-        lecture.id,
-        TOPICS.filter((topic) => topic.lesson === lecture.id).reduce(
-          (sum, topic) => sum + topic.questions.length,
-          0
-        ),
-      ])
-    ),
-    questionsTotal: TOPICS.reduce((sum, topic) => sum + topic.questions.length, 0),
+    questionsByLecture: courseStats().questionsByLecture,
+    questionsTotal: courseStats().questions,
   });
   assert(model.lectures.length === LECTURES.length, "модель потеряла лекцию");
   model.lectures.forEach((lecture, index) => {
@@ -98,8 +91,11 @@ test("манифест и модель главной видят все лекц
 
 test("разделы практики и сессии теории берут число лекций из данных", () => {
   const sections = practiceSections({ practice: {} });
-  const practiceUi = [...new Set(PRACTICE_TASKS.map((task) => Number(task.lecture)))].sort((a, b) => a - b);
-  assert(sections.length === practiceUi.length, `секций ${sections.length} ≠ лекций с практикой ${practiceUi.length}`);
+  const lectureIds = practiceLectureIds();
+  assert(
+    sections.map((section) => section.lecture).join(",") === lectureIds.join(","),
+    `секции ${sections.map((section) => section.lecture).join(",")} ≠ лекции с практикой ${lectureIds.join(",")}`
+  );
   Object.keys(THEORY).forEach((lectureId) => {
     const session = buildTheorySession({ lectureId: Number(lectureId), progress: {} });
     assert(

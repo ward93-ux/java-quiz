@@ -97,7 +97,7 @@ const makeMainClass = () =>
 
 const makePracticeTask = (id) => ({
   id,
-  lecture: 1,
+  lectureId: 0,
   level: 0,
   difficulty: 1,
   minutes: 5,
@@ -446,8 +446,16 @@ expectInvalid("дубль id задачи", (course) => {
 }, "дубль задачи: task-1");
 
 expectInvalid("практика ссылается на несуществующую лекцию", (course) => {
-  course.practice[0].lecture = 99;
+  course.practice[0].lectureId = 99;
 }, "неизвестная лекция 99");
+
+expectInvalid("устаревшее поле lecture у задачи", (course) => {
+  course.practice[0].lecture = 1;
+}, "устаревшее поле lecture");
+
+expectInvalid("lectureId вне диапазона (отрицательный)", (course) => {
+  course.practice[0].lectureId = -1;
+}, "lectureId=-1");
 
 expectInvalid("несуществующий уровень практики", (course) => {
   course.practice[0].level = 9;

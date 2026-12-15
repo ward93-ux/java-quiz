@@ -1,8 +1,12 @@
-/* Контракт курса: единственное место, где лекции и их практика сходятся.
-   LECTURES — источник порядка и названий лекций; practice-state — правила
-   номера практики. Манифест не хранит прогресс и не меняет storage. */
+/* Контракт курса: порядок лекций и единственное место конвертации
+   внутреннего lectureId (0-based) ↔ UI-номера (1-based).
+   LECTURES — источник порядка и названий лекций. Манифест не хранит прогресс
+   и не меняет storage.
 
-import { LECTURES } from "./lectures.js?v=0.306";
+   Срезы/счётчики курса (темы, вопросы, теория, практика, courseStats) —
+   в course-graph.js. */
+
+import { LECTURES } from "./lectures.js?v=0.307";
 
 export const COURSE_LECTURES = LECTURES.map((lecture) => ({
   id: Number(lecture.id),
@@ -26,9 +30,20 @@ export const previousLectureId = (id) => {
   return index > 0 ? COURSE_LECTURES[index - 1].id : null;
 };
 
-/* Внутренний номер практики для UI-лекции: теперь UI = внутренний.
-   Возвращает null для неизвестной лекции. */
-export const practiceLectureForUi = (uiId) => {
-  const number = Number(uiId);
-  return Number.isInteger(number) && number > 0 ? number : null;
+/* Внутренний lectureId (0-based) → UI-номер (1-based). Мусор → null. */
+export const uiLectureId = (lectureId) => {
+  if (lectureId === null || lectureId === undefined || lectureId === "") return null;
+  const id = Number(lectureId);
+  return Number.isInteger(id) && id >= 0 ? id + 1 : null;
 };
+
+/* UI-номер (1-based) → внутренний lectureId (0-based). Мусор → null. */
+export const lectureIdFromUi = (uiId) => {
+  if (uiId === null || uiId === undefined || uiId === "") return null;
+  const ui = Number(uiId);
+  return Number.isInteger(ui) && ui >= 1 ? ui - 1 : null;
+};
+
+/* Совместимый алиас прежнего имени: UI-номер лекции → внутренний lectureId
+   практики (0-based). */
+export const practiceLectureForUi = lectureIdFromUi;

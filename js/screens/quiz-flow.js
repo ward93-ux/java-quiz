@@ -1,7 +1,8 @@
 /* Логика квиза: запуск, таймер, ответы, завершение, выход. */
 
-import { TOPICS } from "../data.js?v=0.306";
-import { shuffle, formatTime } from "../util.js?v=0.306";
+import { TOPICS } from "../data.js?v=0.307";
+import { topicsByLecture } from "../course-graph.js?v=0.307";
+import { shuffle, formatTime } from "../util.js?v=0.307";
 import {
   loadProgress,
   saveProgress,
@@ -12,10 +13,10 @@ import {
   saveDraft,
   clearDraft,
   markPlanDone as markDailyPlanDone,
-} from "../storage.js?v=0.306";
-import { lectureState } from "../lecture-state.js?v=0.306";
-import { toast, showModal, closeModal, isModalOpen } from "../ui.js?v=0.306";
-import { hapticSuccess, hapticError } from "../telegram.js?v=0.306";
+} from "../storage.js?v=0.307";
+import { lectureState } from "../lecture-state.js?v=0.307";
+import { toast, showModal, closeModal, isModalOpen } from "../ui.js?v=0.307";
+import { hapticSuccess, hapticError } from "../telegram.js?v=0.307";
 
 /* Лекция для контекста шапки: единственный источник — TOPICS.lesson (F07). */
 const lectureOfTopic = (topicId) => {
@@ -132,7 +133,7 @@ const startQuiz = (
 
 const examScope = (lectureId = state.examLecture) => {
   const id = lectureId === null || lectureId === undefined ? null : Number(lectureId);
-  const topics = id === null ? TOPICS : TOPICS.filter((topic) => topic.lesson === id);
+  const topics = id === null ? TOPICS : topicsByLecture(id);
   const poolSize = topics.reduce((sum, topic) => sum + topic.questions.length, 0);
   const size = Math.min(EXAM_SIZE, poolSize);
 

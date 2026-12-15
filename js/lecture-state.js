@@ -1,24 +1,27 @@
 /* Правила обучения: порог темы, шаги лекции, блокировки.
    Данные читаются один раз в снимок, дальше расчёт чистый. */
 
-import { TOPICS, LESSONS } from "./data.js?v=0.306";
-import { PRACTICE_TASKS } from "./practice.js?v=0.306";
-import { practiceProgress } from "./practice-state.js?v=0.306";
+import { LESSONS } from "./data.js?v=0.307";
+import {
+  practiceForLecture,
+  topicsByLecture,
+} from "./course-graph.js?v=0.307";
+import { practiceProgress } from "./practice-state.js?v=0.307";
 import {
   loadProgress,
   loadLectureRead,
   loadExamBest,
   loadPractice,
-} from "./storage.js?v=0.306";
+} from "./storage.js?v=0.307";
 
 export const PASS_PERCENT = 75;
 export const GOAL_PERCENT = 75;
 
-export const topicsForLecture = (lectureId) =>
-  TOPICS.filter((topic) => topic.lesson === Number(lectureId));
+/* Срезы курса живут в course-graph.js; имена сохранены для существующих
+   импортов (lecture-state.js — фасад). */
+export const topicsForLecture = (lectureId) => topicsByLecture(lectureId);
 
-export const practiceForLecture = (lectureId) =>
-  PRACTICE_TASKS.filter((task) => task.lecture === Number(lectureId) + 1);
+export { practiceForLecture };
 
 const readSnapshot = () => ({
   progress: loadProgress(),

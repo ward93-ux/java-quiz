@@ -74,9 +74,9 @@ const makeReadOnlyCard = (blockId) => ({
 
 const makeMain = () => "class Main {\n    public static void main(String[] args) {\n    }\n}";
 
-const makeTask = (id, lecture) => ({
+const makeTask = (id, lectureId) => ({
   id,
-  lecture,
+  lectureId,
   level: 0,
   difficulty: 1,
   minutes: 5,
@@ -115,14 +115,14 @@ export const THEORY = Object.fromEntries(
 export const PRACTICE_LEVELS = [{ id: 0, title: "Синтетический уровень", requires: "форма" }];
 
 export const PRACTICE_TASKS = [
-  makeTask("task-b1", 2),
-  makeTask("task-b2", 2),
+  makeTask("task-b1", 1),
+  makeTask("task-b2", 1),
 ];
 
 export const PRACTICE_BLOCKS = [];
 
 export const taskCountForLecture = (lecture) =>
-  PRACTICE_TASKS.filter((task) => task.lecture === lecture).length;
+  PRACTICE_TASKS.filter((task) => task.lectureId === lecture).length;
 
 export const questionsForTopic = (topicId) =>
   TOPICS.find((topic) => topic.id === topicId).questions.length;

@@ -1,20 +1,19 @@
 /* Главный экран: «Сейчас» + маршрут 01–04 + практика и тренировка строками.
    Числа экрана считает одна чистая модель buildHomeModel. */
 
-import { TOPICS, ALL_QUESTIONS } from "../data.js?v=0.306";
-import { escapeHtml, plural } from "../util.js?v=0.306";
-import { loadProgress, loadDraft, dueEntries } from "../storage.js?v=0.306";
-import { lectureStates, PASS_PERCENT } from "../lecture-state.js?v=0.306";
-import { LECTURE_STATUS, lectureStatusKey } from "../lecture-model.js?v=0.306";
-import { blockStates } from "../practice-state.js?v=0.306";
-import { THEORY } from "../theory-cards.js?v=0.306";
-import { theoryStats } from "../theory-state.js?v=0.306";
-import { loadTheory } from "../storage.js?v=0.306";
-import { brandlineHtml } from "../h2.js?v=0.306";
-import { planCardModel } from "../daily-plan-service.js?v=0.306";
-import { stripModel } from "../home-strip.js?v=0.306";
-import { xpFrom, xpInputs } from "../xp.js?v=0.306";
-import { maybePlanSheets, planCardHtml } from "./plan.js?v=0.306";
+import { courseStats, theoryByLecture } from "../course-graph.js?v=0.307";
+import { escapeHtml, plural } from "../util.js?v=0.307";
+import { loadProgress, loadDraft, dueEntries } from "../storage.js?v=0.307";
+import { lectureStates, PASS_PERCENT } from "../lecture-state.js?v=0.307";
+import { LECTURE_STATUS, lectureStatusKey } from "../lecture-model.js?v=0.307";
+import { blockStates } from "../practice-state.js?v=0.307";
+import { theoryStats } from "../theory-state.js?v=0.307";
+import { loadTheory } from "../storage.js?v=0.307";
+import { brandlineHtml } from "../h2.js?v=0.307";
+import { planCardModel } from "../daily-plan-service.js?v=0.307";
+import { stripModel } from "../home-strip.js?v=0.307";
+import { xpFrom, xpInputs } from "../xp.js?v=0.307";
+import { maybePlanSheets, planCardHtml } from "./plan.js?v=0.307";
 
 const BLOCK_STATUS = {
   locked: "закрыта",
@@ -464,13 +463,11 @@ export const renderHome = ({ app }) => {
   const progress = loadProgress();
   const theoryProgress = loadTheory();
   const theory = {};
-  Object.keys(THEORY).forEach((lectureId) => {
-    theory[Number(lectureId)] = theoryStats(Number(lectureId), theoryProgress);
+  lectures.forEach((lecture) => {
+    if (!theoryByLecture(lecture.id)) return;
+    theory[lecture.id] = theoryStats(lecture.id, theoryProgress);
   });
-  const questionsByLecture = {};
-  TOPICS.forEach((topic) => {
-    questionsByLecture[topic.lesson] = (questionsByLecture[topic.lesson] || 0) + topic.questions.length;
-  });
+  const course = courseStats();
 
   /* Карточка дня: план → повтор вопросов → повтор терминов → свободный день.
      При plan/review hero скрыт, при free блока нет (§3.1/§4.1). */
@@ -484,8 +481,8 @@ export const renderHome = ({ app }) => {
     due,
     draft,
     progress,
-    questionsByLecture,
-    questionsTotal: ALL_QUESTIONS.length,
+    questionsByLecture: course.questionsByLecture,
+    questionsTotal: course.questions,
     card,
     theory,
   });

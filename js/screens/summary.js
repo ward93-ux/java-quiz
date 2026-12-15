@@ -1,11 +1,11 @@
 /* Конспект лекции: полоса прочтения, блоки 18/16/13 и липкая панель. */
 
-import { LECTURES } from "../lectures.js?v=0.306";
-import { escapeHtml, plural } from "../util.js?v=0.306";
-import { lectureState } from "../lecture-state.js?v=0.306";
-import { THEORY } from "../theory-cards.js?v=0.306";
-import { theoryStats } from "../theory-state.js?v=0.306";
-import { loadTheory } from "../storage.js?v=0.306";
+import { LECTURES } from "../lectures.js?v=0.307";
+import { escapeHtml, plural } from "../util.js?v=0.307";
+import { lectureState } from "../lecture-state.js?v=0.307";
+import { theoryByLecture } from "../course-graph.js?v=0.307";
+import { theoryStats } from "../theory-state.js?v=0.307";
+import { loadTheory } from "../storage.js?v=0.307";
 
 const pluralBlock = (n) => plural(n, "блок", "блока", "блоков");
 
@@ -105,7 +105,7 @@ export const renderSummary = ({ app, state }) => {
 
   const read = Boolean(lecture.read);
   const readMinutes = Number(content.readMinutes) || 0;
-  const hasTheory = Boolean(THEORY[lecture.id]);
+  const hasTheory = Boolean(theoryByLecture(lecture.id));
   const theory = hasTheory ? theoryStats(lecture.id, loadTheory()) : null;
 
   app.innerHTML = `

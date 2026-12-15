@@ -12,7 +12,7 @@
    - lessons — список LESSONS из data.js; если передан, сверяется с lectures;
    - levels  — PRACTICE_LEVELS; если передан, проверяются level у задач. */
 
-import { MECHANICS } from "./theory-mechanics.js?v=0.306";
+import { MECHANICS } from "./theory-mechanics.js?v=0.307";
 
 const ID_RE = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 const PRACTICE_CHECK_TYPES = new Set(["exact", "containsAll"]);
@@ -419,11 +419,14 @@ const validatePractice = (practice, lectureById, state, errors) => {
       state.taskIds.add(taskId);
     }
 
-    const lecture = task?.lecture;
-    if (!Number.isInteger(lecture) || lecture < 1) {
-      errors.push(`${label}: lecture=${String(lecture)} (нужен номер лекции 1+)`);
-    } else if (!lectureById.has(lecture - 1)) {
-      errors.push(`${label}: неизвестная лекция ${lecture}`);
+    if (task?.lecture !== undefined) {
+      errors.push(`${label}: устаревшее поле lecture — используй lectureId`);
+    }
+    const lectureId = task?.lectureId;
+    if (!Number.isInteger(lectureId) || lectureId < 0) {
+      errors.push(`${label}: lectureId=${String(lectureId)} (нужен 0-based id лекции)`);
+    } else if (!lectureById.has(lectureId)) {
+      errors.push(`${label}: неизвестная лекция ${lectureId}`);
     }
 
     validatePracticeTaskShape(task, label, state, errors);
