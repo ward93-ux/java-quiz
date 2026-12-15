@@ -3,7 +3,7 @@
    { q: "текст", options: ["...", "...", "...", "..."], correct: 0, explain: "пояснение" }
    correct — индекс правильного варианта в исходном массиве (перемешивается на лету). */
 
-import { LECTURES } from "./lectures.js?v=0.307";
+import { LECTURES } from "./lectures.js?v=0.308";
 
 /* Список лекций для тем/UI — производная от LECTURES (#137): один источник
    порядка и названий. id 0-based, в интерфейсе показываются как 1..N. */
@@ -1630,6 +1630,7 @@ const TOPICS = [
       {
         q: "Что произойдёт при компиляции long x = 2147483648;",
         code: "long x = 2147483648;",
+        codeExpect: "compile-error",
         options: [
           "Ошибка компиляции: число не помещается в int",
           "x станет равен 2147483648",
@@ -2696,6 +2697,7 @@ const TOPICS = [
     {
       "q": "Что выведет код?",
       "code": "final int x = 10;\nx = 20;\nSystem.out.println(x);",
+      "codeExpect": "compile-error",
       "options": [
         "Ошибка компиляции",
         "20",
@@ -3166,6 +3168,8 @@ const TOPICS = [
     {
       "q": "В какой строке ошибка компиляции?",
       "code": " for (int i = 0; i < 3; i++) {\n     System.out.println(i);\n }\n System.out.println(i);",
+      "codeExpect": "compile-error",
+      "codeErrorLine": 4,
       "options": [
         "В строке 4: переменная i вне цикла недоступна",
         "В строке 1: переменную i нельзя объявлять в заголовке for",

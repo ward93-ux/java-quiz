@@ -13,11 +13,11 @@
    отображения через course-manifest.js (uiLectureId/lectureIdFromUi). Внутри
    всего приложения используется lectureId 0-based. */
 
-import { LECTURES } from "./lectures.js?v=0.307";
-import { TOPICS } from "./data.js?v=0.307";
-import { THEORY } from "./theory-cards.js?v=0.307";
-import { PRACTICE_TASKS } from "./practice.js?v=0.307";
-import { PRACTICE_BLOCKS } from "./practice-blocks.js?v=0.307";
+import { LECTURES } from "./lectures.js?v=0.308";
+import { TOPICS } from "./data.js?v=0.308";
+import { THEORY } from "./theory-cards.js?v=0.308";
+import { PRACTICE_TASKS } from "./practice.js?v=0.308";
+import { PRACTICE_BLOCKS } from "./practice-blocks.js?v=0.308";
 
 const lectureIdOf = (value) => {
   if (value === null || value === undefined || value === "") return null;

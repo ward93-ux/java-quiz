@@ -24,15 +24,13 @@ import { cpus, tmpdir } from "node:os";
 import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { execFile, execFileSync } from "node:child_process";
-import { promisify } from "node:util";
 
 import { PRACTICE_TASKS } from "../js/practice.js";
 import { PRACTICE_BLOCKS } from "../js/practice-blocks.js";
+import { exactOutput, hasJava, runJava } from "./java-runtime.mjs";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const BASELINE_FILE = join(ROOT, "tools", "tasks-java-baseline.json");
-const RUN_TIMEOUT = 20_000;
 
 const args = new Set(process.argv.slice(2));
 const checkAll = args.has("--all");
@@ -59,45 +57,13 @@ const saveFingerprints = (baseline) => {
   writeFileSync(BASELINE_FILE, `${JSON.stringify(baseline, null, 2)}\n`);
 };
 
-const hasJava = () => {
-  try {
-    execFileSync("javac", ["-version"], { stdio: "pipe", timeout: RUN_TIMEOUT });
-    execFileSync("java", ["-version"], { stdio: "pipe", timeout: RUN_TIMEOUT });
-    return true;
-  } catch (error) {
-    return false;
-  }
-};
-
 const matches = (task, output) => {
   const { type, value } = task.check || {};
-  const text = String(output ?? "").replace(/\r\n/g, "\n").trim();
+  const text = exactOutput(output);
   if (Array.isArray(value)) {
     return value.every((part) => text.includes(String(part)));
   }
   return type === "exact" ? text === String(value ?? "").trim() : text.includes(String(value ?? ""));
-};
-
-const execAsync = promisify(execFile);
-
-const runJava = async (source, workDir) => {
-  writeFileSync(join(workDir, "Main.java"), source);
-
-  try {
-    await execAsync("javac", ["-encoding", "UTF-8", "Main.java"], { cwd: workDir, timeout: RUN_TIMEOUT });
-  } catch (error) {
-    return { compiled: false, output: "", error: String(error.stderr || error.message).split("\n")[0] };
-  }
-
-  try {
-    const { stdout } = await execAsync("java", ["-Dfile.encoding=UTF-8", "Main"], {
-      cwd: workDir,
-      timeout: RUN_TIMEOUT,
-    });
-    return { compiled: true, output: stdout, error: "" };
-  } catch (error) {
-    return { compiled: true, output: String(error.stdout || ""), error: "ошибка выполнения" };
-  }
 };
 
 const unknownExpectation = (task) => {

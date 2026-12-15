@@ -351,6 +351,28 @@ expectInvalid("пустой code вопроса", (course) => {
   course.topics[0].questions[0].code = " ";
 }, "пустой code");
 
+expectInvalid("неизвестный codeExpect вопроса", (course) => {
+  course.topics[0].questions[0].code = "int x = 1;";
+  course.topics[0].questions[0].codeExpect = "runtime-error";
+}, "неизвестный codeExpect=runtime-error");
+
+expectInvalid("codeExpect без code", (course) => {
+  course.topics[0].questions[0].codeExpect = "compile-error";
+}, "codeExpect без code");
+
+expectInvalid("codeErrorLine вне code", (course) => {
+  const question = course.topics[0].questions[0];
+  question.code = "int x = 1;\nint y = ;";
+  question.codeExpect = "compile-error";
+  question.codeErrorLine = 5;
+}, "codeErrorLine=5 вне code");
+
+expectInvalid("codeErrorLine без codeExpect", (course) => {
+  const question = course.topics[0].questions[0];
+  question.code = "int x = 1;";
+  question.codeErrorLine = 1;
+}, "codeErrorLine без codeExpect");
+
 /* ---------- Теория: карточки и блоки ---------- */
 
 expectInvalid("блок без карточки", (course) => {

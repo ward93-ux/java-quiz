@@ -12,7 +12,7 @@
    - lessons — список LESSONS из data.js; если передан, сверяется с lectures;
    - levels  — PRACTICE_LEVELS; если передан, проверяются level у задач. */
 
-import { MECHANICS } from "./theory-mechanics.js?v=0.307";
+import { MECHANICS } from "./theory-mechanics.js?v=0.308";
 
 const ID_RE = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 const PRACTICE_CHECK_TYPES = new Set(["exact", "containsAll"]);
@@ -28,6 +28,7 @@ const FEED_KEYS = new Set([
   "wrong",
 ]);
 const READ_ONLY_ROLES = new Set(["reference", "intro"]);
+const QUESTION_CODE_EXPECT = new Set(["compile-error"]);
 
 const isObject = (value) =>
   Boolean(value) && typeof value === "object" && !Array.isArray(value);
@@ -182,6 +183,31 @@ const validateQuestion = (topicId, topic, question, index, state, errors) => {
     if (typeof question.code !== "string" || !question.code.trim()) {
       errors.push(`${label}: пустой code`);
     }
+  }
+
+  /* Явная разметка кодовых вопросов (#138): без неё верификатор считает
+     вопрос output-вопросом и сравнивает stdout с options[correct]. */
+  if (question?.codeExpect !== undefined) {
+    if (!QUESTION_CODE_EXPECT.has(question.codeExpect)) {
+      errors.push(`${label}: неизвестный codeExpect=${String(question.codeExpect)}`);
+    }
+    if (typeof question.code !== "string" || !question.code.trim()) {
+      errors.push(`${label}: codeExpect без code`);
+    }
+    if (question.codeErrorLine !== undefined) {
+      const lines = String(question.code ?? "").split("\n").length;
+      if (
+        !Number.isInteger(question.codeErrorLine) ||
+        question.codeErrorLine < 1 ||
+        question.codeErrorLine > lines
+      ) {
+        errors.push(
+          `${label}: codeErrorLine=${String(question.codeErrorLine)} вне code (строк ${lines})`
+        );
+      }
+    }
+  } else if (question?.codeErrorLine !== undefined) {
+    errors.push(`${label}: codeErrorLine без codeExpect`);
   }
 };
 

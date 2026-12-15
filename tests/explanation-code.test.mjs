@@ -30,6 +30,7 @@ import {
   saveExplanationCode,
   snapshot,
 } from "../js/storage.js";
+import { collectCodeChecks } from "../tools/verify-code-content.mjs";
 
 let passed = 0;
 let failed = 0;
@@ -74,24 +75,6 @@ const seeded = (seed = 1) => {
   };
 };
 
-const EXPECTED_OUTPUTS = [
-  "Hello",
-  "Local\nField",
-  "10",
-  "5",
-  "14",
-  "2",
-  "Hi\nBye",
-  "0",
-  "3\n6",
-  "3",
-  "42",
-  "Java",
-  "2\n1",
-  "20\n10",
-  "Hello, Alex",
-];
-
 const EXPECTED_LINE_COUNTS = [6, 6, 6, 6, 6, 6, 6, 6, 6, 5, 6, 5, 6, 6, 6];
 
 const OUTPUT_POOL = new Set(EXPLANATION_CODE_EXERCISES.map((exercise) => exercise.output));
@@ -125,22 +108,38 @@ test("контент: сессии строго Q1–Q5, Q6–Q10, Q11–Q15", (
 test("контент: id, title и sourceIndex стабильны", () => {
   const ids = new Set(EXPLANATION_CODE_EXERCISES.map((exercise) => exercise.id));
   assert(ids.size === 15, `id ${ids.size}`);
+  const { items } = collectCodeChecks({
+    theory: {},
+    topics: [],
+    explanation: EXPLANATION_CODE_EXERCISES,
+  });
+  assert(
+    items.filter((item) => item.kind === "exercise-output").length === 15,
+    `верификатор видит ${items.length} сниппетов из 15`
+  );
   EXPLANATION_CODE_EXERCISES.forEach((exercise, index) => {
     assert(exercise.id === `code-${String(index + 1).padStart(2, "0")}`, `id ${exercise.id}`);
     assert(exercise.title === `Q${index + 1}`, `title ${exercise.title}`);
     assert(exercise.sourceIndex === index + 1, `${exercise.id}: sourceIndex ${exercise.sourceIndex}`);
     assert(typeof exercise.code === "string" && exercise.code.length > 20, `${exercise.id}: нет кода`);
-    assert(exercise.output === EXPECTED_OUTPUTS[index], `${exercise.id}: output ${JSON.stringify(exercise.output)}`);
     assert(Array.isArray(exercise.lines) && exercise.lines.length === EXPECTED_LINE_COUNTS[index], `${exercise.id}: lines`);
     assert(exercise.lines.every((line) => typeof line === "string" && line.length > 10), `${exercise.id}: пустая строка разбора`);
   });
 });
 
-test("контент: выводы уникальны, многострочные не склеены", () => {
-  assert(new Set(EXPECTED_OUTPUTS).size === 15, "выводы повторяются");
-  assert(EXPLANATION_CODE_EXERCISES[1].output === "Local\nField", "Q2 потерял перевод строки");
-  assert(EXPLANATION_CODE_EXERCISES[8].output === "3\n6", "Q9 потерял перевод строки");
-  assert(EXPLANATION_CODE_EXERCISES[13].output === "20\n10", "Q14 потерял перевод строки");
+/* Сам вывод сверяет с JDK tools/verify-code-content.mjs (#138); здесь —
+   только форма данных, не зависящая от конкретных Java-значений. */
+test("контент: выводы уникальны, непусты и многострочные не склеены", () => {
+  const outputs = EXPLANATION_CODE_EXERCISES.map((exercise) => exercise.output);
+  assert(new Set(outputs).size === outputs.length, "выводы повторяются");
+  assert(
+    outputs.every((output) => typeof output === "string" && output.trim().length > 0),
+    "пустой вывод"
+  );
+  assert(
+    outputs.some((output) => output.includes("\n")),
+    "многострочные выводы склеены в одну строку"
+  );
 });
 
 test("контент: needsReview только Q8, Q10, Q13", () => {
