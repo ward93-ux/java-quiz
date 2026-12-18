@@ -1,18 +1,19 @@
 /* Правила обучения: порог темы, шаги лекции, блокировки.
    Данные читаются один раз в снимок, дальше расчёт чистый. */
 
-import { LESSONS } from "./data.js?v=0.312";
+import { FEATURE_FLAGS } from "./feature-flags.js?v=0.313";
+import { LESSONS } from "./data.js?v=0.313";
 import {
   practiceForLecture,
   topicsByLecture,
-} from "./course-graph.js?v=0.312";
-import { practiceProgress } from "./practice-state.js?v=0.312";
+} from "./course-graph.js?v=0.313";
+import { practiceProgress } from "./practice-state.js?v=0.313";
 import {
   loadProgress,
   loadLectureRead,
   loadExamBest,
   loadPractice,
-} from "./storage.js?v=0.312";
+} from "./storage.js?v=0.313";
 
 export const PASS_PERCENT = 75;
 export const GOAL_PERCENT = 75;
@@ -63,6 +64,7 @@ const lectureFrom = (snapshot, lectureId, cache) => {
   const allTopics = topics.length > 0 && topics.every((topic) => topic.passed);
   const complete = Boolean(readAt) && allTopics && exam.passed && practice.done;
   const unlocked =
+    FEATURE_FLAGS.unlockAllLectures ||
     id === 0 ||
     lectureFrom(snapshot, id - 1, cache).complete ||
     hasProgress(snapshot, id, topics, practice, exam);

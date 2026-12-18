@@ -1,13 +1,13 @@
 /* Чистые контексты навигации: что показать в шапке и какой экран вернуть. */
 
-import { courseLecture, uiLectureId } from "./course-manifest.js?v=0.312";
-import { practiceLectureIds } from "./course-graph.js?v=0.312";
-import { blockById } from "./practice-blocks.js?v=0.312";
-import { EXPLANATION_SETS } from "./explanation-content.js?v=0.312";
-import { EXPLANATION_CODE_SETS } from "./explanation-code-content.js?v=0.312";
-import { EXPLANATION_PHRASE_SETS } from "./explanation-phrase-content.js?v=0.312";
-import { explanationPhraseModeTitle } from "./explanation-phrase-state.js?v=0.312";
-import { explanationSection } from "./explanation-hub.js?v=0.312";
+import { courseLecture, uiLectureId } from "./course-manifest.js?v=0.313";
+import { practiceLectureIds } from "./course-graph.js?v=0.313";
+import { blockById } from "./practice-blocks.js?v=0.313";
+import { EXPLANATION_SETS } from "./explanation-content.js?v=0.313";
+import { EXPLANATION_CODE_SETS } from "./explanation-code-content.js?v=0.313";
+import { EXPLANATION_PHRASE_SETS } from "./explanation-phrase-content.js?v=0.313";
+import { explanationPhraseModeTitle } from "./explanation-phrase-state.js?v=0.313";
+import { explanationSection } from "./explanation-hub.js?v=0.313";
 
 const lectureTitle = (id) => {
   const content = courseLecture(id);

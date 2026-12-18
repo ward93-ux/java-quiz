@@ -57,6 +57,9 @@ const { TOPICS, ALL_QUESTIONS } = await import(`../js/data.js?v=${APP_VERSION}`)
 
 /* Числа контента — из графа курса, чтобы новая лекция не ломала тест */
 const { TOPIC_IDS, QUESTIONS_TOTAL, QUESTIONS_BY_LECTURE } = await import("./counts.mjs");
+/* Временный флаг «все лекции» выключен: тест проверяет штатные статусы строк. */
+const { FEATURE_FLAGS } = await import(`../js/feature-flags.js?v=${APP_VERSION}`);
+FEATURE_FLAGS.unlockAllLectures = false;
 const LOCAL_QUESTIONS_BY_LECTURE = QUESTIONS_BY_LECTURE;
 
 const questionsWord = (count) => plural(count, "вопрос", "вопроса", "вопросов");

@@ -46,6 +46,14 @@ const {
   practiceForLecture,
 } = await import("../js/lecture-state.js");
 
+/* Правила блокировок проверяем с выключенным временным флагом «все лекции»;
+   сам флаг — отдельным тестом ниже. */
+const { readFileSync } = await import("node:fs");
+const APP_VERSION = JSON.parse(readFileSync(new URL("../version.json", import.meta.url), "utf8")).version;
+const { FEATURE_FLAGS } = await import(`../js/feature-flags.js?v=${APP_VERSION}`);
+const { lectureStates } = await import("../js/lecture-state.js");
+FEATURE_FLAGS.unlockAllLectures = false;
+
 /* Лекция с теорией закрывается только когда все карточки done. */
 const seedTheory = (lectureId) => {
   const deck = THEORY[lectureId];
@@ -178,6 +186,22 @@ test("раннее открытие по прогрессу практики (ha
   assert(lectureState(target.id).unlocked === true, "не открылась после решения задачи");
   assert(lectureState(target.id).complete === false, "завершилась после одной задачи");
   assert(lectureState(target.id - 1).complete === false, "предыдущая лекция завершилась без прохождения");
+});
+
+test("временный флаг unlockAllLectures открывает все лекции (и снимается обратно)", () => {
+  local.clear();
+  FEATURE_FLAGS.unlockAllLectures = true;
+  let allUnlocked = false;
+  let lastId = 0;
+  try {
+    const states = lectureStates();
+    lastId = states.length ? states[states.length - 1].id : 0;
+    allUnlocked = states.length > 0 && states.every((lecture) => lecture.unlocked);
+  } finally {
+    FEATURE_FLAGS.unlockAllLectures = false;
+  }
+  assert(allUnlocked, "при включённом флаге есть закрытая лекция");
+  assert(lectureState(lastId).unlocked === false, "после выключения флага последняя лекция осталась открытой");
 });
 
 console.log(`\n${passed} / ${passed + failed} проверок прошло`);
