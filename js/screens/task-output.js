@@ -1,8 +1,8 @@
 /* Полноэкранный вывод задачи: превью, оверлей, копирование, закрытие.
    Состояние оверлея живёт здесь, а не в 1700-строчном practice.js. */
 
-import { escapeHtml } from "../util.js?v=0.313";
-import { toast } from "../ui.js?v=0.313";
+import { escapeHtml } from "../util.js?v=0.314";
+import { toast } from "../ui.js?v=0.314";
 
 const OUTPUT_PREVIEW_LINES = 8;
 const OUTPUT_PREVIEW_CHARS = 900;

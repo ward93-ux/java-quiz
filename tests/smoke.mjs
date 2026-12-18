@@ -607,8 +607,12 @@ try {
     const blocks = await evaluate("document.querySelectorAll('.practice-milestone').length");
     return { ok: cards === expected && blocks === 1, value: `лекции ${cards} = ${expected}, блоков ${blocks}` };
   });
-  await check("вторая лекция закрыта", () =>
-    evaluate("document.querySelector(\".route-row[data-lecture='1']\")?.classList.contains('is-locked') === true")
+  await check("вторая лекция: закрыта (или открыта временным флагом)", () =>
+    evaluate(`(async () => {
+      const { FEATURE_FLAGS } = await import('/js/feature-flags.js');
+      const locked = document.querySelector(".route-row[data-lecture='1']")?.classList.contains('is-locked') === true;
+      return FEATURE_FLAGS.unlockAllLectures ? !locked : locked;
+    })()`)
   );
 
   await check("главная: строки маршрута и мета последней лекции совпадают с данными", () =>
@@ -616,6 +620,7 @@ try {
       const { LECTURES } = await import('/js/lectures.js');
       const { TOPICS } = await import('/js/data.js');
       const { PRACTICE_TASKS } = await import('/js/practice.js');
+      const { FEATURE_FLAGS } = await import('/js/feature-flags.js');
       const plural = (n, one, few, many) => {
         const mod10 = n % 10;
         const mod100 = n % 100;
@@ -635,8 +640,10 @@ try {
       const practice = PRACTICE_TASKS.filter((task) => task.lectureId === last.id).length;
       const expectedMeta = \`\${topics.length} \${plural(topics.length, 'тема', 'темы', 'тем')} · \${questions} \${plural(questions, 'вопрос', 'вопроса', 'вопросов')}\${practice > 0 ? \` · 0 / \${practice} практики\` : ''}\`;
       const expectedNums = LECTURES.map((lecture, index) => String(index + 1).padStart(2, '0')).join(',');
+      /* Временный флаг открывает все лекции: тогда строка последней — «начать». */
+      const expectedStatus = FEATURE_FLAGS.unlockAllLectures ? 'начать' : 'закрыта';
       const ok = rows.length === LECTURES.length && nums.join(',') === expectedNums &&
-        Boolean(row) && meta === expectedMeta && status === 'закрыта' && title === last.title;
+        Boolean(row) && meta === expectedMeta && status === expectedStatus && title === last.title;
       return { ok, value: \`rows=\${rows.length}, meta=\${meta}, status=\${status}, title=\${title}\` };
     })()`)
   );
